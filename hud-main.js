@@ -10,7 +10,7 @@ function equippedProfile(){
  const loadout=state[state.activeViewMode==='combat'?'combatLoadout':'patientLoadout'];
  const visual=slot=>PAPER_DOLL_ITEMS.find(item=>item.id===loadout[slot]&&item.slot===slot&&isPaperDollItemOwned(item)&&paperDollItemSupportsGender(item,state.selectedGender));
  const armorBonus=slot=>{const item=visual(slot);return inventory.find(entry=>entry.category===item?.inventoryCategory&&entry.name===item?.inventoryName&&entry.count>0)?.armorBonus||0;};
- return {...calculateWeaponStats(weaponInventoryItem(visual('weapon')),{damage:stats.baseDamage}),armor:stats.baseArmor+armorBonus('headwear')+armorBonus('armor')};
+ return {...getCombatWeaponStats(weaponInventoryItem(visual('weapon'))??null),armor:stats.baseArmor+armorBonus('headwear')+armorBonus('armor')};
 }
 function sync(){
  if(playerName==='Пацієнт #404')byId('player-name').textContent='Пациент №404';

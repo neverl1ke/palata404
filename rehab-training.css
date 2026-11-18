@@ -1,3 +1,153 @@
-.rehab-training{border-top:1px solid #846e4f;padding-top:12px}.rehab-training>section{border-bottom:1px solid #baa78a;padding:8px 0}.rehab-training progress{display:block;width:100%;height:16px;accent-color:#5d7042;margin:8px 0}.rehab-training button{width:100%;min-height:44px}.rehab-training p{font-size:13px;line-height:1.4}
-/* Keep long training content legible while the existing paper scrolls. */
-#quest-location-screen .scene-paper:has(.rehab-training){background:#eadfc6!important}#quest-location-screen .scene-paper:has(.rehab-training)>*{flex-shrink:0}.rehab-training{flex:none;background:#eadfc6}.rehab-training>section{background:#eadfc6}
+/* The register sits on the existing room document. */
+.rehab-training {
+ flex: none;
+ --rehab-ink: #382b20;
+ --rehab-rule: #927755;
+ --rehab-green: #52643a;
+ color: var(--rehab-ink);
+ border-block-start: 1px solid var(--rehab-rule);
+ padding-block-start: 12px;
+ overflow-wrap: anywhere;
+}
+
+#quest-location-screen .scene-paper:has(.rehab-training) > * {
+ flex-shrink: 0;
+}
+
+.rehab-training h4,
+.rehab-training h5,
+.rehab-training p,
+.rehab-training dl {
+ margin: 0;
+}
+
+.rehab-training > h4 {
+ margin-block-end: 5px;
+}
+
+.rehab-training .rehab-energy {
+ margin-block: 8px;
+ color: #433621;
+ font-weight: 700;
+}
+
+.rehab-training nav {
+ display: grid;
+ grid-template-columns: repeat(2,minmax(0,1fr));
+ gap: 6px;
+}
+
+.rehab-training button {
+ width: 100%;
+ min-height: 44px;
+ border: 1px solid var(--rehab-rule);
+ border-radius: 3px;
+ padding: 6px;
+ color: var(--rehab-ink);
+ background: #e6d2ac var(--paper-material-strip) center / cover no-repeat;
+ font: 600 12px/1.3 var(--document-font, monospace);
+ white-space: normal;
+}
+
+.rehab-training nav button small {
+ display: block;
+ margin-block-start: 3px;
+ font: inherit;
+ font-weight: 400;
+}
+
+.rehab-training nav button[aria-pressed=true] {
+ background: #eee1bd;
+ border-color: var(--rehab-green);
+ box-shadow: inset 0 -2px var(--rehab-green);
+}
+
+.rehab-training button:focus-visible {
+ outline: 2px solid #443814;
+ outline-offset: 2px;
+}
+
+.rehab-training button:disabled {
+ opacity: .65;
+ cursor: default;
+}
+
+.rehab-training .rehab-track,
+.rehab-training .rehab-session,
+.rehab-training .rehab-mat {
+ margin-block-start: 9px;
+ padding: 9px 8px;
+ border: 1px solid var(--rehab-rule);
+ background: #f6ebd2a3;
+}
+
+.rehab-training h5 {
+ font-size: 13px;
+ line-height: 1.4;
+}
+
+.rehab-training .rehab-drill,
+.rehab-training .rehab-readiness {
+ margin-block: 4px;
+}
+
+.rehab-training progress {
+ display: block;
+ width: 100%;
+ height: 13px;
+ margin-block: 5px;
+ accent-color: var(--rehab-green);
+}
+
+.rehab-training dl.rehab-bonus {
+ margin-block: 8px;
+ border-block: 1px solid #c2a47a;
+ padding-block: 4px;
+ font-size: 12px;
+ line-height: 1.4;
+}
+
+.rehab-bonus dt {
+ font-weight: 700;
+}
+
+.rehab-bonus dd {
+ margin: 2px 0 4px;
+}
+
+.rehab-training .rehab-feedback:not(:empty) {
+ border-inline-start: 2px solid var(--rehab-green);
+ padding: 4px 6px;
+ margin-block: 6px;
+ background: #f6ebd2a3;
+}
+
+.rehab-training .rehab-feedback:empty {
+ margin: 0;
+ padding: 0;
+}
+
+.rehab-training .rehab-mat button {
+ margin-block-start: 6px;
+}
+
+/* The compact game shell scales the scene. Keep the exercise controls readable
+   at the displayed size and let the artwork fit the space left by its header. */
+html[data-touch-ui=true] :is(.rehab-exercise,.rehab-pullups,.rehab-boxing) > header > button {
+ min-height: calc(44px * var(--touch-ui-scale, 1));
+ padding-inline: calc(8px * var(--touch-ui-scale, 1));
+ font-size: calc(13px * var(--touch-ui-scale, 1));
+}
+
+html[data-touch-ui=true] :is(.rehab-exercise,.rehab-pullups,.rehab-boxing) > header > p,
+html[data-touch-ui=true] :is(.exercise-meters,.pullup-meters,.exercise-cue,.pullup-action-hint) {
+ font-size: calc(12px * var(--touch-ui-scale, 1));
+}
+
+html[data-touch-ui=true] :is(.exercise-viewport,.pullup-viewport) {
+ container-type: size;
+}
+
+html[data-touch-ui=true] :is(.rehab-exercise .exercise-view,.rehab-pullups .pullup-view) {
+ width: min(100%,calc(100cqh * 1.777));
+}

@@ -40,10 +40,9 @@ function scheduleWeaponReloads() {
 function initializeWeaponBattle() {
     stopWeaponBattleTimers();
     const equipped=getEquippedItem('weapon'),active=raidWeaponKind(equipped),saved=paperDollState.raidWeapons||{};
-    const bonus=globalThis.PalataRehabRules?.bonuses(stats.rehabTraining)||{damage:0,critical:0};
     const entry=item=>{
         if(!item)return null;
-        const p=calculateWeaponStats(item,{damage:stats.baseDamage+bonus.damage});p.critical=Math.min(1,p.critical+bonus.critical);
+        const p=getCombatWeaponStats(item);
         return {itemId:item.instanceId,descriptorId:item.paperDollId,profile:p,ammo:p.capacity,reloadAt:0};
     };
     battleWeaponSlots=Object.fromEntries(['ranged','melee'].map(kind=>{

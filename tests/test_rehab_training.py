@@ -1,6 +1,7 @@
 """Manual rope input, durable rank saves, cancellation and transaction recovery."""
 import json
 from pathlib import Path
+import math
 import unittest
 from tests import test_game
 
@@ -18,14 +19,27 @@ class RehabTrainingTests(unittest.TestCase):
         self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"')
 
     def complete_rope(self):
-        self.page.clock.install();self.page.clock.pause_at((self.page.evaluate('Date.now()')+100)/1000);self.page.locator('[data-exercise-start]').click();self.page.clock.run_for(20)
+        clock=self.page.clock
+        clock.install()
+        clock.pause_at((self.page.evaluate('Date.now()')+100)/1000)
+        self.page.locator('[data-exercise-start]').click()
+        clock.run_for(20)
+        exercise=self.page.locator('.rehab-exercise')
+        view=self.page.locator('[data-exercise-view]')
+        period=self.page.evaluate('PalataExerciseModel.PERIOD')
         for i in range(10):
-            self.page.locator('[data-exercise-view]').press('Space');self.page.clock.run_for(20)
-            if i<9:self.page.clock.run_for(1130)
-        self.page.clock.run_for(1500)
-        self.page.clock.resume()
+            if i:
+                rotation=float(exercise.get_attribute('data-exercise-time'))/period
+                tempo=self.page.evaluate('i=>PalataExerciseModel.ropeTempo(i).speed', i)
+                wait=(math.floor(rotation)+1+.87-rotation)*period/tempo
+                clock.run_for(round(wait*1000))
+            view.press('Space')
+            clock.run_for(20)
+            self.assertEqual(exercise.get_attribute('data-exercise-count'),str(i+1))
+        clock.run_for(1500)
+        clock.resume()
 
-    def test_timed_rank_energy_reload_and_shared_mode(self):
+    def test_legacy_partial_rank_energy_reload_and_shared_mode(self):
         self.load({'palata404_stats':json.dumps({'rehabTraining':{'rope':{'completed':9},'pullup':{'completed':10},'bench':{'completed':20},'bag':{'completed':30}}})})
         self.assertEqual(self.page.evaluate('getCombatWeaponStats().damage'),13)
         self.assertAlmostEqual(self.page.evaluate('getCombatWeaponStats().critical'),.03)
@@ -34,7 +48,7 @@ class RehabTrainingTests(unittest.TestCase):
         self.complete_rope()
         self.page.wait_for_function('stats.rehabTraining.rope.completed===10',timeout=16000)
         self.assertEqual(self.page.evaluate('stats.maxEnergy'),101)
-        self.assertEqual(self.page.evaluate('stats.energy'),92)
+        self.assertEqual(self.page.evaluate('stats.energy'),94)
         self.assertEqual(self.page.evaluate('stats.silver'),150)
         self.page.locator('[data-exercise-start]').click()
         self.assertIn('60 секунд',self.page.locator('.rehab-exercise [role="status"]').inner_text())
@@ -56,7 +70,7 @@ class RehabTrainingTests(unittest.TestCase):
         # Deny the atomic profile journal; normal UI timing still runs fully.
         self.page.evaluate('window.rehabOriginalSet=safeStorageSet;safeStorageSet=(k,v)=>k===WEAPON_TRANSACTION_KEY?false:rehabOriginalSet(k,v)')
         self.page.locator('[data-rehab-equipment="rope"]').click();self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"');self.complete_rope()
-        self.page.wait_for_function('document.querySelector(".rehab-training>[role=status]").textContent.includes("Ресурсы не списаны")',timeout=16000)
+        self.page.wait_for_function('document.querySelector(".rehab-training>[role=status]").textContent.toLowerCase().includes("ресурсы не списаны")',timeout=16000)
         self.assertEqual(self.page.evaluate('stats.energy'),100)
         self.assertEqual(self.page.evaluate('PalataRehabRules.normalize(stats.rehabTraining).rope.completed'),0)
 
@@ -73,4 +87,4 @@ class RehabTrainingTests(unittest.TestCase):
             self.page.reload(wait_until='networkidle')
             self.assertEqual(self.page.evaluate('stats.rehabTraining.rope.completed'),10)
             self.assertEqual(self.page.evaluate('stats.maxEnergy'),101)
-            self.assertEqual(self.page.evaluate('stats.energy'),92)
+            self.assertEqual(self.page.evaluate('stats.energy'),94)

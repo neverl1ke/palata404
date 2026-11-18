@@ -14,13 +14,14 @@ class RehabExercisesTests(unittest.TestCase):
   if kind:self.page.locator(f'[data-rehab-equipment={kind}]').click();self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"')
  def test_bench_requires_input_full_reps_and_charges_once(self):
   self.load();self.gym('bench');self.page.clock.install();self.page.clock.pause_at((self.page.evaluate('Date.now()')+100)/1000);self.page.locator('[data-exercise-start]').click();self.page.clock.run_for(2000)
+  cost=self.page.evaluate('PalataRehabRules.equipment.bench.energy')
   self.assertEqual(self.page.evaluate('stats.energy'),100);self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-count'),'0')
   view=self.page.locator('[data-exercise-view]');view.press('Space');self.page.clock.run_for(500);self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-count'),'0')
   for rep in range(5):
    view.focus();self.page.keyboard.down('Space');self.page.clock.run_for(1800);self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-phase'),'top')
    self.page.keyboard.up('Space');self.page.clock.run_for(1800)
-  self.page.clock.run_for(1200);self.assertEqual(self.page.evaluate('stats.energy'),90);self.assertEqual(self.page.evaluate('stats.rehabTraining.bench.completed'),1)
-  self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-stage'),'rack');self.page.screenshot(path=str(OUT/'bench-completed.jpg'),type='jpeg',quality=93);self.page.clock.resume();self.page.locator('[data-exercise-back]').click();self.page.reload(wait_until='networkidle');self.assertEqual(self.page.evaluate('stats.rehabTraining.bench.completed'),1);self.assertEqual(self.page.evaluate('stats.energy'),90)
+  self.page.clock.run_for(1200);self.assertEqual(self.page.evaluate('stats.energy'),100-cost);self.assertEqual(self.page.evaluate('stats.rehabTraining.bench.completed'),1)
+  self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-stage'),'rack');self.page.screenshot(path=str(OUT/'bench-completed.jpg'),type='jpeg',quality=93);self.page.clock.resume();self.page.locator('[data-exercise-back]').click();self.page.reload(wait_until='networkidle');self.assertEqual(self.page.evaluate('stats.rehabTraining.bench.completed'),1);self.assertEqual(self.page.evaluate('stats.energy'),100-cost)
  def test_patient_skin_alpha_cloth_and_hardware_preserved(self):
   self.load();self.gym('bench')
   result=self.page.evaluate('''async()=>{const im=new Image();im.src='assets/rehabilitation/bench-hands.png';await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const a=x.getImageData(0,0,c.width,c.height).data,g=PalataRehabSkinTone.grade(im).getContext('2d').getImageData(0,0,c.width,c.height).data;let alpha=0,cloth=0,metal=0,skin=0;for(let y=0;y<c.height;y++)for(let z=0;z<c.width;z++){const i=(y*c.width+z)*4,changed=a[i]!==g[i]||a[i+1]!==g[i+1]||a[i+2]!==g[i+2];if(a[i+3]!==g[i+3])alpha++;if(changed&&y>=500)cloth++;if(changed&&y>=278&&y<=327&&(z<265||z>990||(z>445&&z<804)))metal++;if(changed)skin++;}return{alpha,cloth,metal,skin}}''')

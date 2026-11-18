@@ -106,6 +106,7 @@ function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = n
     vm.runInContext(fs.readFileSync(path.join(root, 'weapon-system.js'), 'utf8'), context, { filename: 'weapon-system.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'weapon-runtime.js'), 'utf8'), context, { filename: 'weapon-runtime.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'wardrobe.js'), 'utf8'), context, { filename: 'wardrobe.js' });
+    vm.runInContext(fs.readFileSync(path.join(root, 'rehab-training.js'), 'utf8'), context, { filename: 'rehab-training.js' });
     vm.runInContext(source, context, { filename: 'script.js' });
     const run = code => vm.runInContext(code, context);
     for (const callback of listeners.get('DOMContentLoaded') || []) callback();
@@ -1745,6 +1746,52 @@ test('misses consume ammo, critical hits use the centralized multiplier, empty m
     g.advance(4001);g.run('var rolls=[.5,0];Math.random=()=>rolls.shift()??.5;performPlayerAttack()');assert.equal(g.run('bossCurrentHp'),9932);
     g.advance(4001);g.run('battleWeaponAmmo=1;performPlayerAttack()');assert.equal(g.run('battleWeaponAmmo'),0);assert.equal(g.run('weaponReloadEndsAt>Date.now()'),true);
     g.advance(2501);assert.equal(g.run('battleWeaponAmmo'),10);
+});
+test('pullup accuracy changes the real attack roll and survives profile reload and weapon-slot restore', () => {
+    const equipment = { palata404_equipped: JSON.stringify({ weapon: 'Штурмовий АКС-74У' }) };
+    const untrained = game(equipment);
+    untrained.run('startBossFight("doctor"); Math.random=()=>.045; performPlayerAttack()');
+    assert.equal(untrained.run('getBattleAttackProfile().miss'), .05);
+    assert.equal(untrained.run('bossCurrentHp'), 250);
+    assert.equal(untrained.run('battleWeaponAmmo'), 9);
+
+    const trained = game(equipment);
+    for (let approach = 0; approach < 3; approach++) {
+        assert.equal(trained.run(`{
+            const result = PalataRehabRules.finish(stats.rehabTraining, 'pullup', stats.energy);
+            if (result.ok) stats.rehabTraining = result.progress;
+            result.ok;
+        }`), true);
+        trained.advance(60000);
+    }
+    trained.run('saveGameProgress()');
+    const restored = game(Object.fromEntries(trained.storage));
+    assert.equal(restored.run('getCombatWeaponStats().miss'), .04);
+    assert.equal(restored.run('getCombatWeaponStats().damage'), 45);
+    restored.run('startBossFight("doctor"); var rehabRolls=[.045,.5]; Math.random=()=>rehabRolls.shift(); performPlayerAttack()');
+    assert.equal(restored.run('getBattleAttackProfile().miss'), .04);
+    assert.equal(restored.run('bossCurrentHp'), 205);
+    assert.equal(restored.run('battleWeaponAmmo'), 9);
+    restored.run('var rehabWeapons = battleWeaponSnapshot(); restoreBattleWeapons(rehabWeapons)');
+    assert.equal(restored.run('getBattleAttackProfile().miss'), .04);
+    assert.equal(restored.run('battleWeaponAmmo'), 9);
+    assert.equal(restored.run('selectBattleWeapon("melee")'), true);
+    assert.equal(restored.run('getBattleAttackProfile().miss'), 0);
+});
+test('existing pullup damage is preserved once and aim module accuracy stays bounded', () => {
+    const trained = game({
+        palata404_stats: JSON.stringify({ rehabTraining: { pullup: { completed: 20 }, bench: { completed: 10 } } }),
+        palata404_equipped: JSON.stringify({ weapon: 'Штурмовий АКС-74У' }),
+    });
+    assert.equal(trained.run('getCombatWeaponStats().damage'), 48);
+    assert.equal(trained.run('getCombatWeaponStats().miss'), .03);
+    trained.run('saveGameProgress()');
+    const restored = game(Object.fromEntries(trained.storage));
+    assert.equal(restored.run('getCombatWeaponStats().damage'), 48);
+    assert.equal(restored.run('getCombatWeaponStats().miss'), .03);
+    restored.run('stats.silver=10000; stats.equipmentParts=100');
+    assert.equal(restored.run('setWeaponModule("demo-aks-improved","aiming","accuracy").ok'), true);
+    assert.equal(restored.run('getCombatWeaponStats(weaponInventoryItem("demo-aks-improved")).miss'), 0);
 });
 test('raid parts and boss component are additional durable rewards without changing MVP payouts', () => {
     const g=game();g.run('stats.baseDamage=1000;recalculateEquipmentStats();startBossFight("doctor");performPlayerAttack()');

@@ -277,12 +277,13 @@ let equippedGear = loadSaveData('palata404_equipped', {
 });
 
 // Older saves contain aggregate combat stats. Separate permanent gains from gear once.
-const equippedWeaponBonus = getEquippedItem('weapon')?.damageBonus || 0;
+const equippedWeaponBonus = calculateWeaponStats(getEquippedItem('weapon')).weaponDamage;
+const recordedTrainingDamage = globalThis.PalataRehabRules?.bonuses(stats.rehabTraining).damage || 0;
 const equippedArmorBonus = (getEquippedItem('helmet')?.armorBonus || 0)
     + (getEquippedItem('armor')?.armorBonus || 0);
 stats.baseDamage = Number.isSafeInteger(stats.baseDamage) && stats.baseDamage >= 0
     ? stats.baseDamage
-    : Math.max(DEFAULT_STATS.damage + stats.gymRounds * 3, stats.damage - equippedWeaponBonus);
+    : Math.max(DEFAULT_STATS.damage + stats.gymRounds * 3, stats.damage - equippedWeaponBonus - recordedTrainingDamage);
 stats.baseArmor = Number.isSafeInteger(stats.baseArmor) && stats.baseArmor >= 0
     ? stats.baseArmor
     : Math.max(DEFAULT_STATS.armor, stats.armor - equippedArmorBonus);

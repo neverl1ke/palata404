@@ -54,17 +54,27 @@ class RehabBoxingTests(unittest.TestCase):
 
     def test_training_completion_and_cancel_preserve_accounting(self):
         self.load();self.page.evaluate('stats.energy=100;stats.maxEnergy=100;saveGameProgress()');self.gym()
+        cost=self.page.evaluate('PalataRehabRules.equipment.bag.energy')
+        self.page.clock.install()
         self.page.locator('[data-boxing-start]').click();self.assertTrue(self.page.locator('[data-boxing-start]').is_disabled())
-        self.hit('right',1);self.page.wait_for_timeout(550);self.hit('left',2)
-        self.page.wait_for_function('stats.rehabTraining?.bag?.completed===1',timeout=15000)
-        self.assertEqual(self.page.evaluate('stats.energy'),92)
+        self.page.clock.fast_forward(12000)
+        self.assertEqual(self.page.locator('.rehab-boxing').get_attribute('data-boxing-accepted'),'0')
+        self.assertEqual(self.page.evaluate('stats.rehabTraining?.bag?.completed||0'),0)
+        self.assertEqual(self.page.evaluate('stats.energy'),100)
+        for number,hand in enumerate(['right','left','left','right','right','left'],start=1):
+            self.hit(hand,number)
+            self.page.wait_for_function('n=>Number(document.querySelector(".rehab-boxing").dataset.boxingAccepted)===n',arg=number)
+            self.page.wait_for_function('document.querySelector(".rehab-boxing").dataset.boxingPhase==="ready"')
+            if number<6:self.assertEqual(self.page.evaluate('stats.energy'),100)
+        self.assertEqual(self.page.evaluate('stats.rehabTraining.bag.completed'),1)
+        self.assertEqual(self.page.evaluate('stats.energy'),100-cost)
         self.page.locator('[data-boxing-back]').click();self.page.reload(wait_until='networkidle')
         self.assertEqual(self.page.evaluate('stats.rehabTraining.bag.completed'),1)
-        self.assertEqual(self.page.evaluate('stats.energy'),92)
+        self.assertEqual(self.page.evaluate('stats.energy'),100-cost)
         self.page.evaluate('stats.rehabTraining.bag.lastCompletedAt=0;stats.rehabTraining.rope.lastCompletedAt=0')
         self.gym();self.page.locator('[data-boxing-start]').click();self.assertTrue(self.page.locator('[data-boxing-start]').is_disabled());self.page.wait_for_timeout(500);self.page.keyboard.press('Escape');self.page.wait_for_timeout(500)
         self.assertEqual(self.page.evaluate('stats.rehabTraining.bag.completed'),1)
-        self.assertEqual(self.page.evaluate('stats.energy'),92)
+        self.assertEqual(self.page.evaluate('stats.energy'),100-cost)
 
     def test_phone_reduced_motion_and_closing_mid_punch(self):
         self.load();self.gym();self.page.set_viewport_size({'width':390,'height':844});self.page.wait_for_timeout(250)

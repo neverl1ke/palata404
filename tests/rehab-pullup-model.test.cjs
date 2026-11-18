@@ -1,31 +1,31 @@
 const{test}=require('node:test'),a=require('node:assert/strict'),P=require('../rehab-pullup-model.js');
-function simulate(interval,limit=40){const s=P.initial();let next=0;while(s.time<limit&&!s.complete){if(s.time+1e-8>=next){P.tap(s);next+=interval;}P.step(s,1/120);}return s;}
-function partial(){const s=P.initial();let next=0;while(s.lift<.5){if(s.time>=next){P.tap(s);next+=.12;}P.step(s,1/120);}return s;}
-test('fast distinct clicks complete five repetitions; slow clicks cannot finish',()=>{
- const fast=simulate(.12),slower=simulate(.16),slow=simulate(.65);
- a.ok(fast.complete);a.ok(slower.complete);a.equal(fast.reps,5);a.ok(fast.time<slower.time);
- a.equal(slow.reps,0);a.equal(slow.complete,false);a.equal(slow.lift,0);
+function advance(s,seconds,frame=1/120){for(let left=seconds;left>1e-9;left-=frame)P.step(s,Math.min(frame,left));return s;}
+function rep(s,frame=1/120){const before=s.reps;P.hold(s,true);for(let i=0;i<Math.ceil(2/frame)&&s.reps===before;i++)P.step(s,frame);a.equal(s.reps,before+1);a.equal(s.phase,'down');P.hold(s,false);advance(s,1,frame);return s;}
+test('one sustained hold raises to the target and starts a controlled automatic descent',()=>{
+ const s=P.initial();P.hold(s,true);advance(s,.65);a.ok(s.lift>.3&&s.lift<.7);a.equal(s.motion,'up');a.equal(s.reps,0);
+ advance(s,.65);a.equal(s.reps,1);a.equal(s.phase,'down');const top=s.lift;advance(s,.2);a.ok(s.lift<top);a.ok(s.lift>0);advance(s,1);a.equal(s.lift,0);a.equal(s.phase,'up');
 });
-test('idle and isolated taps never lift or grant a repetition',()=>{
- for(const tap of[false,true]){const s=P.initial();if(tap)P.tap(s);for(let i=0;i<3600;i++)P.step(s,1/60);a.equal(s.reps,0);a.equal(s.complete,false);a.equal(s.lift,0);}
+test('holding continuously cannot repeat automatically; release rearms the next repetition',()=>{
+ const s=P.initial();P.hold(s,true);advance(s,12);a.equal(s.reps,1);a.equal(s.lift,0);a.equal(s.held,true);a.equal(s.engaged,false);
+ a.equal(P.hold(s,true),false);advance(s,2);a.equal(s.reps,1);P.hold(s,false);rep(s);a.equal(s.reps,2);
 });
-test('losing the rapid cadence starts descent within 220 ms rather than banking upward effort',()=>{
- const s=partial();P.step(s,.24);a.equal(s.motion,'down');const h=s.lift;P.step(s,.1);a.ok(s.lift<h);
- P.step(s,1);a.equal(s.lift,0);a.equal(s.reps,0);
+test('idle time and repeated quick clicks never replace a deliberate hold',()=>{
+ const idle=P.initial();advance(idle,60);a.equal(idle.reps,0);a.equal(idle.lift,0);
+ const clicks=P.initial();for(let i=0;i<500;i++){P.hold(clicks,true);advance(clicks,.04);P.hold(clicks,false);advance(clicks,.04);}a.equal(clicks.reps,0);a.equal(clicks.lift,0);
 });
-test('a late slow click does not reverse a failed attempt into an ascent',()=>{
- const s=partial();P.step(s,.32);const h=s.lift;a.ok(P.tap(s));P.step(s,.04);a.ok(s.lift<h);a.equal(s.motion,'down');
+test('an incomplete hold lowers smoothly and cannot erase completed repetitions',()=>{
+ const s=rep(P.initial());P.hold(s,true);advance(s,.65);const height=s.lift;a.ok(height>.3);P.hold(s,false);advance(s,.1);a.ok(s.lift<height);a.ok(s.lift>0);a.equal(s.reps,1);
+ advance(s,1);a.equal(s.lift,0);a.equal(s.reps,1);a.equal(s.complete,false);rep(s);a.equal(s.reps,2);
 });
-test('the peak immediately enters automatic descent and does not accept clicks until the bottom',()=>{
- const s=P.initial();s.lift=.999;s.effort=1;s.lastTap=0;P.step(s,.01);
- a.equal(s.reps,1);a.equal(s.phase,'down');const top=s.lift;P.step(s,.01);a.ok(s.lift<top);a.equal(P.tap(s),false);
- P.step(s,.6);a.equal(s.lift,0);a.equal(s.phase,'up');a.equal(s.reps,1);a.equal(s.effort,0);
+test('a deliberate next hold can be prepared during descent after releasing',()=>{
+ const s=P.initial();P.hold(s,true);advance(s,1.3);a.equal(s.reps,1);a.equal(s.phase,'down');P.hold(s,false);advance(s,.2);P.hold(s,true);advance(s,1);
+ a.equal(s.reps,1);a.equal(s.phase,'up');a.ok(s.lift>0);advance(s,1.2);a.equal(s.reps,2);
 });
-test('the fifth repetition also returns to the hanging pose and the completed set stays capped',()=>{
- const s=simulate(.1);a.equal(s.reps,5);a.ok(s.complete);a.equal(s.phase,'down');P.step(s,.7);
- a.equal(s.lift,0);a.equal(s.phase,'complete');const copy=JSON.stringify(s);a.equal(P.tap(s),false);P.step(s,NaN);P.step(s,1);a.equal(JSON.stringify(s),copy);
+test('five holds finish one set, return to hanging, and stay capped',()=>{
+ const s=P.initial();for(let i=0;i<5;i++)rep(s);a.equal(s.holds,5);a.equal(s.reps,5);a.equal(s.complete,true);a.equal(s.phase,'complete');a.equal(s.lift,0);
+ const before=JSON.stringify(s);a.equal(P.hold(s,true),false);P.step(s,NaN);P.step(s,-1);advance(s,10);a.equal(JSON.stringify(s),before);
 });
-test('simultaneous click spam is capped and full elapsed frames still recognize an input pause',()=>{
- const s=P.initial();a.ok(P.tap(s));for(let i=0;i<100;i++)a.equal(P.tap(s),false);a.equal(s.taps,1);
- const d=partial();const oldTime=d.time;P.step(d,.4);a.ok(d.time-oldTime>.399);a.equal(d.motion,'down');
+test('holding is frame-rate independent and key repeat cannot increase the accepted holds',()=>{
+ const slow=P.initial(),fast=P.initial();for(const s of[slow,fast]){a.equal(P.hold(s,true),true);for(let i=0;i<100;i++)a.equal(P.hold(s,true),false);a.equal(s.holds,1);}
+ advance(slow,.8,1/30);advance(fast,.8,1/144);a.ok(Math.abs(slow.lift-fast.lift)<.012);a.equal(slow.reps,0);a.equal(fast.reps,0);
 });

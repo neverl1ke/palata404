@@ -12,9 +12,9 @@ for(const entry of entries){const {width,height}=entry.contentRect;entry.target.
 let observedClipboardLayout=null;
 
 window.renderArchiveWeaponTablet=function(item,panel){
-const instance=weaponInventoryItem(item),profile=calculateWeaponStats(instance);
+const instance=weaponInventoryItem(item),profile=getCombatWeaponStats(instance);
 const rarity=instance.rarity,m=materials[rarity]||materials.common;
-const e={name:archiveWeaponLabel(instance),level:instance.upgradeLevel,absolute:instance.absolute,damage:profile.weaponDamage,total:calculateWeaponStats(instance,{damage:stats.baseDamage}).damage,cooldown:profile.cooldown,miss:profile.miss,critical:profile.critical,capacity:profile.capacity,reload:profile.reload};
+const e={name:archiveWeaponLabel(instance),level:instance.upgradeLevel,absolute:instance.absolute,damage:profile.weaponDamage,total:profile.damage,cooldown:profile.cooldown,miss:profile.miss,critical:profile.critical,capacity:profile.capacity,reload:profile.reload};
 const equipped=selectedPaperDollItem('weapon')?.id===item.id,owned=isPaperDollItemOwned(item),offer=weaponUpgradeOffer(instance);
 const kind=({rifles:'Автомат',pistols:'Пистолет',melee:'Холодное оружие'})[archiveWeaponKind(item)]||'Оружие';
 const duty=({rifles:'Кольцевая охрана лечебницы',pistols:'Дежурная охрана',melee:'Ближний бой'})[archiveWeaponKind(item)]||'Оснащение';
@@ -27,7 +27,7 @@ const markup=(()=>{return `<article class="p404 p404-board archive-unified-table
 <div class="p404-mount"><img class="p404-mount-art" src="${asset(m.file)}" alt=""><img class="p404-mount-gun" src="${esc(wardrobeItemImage(item))}" alt="${esc(e.name)}"><span class="p404-rarity-label">${m.label}</span></div>
 <div class="p404-progress" aria-label="Улучшение +${e.level}">${labels.map((n,i)=>`<span class="${e.level>i?'completed':''}">${n}</span>`).join('')}<span class="p404-star">${e.absolute?'★':'☆'}</span></div>
 <dl class="p404-info"><div><dt>Тип</dt><dd>${kind}</dd></div><div><dt>Назначение</dt><dd>${duty}</dd></div></dl>
-<dl class="p404-stats"><div><dt>Урон</dt><dd>${e.damage}</dd></div><div><dt>КД атаки</dt><dd>${e.cooldown.toFixed(1)} с</dd></div><div><dt>Промах</dt><dd>${e.miss*100}%</dd></div><div><dt>Крит</dt><dd>${e.critical*100}%</dd></div><div><dt>Магазин</dt><dd>${e.capacity||'—'}</dd></div><div><dt>Перезарядка</dt><dd>${e.capacity?e.reload.toFixed(1)+' с':'—'}</dd></div></dl>
+<dl class="p404-stats"><div><dt>Урон</dt><dd>${e.damage}</dd></div><div><dt>КД атаки</dt><dd>${e.cooldown.toFixed(1)} с</dd></div><div><dt>Промах</dt><dd>${Math.round(e.miss*100)}%</dd></div><div><dt>Крит</dt><dd>${Math.round(e.critical*100)}%</dd></div><div><dt>Магазин</dt><dd>${e.capacity||'—'}</dd></div><div><dt>Перезарядка</dt><dd>${e.capacity?e.reload.toFixed(1)+' с':'—'}</dd></div></dl>
 <div class="p404-actions"><button type="button" data-wardrobe-action="${esc(item.id)}"${!owned?' disabled':''}>${equipped?'Снять':'Надеть'}</button><button type="button" data-weapon-upgrade="${esc(instance.instanceId)}"${!offer||!owned||isBattleActive?' disabled':''}>${esc(offer?.label||'АБСОЛЮТ ★')}</button></div>
 <section class="p404-slip"><img class="p404-slip-art" src="${asset('assets/ui/wardrobe/clipboard-v2/slip-matched.webp')}" alt=""><img class="p404-coffee" src="${asset('assets/ui/wardrobe/clipboard-v2/coffee-arc.webp')}" alt="" aria-hidden="true"><div class="p404-slip-content">
 <header class="p404-slip-document-header"><img class="p404-slip-logo" src="assets/ui/wardrobe/requested-header-emblem.webp" alt="Утверждённая эмблема учреждения"><div class="p404-slip-header-text"><small class="p404-slip-ministry">МИНИСТЕРСТВО ЗДРАВООХРАНЕНИЯ</small><div class="p404-slip-institution"><span>ЦЕНТР ИНТЕНСИВНОГО ЛЕЧЕНИЯ</span><span>ПСИХИЧЕСКИХ РАССТРОЙСТВ №404</span></div><small class="p404-slip-department">ОТДЕЛ УЧЁТА ВООРУЖЕНИЯ</small></div></header><strong class="p404-slip-title">${esc(title)}</strong><svg class="p404-title-underline" viewBox="0 0 500 14" preserveAspectRatio="none" aria-hidden="true"><path d="M5 8 C106 6 179 10 258 7 S399 6 493 8"/><path d="M14 11 C141 10 237 12 356 10 S449 10 480 11"/></svg><div class="p404-slip-series p404-hand">${series}</div>
