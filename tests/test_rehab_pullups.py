@@ -85,6 +85,8 @@ class RehabPullupTests(unittest.TestCase):
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});self.page.clock.run_for(150);self.assertEqual(self.page.locator('.rehab-pullups').get_attribute('data-pullup-held'),'false');cdp.detach()
         self.assertEqual(self.page.locator('.pullup-world').evaluate('e=>getComputedStyle(e).transform'),'none')
         self.page.clock.resume();self.page.screenshot(path=str(OUT/'landscape.png'));self.page.keyboard.press('Escape')
+        # The remaining scenario tests missing exercise art, after the short touch viewport check.
+        self.page.set_viewport_size({'width':1280,'height':800})
         self.page.route('**/assets/rehabilitation/pullup-patient.png',lambda r:r.abort());self.page.reload(wait_until='networkidle')
         self.page.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"');self.page.locator('#scene-loading').wait_for(state='hidden')
         self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
