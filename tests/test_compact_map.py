@@ -5,7 +5,6 @@ Bounds from Playwright are in the outer page's CSS pixels, rather than the
 """
 from pathlib import Path
 import json
-import time
 import unittest
 
 from tests import test_game
@@ -121,10 +120,17 @@ class CompactMapTests(unittest.TestCase):
         return self.plan()
 
     def preview(self,room):
-        pin=self.game.locator(f'.quest-map-pin[data-room="{room}"]')
-        self.assert_touch_target(pin,'door:'+room)
+        # Descriptions are optional. Map doors themselves now travel on one tap.
         self.last_plan_position=self.game.locator('.quest-blueprint-viewport').evaluate('e=>({left:e.scrollLeft,top:e.scrollTop})')
-        pin.tap()
+        tab=self.game.locator('[data-compact-map-view="details"]')
+        self.assert_touch_target(tab,'descriptions-tab');tab.tap()
+        disclosure=self.game.locator('.quest-map-descriptions')
+        if not disclosure.evaluate('e=>e.open'):
+            summary=disclosure.locator('summary')
+            self.assert_touch_target(summary,'descriptions-disclosure');summary.tap()
+        control=disclosure.locator(f'[data-preview-room="{room}"]')
+        self.assert_touch_target(control,'description:'+room)
+        control.tap()
         self.game.wait_for_function('document.querySelector("#map-modal").dataset.compactView==="details"')
         card=self.game.locator('.quest-room-preview')
         card.wait_for(state='visible')
@@ -172,48 +178,29 @@ class CompactMapTests(unittest.TestCase):
             after=viewport.evaluate('e=>({left:e.scrollLeft,top:e.scrollTop})')
             self.measurements.append({'label':'native-touch-pan','axis':axis,'before':before,'after':after})
 
-    def native_pair_and_wait(self,x,y,room):
-        # Observe actual browser delivery; a 70ms host wait is not proof that
-        # a busy browser dispatched the two native taps 70ms apart.
-        self.game.evaluate('''()=>{
-            const events=[],types=['pointerdown','touchstart','touchend','click','dblclick'];
+    def native_tap_and_wait(self,x,y,room):
+        self.game.evaluate("""()=>{
+            const events=[],types=['pointerdown','touchstart','touchend','click'];
             const listener=event=>{
                 const point=event.changedTouches?.[0]||event;
                 const button=event.target.closest?.('button');
-                events.push({type:event.type,timeStamp:event.timeStamp,now:performance.now(),detail:event.detail,
-                    clientX:point.clientX,clientY:point.clientY,targetRoom:button?.dataset.room||null,
-                    targetId:button?.id||null,targetClass:button?.className||null,
-                    mapView:document.querySelector('#map-modal')?.dataset.compactView});
+                events.push({type:event.type,timeStamp:event.timeStamp,detail:event.detail,isTrusted:event.isTrusted,
+                    clientX:point.clientX,clientY:point.clientY,targetRoom:button?.dataset.room||null});
             };
             for(const type of types)document.addEventListener(type,listener,true);
-            window.compactPairProbe={stop:()=>{for(const type of types)document.removeEventListener(type,listener,true);return events;}};
-        }''')
-        host={}
+            window.compactTapProbe={stop:()=>{for(const type of types)document.removeEventListener(type,listener,true);return events;}};
+        }""")
         try:
-            host['beforeFirst']=time.monotonic()*1000
             self.page.touchscreen.tap(x,y)
-            host['afterFirst']=time.monotonic()*1000
-            self.page.wait_for_timeout(70)
-            host['beforeSecond']=time.monotonic()*1000
-            self.page.touchscreen.tap(x,y)
-            host['afterSecond']=time.monotonic()*1000
-            self.game.wait_for_function('''room=>PalataQuestPrototype.snapshot().room===room&&!document.querySelector('#quest-location-screen').classList.contains('hidden')''',arg=room,timeout=10000)
+            self.game.wait_for_function("""room=>PalataQuestPrototype.snapshot().room===room&&!document.querySelector('#quest-location-screen').classList.contains('hidden')""",arg=room,timeout=10000)
         finally:
-            observed=self.game.evaluate('''()=>({events:compactPairProbe.stop(),room:PalataQuestPrototype.snapshot().room,mapView:document.querySelector('#map-modal')?.dataset.compactView})''')
-            record={'label':'native-double-tap-delivery','viewport':self.page.viewport_size,
-                'expectedRoom':room,'plannedMainPoint':{'x':x,'y':y},'requestedHostDelayMs':70,
-                'hostMonotonicMs':host,**observed}
-            for kind in ['pointerdown','touchstart','touchend','click']:
-                events=[event for event in observed['events'] if event['type']==kind]
-                if len(events)>=2:
-                    record[kind+'DispatchGapMs']=events[1]['now']-events[0]['now']
-                    record[kind+'TimestampGapMs']=events[1]['timeStamp']-events[0]['timeStamp']
-            self.measurements.append(record)
-            OUT.mkdir(parents=True,exist_ok=True)
-            viewport=self.page.viewport_size
-            OUT.joinpath(f'native-pair-{viewport["width"]}x{viewport["height"]}.json').write_text(json.dumps(record,ensure_ascii=False,indent=2))
+            events=self.game.evaluate('compactTapProbe.stop()')
+            clicks=[event for event in events if event['type']=='click' and event['targetRoom']==room]
+            self.assertEqual(len(clicks),1,events)
+            self.assertTrue(clicks[0]['isTrusted'],events)
+            self.measurements.append({'label':'native-single-tap-delivery','expectedRoom':room,'events':events})
 
-    def test_touch_map_reaches_every_door_and_single_preview_does_not_travel(self):
+    def test_touch_map_reaches_every_door_and_optional_preview_does_not_travel(self):
         for width,height in VIEWPORTS:
             with self.subTest(viewport=(width,height)):
                 self.open_game(width,height)
@@ -256,7 +243,7 @@ class CompactMapTests(unittest.TestCase):
                 self.assertEqual(self.progress()['room'],original)
                 self.assertEqual(self.ledger(),ledger)
 
-    def test_native_enter_double_tap_back_collapse_and_reload_preserve_progress(self):
+    def test_optional_enter_single_tap_back_collapse_and_reload_preserve_progress(self):
         for width,height in VIEWPORTS:
             with self.subTest(viewport=(width,height)):
                 self.open_game(width,height);self.open_map();ledger=self.ledger()
@@ -269,9 +256,9 @@ class CompactMapTests(unittest.TestCase):
                 self.assertAlmostEqual(restored_position['left'],plan_position['left'],delta=1)
                 self.assertAlmostEqual(restored_position['top'],plan_position['top'],delta=1)
                 pin=self.game.locator('.quest-map-pin[data-room="ward407"]')
-                box=self.assert_touch_target(pin,'double-tap-door')
+                box=self.assert_touch_target(pin,'single-tap-door')
                 x=box['x']+box['width']/2;y=box['y']+box['height']/2
-                self.native_pair_and_wait(x,y,'ward407')
+                self.native_tap_and_wait(x,y,'ward407')
                 self.assert_scene_unchanged_size()
                 paper=self.game.locator('.scene-paper')
                 toggle=self.game.locator('[data-room-info-toggle]')
@@ -299,7 +286,10 @@ class CompactMapTests(unittest.TestCase):
                 self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
                 state=self.progress();ledger=self.ledger()
                 self.assertFalse(state['allSectionsUnlocked'])
-                self.open_map();card=self.preview('nurse')
+                self.open_map()
+                pin=self.game.locator('.quest-map-pin[data-room="nurse"]')
+                self.assert_touch_target(pin,'locked-door');pin.tap()
+                card=self.game.locator('.quest-room-preview');card.wait_for(state='visible')
                 enter=card.locator('[data-enter-room="nurse"]')
                 self.assertTrue(enter.is_disabled())
                 self.assert_touch_target(enter,'locked-enter',enabled=False)
@@ -315,81 +305,56 @@ class CompactMapTests(unittest.TestCase):
                 self.assertFalse(self.progress()['flags'].get('unlockB',False))
                 self.assertEqual(self.ledger(),ledger)
 
-    def test_synthetic_delayed_click_replay_respects_original_touch_and_invalid_intents(self):
-        """Replay the recorded event timestamp/dispatch mismatch, not native CPU lag."""
-        for width,height in VIEWPORTS:
-            for scenario in ['valid','expired-timestamp','different-position','closed-intent']:
-                with self.subTest(viewport=(width,height),synthetic_replay=scenario):
-                    self.open_game(width,height);self.open_map()
-                    original=self.progress()['room'];ledger=self.ledger()
-                    self.game.evaluate('''()=>{
-                        window.compactReplayFirst=null;
-                        const listener=event=>{const pin=event.target.closest?.('.quest-map-pin[data-room="ward407"]');if(!pin)return;
-                            compactReplayFirst={timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY,
-                                detail:event.detail,isTrusted:event.isTrusted,room:pin.dataset.room};
-                            document.removeEventListener('click',listener,true);
-                        };
-                        document.addEventListener('click',listener,true);
-                    }''')
-                    self.preview('ward407')
-                    first=self.game.evaluate('compactReplayFirst')
-                    self.assertTrue(first['isTrusted'],first)
-                    self.assertEqual(first['detail'],1,first)
-                    self.assertEqual(self.progress()['room'],original)
-                    if scenario=='closed-intent':
-                        self.page.keyboard.press('Escape')
-                        self.game.locator('#map-modal').wait_for(state='hidden')
-                        self.page.wait_for_timeout(350)
-                        self.open_map()
-                    # Synthetic delivery occurs after the real preview is visible,
-                    # while its timestamp describes the second original native tap.
-                    replay=self.game.evaluate('''({first,scenario})=>{
-                        const scale=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--touch-ui-scale'))||1;
-                        let x=first.clientX,y=first.clientY;
-                        if(scenario==='different-position'){
-                            const candidates=[[40,0],[-40,0],[0,40],[0,-40]];
-                            const safe=candidates.map(([dx,dy])=>({x:x+dx*scale,y:y+dy*scale})).find(point=>{
-                                const e=document.elementFromPoint(point.x,point.y);
-                                return e&&e.closest('#map-modal')&&!e.closest('button,a,input,select,textarea,[role="button"]');
-                            });
-                            if(!safe)throw new Error('No non-action document point is available for the spatial replay');
-                            x=safe.x;y=safe.y;
-                        }
-                        const target=document.elementFromPoint(x,y);
-                        if(!target||!target.closest('#map-modal'))throw new Error('Replay point is outside the actual map UI');
-                        if(scenario!=='closed-intent'&&target.closest('button,a,input,select,textarea,[role="button"]'))throw new Error('Replay point overlaps a legitimate document action');
-                        const stamp=first.timeStamp+(scenario==='expired-timestamp'?1000:162);
-                        const event=new MouseEvent('click',{bubbles:true,cancelable:true,view:window,
-                            detail:2,button:0,buttons:0,clientX:x,clientY:y});
-                        Object.defineProperty(event,'timeStamp',{value:stamp});
-                        const metadata={synthetic:true,isTrusted:event.isTrusted,timeStamp:event.timeStamp,
-                            elapsedMs:event.timeStamp-first.timeStamp,detail:event.detail,clientX:x,clientY:y,
-                            physicalDistancePx:Math.hypot(x-first.clientX,y-first.clientY)/scale,
-                            targetTag:target.tagName,targetId:target.id,targetClass:target.className,
-                            targetRoom:target.closest('.quest-map-pin')?.dataset.room||null,
-                            mapViewBefore:document.querySelector('#map-modal').dataset.compactView};
-                        metadata.dispatchReturned=target.dispatchEvent(event);
-                        metadata.defaultPrevented=event.defaultPrevented;
-                        return metadata;
-                    }''',{'first':first,'scenario':scenario})
-                    self.assertFalse(replay['isTrusted'])
-                    if scenario=='valid':
-                        self.game.wait_for_function('PalataQuestPrototype.snapshot().room==="ward407"&&!document.querySelector("#quest-location-screen").classList.contains("hidden")')
-                        self.assert_scene_unchanged_size()
-                    else:
-                        # Also let a normal single-preview timeout settle. This
-                        # is a UI event replay, never a direct engine operation.
-                        self.page.wait_for_timeout(350)
-                        self.assertEqual(self.progress()['room'],original)
-                        self.assertTrue(self.game.locator('#quest-location-screen').is_hidden())
-                        self.assertTrue(self.game.locator('#map-modal').is_visible())
-                    self.assertEqual(self.ledger(),ledger)
-                    record={'label':'synthetic-delayed-click-replay','viewport':self.page.viewport_size,
-                        'scenario':scenario,'firstNativeEvent':first,'replayedUiEvent':replay,
-                        'finalRoom':self.progress()['room'],'ledgerUnchanged':self.ledger()==ledger}
-                    self.measurements.append(record)
-                    OUT.mkdir(parents=True,exist_ok=True)
-                    OUT.joinpath(f'synthetic-replay-{scenario}-{width}x{height}.json').write_text(json.dumps(record,ensure_ascii=False,indent=2))
+    def test_native_keyboard_enters_available_rooms_and_keeps_locked_gate(self):
+        self.open_game(1280,720,touch=False)
+        self.game.locator('#location-card-box').click()
+        ledger=self.ledger()
+        for key,room in [('Enter','A'),('Space','collector')]:
+            pin=self.game.locator(f'.quest-map-pin[data-room="{room}"]')
+            pin.press(key)
+            self.game.wait_for_function("""room=>PalataQuestPrototype.snapshot().room===room&&!document.querySelector('#quest-location-screen').classList.contains('hidden')""",arg=room)
+            self.assertEqual(self.ledger(),ledger)
+            self.game.locator('.quest-room-tools button').first.click()
+        self.game.locator('#map-modal .btn-close-map').click()
+        self.game.locator('.room-trip-switch').click()
+        self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
+        self.game.locator('#location-card-box').click()
+        before=self.progress();ledger=self.ledger()
+        for key in ['Enter','Space']:
+            self.game.locator('.quest-map-pin[data-room="nurse"]').press(key)
+            card=self.game.locator('.quest-room-preview');card.wait_for(state='visible')
+            self.assertTrue(card.locator('[data-enter-room="nurse"]').is_disabled())
+            self.assertEqual(self.progress(),before)
+            self.assertEqual(self.ledger(),ledger)
+            self.assertTrue(self.game.locator('#quest-location-screen').is_hidden())
+        self.assertEqual(self.game.locator('.quest-map-pin[aria-current="location"]').get_attribute('data-room'),before['room'])
+
+    def test_one_native_tap_uses_existing_route_animation_before_arrival(self):
+        self.open_game(844,390)
+        self.page.emulate_media(reduced_motion='no-preference')
+        self.open_map()
+        before=self.progress();ledger=self.ledger()
+        pin=self.game.locator('.quest-map-pin[data-room="A"]')
+        box=self.assert_touch_target(pin,'animated-single-tap')
+        # Record the actual native click after its pin handler starts travel.
+        # No engine calls, fake animation, state override or forced input.
+        self.game.evaluate("""()=>document.addEventListener('click',event=>{
+            if(!event.target.closest?.('.quest-map-pin[data-room="A"]'))return;
+            const marker=document.querySelector('.quest-traveller');
+            const animation=marker?.getAnimations()[0];
+            window.mapAnimationProbe={isTrusted:event.isTrusted,room:PalataQuestPrototype.snapshot().room,
+                busy:document.querySelector('#map-floors-view').getAttribute('aria-busy'),
+                marker:!!marker,duration:animation?.effect.getTiming().duration};
+        },{once:true})""")
+        self.native_tap_and_wait(box['x']+box['width']/2,box['y']+box['height']/2,'A')
+        probe=self.game.evaluate('mapAnimationProbe')
+        self.assertTrue(probe['isTrusted'],probe)
+        self.assertEqual(probe['room'],before['room'],probe)
+        self.assertEqual(probe['busy'],'true',probe)
+        self.assertTrue(probe['marker'],probe)
+        self.assertGreaterEqual(probe['duration'],700,probe)
+        self.assertEqual(self.ledger(),ledger)
+        self.measurements.append({'label':'existing-route-animation','probe':probe})
 
     def test_desktop_keeps_the_original_canvas_and_has_no_touch_layout(self):
         self.open_game(1280,720,touch=False)

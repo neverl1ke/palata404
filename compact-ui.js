@@ -67,7 +67,7 @@
         if (floor && !floor.querySelector('.compact-map-help')) {
             const help = document.createElement('p');
             help.className = 'compact-map-help';
-            help.textContent = 'Двигайте план пальцем. Два быстрых нажатия — войти.';
+            help.textContent = 'Двигайте план пальцем. Одно нажатие — войти. Описания — в «Описание и действия».';
             floor.append(help);
         }
         if (header.querySelector('.compact-map-tabs')) return;

@@ -14,7 +14,7 @@ class RehabTrainingTests(unittest.TestCase):
 
     def gym(self):
         self.page.locator('#location-card-box').click()
-        self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.locator('[data-rehab-equipment="rope"]').click()
         self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"')
 

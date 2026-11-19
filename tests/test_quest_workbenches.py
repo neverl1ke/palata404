@@ -565,8 +565,12 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.page.keyboard.press('ArrowRight')
         self.page.wait_for_function('document.querySelector(".quest-blueprint-viewport").scrollLeft>250')
 
-        # A single click reveals the room description below the panned plan.
-        self.page.locator('.quest-map-pin[data-room="nurse"]').click()
+        # Optional descriptions stay available without starting travel.
+        before=self.page.evaluate('PalataQuestPrototype.snapshot().room')
+        descriptions=self.page.locator('.quest-map-descriptions')
+        descriptions.locator('summary').click()
+        descriptions.locator('[data-preview-room="nurse"]').click()
+        self.assertEqual(self.page.evaluate('PalataQuestPrototype.snapshot().room'),before)
         self.page.wait_for_function('''()=>{
             const card=document.querySelector('.quest-room-preview');if(!card)return false;
             const r=card.getBoundingClientRect(),frame=card.closest('.quest-floor').getBoundingClientRect();
@@ -590,7 +594,7 @@ class QuestWorkbenchTests(unittest.TestCase):
         paper.get_by_role('button',name='Вернуться к карте',exact=True).click()
         self.assertTrue(self.page.locator('#map-modal').is_visible())
         self.assertTrue(self.page.locator('#quest-location-screen').is_hidden())
-        # The existing fast double-click route remains usable too.
+        # The map door itself enters on one click without opening a description.
         ui.room(self.page,'ward404')
         self.assertEqual(self.progress()['room'],'ward404')
 

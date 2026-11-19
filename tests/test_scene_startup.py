@@ -77,7 +77,7 @@ class SceneStartupTests(unittest.TestCase):
         self.page.locator('.room-trip-switch').click()
         self.page.locator('#quest-unlock-all').click()
         self.page.evaluate('toggleMapModal(true)')
-        self.page.locator('.quest-map-pin[data-room="nurse"]').dblclick(delay=35)
+        self.page.locator('.quest-map-pin[data-room="nurse"]').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="nurse"')
         self.page.locator('[data-action="boss:nurse"]').click()
         self.page.wait_for_function('isBattleActive')
@@ -114,7 +114,7 @@ class SceneStartupTests(unittest.TestCase):
             for room in ['gym','procedure']:
                 with self.subTest(mode=mode,room=room):
                     self.page.locator('#location-card-box').click()
-                    self.page.locator(f'.quest-map-pin[data-room="{room}"]').dblclick(delay=40)
+                    self.page.locator(f'.quest-map-pin[data-room="{room}"]').click()
                     self.page.locator('#quest-location-screen').wait_for(state='visible')
                     if room=='gym':
                         self.page.locator('[data-rehab-equipment=rope]').click()
@@ -137,7 +137,7 @@ class SceneStartupTests(unittest.TestCase):
         self.page.goto(self.url+'play.html')
         game=self.page.frames[1]
         game.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"')
-        game.locator('#location-card-box').click();game.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        game.locator('#location-card-box').click();game.locator('.quest-map-pin[data-room="gym"]').click()
         game.locator('#quest-location-screen').wait_for(state='visible')
         self.page.reload(wait_until='domcontentloaded');game=self.page.frames[1]
         game.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"')

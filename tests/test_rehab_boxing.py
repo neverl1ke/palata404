@@ -13,7 +13,7 @@ class RehabBoxingTests(unittest.TestCase):
 
     def gym(self):
         self.page.locator('#location-card-box').click()
-        self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
         self.page.locator('[data-rehab-equipment=bag]').click()
         self.page.locator('.rehab-boxing').wait_for(state='visible')
@@ -103,7 +103,7 @@ class RehabBoxingTests(unittest.TestCase):
         self.page.locator('[data-boxing-back]').click()
 
     def gym_without_ready(self):
-        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
         self.page.locator('[data-rehab-equipment=bag]').click()
 

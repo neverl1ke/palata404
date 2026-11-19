@@ -320,7 +320,7 @@ class GameTests(unittest.TestCase):
         self.page.locator('#quest-unlock-all').click()
         self.page.locator('.room-trip-switch').click()
         self.page.locator('#location-card-box').click()
-        self.page.locator(f'.quest-map-pin[data-room="{boss}"]').dblclick(delay=40)
+        self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
         self.page.wait_for_selector(f'[data-scene-room="{boss}"]')
 
     def test_local_resources_markup_and_event_handlers(self):

@@ -109,7 +109,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         self.page.evaluate('discardWardrobeSession();closeCustomization();stats.baseDamage=300;recalculateEquipmentStats()')
         self.page.locator('#quest-unlock-all').click()
         self.page.locator('#location-card-box').click()
-        self.page.locator('.quest-map-pin[data-room="doctor"]').dblclick(delay=40)
+        self.page.locator('.quest-map-pin[data-room="doctor"]').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="doctor"')
         before_fight=self.page.evaluate('({level:stats.level,silver:stats.silver,pills:stats.pills,bucks:stats.bucks})')
         self.page.locator('[data-action="boss:doctor"]').click()

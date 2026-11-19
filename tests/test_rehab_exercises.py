@@ -10,7 +10,7 @@ class RehabExercisesTests(unittest.TestCase):
  tearDown=test_game.GameTests.tearDown
  load=test_game.GameTests.load
  def gym(self,kind=None):
-  self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room=gym]').dblclick(delay=40);self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
+  self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room=gym]').click();self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
   if kind:self.page.locator(f'[data-rehab-equipment={kind}]').click();self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"')
  def test_bench_requires_input_full_reps_and_charges_once(self):
   self.load();self.gym('bench');self.page.clock.install();self.page.clock.pause_at((self.page.evaluate('Date.now()')+100)/1000);self.page.locator('[data-exercise-start]').click();self.page.clock.run_for(2000)

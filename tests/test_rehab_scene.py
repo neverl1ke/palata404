@@ -14,7 +14,7 @@ class RehabSceneTests(unittest.TestCase):
 
     def gym(self):
         self.page.locator('#location-card-box').click()
-        self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
         return self.page.locator('[data-scene-room="gym"]')
 

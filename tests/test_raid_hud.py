@@ -11,7 +11,7 @@ class RaidHUDTests(unittest.TestCase):
  load=support.GameTests.load
  def enter(self,weapon='gear-aks',boss='nurse'):
   self.load();self.page.locator('#quest-unlock-all').click();self.page.locator('.room-trip-switch').click()
-  self.page.locator('#location-card-box').click();self.page.locator(f'.quest-map-pin[data-room="{boss}"]').dblclick(delay=40)
+  self.page.locator('#location-card-box').click();self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
   self.page.wait_for_selector(f'[data-scene-room="{boss}"]')
   self.page.evaluate('''([weapon,boss])=>{stats.baseArmor=10000;recalculateEquipmentStats();equipPaperDollItem('weapon',weapon);startBossFight(boss);}''',[weapon,boss])
   self.page.locator('#nurse-battle-modal').wait_for(state='visible')

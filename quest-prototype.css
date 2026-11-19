@@ -183,6 +183,201 @@
 .scene-document-actions{display:flex;flex-direction:column;gap:6px}
 .scene-document-actions h4{margin:0 0 2px;font-size:14px}
 .scene-document-actions button{width:100%;white-space:normal;text-align:left}
+
+/* Patient C1: clue controls sit by the painted mechanism and lower cupboard. */
+#quest-location-screen .painted-target[data-c1-direct] {
+    min-width: 44px;
+    min-height: 44px;
+    border-color: #f0d398;
+    box-shadow: inset 0 0 16px #dfca8c32, 0 0 8px #282015a0 !important;
+}
+#quest-location-screen .painted-target[data-c1-direct] span {
+    bottom: 6px;
+    border: 1px solid #f0d398;
+}
+.c1-inspection {
+    --c1-ui-scale: 1;
+    --c1-font: var(--document-font, 'Courier New', monospace);
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    font: calc(13px * var(--c1-ui-scale))/1.32 var(--c1-font);
+}
+html[data-touch-ui=true] #quest-location-screen :is(.c1-inspection,.painted-target[data-c1-direct]) {
+    --c1-ui-scale: var(--touch-ui-scale, 1);
+}
+html[data-touch-ui=true] #quest-location-screen .painted-target[data-c1-direct] {
+    min-width: calc(45px * var(--c1-ui-scale));
+    min-height: calc(45px * var(--c1-ui-scale));
+}
+html[data-touch-ui=true] #quest-location-screen .painted-target[data-c1-direct] span {
+    font: calc(13px * var(--c1-ui-scale))/1.2 var(--c1-font, 'Courier New', monospace);
+    padding: calc(4px * var(--c1-ui-scale)) calc(7px * var(--c1-ui-scale));
+}
+.c1-inspection .c1-button {
+    min-width: calc(45px * var(--c1-ui-scale));
+    min-height: calc(45px * var(--c1-ui-scale));
+    box-sizing: border-box;
+    padding: calc(6px * var(--c1-ui-scale)) calc(8px * var(--c1-ui-scale));
+    color: #302619;
+    background: #e9d7ad var(--paper-material-strip) center/cover no-repeat;
+    border: 1px solid #926f43;
+    border-radius: 3px;
+    font: inherit;
+    white-space: normal;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+.c1-inspection .c1-button:focus-visible {
+    outline: 3px solid #f7e8ab;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #24271e;
+}
+.c1-inspection .c1-button[aria-invalid=true] {
+    border-color: #a13e2b;
+    box-shadow: inset 0 0 0 2px #a13e2b;
+}
+.c1-panel {
+    position: absolute;
+    left: 73.55%;
+    top: 51%;
+    width: min(calc(282px * var(--c1-ui-scale)), 47%);
+    box-sizing: border-box;
+    padding: calc(8px * var(--c1-ui-scale));
+    display: grid;
+    gap: calc(6px * var(--c1-ui-scale));
+    transform: translate(-50%, -50%);
+    background: linear-gradient(142deg, #5e5141, #2b2923);
+    border: 1px solid #aa9270;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px #17140dba;
+    pointer-events: auto;
+}
+.c1-controls {
+    display: flex;
+    align-items: stretch;
+    gap: calc(5px * var(--c1-ui-scale));
+}
+.c1-controls [data-choice] { flex: 1; }
+.c1-controls .c1-close { margin-left: auto; }
+.c1-paper {
+    color: #302619;
+    background: #dfc99f var(--paper-material-landscape) center/cover no-repeat;
+}
+.c1-clue {
+    margin: 0;
+    max-height: 37vh;
+    overflow: auto;
+    padding: calc(6px * var(--c1-ui-scale));
+    border-radius: 2px;
+    overscroll-behavior: contain;
+}
+.c1-mechanism {
+    display: grid;
+    gap: calc(4px * var(--c1-ui-scale));
+    color: #f4e6c6;
+}
+.c1-mechanism-row {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0,1fr);
+    gap: 0.7em;
+    align-items: center;
+}
+.c1-mechanism-track {
+    overflow: hidden;
+    position: relative;
+    display: block;
+    height: calc(12px * var(--c1-ui-scale));
+    border: 1px solid #9b8462;
+    border-radius: 2px;
+    background: #201d18;
+    box-shadow: inset 0 2px 4px #0009;
+}
+.c1-mechanism-track::before {
+    position: absolute;
+    content: '';
+    inset: 1px auto 1px 0;
+    width: 74%;
+    border-right: 2px solid #dac396;
+    background: linear-gradient(#a29172, #625640 46%, #b6a586 51%, #857357);
+    box-shadow: 2px 0 4px #000b;
+}
+.c1-latch::before { clip-path: polygon(0 0, 87% 0, 100% 50%, 87% 100%, 0 100%); }
+.c1-bolt::before { width: 63%; }
+.c1-inspection:not([data-c1-stage="0"]) .c1-latch::before { transform: translateX(-62%); }
+.c1-inspection[data-c1-stage="1"] .c1-latch::before { animation: c1-retract-latch 250ms ease-out; }
+@keyframes c1-retract-latch {
+    from { transform: translateX(0); }
+    to { transform: translateX(-62%); }
+}
+
+/* The masks use the native 1536×1024 Patient collector source. The existing
+   towel and table stay as foreground cutouts while the two lower flaps swing. */
+.c1-cabinet-opening,
+.c1-cabinet-interior,
+.c1-cabinet-flap {
+    position: absolute;
+    inset: 0;
+}
+.c1-cabinet-interior {
+    clip-path: polygon(23.63% 69.24%, 42.12% 66.60%, 42.64% 67.29%, 43.23% 68.36%, 44.21% 69.04%, 45.31% 68.16%, 47.27% 66.99%, 47.72% 66.11%, 50.20% 65.62%, 50.20% 76.07%, 49.22% 76.66%, 48.63% 77.44%, 48.63% 78.91%, 49.54% 79.79%, 50.20% 80.08%, 50.20% 83.79%, 23.63% 89.06%);
+    background:
+        linear-gradient(90deg, #171d17ce, #3035275c 35%, #151b15bd),
+        linear-gradient(174deg, #333b2d 66%, #151c16 70%, #454a38 82%, #2a3025 83%, #5d5b43 87%, #171e17 90%);
+}
+.c1-cabinet-flap {
+    background: url('assets/quest-scenes/collector-patient-pilot.webp') center / 100% 100% no-repeat;
+    transform: rotateY(var(--c1-open-angle));
+    filter: brightness(.86);
+}
+.c1-cabinet-left {
+    --c1-open-angle: -77deg;
+    transform-origin: 23.63% 80%;
+    clip-path: polygon(23.63% 69.24%, 38.22% 67.19%, 38.22% 85.84%, 23.63% 89.06%);
+}
+.c1-cabinet-right {
+    --c1-open-angle: 77deg;
+    transform-origin: 50.20% 80%;
+    clip-path: polygon(38.22% 67.19%, 42.12% 66.60%, 42.64% 67.29%, 43.23% 68.36%, 44.21% 69.04%, 45.31% 68.16%, 47.27% 66.99%, 47.72% 66.11%, 50.20% 65.62%, 50.20% 76.07%, 49.22% 76.66%, 48.63% 77.44%, 48.63% 78.91%, 49.54% 79.79%, 50.20% 80.08%, 50.20% 83.79%, 38.22% 85.84%);
+}
+.c1-inspection[data-c1-stage="1"] .c1-cabinet-flap { animation: c1-open-cabinet 380ms ease-out; }
+@keyframes c1-open-cabinet {
+    from { transform: rotateY(0); filter: none; }
+    to { transform: rotateY(var(--c1-open-angle)); filter: brightness(.86); }
+}
+.c1-inspection .c1-cabinet-document {
+    position: absolute;
+    left: 37%;
+    top: 77%;
+    transform: translate(-50%, -50%);
+    max-width: 25%;
+    box-shadow: 2px 5px 7px #141711c9;
+}
+.c1-inspection .c1-cabinet-document::before {
+    content: '';
+    display: block;
+    width: 2.5em;
+    height: .55em;
+    margin: .1em auto .3em;
+    border-block: 1px solid #816846b0;
+}
+.c1-inspection[data-c1-inspection="supplyNote"] > .c1-close {
+    position: absolute;
+    left: 37%;
+    bottom: 2%;
+    transform: translateX(-50%);
+}
+.c1-panel.c1-cabinet-receipt {
+    left: 37%;
+    top: 49%;
+    background: #dfc99f var(--paper-material-landscape) center/cover no-repeat;
+}
+.c1-cabinet-receipt .c1-close { justify-self: end; }
+@media (prefers-reduced-motion: reduce) {
+    .c1-inspection[data-c1-stage="1"] .c1-cabinet-flap,
+    .c1-inspection[data-c1-stage="1"] .c1-latch::before { animation: none; }
+}
 .quest-order-purpose{border-left:3px solid #7b7155;padding-left:10px;color:#493e2d}.quest-order-deliverable{font-size:12px;color:#63563e}
 .quest-order-preview{margin:0 0 12px;padding:8px 10px;border-left:2px solid #84765b;background:#eee5ce;color:#493e2d;font-size:12px}.quest-order-preview span,.quest-order-preview small{display:block}.quest-order-preview small{margin-top:5px;color:#63563e;font-size:11px}
 
@@ -238,3 +433,8 @@
 /* Contextual guidance uses the existing room paper and its native touch scale. */
 .quest-room-next{border-top:1px solid #8e7958;margin-top:12px;padding-top:10px}
 .scene-paper [data-interaction-hint] summary{cursor:pointer;min-height:44px;padding-block:10px;box-sizing:border-box}
+
+/* Optional room descriptions do not intercept the map's direct travel action. */
+.quest-map-descriptions>summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 0;font:14px/1.4 var(--document-font,'Courier New',monospace)}
+.quest-map-description-list{display:flex;flex-direction:column;gap:6px;padding-block:6px}
+.quest-map-description-list>button{width:100%;white-space:normal;text-align:left}

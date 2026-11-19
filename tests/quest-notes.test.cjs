@@ -110,6 +110,23 @@ test('story notebook follows completed interaction steps, not debug access or un
  a.deepEqual(notes(E.restore(clone(s)),'С1'),out);a.deepEqual(notes(s,'П3'),[]);
 });
 
+test('opening the С1 cabinet records no inventory; inspection persists exactly one note',()=>{
+ const s=E.initial();go(s,'collector');
+ const inspect=state=>E.apply(state,{type:'interact',id:'supplyNote',choice:'cabinet'});
+ a.equal(inspect(s).ok,true);
+ a.equal(s.interactions.supplyNote,1);a.equal(notes(s,'С1').length,0);
+ const resumed=E.restore(clone(s));
+ a.equal(resumed.interactions.supplyNote,1);
+ a.equal(resumed.flags.reserveKnown,false);a.equal(notes(resumed,'С1').length,0);
+ a.equal(inspect(resumed).ok,true);
+ a.equal(resumed.flags.reserveKnown,true);a.equal(resumed.collectorCount,0);
+ const records=notes(resumed,'С1');a.deepEqual(records.map(item=>item.id),['supplyNote:1']);
+ a.match(records[0].text,/аварийная рукоять/);
+ a.equal(inspect(resumed).ok,false);
+ a.deepEqual(notes(E.restore(clone(resumed)),'С1'),records);
+ a.equal(resumed.transaction,0);a.deepEqual(resumed.cargo,[]);
+});
+
 test('completed current work remains readable after payout; accepting a new repeat replaces it honestly',()=>{
  const s=E.initial();accept(s,'d3');work(s,'job:baseline','chooseSubject','signA');go(s,'A');work(s,'job:baseline','inspect');work(s,'job:baseline','record');apply(s,{type:'switch'});work(s,'job:difference','inspect');work(s,'job:difference','noChanges');work(s,'job:difference','submit');apply(s,{type:'switch'});go(s,'doctor');
  const before=notes(s,'d3');a.ok(before.some(item=>item.status==='confirmed'));const paid=apply(s,{type:'action',id:'claim:d3'});a.deepEqual(paid.reward,{kind:'job',job:'d3',id:'d3:1',...E.payouts.d3});

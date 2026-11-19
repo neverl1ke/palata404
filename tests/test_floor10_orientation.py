@@ -72,12 +72,15 @@ class Floor10OrientationTests(unittest.TestCase):
 
     def room(self, destination):
         self.show_map()
-        card = self.preview(destination)
-        enter = card.locator(f'[data-enter-room="{destination}"]')
-        self.assert_touch_target(enter, 'enter:'+destination)
-        enter.tap()
-        self.game.wait_for_function('''room=>PalataQuestPrototype.snapshot().room===room&&
-            !document.querySelector('#quest-location-screen').classList.contains('hidden')''', arg=destination)
+        panel=self.game.locator('#floor-map-overview')
+        if panel.count() and panel.is_visible():
+            self.game.locator('.floor-map-overview-toggle').tap()
+            panel.wait_for(state='hidden')
+        pin=self.game.locator(f'.quest-map-pin[data-room="{destination}"]')
+        self.assert_touch_target(pin,'enter:'+destination)
+        pin.tap()
+        self.game.wait_for_function("""room=>PalataQuestPrototype.snapshot().room===room&&
+            !document.querySelector('#quest-location-screen').classList.contains('hidden')""",arg=destination)
 
     def preview(self, destination):
         # The overview is a real popover over the plan. Deliberately dismiss it
@@ -92,10 +95,15 @@ class Floor10OrientationTests(unittest.TestCase):
 
     def story_action(self, identifier, choices=()):
         action(self.game, identifier)
+        # The Patient reserve opens its physical cabinet on the first action.
+        if identifier=='supplyNote' and choices and choices[0]=='cabinet':
+            choices=choices[1:]
         for choice in choices:
-            mirror = self.game.locator(f'.scene-document-actions [data-scene-action="{choice}"]')
-            visible = next((item for item in mirror.all() if item.is_visible()), None)
-            (visible if visible is not None else self.game.locator(f'[data-choice="{choice}"]').first).click()
+            direct=self.game.locator(f'[data-c1-inspection] [data-choice="{choice}"]')
+            physical=next((item for item in direct.all() if item.is_visible()),None)
+            mirror=self.game.locator(f'.scene-document-actions [data-scene-action="{choice}"]')
+            visible=next((item for item in mirror.all() if item.is_visible()),None)
+            (physical if physical is not None else visible if visible is not None else self.game.locator(f'[data-choice="{choice}"]').first).click()
 
     def home(self):
         self.show_map()

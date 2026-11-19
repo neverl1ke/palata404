@@ -11,15 +11,111 @@ function caption(b){const s=document.createElement('span');s.textContent=b.textC
 function actionObject(id){if(id==='exercise')return 'M';if(['collect','supplyNote','takeHandle'].includes(id))return 'cabinet';if(id==='inspectDoor')return 'door';if(id==='job:difference'||id==='job:baseline')return current==='ward406'?'bed':current==='ward407'?'bell':current==='doctor'?'document':'sign';if(id==='markerA')return 'sign';if(id==='markerB'||id==='unlockB'||id==='unlockC')return current==='A'?'door':'frame';if(id==='observation')return 'document';if(id==='stairsPatient')return 'sign';if(id==='exit')return 'lock';if(id==='descend')return 'stairs';if(id==='job:tag')return 'tray';if(id==='job:linen')return 'linen';if(id==='job:deliver')return 'bed';if(id.includes('bell')||/^job:callRetest/.test(id))return 'bell';if(id==='job:callReview'||/^job:callService/.test(id))return current==='technical'?'cabinet':'document';if(id.startsWith('accept:')||id.startsWith('claim:')||id.startsWith('talk:')||id==='record'||id==='job:copies'||id==='job:log')return 'document';return null;}
 const parcelSvg='<svg viewBox="0 0 180 100" aria-hidden="true"><path d="M15 30L125 12 165 35 52 55Z" fill="#f4eedc" stroke="#80715a" stroke-width="2"/><path d="M15 30V70L52 91V55Z" fill="#b5aa91" stroke="#80715a" stroke-width="2"/><path d="M52 55L165 35V74L52 91Z" fill="#ddd3bc" stroke="#80715a" stroke-width="2"/><path d="M75 20L111 44V83M15 50L52 72 165 54" fill="none" stroke="#9d7952" stroke-width="4"/><rect x="114" y="49" width="39" height="25" rx="2" fill="#fff7dd" stroke="#776444"/><text x="133" y="67" text-anchor="middle" fill="#463721" font-size="17">406</text></svg>';
 const detailLabels={tag17:'Б-17',tag71:'Б-71',missingSignature:'09:15 · 406 · подпись: —',wrongTime:'Время: 09:15 / 09:15',working:'ВЫЗОВ ПРИНЯТ',broken:'НЕТ ОТВЕТА',order407:'08:05 · 407 → 08:20 · 408',order408:'08:20 · 408 → 08:05 · 407',changedTime:'08:00 → 03:00',changedName:'Дежурный: неизвестен'};
-window.PalataQuestScenes={render(host,room,mode,onInspect){window.PalataRehabScene?.dispose();current=room;currentMode=mode;hostScene=host;inspect=onInspect;used=new Set();host.className='quest-room-scene painted-room mode-'+mode;host.dataset.sceneRoom=room;const img=document.createElement('img');img.className='scene-painting';const art=window.PalataFloorArt.resolve(room,mode);img.src=art.background;host.classList.toggle('paired-art',art.paired);img.alt='';img.draggable=false;host.append(img);if(room==='gym')PalataRehabScene.mount(host,mode,id=>PalataRehabUI.select(id));window.PalataFloorArt.renderPerson(host,room,mode);for(const k of Object.keys(objects[room])){const b=document.createElement('button');b.type='button';b.className='painted-prop';const label=room==='gym'?({L:'Левый край мата',R:'Правый край мата',M:'Центр мата'})[k]:names[k];b.textContent=label;b.setAttribute('aria-label','Осмотреть: '+label);place(b,k);caption(b);b.addEventListener('click',()=>{b.classList.toggle('is-inspected');b.setAttribute('aria-pressed',String(b.classList.contains('is-inspected')));onInspect(label+': осмотрено. Доступные действия обозначены светящимся контуром.');});host.append(b);}if(room==='A'||room==='B'){const tag=document.createElement('span');tag.className='scene-live-mark';tag.textContent=room==='A'?'A/B':'B/C';tag.style.left=room==='A'?'23%':'55%';tag.style.top=room==='A'?'33%':'18%';host.append(tag);}},decorate(b,id){const kind=actionObject(id);b.setAttribute('aria-label',b.textContent);if(kind&&!used.has(kind)&&place(b,kind)){used.add(kind);b.classList.add('active-object');caption(b);hostScene.querySelectorAll('.painted-prop[data-object-kind="'+kind+'"]').forEach(x=>x.hidden=true);}else b.classList.add('scene-paper-action');},decorateChoice(b,choice){b.setAttribute('aria-label',b.textContent);if(detailLabels[choice]){const label=b.textContent;b.classList.add('scene-paper-choice','quest-evidence-choice');b.innerHTML='<span class="quest-evidence-card">'+detailLabels[choice]+'</span><span>'+label+'</span>';return;}if(choice==='linen'&&current==='linen'){place(b,'linen');b.classList.add('choice-object','quest-parcel-choice');b.innerHTML=parcelSvg+'<span>Забрать комплект 406</span>';return;}if(choice==='keyC'){b.classList.add('scene-key-object','choice-object');b.innerHTML='<svg viewBox="0 0 240 90" aria-hidden="true"><path d="M72 45h115v18h-16V51h-17v15h-17V51H72" fill="#b6a15c" stroke="#e8d597" stroke-width="3"/><circle cx="46" cy="45" r="27" fill="#b6a15c" stroke="#e8d597" stroke-width="3"/><circle cx="46" cy="45" r="14" fill="#353d3a"/><path d="M26 22L11 8" stroke="#dad2b3" stroke-width="2"/><rect x="1" y="1" width="42" height="18" rx="3" fill="#ded4ad"/><text x="22" y="14" text-anchor="middle" fill="#252720" font-size="12">B/C</text></svg><span>Взять ключ B/C</span>';return;}const kind=({record:'document',copy:'document',note:'clock',trace:current==='A'?'sign':'frame',mark:'sign',confirm:'document',handle:'door'})[choice]||choice;const physical=['door','cabinet','floor','wall','L','R','M','sign','bench','frame','clock','chair','tray','linen','bed','bell','lock','document'];if(physical.includes(kind)&&place(b,kind)){b.classList.add('choice-object');caption(b);}else b.classList.add('scene-paper-choice');},renderCargo(host,state,interaction){
+const c1Targets={
+ inspectDoor:{room:'A',kind:'door',label:'Дверь A/B'},
+ supplyNote:{room:'collector',kind:'cabinet',label:'Шкаф'},
+};
+
+function c1Target(id){
+ return currentMode==='patient'&&c1Targets[id]?.room===current?c1Targets[id]:null;
+}
+
+function decorateC1Action(button,id){
+ const target=c1Target(id);
+ if(!target)return false;
+ button.textContent=target.label;
+ button.setAttribute('aria-label',target.label);
+ place(button,target.kind);
+ if(id==='supplyNote'){
+  Object.assign(button.style,{left:'37%',top:'77%',width:'27%',height:'24%'});
+ }else{
+  Object.assign(button.style,{left:'74%',top:'46.5%',width:'21.5%',height:'42%'});
+ }
+ button.classList.add('active-object');
+ button.dataset.c1Direct=id;
+ used.add(target.kind);
+ caption(button);
+ hostScene.querySelector(`.painted-prop[data-object-kind="${target.kind}"]`)?.setAttribute('hidden','');
+ return true;
+}
+
+function c1Element(tag,className,text){
+ const element=document.createElement(tag);
+ element.className=className;
+ if(text)element.textContent=text;
+ return element;
+}
+
+function renderC1(scene,{id,stage,stepText,button,onChoice,onClose}){
+ const target=c1Target(id);
+ if(!target||scene!==hostScene)return null;
+ scene.querySelector(`.painted-prop[data-object-kind="${target.kind}"]`)?.setAttribute('hidden','');
+ const isDoor=id==='inspectDoor';
+ const inspection=c1Element('section','c1-inspection');
+ inspection.dataset.c1Inspection=id;
+ inspection.dataset.c1Stage=String(stage);
+ inspection.setAttribute('aria-label',target.label);
+ const close=button('Закрыть осмотр',onClose);
+ close.classList.add('c1-button','c1-close');
+ close.dataset.c1Close='true';
+ const choice=(label,key)=>{
+  const control=button(label,()=>onChoice(key,control));
+  control.classList.add('c1-button');
+  control.dataset.choice=key;
+  return control;
+ };
+ const panel=c1Element('div','c1-panel');
+ if(isDoor){
+  const mechanism=c1Element('div','c1-mechanism');
+  for(const [kind,label] of [['latch','Язычок'],['bolt','Засов']]){
+   const row=c1Element('div','c1-mechanism-row');
+   row.setAttribute('role','img');
+   row.setAttribute('aria-label',kind==='latch'?(stage===0?'Язычок выдвинут':'Язычок убран'):'Засов остался на месте');
+   const track=c1Element('span','c1-mechanism-track c1-'+kind);
+   track.setAttribute('aria-hidden','true');
+   row.append(c1Element('span','c1-mechanism-label',label),track);
+   mechanism.append(row);
+  }
+  panel.append(mechanism);
+  if(stepText)panel.append(c1Element('p','c1-paper c1-clue',stepText));
+  const controls=c1Element('div','c1-controls');
+  if(stage<2)controls.append(choice(stage===0?'Нажать ручку':'Проверить створку','door'));
+  controls.append(close);
+  panel.append(controls);
+  inspection.append(panel);
+ }else{
+  const opening=c1Element('div','c1-cabinet-opening');
+  opening.setAttribute('aria-hidden','true');
+  opening.append(
+   c1Element('div','c1-cabinet-interior'),
+   c1Element('div','c1-cabinet-flap c1-cabinet-left'),
+   c1Element('div','c1-cabinet-flap c1-cabinet-right')
+  );
+  inspection.append(opening);
+  if(stage<2){
+   const documentControl=choice('Опись резерва','cabinet');
+   documentControl.classList.add('c1-paper','c1-cabinet-document');
+   inspection.append(documentControl,close);
+  }else{
+   panel.classList.add('c1-paper','c1-cabinet-receipt');
+   if(stepText)panel.append(c1Element('p','c1-clue',stepText));
+   panel.append(close);
+   inspection.append(panel);
+  }
+ }
+ scene.append(inspection);
+ return inspection;
+}
+
+window.PalataQuestScenes={renderC1,render(host,room,mode,onInspect){window.PalataRehabScene?.dispose();current=room;currentMode=mode;hostScene=host;inspect=onInspect;used=new Set();host.className='quest-room-scene painted-room mode-'+mode;host.dataset.sceneRoom=room;const img=document.createElement('img');img.className='scene-painting';const art=window.PalataFloorArt.resolve(room,mode);img.src=art.background;host.classList.toggle('paired-art',art.paired);img.alt='';img.draggable=false;host.append(img);if(room==='gym')PalataRehabScene.mount(host,mode,id=>PalataRehabUI.select(id));window.PalataFloorArt.renderPerson(host,room,mode);for(const k of Object.keys(objects[room])){const b=document.createElement('button');b.type='button';b.className='painted-prop';const label=room==='gym'?({L:'Левый край мата',R:'Правий край мата',M:'Центр мата'})[k]:names[k];b.textContent=label;b.setAttribute('aria-label','Осмотреть: '+label);place(b,k);caption(b);b.addEventListener('click',()=>{b.classList.toggle('is-inspected');b.setAttribute('aria-pressed',String(b.classList.contains('is-inspected')));onInspect(label+': осмотрено. Доступные действия обозначены светящимся контуром.');});host.append(b);}if(room==='A'||room==='B'){const tag=document.createElement('span');tag.className='scene-live-mark';tag.textContent=room==='A'?'A/B':'B/C';tag.style.left=room==='A'?'23%':'55%';tag.style.top=room==='A'?'33%':'18%';host.append(tag);}},decorate(b,id){if(decorateC1Action(b,id))return;const kind=actionObject(id);b.setAttribute('aria-label',b.textContent);if(kind&&!used.has(kind)&&place(b,kind)){used.add(kind);b.classList.add('active-object');caption(b);hostScene.querySelectorAll('.painted-prop[data-object-kind="'+kind+'"]').forEach(x=>x.hidden=true);}else b.classList.add('scene-paper-action');},decorateChoice(b,choice){b.setAttribute('aria-label',b.textContent);if(detailLabels[choice]){const label=b.textContent;b.classList.add('scene-paper-choice','quest-evidence-choice');b.innerHTML='<span class="quest-evidence-card">'+detailLabels[choice]+'</span><span>'+label+'</span>';return;}if(choice==='linen'&&current==='linen'){place(b,'linen');b.classList.add('choice-object','quest-parcel-choice');b.innerHTML=parcelSvg+'<span>Забрать комплект 406</span>';return;}if(choice==='keyC'){b.classList.add('scene-key-object','choice-object');b.innerHTML='<svg viewBox="0 0 240 90" aria-hidden="true"><path d="M72 45h115v18h-16V51h-17v15h-17V51H72" fill="#b6a15c" stroke="#e8d597" stroke-width="3"/><circle cx="46" cy="45" r="27" fill="#b6a15c" stroke="#e8d597" stroke-width="3"/><circle cx="46" cy="45" r="14" fill="#353d3a"/><path d="M26 22L11 8" stroke="#dad2b3" stroke-width="2"/><rect x="1" y="1" width="42" height="18" rx="3" fill="#ded4ad"/><text x="22" y="14" text-anchor="middle" fill="#252720" font-size="12">B/C</text></svg><span>Взять ключ B/C</span>';return;}const kind=({record:'document',copy:'document',note:'clock',trace:current==='A'?'sign':'frame',mark:'sign',confirm:'document',handle:'door'})[choice]||choice;const physical=['door','cabinet','floor','wall','L','R','M','sign','bench','frame','clock','chair','tray','linen','bed','bell','lock','document'];if(physical.includes(kind)&&place(b,kind)){b.classList.add('choice-object');caption(b);}else b.classList.add('scene-paper-choice');},renderCargo(host,state,interaction){
  if(state.room==='A'&&state.jobs.d3?.active&&(state.jobs.d3.revision!==4||state.jobs.d3.work?.subjectId==='signA')){const sign=document.createElement('div');sign.className='quest-observation-sign';const observation=[2,3,4].includes(state.jobs.d3.revision)&&window.PalataQuestEngine.observation?.(state);if(observation){for(const [key,label]of [['time','Обход'],['route','Маршрут'],['mark','Отметка']]){const line=document.createElement('span');line.dataset.observationField=key;line.textContent=label+': '+observation[key];sign.append(line);}}else sign.textContent='ОБХОД '+(state.mode==='trip'?'03:00':'08:00');sign.setAttribute('aria-label','Табличка наблюдения в коридоре');host.append(sign);}
  const delivery=state.room==='ward406'&&state.jobs.k2?.done.deliver&&!window.PalataQuestEngine.roomEffects?.(state,state.room,state.mode)?.some(e=>e.kind==='linen');
  const available=state.mode==='patient'&&state.room==='linen'&&state.jobs.k2?.active&&state.jobs.k2.revision===1&&!state.jobs.k2.done.linen;
  if(delivery||available&&!interaction){const item=document.createElement('div');item.className='quest-world-item';item.dataset.worldItem=delivery?'delivered-linen':'linen';item.setAttribute('aria-label',delivery?'Комплект 406 передан':'Комплект 406 на столе');item.style.left=(delivery?53:29)+'%';item.style.top=(delivery?68:66)+'%';item.innerHTML=parcelSvg;host.append(item);}
  if(state.room==='linen'&&state.jobs.k2?.done.linen){const label=document.createElement('p');label.className='quest-object-status';label.textContent='Комплект 406 забран · остальное бельё не относится к поручению';host.append(label);}
-},finish(host,info,isInteraction,step){if(isInteraction)host.querySelectorAll('.painted-prop').forEach(b=>b.hidden=true);const actions=host.querySelector('.scene-actions');if(isInteraction==='unlockC'&&step===1){const key=host.querySelector('[data-choice="keyC"]');if(key){const detail=document.createElement('section');detail.className='scene-key-detail';detail.setAttribute('aria-label','Крупный план открытой ёмкости');const label=document.createElement('p');label.textContent='Открытая ёмкость · схема содержимого';detail.append(label,key);host.append(detail);}}if(actions.childNodes.length===1&&actions.firstChild.nodeType===3){const p=document.createElement('p');p.textContent=actions.textContent;actions.replaceChildren(p);}for(const e of [...actions.children]){if(e.matches('.painted-target'))continue;e.classList.add('scene-instruction');info.insertBefore(e,info.querySelector('document-stamp'));}host.dataset.interaction=String(!!isInteraction);if(isInteraction==='exercise'){for(const [i,k] of ['L','R','M'].entries()){const b=host.querySelector('[data-choice="'+k+'"]');if(b){b.classList.toggle('step-done',i<step);b.setAttribute('aria-pressed',String(i<step));}}}// Physical hit regions can lie beneath the document overlay. Expose the
+},finish(host,info,isInteraction,step){if(isInteraction&&!c1Target(isInteraction))host.querySelectorAll('.painted-prop').forEach(b=>b.hidden=true);const actions=host.querySelector('.scene-actions');if(isInteraction==='unlockC'&&step===1){const key=host.querySelector('[data-choice="keyC"]');if(key){const detail=document.createElement('section');detail.className='scene-key-detail';detail.setAttribute('aria-label','Крупный план открытой ёмкости');const label=document.createElement('p');label.textContent='Открытая ёмкость · схема содержимого';detail.append(label,key);host.append(detail);}}if(actions.childNodes.length===1&&actions.firstChild.nodeType===3){const p=document.createElement('p');p.textContent=actions.textContent;actions.replaceChildren(p);}for(const e of [...actions.children]){if(e.matches('.painted-target'))continue;e.classList.add('scene-instruction');info.insertBefore(e,info.querySelector('document-stamp'));}host.dataset.interaction=String(!!isInteraction);if(isInteraction==='exercise'){for(const [i,k] of ['L','R','M'].entries()){const b=host.querySelector('[data-choice="'+k+'"]');if(b){b.classList.toggle('step-done',i<step);b.setAttribute('aria-pressed',String(i<step));}}}// Physical hit regions can lie beneath the document overlay. Expose the
 // same actions in the document without moving the art or bypassing their handlers.
-const physical=[...host.querySelectorAll('.painted-target.active-object,.painted-target.choice-object,.scene-key-object.choice-object')].filter(b=>!b.hidden&&b.dataset.action!=='exercise');
+const physical=[...host.querySelectorAll('.painted-target.active-object,.painted-target.choice-object,.scene-key-object.choice-object')].filter(b=>!b.hidden&&b.dataset.action!=='exercise'&&!b.hasAttribute('data-c1-direct'));
 if(physical.length){
  const group=document.createElement('section');group.className='scene-document-actions';group.setAttribute('aria-label','Действия с предметами');
  const heading=document.createElement('h4');heading.textContent='Действия с предметами';group.append(heading);

@@ -33,6 +33,11 @@
    for(const action of storySources[id]){
     const spec=E.interactions?.[action],progress=state.interactions?.[action];
     if(!spec||!Number.isSafeInteger(progress)||progress<1)continue;
+    if(action==='supplyNote'){
+     // Opening the cabinet is saved, but only inspecting its inventory is evidence.
+     if(progress>=spec.steps.length&&state.flags?.reserveKnown)add('supplyNote:1',spec.title,'Сохранённый осмотр','recorded',spec.steps[1].text);
+     continue;
+    }
     for(let i=0;i<Math.min(progress,spec.steps.length);i++){
      add(action+':'+i,spec.title+' · запись '+(i+1),'Сохранённый осмотр','recorded',spec.steps[i].text);
     }

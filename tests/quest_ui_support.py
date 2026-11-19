@@ -11,7 +11,7 @@ def room(game, destination):
         game.locator('.quest-room-tools button').first.click()
     elif game.locator('#map-modal').is_hidden():
         game.locator('#location-card-box').click()
-    game.locator(f'.quest-map-pin[data-room="{destination}"]').dblclick(delay=40)
+    game.locator(f'.quest-map-pin[data-room="{destination}"]').click()
     game.wait_for_function(
         'id=>PalataQuestPrototype.snapshot().room===id&&'
         '!document.getElementById("quest-location-screen").classList.contains("hidden")',

@@ -45,7 +45,6 @@ class ProfileSessionTests(unittest.TestCase):
         if overview.count() and overview.is_visible():
             game.locator('.floor-map-overview-toggle').click()
         game.locator(f'.quest-map-pin[data-room="{room}"]').click()
-        game.locator(f'[data-enter-room="{room}"]').click()
         game.wait_for_function('room => PalataQuestPrototype.snapshot().room === room && !document.getElementById("quest-location-screen").classList.contains("hidden")', arg=room)
 
     def collect(self, game):

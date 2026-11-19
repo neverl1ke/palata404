@@ -10,7 +10,7 @@ class RehabPullupTests(unittest.TestCase):
     tearDown=test_game.GameTests.tearDown
     load=test_game.GameTests.load
     def gym(self):
-        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
         self.page.locator('[data-rehab-equipment=pullup]').click()
         self.page.wait_for_function('document.querySelector(".rehab-pullups")?.dataset.pullupReady==="true"')
@@ -89,7 +89,7 @@ class RehabPullupTests(unittest.TestCase):
         self.page.set_viewport_size({'width':1280,'height':800})
         self.page.route('**/assets/rehabilitation/pullup-patient.png',lambda r:r.abort());self.page.reload(wait_until='networkidle')
         self.page.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"');self.page.locator('#scene-loading').wait_for(state='hidden')
-        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').dblclick(delay=40)
+        self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room="gym"]').click()
         self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"');self.page.locator('[data-rehab-equipment=pullup]').click()
         self.page.wait_for_function('document.querySelector(".rehab-pullups").dataset.pullupReady==="error"')
         self.assertTrue(self.page.locator('[data-pullup-start]').is_disabled());self.page.locator('[data-pullup-back]').click();self.assertEqual(self.page.evaluate('stats.energy'),100)

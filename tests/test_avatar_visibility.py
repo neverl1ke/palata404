@@ -86,7 +86,7 @@ class AvatarVisibilityTests(unittest.TestCase):
         self.page.evaluate('toggleMapModal(true)')
         self.assertTrue(self.page.locator('#map-modal').is_visible())
         self.assert_paused()
-        self.page.locator('[data-room="ward404"]').dblclick()
+        self.page.locator('[data-room="ward404"]').click()
         self.assertTrue(self.page.locator('#quest-location-screen').is_visible())
         self.assert_paused()
         self.page.locator('.quest-room-tools').get_by_role('button', name='К карте', exact=True).click()

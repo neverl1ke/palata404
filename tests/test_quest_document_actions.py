@@ -38,7 +38,7 @@ class QuestDocumentActionTests(unittest.TestCase):
             self.game.locator('.quest-room-tools button').first.click()
         elif not self.game.locator('#map-modal').is_visible():
             self.game.locator('#location-card-box').click()
-        self.game.locator(f'.quest-map-pin[data-room="{room}"]').dblclick(delay=40)
+        self.game.locator(f'.quest-map-pin[data-room="{room}"]').click()
         self.game.wait_for_function('r=>PalataQuestPrototype.snapshot().room===r && '
             '!document.getElementById("quest-location-screen").classList.contains("hidden")', arg=room)
 
@@ -57,7 +57,7 @@ class QuestDocumentActionTests(unittest.TestCase):
         self.room('A')
         self.action('inspectDoor', ['door', 'door'])
         self.room('collector')
-        self.action('supplyNote', ['cabinet', 'cabinet'])
+        self.action('supplyNote', ['cabinet'])
         self.room('procedure')
         self.action('record', ['record', 'copy'])
         self.room('doctor')
