@@ -3,7 +3,7 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 const base=fs.readFileSync(path.join(__dirname,'game-logic.test.cjs'),'utf8');
 const fixture=new Module(path.join(__dirname,'floor10-fixture.cjs'),module);fixture.filename=path.join(__dirname,'floor10-fixture.cjs');fixture.paths=module.paths;
 let harness=base.slice(0,base.indexOf("test('malformed saves"));
-harness=harness.replace("appendChild(child) {", "append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},querySelector(){return element();},cloneNode(){return element();},replaceWith(){},appendChild(child) {");
+harness=harness.replace("appendChild(child) {", "append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},prepend(...items){this.children.unshift(...items);},toggleAttribute(name,flag){if(flag)this.setAttribute(name,'');else this.removeAttribute(name);},querySelector(selector){return selector==='[data-open-dossier]'?null:element();},cloneNode(){return element();},replaceWith(){},appendChild(child) {");
 harness=harness.replace('querySelectorAll() { return []; },','querySelector(){return element();},querySelectorAll() { return []; },');
 harness=harness.replace('createElement() { return element(); },','createElement() { return element(); }, createTextNode(textContent) { return {textContent}; },');
 harness=harness.replace("return elements.get(id) || null;","if(!elements.has(id)&&id.startsWith('quest-'))elements.set(id,element(id));return elements.get(id)||null;");
@@ -13,7 +13,7 @@ const W=require('../quest-job-model.js');
 const {nextOperation}=require('./quest-workbench-solver.cjs');
 function game(saves={},options={}){
  const g=fixture.exports(saves);
- for(const file of ['quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js']){
+ for(const file of ['quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js','quest-journal.js']){
   if(file==='quest-job-model.js'&&options.withoutModel)continue;
   g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
   if(file==='quest-job-model.js'&&options.staleModel)g.run('PalataQuestJobModel={...PalataQuestJobModel};delete PalataQuestJobModel.supportsRevision;');
@@ -24,9 +24,12 @@ function game(saves={},options={}){
  g.run('window.PalataQuestNavigation=PalataQuestNavigation;');
  const journalForTest=`journalForTest(id,mode){
   tab=E.jobs[id].giver;taskMode=mode;renderTasks();
-  const card=byId('quest-list').children.find(row=>row.dataset.questId===id);
-  const plan=card.children.find(block=>block.dataset.callPlan===id);
-  return {detail:card.children[1].textContent,stages:plan?.children[1].children.map(row=>row.children[0].textContent)||[]};
+  const card=journal.list.children.find(row=>row.dataset.questId===id);
+  const order=card.children[1];
+  const notes=order.children.find(block=>block.className==='quest-journal-more');
+  const plan=notes.children.find(block=>block.dataset.callPlan===id);
+  const conditions=notes.children.find(block=>block.className==='quest-journal-conditions');
+  return {detail:conditions.children[1].textContent,stages:plan?.children[1].children.map(row=>row.children[0].textContent)||[]};
  },`;
  g.run(fs.readFileSync(path.join(__dirname,'..','quest-prototype.js'),'utf8')
   .replace('snapshot:()=>','dispatch, '+journalForTest+' snapshot:()=>'));

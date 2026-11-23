@@ -2,12 +2,13 @@
  * The source garments are independent 941×1672 layers. Weapon pixels and grips
  * always come from the approved renderer, never from the costume sketch.
  */
-import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=neutral-20261105';
+import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=d193f46e6416';
 import { config } from './approved/config.mjs';
+import { br1Foreground } from './armor.mjs?v=45dcb4927369';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
 const bitmapCache=new Map(), foregroundCache=new Map();
-const PART_ORDER=['footwear','pants','top'];
+const PART_ORDER=['footwear','pants','top','armor'];
 const makeCanvas=(width=WIDTH)=>{const c=document.createElement('canvas');c.width=width;c.height=HEIGHT;return c;};
 const copy=source=>{const c=makeCanvas(source.width);c.getContext('2d').drawImage(source,0,0);return c;};
 function bitmap(source){
@@ -108,15 +109,21 @@ export class PoseClothing {
     static async create(engine,{gender,clothing},absolute){
         const pose=engine.pose;
         const parts=await Promise.all(clothing.filter(isPoseClothing).map(async item=>{
-            const source=sourceFor(item.poseClothingByGender,gender,pose,item.poseClothingPart!=='top');
+            const source=sourceFor(item.poseClothingByGender,gender,pose,!['top','armor'].includes(item.poseClothingPart));
             if(!source)throw new Error('Pajama '+item.poseClothingPart+' has no '+gender+' '+pose+' artwork');
             const backSource=sourceFor(item.poseClothingBackByGender,gender,pose,false);
             const maskSource=sourceFor(item.poseClothingMaskByGender,gender,pose);
-            const foregroundSource=sourceFor(item.poseClothingForegroundMaskByGender,gender,pose,false);
+            const hasTop=clothing.some(part=>part.poseClothingPart==='top');
+            const foregroundSource=sourceFor(item.poseClothingForegroundMaskByGender,gender,pose,false)
+                || (!hasTop?sourceFor(item.poseClothingBareForegroundMaskByGender,gender,pose,false):null);
+            const armSource=sourceFor(item.poseClothingArmSupportByGender,gender,pose,false);
+            if(item.poseClothingArmOwner==='br1-reviewed-20261123'&&!armSource)
+                throw new Error('BR-1 has no '+gender+' '+pose+' arm ownership');
             const keepSources=garmentKeepMaskSources(clothing,item,gender,pose);
             // An optional occlusion asset failure leaves the original garment visible.
             const keepMasks=await Promise.all(keepSources.map(path=>bitmap(absolute(path)))).catch(()=>[]);
-            return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(await bitmap(absolute(source)),keepMasks),mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null};
+            return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(await bitmap(absolute(source)),keepMasks),mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
+                armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner};
         }));
         parts.sort((a,b)=>PART_ORDER.indexOf(a.part)-PART_ORDER.indexOf(b.part));
         const foreground=await weaponForeground(engine,gender,pose);
@@ -128,7 +135,20 @@ export class PoseClothing {
         this.compose(engine,parts,foreground);
     }
     compose(engine,parts,foreground){
-        const ctx=this.neutral.getContext('2d'),native=engine.canvas;
+        const armor=parts.filter(part=>part.armOwner==='br1-reviewed-20261123');
+        const arms=[];
+        if(armor.length){
+            // Use the complete existing outfit, including restored grips, as
+            // the source for sleeves. It never samples bare RGB over a shirt.
+            const dressed=parts.some(part=>part.part==='top');
+            const clothed=makeCanvas();
+            this.paint(clothed,engine,parts.filter(part=>part.part!=='armor'),foreground);
+            for(const part of armor)arms.push(br1Foreground(engine,{native:clothed,front:part.armSupport,dressed}));
+        }
+        this.paint(this.neutral,engine,parts,foreground,arms);
+    }
+    paint(target,engine,parts,foreground,arms=[]){
+        const ctx=target.getContext('2d'),native=engine.canvas;
         const coverage=makeCanvas(),cover=coverage.getContext('2d');
         ctx.clearRect(0,0,WIDTH,HEIGHT);
         for(const part of parts)if(part.back)drawRegistered(ctx,part.back);
@@ -138,6 +158,7 @@ export class PoseClothing {
         for(const part of parts)if(part.mask){ctx.globalCompositeOperation='destination-out';drawRegistered(ctx,part.mask);}
         ctx.globalCompositeOperation='source-over';
         for(const part of parts){drawRegistered(ctx,part.image);drawRegistered(cover,part.image);}
+        for(const arm of arms){drawRegistered(ctx,arm);drawRegistered(cover,arm);}
         const restore=makeCanvas(),r=restore.getContext('2d');
         if(foreground)r.drawImage(foreground,0,0);
         if(parts.some(part=>part.foregroundMask)){

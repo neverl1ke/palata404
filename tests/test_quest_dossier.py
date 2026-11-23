@@ -67,6 +67,9 @@ class QuestDossierTests(unittest.TestCase):
         self.game.locator('.hud-task').tap()
         self.game.locator('#tasks-modal').wait_for(state='visible')
         self.game.locator('[data-quest-tab="'+('doctor' if identifier.startswith('d') else 'nurse')+'"]').tap()
+        toggle = self.game.locator(f'[data-quest-id="{identifier}"] .quest-journal-toggle')
+        if toggle.get_attribute('aria-expanded') != 'true':
+            toggle.tap()
         launch = self.game.locator(f'[data-open-dossier="{identifier}"]')
         self.assert_touch_target(launch, 'open-dossier:'+identifier)
         launch.tap()

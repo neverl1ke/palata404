@@ -272,7 +272,7 @@ function paperDollWantsAnimation(host) {
             // The native compositor owns these registered clothing poses.
             // Keeping them in the animated path prevents a late static-image
             // decode from revealing a second body beneath the ready canvas.
-            if (item?.poseAwareClothing === true && ['top','pants','footwear'].includes(item.poseClothingPart)) return false;
+            if (item?.poseAwareClothing === true && ['top','pants','footwear','armor'].includes(item.poseClothingPart)) return false;
             return item && paperDollItemLayers(item,paperDollState.selectedGender).some(part => paperDollImageCandidates(part,paperDollState.selectedGender).length);
         });
 }
@@ -324,7 +324,12 @@ function renderPaperDollAt(host, prefix = '') {
 const paperDollKeptGarmentCache = new Map();
 function paperDollGarmentKeepMasksAt(prefix,item,selectedGender){
     if(!item)return [];
-    return [...new Set(PAPER_DOLL_LAYER_ORDER.flatMap(slot=>{
+    const hiddenTop=wardrobeSession && prefix==='wardrobe-' && wardrobeHiddenSlots.has('upperBody');
+    const top=hiddenTop?null:selectedPaperDollItem('upperBody');
+    const ownRules=item.poseClothingStaticKeepMaskByTop;
+    const own=ownRules?.[top?.id || '@bare'] || (top?ownRules?.['@legacy']:null);
+    const ownSource=own?.[selectedGender];
+    return [...new Set([...(ownSource?[ownSource]:[]),...PAPER_DOLL_LAYER_ORDER.flatMap(slot=>{
         if(wardrobeSession && prefix==='wardrobe-' && wardrobeHiddenSlots.has(slot))return [];
         const owner=selectedPaperDollItem(slot);
         if(!owner || !paperDollImageCandidates(owner,selectedGender).some(path=>!failedPaperDollImages.has(path)))return [];
@@ -339,7 +344,7 @@ function paperDollGarmentKeepMasksAt(prefix,item,selectedGender){
             const source=typeof value==='string'?value:value?.idle;
             return source?paperDollImageCandidates({fittedToGender:true,genderVariants:{[selectedGender]:source}},selectedGender):[];
         });
-    }))];
+    })])];
 }
 function paperDollKeptGarmentSource(source,masks){
     const key=JSON.stringify([source,masks]);

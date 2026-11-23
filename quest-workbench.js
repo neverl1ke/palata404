@@ -208,6 +208,7 @@ function render(host,options){
   const draft=board.draftScene?.required?board.draftScene:null;
   const waitingForMethod=Boolean(draft&&started&&!draft.method);
   const assisted=draft?.method==='assistance';
+  if(assisted)section.dataset.sheetAssistance='true';
   if(waitingForMethod){
    const methods=node('section','workbench-draft-methods');
    const context=node('div','workbench-draft-context');
@@ -224,6 +225,8 @@ function render(host,options){
   const scheme=node('section','workbench-bed-scheme');scheme.append(node('h3','',art?'Кровать 406 · крупный план':'Схема размещения'));
   if(!draft)scheme.append(node('p','workbench-muted',!started?'До начала смены кровать показана без изменений.':'Выберите принесённую вещь и её место на кровати.'));
   const useRange=Boolean(draft?.method&&!draft.spread);
+  const settled=assisted&&draft.spread&&!placed.has('pillowcase')&&!board.selectedPiece
+   ? window.PalataQuestBedView?.createSheetSpread?.():null;
   const diagram=node('div','workbench-bed-diagram'+(art?' has-bed-art':''));diagram.append(art||bedDiagram(visualPlaced));
   if(useRange){
    const panel=node('div','workbench-sheet-spread');
@@ -238,27 +241,40 @@ function render(host,options){
    caption.htmlFor=range.id;
    const hint=node('p','workbench-muted',range.disabled?'Выберите простыню из комплекта.':'До упора вправо. С клавиатуры — End.');
    hint.id='workbench-sheet-hint';
-   const cloth=node('div','workbench-sheet-track');cloth.setAttribute('aria-hidden','true');
-   range.addEventListener('input',()=>cloth.style.setProperty('--sheet-spread',range.value+'%'));
-   range.addEventListener('change',()=>{if(range.valueAsNumber===100)runWork('spreadSheet');});
+   const closeup=assisted?window.PalataQuestBedView?.createSheetSpread?.():null;
+   const cloth=closeup?null:node('div','workbench-sheet-track');
+   cloth?.setAttribute('aria-hidden','true');
+   function showSpread(){
+    closeup?.setProgress(range.valueAsNumber);
+    cloth?.style.setProperty('--sheet-spread',range.value+'%');
+   }
+   range.addEventListener('input',showSpread);
+   range.addEventListener('change',()=>{
+    showSpread();
+    if(range.valueAsNumber===100)runWork('spreadSheet');
+   });
    const context=assisted?'Клара держит дальний край простыни.':'Окно прикрыто. Простыню можно расправить без помощи.';
-   control.append(node('p','workbench-sheet-context',context),caption,hint,cloth,range);
+   control.append(node('p','workbench-sheet-context',context),caption,hint);
+   if(cloth)control.append(cloth);
+   control.append(range);
    panel.append(control);
-   if(assisted){
-    const figure=node('figure','workbench-clara-figure'),portrait=node('img');
-    portrait.width=1024;portrait.height=1536;portrait.decoding='async';
-    portrait.src='assets/quest-living/clara-holds-linen.png';portrait.alt='Клара держит простыню двумя руками';
-    figure.append(portrait,node('figcaption','','Дальний край'));
+   if(closeup){
     panel.classList.add('with-clara');
-    panel.append(figure);
+    panel.append(closeup.element);
    }
    scheme.append(panel);
+  }else if(settled){
+   // Keep the final bedside shot while the player moves on to the pillow.
+   settled.setProgress(100);
+   settled.element.classList.add('quest-bed-sheet-settled');
+   scheme.append(settled.element);
   }
   for(const target of board.targets||[]){if(art&&!started||target.id==='sheetZone'&&useRange)continue;const part=target.id==='pillowZone'?'pillowcase':target.id==='sheetZone'?'sheet':null,done=part&&placed.has(part),zone=button(art?(done?'Готово':part==='sheet'?'Матрас':'Подушка'):explicitStart?(done?'Размещено':part==='sheet'?'Простыня':'Наволочка'):(target.label||'Место на кровати'),'place',target.id,'zone:'+target.id,{disabled:!board.parcel||!started||waitingForMethod||!board.selectedPiece||!!done,className:'workbench-bed-target',ariaLabel:target.label||'Место на кровати'});zone.dataset.bedZone=target.id;
    if(art&&part){const style=window.PalataQuestBedView.placementStyle(part);if(style)for(const[key,value]of Object.entries(style))zone.style[key]=value;}
    if(done&&!art&&!explicitStart)zone.append(node('small','','Размещено'));diagram.append(zone);
   }
-  scheme.append(diagram);if(!board.parcel)scheme.append(node('p','workbench-reserve-guidance','Принесённого комплекта нет в инвентаре.'));
+  if(!settled)scheme.append(diagram);
+  if(!board.parcel)scheme.append(node('p','workbench-reserve-guidance','Принесённого комплекта нет в инвентаре.'));
   area.append(pieces,scheme);if(explicitStart&&!started)footer.append(button('Начать смену белья','startBedPreparation',undefined,'startBedPreparation',{className:'workbench-button workbench-submit',disabled:!board.parcel}));footer.append(node('strong','workbench-placement-count',!started?'Смена ещё не начата':'Размещено '+placed.size+'/2'));
  }else if(board.kind==='delivery'){
   const delivery=node('div','workbench-delivery');delivery.append(icon('parcel'),node('h3','','Место передачи · палата '+String(board.request?.destination||'406')));
@@ -468,8 +484,10 @@ function render(host,options){
   if(board.subjectId==='call407')subject.append(icon('bell'));
   if(!recorded)subject.append(button(board.actionLabel||'Осмотреть',board.actionOp,undefined,'observe:'+board.subjectId));
   if(board.subjectId==='bed406'){
-   const caption='Койка 406 · ориентир. '+(recorded?'Состояние подгиба и шва — в показаниях.':'После осмотра состояние подгиба и шва появится в показаниях.');
-   subject.append(bedReference(board.referenceImage||'assets/quest-world/ward406-patient.webp',caption));
+   const closeup=window.PalataQuestBedView?.createObservation?.({
+    repeat,fields:(repeat?board.current:board.details)||[]
+   });
+   subject.append(closeup||bedReference(board.referenceImage));
   }
   if(!recorded&&repeat&&(board.baseline||[]).length)subject.append(node('h3','','Моя сохранённая карточка'),facts(board.baseline.map(field=>[field.label,field.value])));
   area.append(subject);
@@ -523,7 +541,7 @@ function render(host,options){
    if(!section.isConnected)return;
    scroll.scrollTop=top;
    if(showObservation){
-    const evidence=section.querySelector('.workbench-observation-evidence');
+    const evidence=section.querySelector('.quest-bed-observation, .workbench-observation-evidence');
     evidence?.scrollIntoView({block:'start',inline:'nearest'});
     evidence?.focus({preventScroll:true});
    }

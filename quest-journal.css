@@ -1,0 +1,388 @@
+/* The journal binder surrounds one continuous sheet of the approved paper. */
+#tasks-modal > .quest-cartoteka:not(.has-dossier) {
+    --journal-ink: #352619;
+    --journal-rule: #9b7753a3;
+    container-type: size;
+    container-name: quest-journal;
+    width: min(1060px, 94vw) !important;
+    height: min(82dvh, 720px);
+    padding: 0 !important;
+    overflow: hidden;
+    background: #9f7850 !important;
+    border: 1px solid #8a6545;
+    border-radius: 8px;
+    box-shadow: 0 22px 55px #0c0807aa, inset 0 0 0 3px #5f3f28;
+    font: 16px/1.35 var(--document-font, monospace);
+}
+
+#tasks-modal .quest-journal-fold {
+    --journal-index-width: 132px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template:
+        "header header" 70px
+        "index leaf" minmax(0, 1fr) / var(--journal-index-width) minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 13px 15px 0;
+    color: var(--journal-ink);
+    background: linear-gradient(110deg, #5d38238a, #b083536b 28%, #7854365c),
+        var(--paper-material-portrait) center / cover no-repeat;
+}
+
+#tasks-modal .quest-journal-head {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 0 0 16px;
+    min-width: 0;
+    color: #faedd3;
+    background: linear-gradient(104deg, #4c3020, #8b6042 31%, #4c3222);
+    box-shadow: inset 0 1px 0 #d9ab7357, inset 0 -1px 0 #c6a37b;
+}
+
+#tasks-modal .quest-journal-name,
+#tasks-modal .quest-journal-modes {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+#tasks-modal .quest-journal-name { flex: 1; }
+
+#tasks-modal .quest-journal-name img {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 36px;
+    padding: 4px;
+    box-sizing: border-box;
+    object-fit: contain;
+    background: #ddba82 var(--paper-material-strip) center / cover no-repeat;
+    border: 3px double #694d31;
+    box-shadow: 0 2px 3px #27180981;
+}
+
+#tasks-modal .quest-journal-name h3 {
+    margin: 0;
+    color: #faedd3 !important;
+    font: 23px/1.16 var(--document-font, monospace);
+}
+
+#tasks-modal .quest-journal-fold button {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    max-width: 100%;
+    color: inherit;
+    font: inherit;
+}
+
+#tasks-modal .quest-journal-fold :is(button, summary, .quest-journal-scroll):focus-visible {
+    outline: 2px solid #91452c;
+    outline-offset: -2px;
+}
+
+#tasks-modal .quest-journal-head button:focus-visible { outline-color: #f1cc8c; }
+
+#tasks-modal .quest-journal-modes { gap: 8px; font-size: 14px; }
+#tasks-modal .quest-journal-modes > span { color: #eed8b3; white-space: nowrap; }
+
+#tasks-modal .quest-journal-head button {
+    padding: 0 8px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    white-space: nowrap;
+}
+
+#tasks-modal .quest-journal-modes button { position: relative; }
+#tasks-modal .quest-journal-modes button[aria-pressed="true"]::after {
+    position: absolute;
+    inset: auto 6px 6px;
+    border-bottom: 2px solid #e8c77f;
+    content: '';
+}
+#tasks-modal .quest-journal-head button:hover { background: #fff1d51f; }
+
+#tasks-modal .quest-journal-head > button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 1px solid #bc946c8f;
+    background: #3f2a1e;
+    font-size: 17px;
+}
+
+#tasks-modal .quest-journal-index {
+    grid-area: index;
+    z-index: 2;
+    align-self: start;
+    display: grid;
+    gap: 5px;
+    padding: 23px 0 0 18px;
+}
+
+#tasks-modal .quest-journal-index button {
+    position: relative;
+    min-height: 47px;
+    width: 100%;
+    padding: 4px 12px;
+    border: 1px solid #8b613a;
+    border-right-width: 0;
+    border-radius: 8px 0 0 5px;
+    color: #3c2719;
+    background: linear-gradient(#a97b365a, #a97b365a), var(--paper-material-strip) center / cover no-repeat;
+    box-shadow: 0 2px 2px #4c2c1d70, inset 0 1px 0 #fff2d79e;
+    text-align: left;
+    font-size: 16px;
+}
+
+#tasks-modal .quest-journal-index button[aria-pressed="true"] {
+    margin-left: -5px;
+    width: calc(100% + 7px);
+    max-width: none;
+    padding-left: 14px;
+    border-left: 3px solid #8a4335;
+    background: #edc591 var(--paper-material-strip) center / cover no-repeat;
+}
+
+#tasks-modal .quest-journal-index button:hover { filter: brightness(1.06); }
+
+#tasks-modal .quest-journal-leaf {
+    grid-area: leaf;
+    min-height: 0;
+    min-width: 0;
+    border: 1px solid #9e774e;
+    border-radius: 0 8px 4px 0;
+    background: linear-gradient(#ffedcc73, #ffedcc73), var(--paper-material-landscape) center / cover no-repeat;
+    box-shadow: 2px 2px #d4ad7a, 3px 3px #876342, 5px 5px #cdab7b, 6px 6px #745035;
+}
+
+#tasks-modal .quest-journal-scroll {
+    box-sizing: border-box;
+    height: 100%;
+    padding: 20px 29px 17px;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a07a56 transparent;
+}
+
+#tasks-modal .quest-journal-identity {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--journal-rule);
+}
+
+#tasks-modal .quest-journal-photo {
+    display: block;
+    width: 67px;
+    height: 70px;
+    padding: 2px;
+    box-sizing: border-box;
+    border: 1px solid #8b7050;
+    background: #b2987d;
+    box-shadow: 0 1px 3px #5f412449;
+    object-fit: cover;
+    object-position: center 15%;
+}
+#tasks-modal [data-category="story"] .quest-journal-photo { object-position: 35% center; }
+
+#tasks-modal .quest-journal-identity h4 { margin: 0 0 2px; font-size: 20px; line-height: 1.12; }
+#tasks-modal .quest-journal-identity span { font-size: 14px; }
+
+#tasks-modal .quest-journal-fold article.quest-card { border-color: var(--journal-rule); padding: 0; }
+#tasks-modal .quest-journal-fold article.quest-card button { margin: 0; }
+#tasks-modal .quest-journal-fold .quest-journal-row { margin: 0; }
+
+#tasks-modal .quest-journal-fold .quest-journal-toggle {
+    display: grid;
+    grid-template-columns: 4ch minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 4px 0;
+    text-align: left;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+#tasks-modal .quest-journal-toggle:hover .quest-journal-case-title { text-decoration: underline; text-underline-offset: 3px; }
+#tasks-modal .quest-journal-case-number,
+#tasks-modal .quest-journal-status {
+    font-size: 13px;
+    color: #614731;
+    font-weight: 400;
+}
+
+#tasks-modal .quest-journal-status { text-align: right; }
+#tasks-modal .quest-journal-case-title { overflow-wrap: anywhere; }
+
+#tasks-modal .quest-card[data-state="complete"] .quest-journal-status {
+    padding: 1px 5px;
+    border: 3px double #8a4535;
+    color: #7e3124;
+    transform: rotate(-1deg);
+}
+
+#tasks-modal .quest-card[data-open] .quest-journal-toggle {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    min-height: 62px;
+    gap: 7px;
+}
+
+#tasks-modal .quest-card[data-open] .quest-journal-case-title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 29px;
+    line-height: 1.12;
+}
+
+#tasks-modal .quest-card[data-open] .quest-journal-case-number { grid-column: 2; grid-row: 1; }
+#tasks-modal .quest-card[data-open] .quest-journal-status { grid-column: 3; grid-row: 1; }
+
+#tasks-modal .quest-card[data-state="active"] .quest-journal-status {
+    color: #354631;
+    border-bottom: 1px solid #7c856675;
+}
+
+#tasks-modal .quest-journal-order { padding: 0 0 6px; }
+#tasks-modal .quest-journal-order[hidden] { display: none; }
+
+#tasks-modal .quest-journal-next {
+    padding: 1px 0 3px 13px;
+    border-left: 2px solid #a36758;
+}
+#tasks-modal .quest-journal-next p { font-size: 18px; line-height: 1.35; }
+
+#tasks-modal .quest-journal-place {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 3px;
+    font-size: 14px;
+}
+#tasks-modal .quest-journal-place::before {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    background: currentColor;
+    mask: url('assets/icons/map.svg') center / contain no-repeat;
+    content: '';
+}
+
+#tasks-modal .quest-journal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 0;
+}
+
+#tasks-modal .quest-journal-fold .quest-journal-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 16px;
+    border: 1px solid #34442f;
+    border-radius: 3px;
+    color: #fff0d4;
+    background: linear-gradient(#4d5d43, #334738);
+    box-shadow: inset 0 1px #f8f1d047, 0 2px 3px #5438194f;
+    text-align: left;
+}
+#tasks-modal .quest-journal-fold .quest-journal-primary:hover { background: #435b40; }
+#tasks-modal .quest-journal-primary img { width: 17px; height: 17px; }
+#tasks-modal .quest-journal-fold .quest-dossier-launch {
+    padding: 4px 0;
+    border: 0;
+    color: #5f3f2b;
+    background: none;
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#tasks-modal .quest-journal-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    align-items: start;
+    border-top: 1px solid var(--journal-rule);
+    color: #624834;
+    font-size: 14px;
+}
+
+#tasks-modal .quest-journal-more > details[open],
+#tasks-modal .quest-journal-mode-change { flex: 1 0 100%; }
+#tasks-modal .quest-journal-more summary { cursor: pointer; padding: 6px 0; line-height: 1.5; }
+#tasks-modal .quest-journal-more > details[open] { padding-bottom: 10px; }
+#tasks-modal .quest-journal-mode-change { padding: 8px 0; }
+#tasks-modal .quest-journal-mode-change button { margin-top: 5px; }
+#tasks-modal .quest-journal-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    justify-content: space-between;
+    margin-top: 18px;
+}
+#tasks-modal #quest-save:empty { display: none; }
+#tasks-modal #quest-save:not(:empty) { color: #762e22 !important; margin-top: 14px; }
+
+html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
+    width: 100% !important;
+    height: 100%;
+    padding: 0 !important;
+}
+
+@container quest-journal (width <= 800px) or (height <= 510px) {
+    #tasks-modal .quest-journal-fold {
+        --journal-index-width: 87px;
+        font-size: 14px;
+        grid-template-rows: 52px minmax(0, 1fr);
+        padding: 0 9px 9px 0;
+    }
+    #tasks-modal .quest-journal-head { gap: 6px; padding-left: 8px; }
+    #tasks-modal .quest-journal-name { gap: 6px; }
+    #tasks-modal .quest-journal-name img { width: 29px; height: 32px; padding: 3px; }
+    #tasks-modal .quest-journal-name h3 { font-size: 18px; }
+    #tasks-modal .quest-journal-modes { gap: 2px; }
+    #tasks-modal .quest-journal-head button { padding: 0 6px; }
+    #tasks-modal .quest-journal-index { padding: 11px 0 0 8px; }
+    #tasks-modal .quest-journal-index button { min-height: 44px; padding: 4px 8px; font-size: 14px; }
+    #tasks-modal .quest-journal-index button[aria-pressed="true"] { padding-left: 10px; }
+    #tasks-modal .quest-journal-scroll { padding: 8px 10px 12px; }
+    #tasks-modal .quest-journal-identity { gap: 8px; padding-bottom: 6px; }
+    #tasks-modal .quest-journal-photo { width: 43px; height: 46px; }
+    #tasks-modal .quest-journal-identity h4 { font-size: 17px; }
+    #tasks-modal .quest-journal-fold .quest-journal-toggle { gap: 6px; }
+    #tasks-modal .quest-card[data-open] .quest-journal-toggle { min-height: 44px; }
+    #tasks-modal .quest-card[data-open] .quest-journal-case-title { font-size: 21px; }
+    #tasks-modal .quest-journal-next { padding-left: 8px; }
+    #tasks-modal .quest-journal-actions { gap: 3px 10px; padding: 6px 0; }
+    #tasks-modal .quest-journal-fold .quest-journal-primary { padding: 5px 12px; }
+    #tasks-modal .quest-journal-more > details { max-width: 100%; }
+}
+
+@container quest-journal (width <= 580px) {
+    #tasks-modal .quest-journal-modes > span { display: none; }
+    #tasks-modal .quest-journal-fold .quest-journal-toggle {
+        grid-template-columns: 3ch minmax(0, 1fr) auto;
+    }
+    #tasks-modal .quest-card[data-open] .quest-journal-toggle {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 7px;
+        row-gap: 0;
+    }
+    #tasks-modal .quest-card[data-open] .quest-journal-case-title { grid-row: 1 / span 2; }
+    #tasks-modal .quest-card[data-open] .quest-journal-status { grid-column: 2; grid-row: 2; }
+}

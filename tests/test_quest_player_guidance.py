@@ -69,6 +69,8 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
         self.game.locator(f'[data-quest-tab="{tab}"]').tap()
         card = self.game.locator(f'[data-quest-id="{identifier}"]')
         card.scroll_into_view_if_needed()
+        if card.locator('.quest-journal-toggle').get_attribute('aria-expanded') != 'true':
+            card.locator('.quest-journal-toggle').tap()
         return card
 
     def assert_target_exposed_without_test_scroll(self, destination):
@@ -121,8 +123,8 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
             self.room(destination)
             complete(self.game, work_id)
             card = self.journal_card(identifier)
-            self.assertIn('Готово к сдаче', card.locator('p').first.inner_text())
-            self.assertNotIn('Взять у', card.locator('p').first.inner_text())
+            self.assertIn('Готово к сдаче', card.locator('.quest-journal-conditions p').first.text_content())
+            self.assertNotIn('Взять у', card.locator('.quest-journal-conditions p').first.text_content())
             before = self.progress()
             economic = self.ledger()
             card.get_by_role('button', name='Показать на карте').tap()
@@ -141,14 +143,14 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
             self.assertEqual(self.game.evaluate('({exp:stats.exp,silver:stats.silver})'), {
                 'exp': before_money['exp']+reward['exp'], 'silver': before_money['silver']+reward['silver']})
             card = self.journal_card(identifier)
-            detail = card.locator('p').first.inner_text()
+            detail = card.locator('.quest-journal-conditions p').first.text_content()
             self.notes.append({'completed': identifier, 'detail': detail, 'card': card.inner_text()})
             self.assertIn('Поручение выполнено', detail)
             self.assertNotIn('Взять у', detail)
             self.assertEqual(card.get_by_role('button', name='Показать на карте').count(), 0)
             self.assertFalse(self.game.evaluate('id=>PalataQuestEngine.actions({...PalataQuestPrototype.snapshot(),room:PalataQuestEngine.jobs[id].giver}).some(a=>a.id==="accept:"+id)', identifier))
             self.capture(identifier+'-completed')
-            self.game.locator('#tasks-modal .modal-header button').tap()
+            self.game.locator('#tasks-modal').get_by_role('button', name='Закрыть задания', exact=True).tap()
             self.reload_home()
 
     def test_touch_filters_target_centering_and_requested_offer_remain_reachable(self):
@@ -160,22 +162,20 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
                 self.game.locator('.hud-task').tap()
                 journal = self.game.locator('#tasks-modal')
                 journal.wait_for(state='visible')
-                cue = journal.locator('.quest-mobile-scroll-cue')
-                self.assertTrue(cue.is_visible())
-                self.assert_readable_font(journal.locator('.quest-note').first, 14, 'journal-scroll-instruction')
-                row = journal.locator('.quest-filter-row')
-                self.assertEqual(row.locator('button').count(), 5)
+                self.assertEqual(journal.locator('.quest-journal-index button').count(), 3)
+                self.assertEqual(journal.locator('.quest-journal-modes button').count(), 2)
                 for selector in ['[data-quest-tab="story"]', '[data-quest-tab="nurse"]',
                         '[data-quest-tab="doctor"]', '[data-task-mode="trip"]', '[data-task-mode="patient"]']:
-                    control = row.locator(selector)
+                    control = journal.locator(selector)
                     self.assert_touch_target(control, 'journal-filter:'+selector)
                     control.tap()
                     self.assertEqual(self.progress(), before)
                     self.assertEqual(self.ledger(), economic)
                 self.assertTrue(journal.locator('.quest-sheet').evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
-                tops = row.locator('button').evaluate_all('buttons=>buttons.map(button=>button.getBoundingClientRect().top)')
+                tops = journal.locator('.quest-journal-modes button').evaluate_all('buttons=>buttons.map(button=>button.getBoundingClientRect().top)')
                 self.assertLessEqual(max(tops)-min(tops), 1)
                 card = journal.locator('[data-quest-id="d2"]')
+                card.locator('.quest-journal-toggle').tap()
                 card.get_by_role('button', name='Показать на карте').tap()
                 self.plan()
                 self.assert_target_exposed_without_test_scroll('doctor')

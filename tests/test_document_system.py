@@ -195,7 +195,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
                 task_button=self.page.locator('.hud-task')
                 task_button.scroll_into_view_if_needed();task_button.click()
                 journal=self.page.locator('#tasks-modal .quest-sheet')
-                self.assert_proportional_paper(journal)
+                self.assert_proportional_paper(journal.locator('.quest-journal-leaf'))
                 self.assertEqual(journal.locator('#tasks-title').inner_text(),'Задания · 10-й этаж')
                 for category,title in [('nurse','Клара'),('doctor','Врач'),('story','Сюжет')]:
                     tab=journal.locator(f'[data-quest-tab="{category}"]')

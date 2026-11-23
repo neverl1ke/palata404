@@ -9,21 +9,21 @@ function toggle(section){
  currentSection=currentSection===section?null:section;
  for(const kind of ['members','actions']){
   const open=currentSection===kind,head=$('raid-'+kind+'-toggle'),panel=$(kind==='members'?'battle-raid-panel':'raid-actions-panel');
-  head.setAttribute('aria-expanded',String(open));head.querySelector('span').textContent=open?'−':'+';
+  head.setAttribute('aria-expanded',String(open));head.querySelector('[data-raid-toggle-icon]').textContent=open?'−':'+';
   panel.classList.toggle('hidden',!open);panel.closest('.raid-accordion').classList.toggle('open',open);
  }
  if(currentSection==='members')updateRaidListUI();if(currentSection==='actions')renderLog();
 }
-function log(text){
+function log(text,kind='note'){
  if(!currentBattleSession)return;
  if(!Array.isArray(currentBattleSession.log))currentBattleSession.log=[];
- currentBattleSession.log.push({at:Date.now(),text:String(text).slice(0,400)});
+ currentBattleSession.log.push({at:Date.now(),text:String(text).slice(0,400),kind});
  currentBattleSession.log=currentBattleSession.log.slice(-200);renderLog();
 }
 function renderLog(){
  const rows=(Array.isArray(currentBattleSession?.log)?currentBattleSession.log:[]).filter(r=>r&&Number.isFinite(r.at)&&typeof r.text==='string').slice(-200);
  const list=$('raid-actions-list'),nearEnd=list.parentElement.scrollHeight-list.parentElement.scrollTop-list.parentElement.clientHeight<40;
- list.innerHTML=rows.length?rows.map(row=>{const elapsed=Math.max(0,row.at-(currentBattleSession?.startedAt||row.at)),sec=Math.floor(elapsed/1000);return `<li><time>+${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}</time>${esc(row.text)}</li>`;}).join(''):'<li>Действий пока нет.</li>';
+ list.innerHTML=rows.length?rows.map(row=>{const elapsed=Math.max(0,row.at-(currentBattleSession?.startedAt||row.at)),sec=Math.floor(elapsed/1000);return `<li data-kind="${['attack','counter','healing'].includes(row.kind)?row.kind:'note'}"><time>+${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}</time><span class="raid-log-copy">${esc(row.text)}</span></li>`;}).join(''):'<li>Действий пока нет.</li>';
  if(nearEnd)list.parentElement.scrollTop=list.parentElement.scrollHeight;
 }
 function renderMembers(){
@@ -36,9 +36,11 @@ function weaponThumbnail(source){
  return c?`<svg viewBox="${c.slice(0,4).join(' ')}" aria-hidden="true"><image href="${esc(source)}" width="${c[4]}" height="${c[5]}"/></svg>`:`<img src="${esc(source)}" alt="" draggable="false">`;
 }
 function renderWeapons(){
+ const state=$('weapon-battle-state');
  const snapshot=battleWeaponSnapshot(),signature=JSON.stringify([snapshot?.active,...['ranged','melee'].map(k=>{const s=snapshot?.slots[k];const i=weaponInventoryItem(s?.itemId);return [s?.itemId,i?.rarity,i?.upgradeLevel,i?.absolute];})]);
  if(signature!==weaponSignature){
   weaponSignature=signature;
+  if(state)arena.append(state); // Preserve the live reload control before rebuilding card markup.
   $('raid-weapon-cards').innerHTML=['ranged','melee'].map(kind=>{
    const s=snapshot?.slots[kind],item=weaponInventoryItem(s?.itemId),descriptor=PAPER_DOLL_ITEMS.find(i=>i.id===s?.descriptorId),rarity=item?.rarity||'common',source=descriptor?wardrobeItemImage(descriptor):null;
    const label=item?archiveWeaponLabel(item):kind==='ranged'?'Нет огнестрельного оружия':'Нет холодного оружия';
@@ -50,7 +52,20 @@ function renderWeapons(){
   const s=snapshot?.slots[kind],caption=document.querySelector(`[data-raid-slot="${kind}"] .raid-weapon-caption`);
   if(caption)caption.textContent=s?(s.profile.capacity?(s.reloadAt>Date.now()?'Перезарядка…':`Магазин ${s.ammo} / ${s.profile.capacity}`):'Ближний бой'):'Выберите в гардеробе';
  }
- const state=$('weapon-battle-state');state.style.left=battleWeaponSlot==='melee'?'51.3%':'27.2%';state.classList.toggle('hidden',!battleWeaponSlot||!getBattleAttackProfile().capacity);
+ const slot=document.querySelector(`[data-raid-slot="${battleWeaponSlot}"]`);
+ if(slot&&state.parentElement!==slot)slot.append(state);
+ state.style.removeProperty('left');state.classList.toggle('hidden',!battleWeaponSlot||!getBattleAttackProfile().capacity);
+ fitLabels();
+}
+function fitField(element,base,min){
+ if(!element||!element.getClientRects().length)return;
+ element.style.setProperty('--fit-font',base+'px');
+ for(let size=base;size>min&&(element.scrollWidth>element.clientWidth+1||element.scrollHeight>element.clientHeight+1);size-=.5)element.style.setProperty('--fit-font',Math.max(min,size-.5)+'px');
+}
+function fitLabels(){
+ fitField($('battle-boss-name'),19,15);fitField($('b-player-name'),16,10.5);fitField($('battle-timer-display'),15.5,14);
+ document.querySelectorAll('.raid-weapon-select .wardrobe-item-name').forEach(el=>fitField(el,11.6,10.1));
+ fitField(document.querySelector('.raid-invite'),16,14);
 }
 function portrait(){
  const identity=JSON.stringify([paperDollState.selectedGender,paperDollState.appearance]);if(identity===lastPortrait)return;
@@ -66,9 +81,9 @@ function sync(){
 const begin=beginBattleMetrics;beginBattleMetrics=function(){const result=begin.apply(this,arguments);currentBattleSession.log=[];currentSection=null;toggle(null);pointer=null;weaponSignature='';log('Рейд начат. '+russianBoss()+'.');return result;};
 const record=recordBattleEvent;recordBattleEvent=function(id,member,delta){
  const ok=record.apply(this,arguments);if(!ok)return ok;
- if(Number.isFinite(delta.damage))log(`${member.name}: ${delta.damage?`атака −${delta.damage} HP`:'промах'}.`);
- if(delta.damageTaken)log(`${russianBoss()}: −${delta.damageTaken} HP у ${member.name}.`);
- if(delta.healing)log(`${member.name}: восстановлено ${delta.healing} HP.`);
+ if(Number.isFinite(delta.damage))log(`${member.name}: ${delta.damage?`атака −${delta.damage} HP`:'промах'}.`,'attack');
+ if(delta.damageTaken)log(`${russianBoss()}: −${delta.damageTaken} HP у ${member.name}.`,'counter');
+ if(delta.healing)log(`${member.name}: восстановлено ${delta.healing} HP.`,'healing');
  return ok;
 };
 const ui=updateBattleUI;updateBattleUI=function(){const result=ui.apply(this,arguments);sync();return result;};
@@ -88,8 +103,8 @@ function paintRing(host,remaining,total,label){
 }
 function animate(){
  if(isBattleActive&&!modal.classList.contains('hidden')&&!document.hidden){
-  const now=Date.now(),left=Math.max(0,raidEndsAt-now),sec=Math.floor(left/1000);
-  $('battle-timer-display').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}.${String(Math.floor(left%1000)).padStart(3,'0')}`;
+  const now=Date.now(),left=Math.max(0,raidEndsAt-now);
+  renderRaidClock(left);
   if(left<=0)updateRaidTimerTick();
   const cooldown=Math.max(0,attackCooldownEndsAt-now),duration=currentBattleSession?.attackCooldownMs||getBattleAttackProfile().cooldown*1000;
   for(const kind of ['ranged','melee']){
@@ -111,6 +126,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyR'){e.preventDefault();startWeaponReload();}
 });
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
+const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
 window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,sync});
-sync();renderLog();frame=requestAnimationFrame(animate);
+sync();renderLog();frame=requestAnimationFrame(animate);document.fonts?.ready.then(fitLabels);
 })();

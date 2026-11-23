@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="scene-loading.css?v=9c9bf32b3eaf">
     <link rel="stylesheet" href="hud-card.css?v=d64aced52614">
 <link rel="stylesheet" href="quest-prototype.css?v=1c0e80fe2f50">
-<link rel="stylesheet" href="quest-bed-view.css?v=84437fcd20c1">
+<link rel="stylesheet" href="quest-bed-view.css?v=a93e93b4b062">
 <link rel="stylesheet" href="quest-workbench.css?v=cff599bcfe36">
 <link rel="stylesheet" href="quest-dialogues.css?v=ef2925c7d7bf">
 <script src="compact-ui.js?v=e3e26a58da6c" defer></script>
@@ -44,10 +44,11 @@
 <link rel="stylesheet" href="rehab-boxing.css?v=959b84ab3038">
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
-<link rel="stylesheet" href="raid-hud.css?v=80e7026b040f">
+<link rel="stylesheet" href="raid-hud.css?v=63c6ad485683">
 <link rel="stylesheet" href="paper-material.css?v=ccc6ec2f4361">
 <link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
 <link rel="stylesheet" href="ui-text-alignment.css?v=6479b44fdad4">
+<link rel="stylesheet" href="quest-journal.css?v=ee43e3cb06ac">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -404,7 +405,7 @@
     <script src="battle-results.js?v=857dd4c22ffa" defer></script>
     <script src="raid-archive.js?v=bd7f267def97" defer></script>
     <script src="staff-archive.js?v=d68146a370fb" defer></script>
-    <script src="paper-doll-data.js?v=29b496cdc4c5" defer></script>
+    <script src="paper-doll-data.js?v=644e5deda04c" defer></script>
     <script src="pajama-data.js?v=81a42939798e" defer></script>
     <script src="outline-manifest.js?v=d3136a12e18c" defer></script>
     <script src="outline-finish.js?v=925dc0565332" defer></script>
@@ -413,7 +414,7 @@
     <script src="female-hair-fit.js?v=9b2e85e6aac5" defer></script>
     <script src="male-hair-fit-data.js?v=99f75a9f213d" defer></script>
     <script src="male-hair-fit.js?v=bf7735c664ca" defer></script>
-    <script src="paper-doll.js?v=bed46ac6bf06" defer></script>
+    <script src="paper-doll.js?v=93033d7fc87c" defer></script>
     <script src="rehab-training.js?v=2852c59b87f4" defer></script>
     <script src="weapon-system.js?v=56d598b2b8fa" defer></script>
     <script src="weapon-runtime.js?v=170ac81393b4" defer></script>
@@ -421,7 +422,7 @@
     <script src="wardrobe.js?v=f7526db229ae" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=2cc4980cab6c" defer></script>
-    <script src="script.js?v=45d990894012" defer></script>
+    <script src="script.js?v=24cf405f9b60" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -535,12 +536,12 @@
    <div id="damage-floating-container"><img id="nurse-boss-sprite" src="nurse_sprite.png" alt="Босс"></div>
    <img class="raid-hud-art" src="assets/ui/raid/hud-frame.png" alt="" aria-hidden="true" draggable="false">
    <header class="raid-boss" onclick="event.stopPropagation()"><span class="raid-boss-tag">БОСС</span><strong id="battle-boss-name">Клара</strong><div class="raid-boss-health"><span>HP <b id="b-boss-hp">0/0</b></span><div class="raid-health-track"><div id="b-boss-hpbar"></div></div></div><img id="battle-boss-avatar" alt="" hidden></header>
-   <nav class="raid-top-controls" aria-label="Управление боем" onclick="event.stopPropagation()"><button type="button" class="raid-minimize" onclick="minimizeNurseBattle()">≪ Свернуть<br>бой</button><div class="raid-clock"><small>ВРЕМЯ</small><time id="battle-timer-display">05:00.000</time></div><button type="button" class="raid-exit" onclick="openFleeConfirmModal()">Выйти<br>из боя ⇥</button></nav>
+   <nav class="raid-top-controls" aria-label="Управление боем" onclick="event.stopPropagation()"><button type="button" class="raid-minimize" onclick="minimizeNurseBattle()"><img src="assets/icons/back.svg" alt=""><span class="raid-control-copy">Свернуть<br>бой</span></button><div class="raid-clock"><small>ВРЕМЯ</small><time id="battle-timer-display">05:00.000</time></div><button type="button" class="raid-exit" onclick="openFleeConfirmModal()"><img src="assets/icons/door.svg" alt=""><span class="raid-control-copy">Выйти<br>из боя</span></button></nav>
    <aside class="raid-journal" onclick="event.stopPropagation()" aria-label="Боевой журнал">
-    <header class="raid-journal-header"><h2>БОЕВОЙ<br>ЖУРНАЛ</h2><div><img src="assets/ui/wardrobe/requested-header-emblem.webp" alt="Эмблема учреждения"><small>ЦЕНТР ИНТЕНСИВНОГО ЛЕЧЕНИЯ<br>ПСИХИЧЕСКИХ РАССТРОЙСТВ №404<br>ОТДЕЛ БОЕВОЙ СТАТИСТИКИ</small></div></header>
+    <header class="raid-journal-header"><h2>БОЕВОЙ<br>ЖУРНАЛ</h2><div><img src="assets/ui/wardrobe/requested-header-emblem.webp" alt="Эмблема учреждения"><small><span>ЦЕНТР ИНТЕНСИВНОГО</span><span>ЛЕЧЕНИЯ ПСИХИЧЕСКИХ</span><span>РАССТРОЙСТВ №404</span><span class="raid-department">ОТДЕЛ БОЕВОЙ СТАТИСТИКИ</span></small></div></header>
     <div class="raid-journal-body">
-     <section class="raid-accordion" data-raid-section="members"><h3><button type="button" id="raid-members-toggle" aria-expanded="false" aria-controls="battle-raid-panel" onclick="toggleRaidPanel()">Участники рейда <span>+</span></button></h3><div id="battle-raid-panel" class="hidden" role="region" aria-labelledby="raid-members-toggle"><div id="raid-members-container"></div></div></section>
-     <section class="raid-accordion" data-raid-section="actions"><h3><button type="button" id="raid-actions-toggle" aria-expanded="false" aria-controls="raid-actions-panel" onclick="PalataRaidHUD.toggle('actions')">Действия в рейде <span>+</span></button></h3><div id="raid-actions-panel" class="hidden" role="region" aria-labelledby="raid-actions-toggle"><ol id="raid-actions-list"></ol></div></section>
+     <section class="raid-accordion" data-raid-section="members"><h3><button type="button" id="raid-members-toggle" aria-expanded="false" aria-controls="battle-raid-panel" onclick="toggleRaidPanel()"><span class="raid-toggle-label">Участники рейда</span><span data-raid-toggle-icon>+</span></button></h3><div id="battle-raid-panel" class="hidden" role="region" aria-labelledby="raid-members-toggle"><div id="raid-members-container"></div></div></section>
+     <section class="raid-accordion" data-raid-section="actions"><h3><button type="button" id="raid-actions-toggle" aria-expanded="false" aria-controls="raid-actions-panel" onclick="PalataRaidHUD.toggle('actions')"><span class="raid-toggle-label">Действия в рейде</span><span data-raid-toggle-icon>+</span></button></h3><div id="raid-actions-panel" class="hidden" role="region" aria-labelledby="raid-actions-toggle"><ol id="raid-actions-list"></ol></div></section>
      <p class="raid-journal-hint">Откройте раздел журнала</p>
     </div>
     <button type="button" class="raid-invite" onclick="openFriendInviteModal()">Пригласить в рейд</button>
@@ -742,7 +743,7 @@
     </article>
 </div>
 
-<script type="module" src="avatar-core/game-preview.mjs?v=0130101071bf"></script>
+<script type="module" src="avatar-core/game-preview.mjs?v=18a10599e74c"></script>
 <script src="hud-card.js?v=4f70fe15d49d" defer></script>
     <script src="hud-main.js?v=1aa0f4d08826" defer></script>
     <script src="room-projection.js?v=baa9f2b97440" defer></script>
@@ -765,18 +766,19 @@
 <script src="rehab-exercises.js?v=9d26cde4a582" defer></script>
 <script src="rehab-scene-masks.js?v=688b2bc944f1" defer></script>
 <script src="rehab-scene.js?v=63ff2302f83a" defer></script>
-<script src="quest-scenes.js?v=5f2e727cba41" defer></script>
+<script src="quest-scenes.js?v=1b2a97875302" defer></script>
 <script src="rehab-training-ui.js?v=bdd620496f48" defer></script>
 <script src="assets/quest-bed/geometry.js?v=091c54727fe0" defer></script>
 <script src="quest-bed-art-candidates.js?v=045056e25c80" defer></script>
-<script src="quest-bed-view.js?v=4a7feecda1f6" defer></script>
+<script src="quest-bed-view.js?v=24e44f3ddbb0" defer></script>
 <script src="quest-world-view.js?v=f377ddc3440a" defer></script>
 <script src="quest-navigation.js?v=f2f09595933a" defer></script>
-<script src="quest-workbench.js?v=c78b72a0a907" defer></script>
+<script src="quest-workbench.js?v=c0c4c988a397" defer></script>
 <script src="quest-notes.js?v=92a8df51be3b" defer></script>
 <script src="quest-dialogues.js?v=297dfbb197ae" defer></script>
-<script src="quest-prototype.js?v=1c7cd8825240" defer></script>
-<script src="raid-hud.js?v=47b11ed1f582" defer></script>
+<script src="quest-journal.js?v=478b93a3b25c" defer></script>
+<script src="quest-prototype.js?v=82f92a8cad01" defer></script>
+<script src="raid-hud.js?v=2af17a847df6" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>
 </body>

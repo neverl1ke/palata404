@@ -124,7 +124,19 @@ export async function createScene() {
             const mask=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=restored('original-arm-mask.png')});
             melee=document.createElement('canvas');melee.width=WIDTH;melee.height=HEIGHT;
             const m=melee.getContext('2d');m.drawImage(rest,0,0);
-            m.globalCompositeOperation='destination-out';m.drawImage(mask,0,0);
+            // Preserve the narrow chest edge where the old arm mask extends
+            // beyond the replacement upper arm. Keep the natural arm gap lower down.
+            const armRemoval=document.createElement('canvas');
+            armRemoval.width=941;armRemoval.height=HEIGHT;
+            const removal=armRemoval.getContext('2d');
+            removal.drawImage(mask,0,0);
+            removal.globalCompositeOperation='destination-out';
+            removal.fill(new Path2D(
+                'M348 407 C344 415 341 425 340 436 '+
+                'C339.5 449 341 463 342.8 474 C344.5 482 349 487 353 492 '+
+                'L365 492 L365 407 Z'
+            ));
+            m.globalCompositeOperation='destination-out';m.drawImage(armRemoval,0,0);
             m.globalCompositeOperation='source-over';m.drawImage(output,0,0);
             rig.destroy();
         },

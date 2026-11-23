@@ -46,7 +46,7 @@ window.PalataFloorArt.configureBosses(bossesDatabase);
 for(const boss of Object.values(bossesDatabase))if(boss.questItem&&questKeyNotes[boss.questItem.name])boss.questItem.desc=questKeyNotes[boss.questItem.name];
 const originalUpdate=updateUI,originalFight=startBossFight,originalVictory=handleVictory,originalUnrewarded=recordUnrewardedRaid;
 const tasks=byId('tasks-modal').querySelector('.modal-content');tasks.classList.remove('tasks-placeholder');tasks.classList.add('quest-sheet');
-tasks.innerHTML='<div class="modal-header"><h3 id="tasks-title">Задания · 10-й этаж</h3><button onclick="closeTasks()" aria-label="Закрыть задания">✕</button></div><p class="quest-note">Награда выдаётся после сдачи.<span class="quest-mobile-scroll-cue"> Лист прокручивается ↓</span></p><div class="quest-filter-row"><nav class="quest-tabs" aria-label="Категории заданий"><button data-quest-tab="story">Сюжет</button><button data-quest-tab="nurse">Клара</button><button data-quest-tab="doctor">Врач</button></nav><nav class="quest-tabs"><button data-task-mode="patient">Пациент</button><button data-task-mode="trip">Трип</button></nav></div><div id="quest-list"></div><p id="quest-save" role="status"></p><button onclick="toggleMapModal(true)">К действиям на этаже</button>';
+const journal=window.PalataQuestJournal.mount(tasks);
 const journalParts=[...tasks.children],dossier=document.createElement('section');dossier.className='quest-dossier hidden';tasks.append(dossier);let dossierId=null,dossierSelected=null,journalReturn=null;
 const map=byId('map-floors-view');map.classList.add('quest-floor');byId('map-modal').querySelector('.map-clipboard-body').classList.add('quest-map-sheet');
 const mapHome=byId('map-modal').querySelector('.map-clipboard-body');const locationScreen=document.createElement('main');locationScreen.id='quest-location-screen';locationScreen.classList.add('hidden');locationScreen.setAttribute('aria-label','Локация');document.body.append(locationScreen);
@@ -111,10 +111,10 @@ window.addEventListener('raid-counter-state',save);
 function save(){if(restoringRaid)return false;if(protectedSave||!modelReady){saveFailed=true;return false;}state.raid=checkpoint();saveFailed=rewardRecoveryError||(pendingQuestReward?!saveGameProgress():!safeStorageSet(key,JSON.stringify(state)));return !saveFailed;}
 function sync(){stats.madness=state.mode==='trip'?100:0;if(!wardrobeSession)paperDollState.activeViewMode=state.mode==='trip'?'combat':'patient';currentRoom={id:state.room==='ward404'?'room_404':state.room,name:E.rooms[state.room][1],desc:'10-й этаж · секция '+E.rooms[state.room][0]};}
 function renderTasks(){
- const list=byId('quest-list'),mode=taskMode||state.mode,openNotes=new Set([...list.querySelectorAll('details[data-quest-notes][open]')].map(note=>note.dataset.questNotes));list.replaceChildren();
+ const list=journal.list,mode=taskMode||state.mode,openNotes=new Set([...list.querySelectorAll('details[data-quest-notes][open]')].map(note=>note.dataset.questNotes));list.replaceChildren();
  const rows=tab==='story'?(navigation?navigation.story(E,state):E.story(state)).filter(r=>r.mode===mode):Object.entries(E.jobs).filter(([,j])=>j.giver===tab).filter(([id])=>mode==='patient'||id==='d3').map(([id,j])=>{
   const p=state.jobs[id],tripStep=mode==='trip';
-  let detail;
+  let detail,progress;
   if(tripStep){
    if(!p?.active)detail=p?.count?'Предыдущая карточка сдана. Новое поручение можно получить у врача в Пациенте.':'Сначала получите поручение у врача.';
    else if(p.done.difference)detail='Наблюдение записано. Передайте карточку врачу в Пациенте.';
@@ -127,32 +127,45 @@ function renderTasks(){
    }else detail='Сравните карточку с новым наблюдением в коридоре A.';
   }else{
    const hasBaseline=id==='d3'&&[2,3,4].includes(p?.revision);
-   const progress=hasBaseline?Number(!!p.work.baselineCaptured)+Number(!!p.done.difference):j.steps.filter(x=>p?.done[x]).length;
+   const count=hasBaseline?Number(!!p.work.baselineCaptured)+Number(!!p.done.difference):j.steps.filter(x=>p?.done[x]).length;
    const total=hasBaseline?2:j.steps.length;
+   progress=count+'/'+total;
    const callStage=id==='d1'&&p?.active&&[4,5].includes(p.revision)?E.jobStage(state,id):null;
-   const active=E.ready(state,id)?'Готово к сдаче':callStage?'Этап: '+callStage.text:'Активно: '+progress+'/'+total;
+   const active=E.ready(state,id)?'Готово к сдаче':callStage?'Этап: '+callStage.text:'Активно: '+progress;
    const status=p?.active?active:!j.repeat&&p?.count?'Поручение выполнено':'Взять у '+(tab==='nurse'?'Клары (B)':'врача (C)');
    detail=`${j.repeat?'Повторяемое':'Разовое'} · ${status} · Сдано: ${p?.count||0}. Награда: ${E.rewardText(id)}.`;
   }
-  return {id,title:j.title+(id==='d3'?(tripStep?' · наблюдение':' · карточка и сдача'):''),done:!!p?.count&&!p.active,detail,repeat:j.repeat};
+  return {id,title:j.title+(id==='d3'?(tripStep?' · наблюдение':' · карточка и сдача'):''),done:!!p?.count&&!p.active,detail,repeat:j.repeat,active:!!p?.active,progress};
  });
- for(const r of rows){
-  const a=document.createElement('article');a.className='quest-card';a.dataset.questId=r.id;
-  const h=document.createElement('h4');h.textContent=(r.pending?'Продолжение · ':r.done?'✓ ':'○ ')+r.id+' '+r.title;
-  const p=document.createElement('p');p.textContent=r.detail;a.append(h,p);
-  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);if(brief){const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;const proof=document.createElement('p');proof.className='quest-order-deliverable';proof.textContent='Подтверждение для сдачи: '+brief.deliverable;a.append(purpose,proof);}
-  if(r.pending){const pending=document.createElement('p');pending.textContent='Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.';a.append(pending);}
-  else if(!r.done||r.repeat){
-   const g=guideFor(r.id),hint=document.createElement('p');hint.textContent='Следующая точка: '+(E.rooms[g.room]?.[1]||'продолжение маршрута')+'. '+g.text;
-   a.append(hint);
-   switchHint(a,g);
-   if(g.room)a.append(button('Показать на карте',()=>showQuestTarget(r.id)));
-   if(g.hint){const detail=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('p');summary.textContent='Дополнительная подсказка';text.textContent=g.hint;detail.append(summary,text);a.append(detail);}
-  }else{const done=document.createElement('p');done.textContent='Завершено. Повторять эти действия не нужно.';a.append(done);}
-  if(r.id==='d1')appendCallPlan(a);
-  if(!r.pending)appendCollectedNotes(a,r.id,openNotes.has(r.id),r.done);
-  list.append(a);
- }
+ const ordered=journal.prepare(tab,mode,rows,focusQuest);
+ ordered.forEach((r,index)=>{
+  const body=document.createElement('div');body.className='quest-journal-order';
+  const detail=document.createElement('details'),summary=document.createElement('summary');
+  detail.className='quest-journal-conditions';summary.textContent='Условия поручения';detail.append(summary);
+  const p=document.createElement('p');p.textContent=r.detail;detail.append(p);
+  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);if(brief){const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;const proof=document.createElement('p');proof.className='quest-order-deliverable';proof.textContent='Подтверждение для сдачи: '+brief.deliverable;detail.append(purpose,proof);}
+  if(r.pending||r.done&&!r.repeat){const stateText=document.createElement('p');stateText.textContent=r.pending?'Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.':'Завершено. Повторять эти действия не нужно.';detail.append(stateText);}
+
+  const actions=document.createElement('div');actions.className='quest-journal-actions';
+  const more=document.createElement('div');more.className='quest-journal-more';
+  if(!r.pending&&(!r.done||r.repeat)){
+   const g=guideFor(r.id);body.append(window.PalataQuestJournal.nextStep(g,E.rooms[g.room]?.[1]||'продолжение маршрута'));
+   if(g.room){
+    const control=button('Показать на карте',()=>showQuestTarget(r.id));control.className='quest-journal-primary';
+    const icon=document.createElement('img');icon.src='assets/icons/map.svg';icon.alt='';control.prepend(icon);actions.append(control);
+   }
+   if(g.needsModeChange){const change=document.createElement('div');change.className='quest-journal-mode-change';switchHint(change,g);more.append(change);}
+   if(g.hint){const hint=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');label.textContent='Дополнительная подсказка';text.textContent=g.hint;hint.append(label,text);more.append(hint);}
+  }
+  if(r.id==='d1')appendCallPlan(more);
+  if(!r.pending)appendCollectedNotes(more,r.id,openNotes.has(r.id),r.done);
+  const materials=more.querySelector('[data-open-dossier]');
+  if(materials){materials.textContent='Материалы дела';actions.append(materials);}
+  more.append(detail);
+  body.append(actions,more);
+  const status=r.pending?'Продолжение':r.done?'Поручение выполнено':r.active&&E.ready(state,r.id)?'Готово к сдаче':r.active&&r.progress?'В работе · '+r.progress:r.active||tab==='story'?'В работе':'Можно взять';
+  journal.append({...r,status},body,index===0&&!r.done&&!r.pending);
+ });
  tasks.querySelectorAll('[data-quest-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.questTab===tab)));
  tasks.querySelectorAll('[data-task-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.taskMode===mode)));
  if(!list.children.length)list.textContent='В этом режиме нет поручений этой категории. Просмотр другого режима не переключает игру.';
@@ -221,7 +234,7 @@ function showQuestTarget(id){
  centerMapTarget(keyboard);
 }
 function openDossier(id){
- journalReturn={top:tasks.scrollTop,id};dossierId=id;dossierSelected=null;
+ journalReturn={top:journal.scroll.scrollTop,id};dossierId=id;dossierSelected=null;
  tasks.classList.add('has-dossier');journalParts.forEach(part=>part.classList.add('quest-journal-hidden'));
  dossier.classList.remove('hidden');tasks.scrollTop=0;
  byId('tasks-modal').setAttribute('aria-labelledby','quest-dossier-title');
@@ -232,11 +245,11 @@ function closeDossier(restoreFocus=true){
  journalParts.forEach(part=>part.classList.remove('quest-journal-hidden'));
  byId('tasks-modal').setAttribute('aria-labelledby','tasks-title');
  if(journalReturn){
-  const view=journalReturn;tasks.scrollTop=view.top;
+  const view=journalReturn;journal.scroll.scrollTop=view.top;
   if(restoreFocus)requestAnimationFrame(()=>{
    if(dossierId||byId('tasks-modal').classList.contains('hidden'))return;
-   [...tasks.querySelectorAll('[data-open-dossier]')].find(control=>control.dataset.openDossier===view.id)?.focus({preventScroll:true});tasks.scrollTop=view.top;
-   requestAnimationFrame(()=>{if(!dossierId&&!byId('tasks-modal').classList.contains('hidden'))tasks.scrollTop=view.top;});
+   [...tasks.querySelectorAll('[data-open-dossier]')].find(control=>control.dataset.openDossier===view.id)?.focus({preventScroll:true});journal.scroll.scrollTop=view.top;
+   requestAnimationFrame(()=>{if(!dossierId&&!byId('tasks-modal').classList.contains('hidden'))journal.scroll.scrollTop=view.top;});
   });
  }
 }

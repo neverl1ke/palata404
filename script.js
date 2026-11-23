@@ -1583,15 +1583,24 @@ function reopenNurseBattle() {
     }
 }
 
+function formatRaidClock(seconds) {
+    const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const secs = String(seconds % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+}
+
+function renderRaidClock(remainingMs) {
+    const timer = document.getElementById('battle-timer-display');
+    const millis = String(Math.floor(remainingMs % 1000)).padStart(3, '0');
+    if (timer) timer.textContent = `${formatRaidClock(Math.floor(remainingMs / 1000))}.${millis}`;
+}
+
 function updateRaidTimerTick() {
     if (!isBattleActive) return;
-    raidTimeRemaining = Math.max(0, Math.ceil((raidEndsAt - Date.now()) / 1000));
-    const mins = Math.floor(raidTimeRemaining / 60);
-    const secs = raidTimeRemaining % 60;
-    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    const timerElem = document.getElementById('battle-timer-display');
-    if (timerElem) timerElem.textContent = timeStr;
-    updateLobbyRaidWidget(timeStr);
+    const remainingMs = Math.max(0, raidEndsAt - Date.now());
+    raidTimeRemaining = Math.ceil(remainingMs / 1000);
+    renderRaidClock(remainingMs);
+    updateLobbyRaidWidget(formatRaidClock(raidTimeRemaining));
     if (raidTimeRemaining <= 0) handleRaidTimeOut();
 }
 

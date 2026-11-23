@@ -66,6 +66,8 @@ class QuestNotesTests(unittest.TestCase):
         self.game.locator('#tasks-modal').wait_for(state='visible')
         self.game.locator(f'[data-quest-tab="{category}"]').tap()
         card = self.game.locator(f'[data-quest-id="{identifier}"]')
+        if card.locator('.quest-journal-toggle').get_attribute('aria-expanded') != 'true':
+            card.locator('.quest-journal-toggle').tap()
         detail = card.locator(f'details[data-quest-notes="{identifier}"]')
         self.assertEqual(detail.count(), 1)
         return card, detail
@@ -81,7 +83,7 @@ class QuestNotesTests(unittest.TestCase):
         return card, detail
 
     def close_journal(self):
-        self.game.locator('#tasks-modal .modal-header button').tap()
+        self.game.locator('#tasks-modal').get_by_role('button', name='Закрыть задания', exact=True).tap()
         self.game.locator('#tasks-modal').wait_for(state='hidden')
 
     def assert_reading_is_view_only(self, detail, rounds=3):

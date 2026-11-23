@@ -1,0 +1,20 @@
+{
+  "purpose": "Local workbench close-ups for the K2 assisted sheet placement and D3 observation in ward 406.",
+  "reviewReference": "Оновлені макети К2 і Д3 та резерв 669f016",
+  "k2": {
+    "source": "K2 three sheet positions, plate 01",
+    "sourceSha256": "6d2ff1dcd59001c0833a4de4dfbc0a841e5c6f04f0deddb5eb57dc6a0dfe7645",
+    "processing": "Unlabelled crops. The fixed parts of the first image are shared across all three positions; image changes are confined to the vicinity of the sheet and its contact points.",
+    "releaseFrame": "No separately posed release frame was available. These three registered views end with Clara still holding both corners."
+  },
+  "d3": {
+    "source": "D3 Patient and Trip views, plate 03",
+    "sourceSha256": "84acd4e53674dd2e74910f4e37d3951360552e54a76bc488ba5f02871e3a6dd5",
+    "raisedSource": [
+      "exec-ea97fc08-f1d9-426e-88b1-9ed31ee316bb.png",
+      "exec-5fba50ee-e9d0-46c8-9953-fcfc1e239405.png",
+      "exec-878140e6-1f1f-45d7-911f-2f2a6caf57dd.png"
+    ],
+    "processing": "Unlabelled closed views. Raised views use registered higher-resolution seam detail beneath the approved proof's lighting."
+  }
+}

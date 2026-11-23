@@ -3,6 +3,8 @@
 (function(){
 'use strict';
 const NS='http://www.w3.org/2000/svg';let sequence=0;
+const interactionArt='assets/quest-bed-interaction/';
+const warmedCloseups=new Set();
 function enabled(){return art().approved===true;}
 function geometry(){
  const g=window.PalataQuestBedGeometry;
@@ -37,5 +39,53 @@ function createPiece(type,condition){
  const source=art().pieces?.[type];if(!source)return null;
  const image=document.createElement('img');image.src=source;image.alt='';image.className='workbench-object-illustration quest-bed-piece-art';image.dataset.bedArtApproved='true';image.dataset.linenPiece=type;image.decoding='async';return image;
 }
-window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece});
+function interactionImage(name,width,height,alt){
+ const image=document.createElement('img');
+ image.src=interactionArt+name+'.webp';image.width=width;image.height=height;
+ image.alt=alt;image.decoding='async';image.draggable=false;return image;
+}
+function createSheetSpread(){
+ const element=document.createElement('figure');
+ element.className='workbench-clara-figure quest-bed-sheet-view';
+ element.dataset.bedCloseup='sheet';
+ const held=interactionImage('k2-held',436,285,'Клара держит дальний край простыни обеими руками');
+ const spreading=interactionImage('k2-spreading',436,285,'');
+ const spread=interactionImage('k2-spread',436,285,'');
+ element.append(held,spreading,spread);
+ function setProgress(value){
+  const position=Math.max(0,Math.min(value/100,1));
+  spreading.style.opacity=String(Math.min(position*2,1));
+  spread.style.opacity=String(Math.max(position*2-1,0));
+ }
+ setProgress(0);
+ return {element,setProgress};
+}
+function createObservation({repeat,fields}){
+ let phase='closed';
+ if(fields.length){
+  const hem=fields.find(field=>field.id==='hem')?.value;
+  const stitch=fields.find(field=>field.id==='stitch')?.value;
+  if(hem==='Ровный'&&stitch==='Целый')phase=repeat?'smooth':'raised';
+  else if(repeat&&hem==='Смят у края'&&stitch==='Целый')phase='creased';
+  else if(repeat&&hem==='Смят у края'&&stitch==='Видна разошедшаяся строчка')phase='open';
+  else return null;
+ }
+ const figure=document.createElement('figure');
+ figure.className='quest-bed-observation';
+ figure.tabIndex=-1;figure.setAttribute('role','group');
+ figure.setAttribute('aria-label','Край простыни · крупный план');
+ const image=interactionImage('d3-'+(repeat?'trip':'patient')+'-'+phase,458,304,
+  fields.length?'Поднятый край простыни: видны внутренний подгиб, шов и матрас':'Свободный край простыни до осмотра');
+ image.decoding='sync';
+ if(!fields.length){
+  const related=repeat?['trip-smooth','trip-creased','trip-open']:['patient-raised'];
+  for(const name of related){
+   if(warmedCloseups.has(name))continue;
+   warmedCloseups.add(name);
+   interactionImage('d3-'+name,458,304,'').decode().catch(()=>warmedCloseups.delete(name));
+  }
+ }
+ figure.append(image);return figure;
+}
+window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece,createSheetSpread,createObservation});
 })();

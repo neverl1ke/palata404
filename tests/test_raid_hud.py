@@ -31,11 +31,13 @@ class RaidHUDTests(unittest.TestCase):
   self.page.clock.fast_forward(1500);self.page.clock.run_for(20);self.assertFalse(self.page.locator('[data-raid-slot="ranged"] .raid-cooldown').is_visible());self.hit();self.assertEqual(self.page.evaluate('battleWeaponAmmo'),9)
   self.assertLess(self.page.evaluate('bossCurrentHp'),hp)
  def test_journal_sections_medkits_portrait_and_cursor(self):
-  self.enter();self.assertEqual(self.page.locator('.raid-accordion.open').count(),0)
+  self.page.clock.install();self.enter()
+  self.page.clock.pause_at((self.page.evaluate('Date.now()')+1000)/1000)
+  self.assertEqual(self.page.locator('.raid-accordion.open').count(),0)
   self.page.locator('#raid-members-toggle').click();self.assertTrue(self.page.locator('#battle-raid-panel').is_visible())
   self.page.locator('#raid-actions-toggle').click();self.assertFalse(self.page.locator('#battle-raid-panel').is_visible());self.assertTrue(self.page.locator('#raid-actions-panel').is_visible())
   self.page.locator('.raid-invite').click();self.page.locator('#friend-invite-modal').get_by_role('button',name='Пригласить всех',exact=False).click()
-  self.hit();self.page.wait_for_timeout(650)
+  self.hit();self.page.clock.run_for(650)
   self.assertIn('атака',self.page.locator('#raid-actions-list').inner_text());self.assertIn('присоединился',self.page.locator('#raid-actions-list').inner_text())
   self.assertTrue(self.page.locator('#raid-cursor-cooldown').is_visible());self.assertTrue(self.page.locator('[data-raid-slot="ranged"] .raid-cooldown').is_visible())
   self.page.evaluate("stats.hp=50;inventory.push({...MEDICAL_ITEMS.hp_10,count:2});updateUI()")
@@ -46,6 +48,21 @@ class RaidHUDTests(unittest.TestCase):
   self.assertEqual(self.page.locator('#raid-player-portrait .char-layer').count(),self.page.locator('#hud-portrait .char-layer').count())
   self.page.screenshot(path=str(OUT/'raid-actions.png'))
   self.page.locator('#raid-members-toggle').click();self.assertEqual(self.page.locator('.raid-member').count(),4);self.page.screenshot(path=str(OUT/'raid-members.png'))
+ def test_reload_control_survives_card_rebuilds_and_long_name_fits(self):
+  self.enter(boss='doctor')
+  # The live control must move with the active card, not be lost to innerHTML.
+  for kind in ['melee','ranged','melee','ranged']:
+   self.page.locator(f'[data-raid-weapon="{kind}"]').click()
+   self.assertEqual(self.page.locator('#weapon-battle-state').count(),1)
+   self.assertEqual(self.page.locator('#weapon-battle-state').evaluate('e=>e.closest("[data-raid-slot]").dataset.raidSlot'),kind)
+  self.hit()
+  self.page.locator('#weapon-battle-state button').click()
+  self.assertGreater(self.page.evaluate('weaponReloadEndsAt'),self.page.evaluate('Date.now()'))
+  name='Широкоплечий_Пациент_Номер_404_Северного_Отделения_Реабилитации'
+  self.page.evaluate('(name)=>{playerName=name;updateBattleUI()}',name)
+  self.assertEqual(self.page.locator('#b-player-name').inner_text(),name)
+  self.assertTrue(self.page.locator('#b-player-name').evaluate('e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1'))
+  self.assertIn('Palata Typewriter',self.page.locator('#b-player-name').evaluate('e=>getComputedStyle(e).fontFamily'))
  def test_reload_restores_both_weapons_and_log_without_refill(self):
   self.enter(boss='doctor');self.hit();self.page.locator('[data-raid-weapon="melee"]').click()
   before=self.page.evaluate('({id:currentBattleSession.id,end:raidEndsAt,cd:attackCooldownEndsAt,hp:bossCurrentHp,ammo:battleWeaponSnapshot().slots.ranged.ammo,log:currentBattleSession.log.length})')

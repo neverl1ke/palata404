@@ -1,0 +1,243 @@
+{
+  "itemId": "gear-br1",
+  "approval": "approved-20261123",
+  "reviewArchives": [
+    {
+      "name": "br1-arms-reviewed.zip",
+      "sha256": "a183886fdcd177296e43b4ed22b55d5d0dec01c67e671c64f93b9b6a968013f5"
+    },
+    {
+      "name": "br1-knife-right-edge-review.zip",
+      "sha256": "f0ed659ace57bdbe7bb560ebe4be1e2e58c56863fe4279e4d133d37f2ae02293"
+    }
+  ],
+  "files": [
+    {
+      "file": "female-arm-support.png",
+      "sha256": "ef363adab7efccde339fb6f067d829a0fb37cf72e54791cf8a76e2475d92ffca",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "female-belt-rear.png",
+      "sha256": "e57b838631e73a2602672fee04b43917901c3f353ed13981e2ee14b368336df0",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "female-front.png",
+      "sha256": "e939b87479663830faa897e6b0c9d5c5defe0921f31a32ac8dcda2f515e08244",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "female-idle-bare-keep.png",
+      "sha256": "f02a1a90c6f12b2fa552985e9c7a05010b6ec3d44af3145aabefde84546c02b8",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "female-idle-shirt-keep.png",
+      "sha256": "b68ecd6b26d2ab0b4cba80422d53fb4b833b0c4acb48e5bd7b8e43e30a19fb2c",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "female-melee-front.png",
+      "sha256": "99e1b40192e67bfbb1445be400d4cca594afd7c862bf0bf5fb38d37282465acb",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "male-arm-support.png",
+      "sha256": "c6dda5094967fbf2b8bdab32c9321e55ead11d5c659507feecbff2bcb53cfaff",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "male-belt-rear.png",
+      "sha256": "2be9c44b5d08c20427c8341c7f15bb91b9b45009dc77493663589e10b4d36f46",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "male-front.png",
+      "sha256": "12194ab6e21e1eac18951c4c01e6373eff16e0b235c443d5cec3d30d3234f2a4",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "male-idle-bare-keep.png",
+      "sha256": "17a3f0d268ea07260e566a6d1e07127282cbbd2e4a5e03555078e326b354140f",
+      "registration": [
+        941,
+        1672
+      ]
+    },
+    {
+      "file": "male-idle-shirt-keep.png",
+      "sha256": "540fa90516a8b7a16990911b664db5c358da90867313ebc9f1afda05df6fdc1a",
+      "registration": [
+        941,
+        1672
+      ]
+    }
+  ],
+  "sourceMapping": {
+    "male-front.png": "br1-arms-reviewed.zip:assets/male-front.png",
+    "female-front.png": "br1-arms-reviewed.zip:assets/female-front.png",
+    "male-belt-rear.png": "br1-arms-reviewed.zip:assets/male-belt-rear.png",
+    "female-belt-rear.png": "br1-arms-reviewed.zip:assets/female-belt-rear.png",
+    "female-melee-front.png": "br1-knife-right-edge-review.zip:assets/female-melee-front.png"
+  },
+  "supportAndStaticMasks": {
+    "purpose": "Exact reviewed BR1 armSupport and static idle armor keep masks",
+    "registration": {
+      "width": 941,
+      "height": 1672,
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "provenance": {
+      "armorSourceZip": "/workspace/scratch/br1-arms-reviewed.zip",
+      "contourSourceZip": "/workspace/scratch/br1-knife-right-edge-review.zip",
+      "armSupportOptions": {
+        "repairBelt": true
+      },
+      "sourceSha256": {
+        "armor-front.mjs": "ffd5673c357fc7ca69f0017de7a1e682634376730676dfa3d8726bf6d7d64120",
+        "armor-contour.mjs": "d116dc283aa97495839763accfe1a7155f78e6d2fc677d358a0b2ec3708b40da",
+        "native.mjs": "99c540818d1069aa6d508b83182c050170538234c52f669dc3f08752fb5e426e",
+        "arms.mjs": "286e75d79aa38daa4e99544c1f1580ed0ce18a61a8a7313f786e18f559cfca92",
+        "br1-source.png": "5ef0019eb6660b49d9d983c11c87a80212e7b1014d70d1aa2e0dd2362d4f7c0e"
+      },
+      "runtimeRoot": "/tmp/palata404-integration",
+      "runtimeSha256": {
+        "avatar-core/pajamas.mjs": "bb41724073fa89abb015d654c4df91d39ad91bc7ac80363abe1c76f29ded7c1d",
+        "avatar-core/approved/avatar.mjs": "533b62eb2626dabb5215b13e7e3398998f1d18917c737d4c70776fb1003c8309",
+        "avatar-core/approved/female-scene.mjs": "d193f46e6416ec68db0a6b9cd3500fd8409b794457ec115e06ec63f6a891af9a",
+        "avatar-core/approved/male-scene.mjs": "e25f307c84e1dafdd8c4f1bcd7d527df90eeecce6b2d0cebd812188370c7c61e",
+        "pajama-data.js": "81a42939798e73d1af015178838ed7a63b28cb6d7486978e49f9827e014549b1"
+      }
+    },
+    "assets": [
+      {
+        "filename": "male-arm-support.png",
+        "path": "/tmp/br1-production-assets/male-arm-support.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 365638,
+        "sha256": "c6dda5094967fbf2b8bdab32c9321e55ead11d5c659507feecbff2bcb53cfaff"
+      },
+      {
+        "filename": "male-idle-bare-keep.png",
+        "path": "/tmp/br1-production-assets/male-idle-bare-keep.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 42776,
+        "sha256": "17a3f0d268ea07260e566a6d1e07127282cbbd2e4a5e03555078e326b354140f"
+      },
+      {
+        "filename": "male-idle-shirt-keep.png",
+        "path": "/tmp/br1-production-assets/male-idle-shirt-keep.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 40155,
+        "sha256": "540fa90516a8b7a16990911b664db5c358da90867313ebc9f1afda05df6fdc1a"
+      },
+      {
+        "filename": "female-arm-support.png",
+        "path": "/tmp/br1-production-assets/female-arm-support.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 303274,
+        "sha256": "ef363adab7efccde339fb6f067d829a0fb37cf72e54791cf8a76e2475d92ffca"
+      },
+      {
+        "filename": "female-idle-bare-keep.png",
+        "path": "/tmp/br1-production-assets/female-idle-bare-keep.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 39886,
+        "sha256": "f02a1a90c6f12b2fa552985e9c7a05010b6ec3d44af3145aabefde84546c02b8"
+      },
+      {
+        "filename": "female-idle-shirt-keep.png",
+        "path": "/tmp/br1-production-assets/female-idle-shirt-keep.png",
+        "width": 941,
+        "height": 1672,
+        "bytes": 38599,
+        "sha256": "b68ecd6b26d2ab0b4cba80422d53fb4b833b0c4acb48e5bd7b8e43e30a19fb2c"
+      }
+    ],
+    "masks": [
+      {
+        "filename": "male-idle-bare-keep.png",
+        "gender": "male",
+        "pose": "idle",
+        "topId": "@bare",
+        "dressed": false,
+        "ownedPixels": 5207,
+        "fullOwnerPixels": 28,
+        "partialOwnerPixels": 5179,
+        "alphaContract": "keepAlpha = 255 - reviewed foregroundArms alpha; RGB = white"
+      },
+      {
+        "filename": "male-idle-shirt-keep.png",
+        "gender": "male",
+        "pose": "idle",
+        "topId": "patient-pajama-top",
+        "dressed": true,
+        "ownedPixels": 6916,
+        "fullOwnerPixels": 6532,
+        "partialOwnerPixels": 384,
+        "alphaContract": "keepAlpha = 255 - reviewed foregroundArms alpha; RGB = white"
+      },
+      {
+        "filename": "female-idle-bare-keep.png",
+        "gender": "female",
+        "pose": "idle",
+        "topId": "@bare",
+        "dressed": false,
+        "ownedPixels": 2957,
+        "fullOwnerPixels": 15,
+        "partialOwnerPixels": 2942,
+        "alphaContract": "keepAlpha = 255 - reviewed foregroundArms alpha; RGB = white"
+      },
+      {
+        "filename": "female-idle-shirt-keep.png",
+        "gender": "female",
+        "pose": "idle",
+        "topId": "patient-pajama-top",
+        "dressed": true,
+        "ownedPixels": 1897,
+        "fullOwnerPixels": 1736,
+        "partialOwnerPixels": 161,
+        "alphaContract": "keepAlpha = 255 - reviewed foregroundArms alpha; RGB = white"
+      }
+    ],
+    "errors": []
+  },
+  "geometry": "Exact reviewed source PNGs; female melee uses separately approved front. Arm-support and inverse idle ownership masks exported from unchanged reviewed compositor.",
+  "legacyStaticFallback": "Uses neutral idle arm ownership for an unreviewed legacy top, preserving underlying legacy clothing pixels; no pajama-specific RGB or sleeve mask substituted."
+}

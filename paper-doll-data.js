@@ -341,7 +341,111 @@ const PAPER_DOLL_ITEMS = [
     { id: 'gear-pm', slot: 'weapon', name: 'ПМ (Пістолет Макарова)', inventoryName: 'ПМ (Пістолет Макарова)', inventoryCategory: 'weapon', image: null, icon: 'pistol' },
     { id: 'gear-aks', avatarWeapon: true, thumbnail: 'avatar-core/assets/weapons/user-ak47-20261026/ak47-thumb.png', slot: 'weapon', name: 'Штурмовий АКС-74У', inventoryName: 'Штурмовий АКС-74У', inventoryCategory: 'weapon', image: null, icon: 'rifle' },
     { id: 'gear-helmet', slot: 'headwear', name: 'Побитий шолом санітара', inventoryName: 'Побитий шолом санітара', inventoryCategory: 'helmet', image: null, icon: 'helmet' },
-    { id: 'gear-br1', slot: 'armor', name: 'Бронежилет БР-1', inventoryName: 'Бронежилет БР-1', inventoryCategory: 'armor', image: null, icon: 'shield' }
+    {
+    "id": "gear-br1",
+    "slot": "armor",
+    "name": "Графітовий БР-1",
+    "inventoryName": "Бронежилет БР-1",
+    "inventoryCategory": "armor",
+    "image": null,
+    "icon": "shield",
+    "genders": [
+        "male",
+        "female"
+    ],
+    "fittedToGender": true,
+    "poseAwareClothing": true,
+    "poseClothingPart": "armor",
+    "poseClothingByGender": {
+        "male": {
+            "idle": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e",
+            "melee": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e",
+            "rifle": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e"
+        },
+        "female": {
+            "idle": "assets/wardrobe/armor/br1/female-front.png?v=e939b8747966",
+            "melee": "assets/wardrobe/armor/br1/female-melee-front.png?v=99e1b40192e6",
+            "rifle": "assets/wardrobe/armor/br1/female-front.png?v=e939b8747966"
+        }
+    },
+    "poseClothingBackByGender": {
+        "male": {
+            "idle": "assets/wardrobe/armor/br1/male-belt-rear.png?v=2be9c44b5d08",
+            "melee": "assets/wardrobe/armor/br1/male-belt-rear.png?v=2be9c44b5d08",
+            "rifle": "assets/wardrobe/armor/br1/male-belt-rear.png?v=2be9c44b5d08"
+        },
+        "female": {
+            "idle": "assets/wardrobe/armor/br1/female-belt-rear.png?v=e57b838631e7",
+            "melee": "assets/wardrobe/armor/br1/female-belt-rear.png?v=e57b838631e7",
+            "rifle": "assets/wardrobe/armor/br1/female-belt-rear.png?v=e57b838631e7"
+        }
+    },
+    "poseClothingArmSupportByGender": {
+        "male": {
+            "idle": "assets/wardrobe/armor/br1/male-arm-support.png?v=c6dda5094967",
+            "melee": "assets/wardrobe/armor/br1/male-arm-support.png?v=c6dda5094967",
+            "rifle": "assets/wardrobe/armor/br1/male-arm-support.png?v=c6dda5094967"
+        },
+        "female": {
+            "idle": "assets/wardrobe/armor/br1/female-arm-support.png?v=ef363adab7ef",
+            "melee": "assets/wardrobe/armor/br1/female-melee-front.png?v=99e1b40192e6",
+            "rifle": "assets/wardrobe/armor/br1/female-arm-support.png?v=ef363adab7ef"
+        }
+    },
+    "poseClothingArmOwner": "br1-reviewed-20261123",
+    "poseClothingBareForegroundMaskByGender": {
+        "female": {
+            "rifle": "assets/wardrobe/clothing/patient/pajamas/female/foreground-hands-rifle.webp?v=803bb04b11cd"
+        }
+    },
+    "poseClothingStaticKeepMaskByTop": {
+        "@bare": {
+            "male": "assets/wardrobe/armor/br1/male-idle-bare-keep.png?v=17a3f0d268ea",
+            "female": "assets/wardrobe/armor/br1/female-idle-bare-keep.png?v=f02a1a90c6f1"
+        },
+        "patient-pajama-top": {
+            "male": "assets/wardrobe/armor/br1/male-idle-shirt-keep.png?v=540fa90516a8",
+            "female": "assets/wardrobe/armor/br1/female-idle-shirt-keep.png?v=b68ecd6b26d2"
+        },
+        "@legacy": {
+            "male": "assets/wardrobe/armor/br1/male-idle-bare-keep.png?v=17a3f0d268ea",
+            "female": "assets/wardrobe/armor/br1/female-idle-bare-keep.png?v=f02a1a90c6f1"
+        }
+    },
+    "genderVariants": {
+        "male": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e",
+        "female": "assets/wardrobe/armor/br1/female-front.png?v=e939b8747966"
+    },
+    "thumbnailByGender": {
+        "male": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e",
+        "female": "assets/wardrobe/armor/br1/female-front.png?v=e939b8747966"
+    },
+    "placement": {
+        "x": 0,
+        "y": 0,
+        "width": 941,
+        "height": 1672
+    },
+    "artApproval": "approved-20261123",
+    "layers": [
+        {
+            "id": "rear",
+            "genderVariants": {
+                "male": "assets/wardrobe/armor/br1/male-belt-rear.png?v=2be9c44b5d08",
+                "female": "assets/wardrobe/armor/br1/female-belt-rear.png?v=e57b838631e7"
+            },
+            "renderOrder": -1
+        },
+        {
+            "id": "front",
+            "genderVariants": {
+                "male": "assets/wardrobe/armor/br1/male-front.png?v=12194ab6e21e",
+                "female": "assets/wardrobe/armor/br1/female-front.png?v=e939b8747966"
+            },
+            "renderOrder": 5
+        }
+    ]
+}
 ];
 const PAPER_DOLL_LEGACY_ITEMS = { 'sample-headwear': 'gear-helmet', 'sample-armor': 'gear-br1', 'sample-weapon': 'gear-pm' };
 const WARDROBE_CATEGORIES = {
