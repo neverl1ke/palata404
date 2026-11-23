@@ -1,0 +1,211 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Палата 404 — порівняння стилю</title><style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#e8e2d3;color:#362e26;font:16px/1.5 system-ui}header,main{max-width:1800px;margin:auto;padding:16px}h1{margin:0 0 6px;font-size:26px}p{margin:7px 0}.tag{display:inline-block;background:#dcc79f;padding:4px 9px;border-radius:3px}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}label{display:grid;font-size:14px}select,button{font:inherit;padding:8px;border:1px solid #947d61;border-radius:4px;background:#fffaf0;color:#362e26}button{cursor:pointer}button[aria-pressed="true"]{background:#705d46;color:white}.scroll{overflow:auto;max-width:100%}canvas{display:block;max-width:100%;height:auto}.native canvas{max-width:none}#motion{display:block;max-width:100%;height:auto}.notes{max-width:1000px;border-top:1px solid #ab9575;margin-top:18px;padding-top:12px}h2{font-size:21px}small{color:#655642}#caption{min-height:24px}@media(max-width:650px){header,main{padding:10px}h1{font-size:22px}}</style>
+<header><h1>Палата 404 — тест стилізації персонажів</h1><span class="tag">Порівняння варіантів на збережених ігрових кадрах</span><p>Записані кадри справжньої гри: актуальна палата, обличчя, волосся, одяг та спорядження. Перемикання нижче показує точні непрозорі фрагменти цих кадрів на незмінному кадрі палати. Це інтерактивне порівняння запису, а не запущена гра.</p>
+<div class="controls"><label>Персонаж<select id="gender"><option value="male">Чоловік</option><option value="female">Жінка</option></select></label><label>Образ<select id="look"></select></label><label>Варіант<select id="effect"><option value="none">Зараз у грі · без нової обробки</option><option value="room">1 · Тон палати</option><option value="paint">2 · Мальовані площини</option><option value="combined">3 · Поєднаний</option></select></label><button data-view="room" aria-pressed="true">У палаті</button><button data-view="compare">Порівняти 4</button><button data-view="detail">Обличчя й тканина</button><button data-view="motion">Дихання</button><button id="native">Масштаб 1:1</button></div><p id="caption"></p></header><main><div class="scroll" id="surface"><canvas id="canvas"></canvas><img id="motion" hidden alt="Чотири варіанти під час справжнього циклу дихання"></div><section class="notes"><h2>Як читати результат</h2><p><b>Без нової обробки:</b> поточна гра вже застосовує своє тепле освітлення та корекцію кольору. Вони збережені в кожному варіанті.</p><p><b>1 · Тон палати:</b> знижує фотографічну контрастність і насиченість. Найкраще зберігає первинну фактуру, але виглядає трохи приглушено.</p><p><b>2 · Мальовані площини:</b> перерозподіляє широку світлотінь, зберігаючи різкі деталі. Ефект помітніший; на деяких відтінках може здаватися зайво пласким.</p><p><b>3 · Поєднаний — мій рекомендований початок:</b> м’якший варіант площин разом із тоном палати. Краще поєднує персонажа з кімнатою, зберігаючи читабельність обличчя та смуг. Це зближення стилю, а не повноцінне перемальовування в ручний живопис.</p><p>Сильну попередню пробу відкинуто через плямисту тканину та спрощення обличчя. Грубе зерно, обводка й нова генерація не використовувалися.</p><h2>Що реально перевірено</h2><p>Шість образів у статиці: дві статі × три поєднання зовнішності й одягу. Для основного образу в піжамі: спокій, ніж і автомат для обох статей, по 17 фаз циклу 3,6 с у кожному з чотирьох варіантів — 408 знімків. Додатково 24 повтори середньої фази. Альфа-канал і контури збіглися з контролем у всіх перевірених фазах; повтори та кінці циклів точні. Нової випадкової фактури або часового шуму немає.</p><p>У статичних порівняннях пікселі палати поза персонажем та ігровий стан не змінилися. Оригінальні ресурси й main незмінні. Фільтри були тимчасово накладені браузером на цілу групу персонажа до чинного освітлення кімнати.</p><p>Туніка використовує статичне відображення самої гри: окреме дихання чи відсутні бойові пози для неї не вигадувалися. Додаткові зачіски й обличчя показані у спокої. Запис руху нижче — основні образи з автоматом, усі чотири варіанти поруч.</p><p>Палата й решта інтерфейсу зафіксовані в реальній денній фазі для однакового освітлення. Перевірено настільний ігровий розмір 1440×900. На вузькому екрані цей запис масштабується цілком; це не перевірка мобільного ігрового компонування. Збільшення деталей не додає нових пікселів.</p><small>Живе локальне прев’ю також підготовлено окремо: review/character-style-study-20261114/live.html у запущеному проєкті. Воно використовує ізольоване сховище та починає без додаткового ефекту. Цей файл автономний і не звертається до гри, сервера чи сейвів.</small></section></main>
+<script>
+const DATA={
+  "base": "frames/ward404.webp",
+  "cases": [
+    {
+      "gender": "male",
+      "look": 0,
+      "label": "Піжама · коротке волосся",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-0-frames-none-delta.webp",
+          "x": 0,
+          "y": 0,
+          "rgbaSha256": "92709be7086ecd7d932fff3b7e66b21cc62744014e32405de39c41277c5d9846"
+        },
+        "room": {
+          "delta": "frames/cases-0-frames-room-delta.webp",
+          "x": 660,
+          "y": 221,
+          "rgbaSha256": "ea85bebe4de7a7444afd0eb5cdffe7db685bbf459c222aa2fa82a81bb9b85b31"
+        },
+        "paint": {
+          "delta": "frames/cases-0-frames-paint-delta.webp",
+          "x": 660,
+          "y": 221,
+          "rgbaSha256": "7c88591be81cc5960091a9bf1183c15d67f067b0819f9bbe3cb46c118117d114"
+        },
+        "combined": {
+          "delta": "frames/cases-0-frames-combined-delta.webp",
+          "x": 660,
+          "y": 221,
+          "rgbaSha256": "f64bec6b11c0a0b63f85105e0c62e5733b2a408b6fb0a0d514fd8b4bcdddc1b3"
+        }
+      }
+    },
+    {
+      "gender": "female",
+      "look": 0,
+      "label": "Піжама · каре",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-1-frames-none-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "3a92186187a176ecb07a4b319569d153f0185253d93d4c4540a3ef7f476282ab"
+        },
+        "room": {
+          "delta": "frames/cases-1-frames-room-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "218739da60c704ff592b36c02dadea8c3ee0a497ee9e2622679b933aa22b74c2"
+        },
+        "paint": {
+          "delta": "frames/cases-1-frames-paint-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "113d9ecb7694be0f4ad0f2ecd1c7f69f58278c193171211bc94f1ec0961334f4"
+        },
+        "combined": {
+          "delta": "frames/cases-1-frames-combined-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "671e970b6b3930238456f4ef35e84940f1b95d3c588b699787100d693ee751b8"
+        }
+      }
+    },
+    {
+      "gender": "male",
+      "look": 1,
+      "label": "Туніка · інший образ",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-2-frames-none-delta.webp",
+          "x": 368,
+          "y": 91,
+          "rgbaSha256": "80652056bb9c60c16b8fed7f0ea2435dbe471e4ee32ddabdc65ec1e27cbedced"
+        },
+        "room": {
+          "delta": "frames/cases-2-frames-room-delta.webp",
+          "x": 368,
+          "y": 91,
+          "rgbaSha256": "87e3e737f0564a5de7054d0fba9ff2e61bb835040c5d699fe570aab35f8f7f7f"
+        },
+        "paint": {
+          "delta": "frames/cases-2-frames-paint-delta.webp",
+          "x": 368,
+          "y": 91,
+          "rgbaSha256": "9e67f0ce7993a5dc8e2d907e02c19f12b208d9025227512276dd4b85c20ba95e"
+        },
+        "combined": {
+          "delta": "frames/cases-2-frames-combined-delta.webp",
+          "x": 368,
+          "y": 91,
+          "rgbaSha256": "36bbe9d4f49935f5a1af61576da46e5b7d8491903780ed8130f3215e59cc84b0"
+        }
+      }
+    },
+    {
+      "gender": "female",
+      "look": 1,
+      "label": "Туніка · піксі",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-3-frames-none-delta.webp",
+          "x": 368,
+          "y": 88,
+          "rgbaSha256": "75664eeaac362c5393230422c15ba05ebf999c3343896ea94966cedb001b9798"
+        },
+        "room": {
+          "delta": "frames/cases-3-frames-room-delta.webp",
+          "x": 368,
+          "y": 88,
+          "rgbaSha256": "18e3558c392f8962fe20f82d97f1be267e147506fd9576fe96fbcac1779c76f8"
+        },
+        "paint": {
+          "delta": "frames/cases-3-frames-paint-delta.webp",
+          "x": 368,
+          "y": 88,
+          "rgbaSha256": "aff1af57dd55207bf711e982e560c9d451edf6a14c732ff5726a7101d07facd5"
+        },
+        "combined": {
+          "delta": "frames/cases-3-frames-combined-delta.webp",
+          "x": 368,
+          "y": 88,
+          "rgbaSha256": "b1ab04121fec0453d9f2ff3aeeee0a98b94f05fef9928abb6c7e75c28865c20a"
+        }
+      }
+    },
+    {
+      "gender": "male",
+      "look": 2,
+      "label": "Піжама · довге волосся",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-4-frames-none-delta.webp",
+          "x": 374,
+          "y": 89,
+          "rgbaSha256": "0be6ca9c23498f5ed403c43826a64a3062b6896955a363bbe597050f1232524d"
+        },
+        "room": {
+          "delta": "frames/cases-4-frames-room-delta.webp",
+          "x": 374,
+          "y": 89,
+          "rgbaSha256": "f7265348238f7784dbc8098aa189f4bc204c734d217da7d0cb60ac4c52a67ae7"
+        },
+        "paint": {
+          "delta": "frames/cases-4-frames-paint-delta.webp",
+          "x": 374,
+          "y": 89,
+          "rgbaSha256": "2cad4cdebbfbcb1428891215706e7a3b369a2d2058ca1108b24a4dc3ecf3c377"
+        },
+        "combined": {
+          "delta": "frames/cases-4-frames-combined-delta.webp",
+          "x": 374,
+          "y": 89,
+          "rgbaSha256": "771957399eb0de6f3b6c95dc8a8b4e31719bc42de6b0b9b9b2d7bcab669869b2"
+        }
+      }
+    },
+    {
+      "gender": "female",
+      "look": 2,
+      "label": "Піжама · довге волосся",
+      "frames": {
+        "none": {
+          "delta": "frames/cases-5-frames-none-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "78361ce4529e457f9cd240bf7e585b304b407f09e7f79c5eb561d494dd0b31f3"
+        },
+        "room": {
+          "delta": "frames/cases-5-frames-room-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "9ee685a37aef65dd95ceef0c4c243da3ef760a31c8270112ffb7ae5697961f88"
+        },
+        "paint": {
+          "delta": "frames/cases-5-frames-paint-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "c1c6b3f0ee15751276f4bd4958c5d5c8a20be71de27293117f6d4acdf7dbc21e"
+        },
+        "combined": {
+          "delta": "frames/cases-5-frames-combined-delta.webp",
+          "x": 368,
+          "y": 89,
+          "rgbaSha256": "382090f7151e3adb481e3353c12b88a3315396a26d0654d587d214b86eb56508"
+        }
+      }
+    }
+  ],
+  "motion": {
+    "male": "frames/motion-male.webp",
+    "female": "frames/motion-female.webp"
+  }
+};
+const $=id=>document.getElementById(id),effects=['none','room','paint','combined'],labels=['Зараз у грі','1 · Тон палати','2 · Мальовані площини','3 · Поєднаний'];let view='room',token=0;
+const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src});const cache=new Map();function pic(src){if(!cache.has(src))cache.set(src,load(src));return cache.get(src)}
+async function scene(c,k){const f=c.frames[k],bg=await pic(DATA.base),patch=await pic(f.delta),canvas=document.createElement('canvas');canvas.width=1440;canvas.height=810;const ctx=canvas.getContext('2d');ctx.drawImage(bg,0,0);ctx.drawImage(patch,f.x,f.y);return canvas}
+function options(){const list=DATA.cases.filter(c=>c.gender===$('gender').value);$('look').replaceChildren(...list.map(c=>new Option(c.label,c.look)))}
+async function render(){const revision=++token,c=DATA.cases.find(c=>c.gender===$('gender').value&&c.look===Number($('look').value)),canvas=$('canvas'),ctx=canvas.getContext('2d');$('motion').hidden=view!=='motion';canvas.hidden=view==='motion';if(view==='motion'){$('motion').src=DATA.motion[c.gender];$('caption').textContent='Запис справжнього дихання · основний образ з автоматом · 16 унікальних кадрів за 3,6 с';return}
+const scenes=await Promise.all(effects.map(k=>scene(c,k)));if(revision!==token)return;
+if(view==='room'){canvas.width=1440;canvas.height=810;ctx.drawImage(scenes[effects.indexOf($('effect').value)],0,0);$('caption').textContent=c.label+' · '+labels[effects.indexOf($('effect').value)]+' · точний запис ігрового кадру'}
+else if(view==='compare'){canvas.width=1760;canvas.height=656;ctx.fillStyle='#e8e2d3';ctx.fillRect(0,0,1760,656);ctx.font='22px system-ui';ctx.fillStyle='#362e26';for(let i=0;i<4;i++){ctx.fillText(labels[i],i*440+10,30);ctx.drawImage(scenes[i],600,185,440,610,i*440,46,440,610)}$('caption').textContent='Однаковий масштаб: персонаж має ту саму висоту, що в оригінальному кадрі гри'}
+else{canvas.width=1440;canvas.height=850;ctx.fillStyle='#e8e2d3';ctx.fillRect(0,0,1440,850);ctx.font='20px system-ui';ctx.fillStyle='#362e26';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';for(let i=0;i<4;i++){ctx.fillText(labels[i],i*360+10,26);ctx.drawImage(scenes[i],695,200,160,155,i*360+10,46,320,310);ctx.drawImage(scenes[i],720,350,165,165,i*360+10,465,330,330)}$('caption').textContent='Обличчя 2× / тканина 2× · однаково збільшені фактичні пікселі гри'}
+}
+options();render();$('gender').onchange=()=>{options();render()};$('look').onchange=render;$('effect').onchange=render;for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()};$('native').onclick=()=>{$('surface').classList.toggle('native');$('native').textContent=$('surface').classList.contains('native')?'Вписати у вікно':'Масштаб 1:1'};
+</script></html>
