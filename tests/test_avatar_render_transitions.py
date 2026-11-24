@@ -50,7 +50,7 @@ class AvatarRenderTransitions(unittest.TestCase):
         self.assertEqual(self.page.evaluate('[...new Set(bootFrames)].length'),1)
         self.assertNotIn('partial-dom',self.page.evaluate('bootFrames'))
         self.assertFalse(self.page.evaluate('document.getElementById("character-paperdoll").hasAttribute("data-avatar-pending")'))
-        self.assertEqual(self.page.locator('#layer-body').get_attribute('src'),'base_female.png?v=a27b499c')
+        self.assertEqual(self.page.locator('#layer-body').get_attribute('src'),'base_female.png?v=e2930351')
     def test_static_outfit_waits_for_head_hair_and_body_mask_together(self):
         self.page.emulate_media(reduced_motion='reduce');self.load();self.page.evaluate('openCustomization();setGender("female");equipPaperDollItem("face",null);equipPaperDollItem("hair","hair-none")')
         self.page.wait_for_function('document.getElementById("wardrobe-paperdoll").dataset.avatarCoreBlocked==="clothing"&&!document.getElementById("wardrobe-paperdoll").hasAttribute("data-paper-loading")')

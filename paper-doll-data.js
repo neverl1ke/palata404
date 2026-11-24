@@ -23,7 +23,7 @@ const PAPER_DOLL_SLOTS = {
     accessory: { label: 'Аксесуар', elementId: 'layer-accessory', icon: 'key' }
 };
 // Hashes of the integrated bodies invalidate previously cached art.
-const PAPER_DOLL_BODIES = { male: 'base_male.png?v=b40a31b2', female: 'base_female.png?v=a27b499c' };
+const PAPER_DOLL_BODIES = { male: 'base_male.png?v=b40a31b2', female: 'base_female.png?v=e2930351' };
 
 // Rendering-only native female head; the approved body and null save choice stay unchanged.
 const PAPER_DOLL_NATIVE_HEADS = Object.freeze({

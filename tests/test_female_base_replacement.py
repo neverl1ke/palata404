@@ -1,5 +1,6 @@
 """Current approved base: independent source/portrait/join regression checks."""
 import hashlib
+import io
 import json
 import subprocess
 import unittest
@@ -8,7 +9,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops
 from scipy import ndimage as ndi
-from tests.asset_history import approved_current_hash
+from tests.asset_history import (approved_current_hash, female_proportions_revision,
+                                 female_proportions_before_bytes)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT/'review/female-base-replacement'
@@ -28,17 +30,64 @@ def composite(kind):
 
 
 class FemaleBaseReplacementTests(unittest.TestCase):
-    def test_supplied_original_and_all_non_noise_pixels_are_preserved(self):
+    def test_historical_supplied_original_and_non_noise_pixels_are_preserved(self):
         source = REPORT/'source/approved-base.png'
         self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),
             '9d4fda6cb00ca911d7dc6a29fe10204b7ba44012ffc7b5734a2c63e6c0eed0ae')
-        old, new = read(source), read(ROOT/'base_female.png')
+        # This is the immutable original cleanup contract. The approved anatomy
+        # revision below has its own current-resource checks, not rewritten history.
+        old, new = read(source), read(io.BytesIO(female_proportions_before_bytes('base_female.png')))
         self.assertEqual(new.shape, (1672,941,4))
         changed = np.any(old != new, axis=2)
         self.assertGreater(changed.sum(), 4000)  # real contaminated input
         self.assertTrue(np.all(old[:,:,3][changed] <= 5))
         self.assertTrue(np.all(new[changed] == 0))
         self.assertTrue(np.array_equal(new[~changed], old[~changed]))
+
+    def test_canonical_lower_body_revision_preserves_exact_upper_anatomy(self):
+        revision = female_proportions_revision()
+        self.assertEqual(revision['unchanged_above_y'], 712)
+        self.assertEqual(set(revision['runtime']), {
+            'base_female.png', 'avatar-core/approved/female/Approved20261103/arms-rifle.png'})
+        for path, record in revision['runtime'].items():
+            with self.subTest(path=path):
+                self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(), record['sha256'])
+                before, current = read(io.BytesIO(female_proportions_before_bytes(path))), read(ROOT/path)
+                self.assertEqual(current.shape, before.shape)
+                self.assertTrue(np.array_equal(current[:712], before[:712]))
+                self.assertGreater(int(np.any(current[712:] != before[712:], axis=2).sum()), 200000)
+
+    def test_rifle_contains_the_complete_canonical_lower_body_patch(self):
+        base = read(ROOT/'base_female.png')
+        before = read(io.BytesIO(female_proportions_before_bytes('base_female.png')))
+        changed = np.any(base != before, axis=2)
+        self.assertFalse(changed[:712].any())
+        path = 'avatar-core/approved/female/Approved20261103/arms-rifle.png'
+        rifle, old_rifle = read(ROOT/path), read(io.BytesIO(female_proportions_before_bytes(path)))
+        # Every approved changed pixel, including both heel outlines, must be
+        # identical in the armed body. Authored rifle pixels outside that complete
+        # patch remain exactly historical; no lower-row or pose exemption.
+        self.assertTrue(np.array_equal(rifle[:,:941][changed], base[changed]))
+        full_patch = np.zeros(rifle.shape[:2], dtype=bool)
+        full_patch[:,:941] = changed
+        self.assertTrue(np.array_equal(rifle[~full_patch], old_rifle[~full_patch]))
+
+    def test_current_static_and_animated_cache_pins_identify_canonical_bytes(self):
+        revision = female_proportions_revision()['runtime']
+        base_query = 'base_female.png?v='+revision['base_female.png']['sha256'][:8]
+        self.assertIn(base_query, (ROOT/'paper-doll-data.js').read_text())
+        scene = (ROOT/'avatar-core/approved/female-scene.mjs').read_text()
+        self.assertIn(base_query, scene)
+        self.assertIn('arms-rifle.png?v='+revision['avatar-core/approved/female/Approved20261103/arms-rifle.png']['sha256'][:12], scene)
+
+    def test_melee_layers_cannot_erase_or_cover_any_canonical_lower_body_pixel(self):
+        before = read(io.BytesIO(female_proportions_before_bytes('base_female.png')))
+        current = read(ROOT/'base_female.png')
+        changed = np.any(before != current, axis=2)
+        for name in ['original-arm-mask.png', 'arm.png', 'complete.png', 'front.png']:
+            with self.subTest(layer=name):
+                layer = read(ROOT/'avatar-core/approved/female/RestoredMelee20261105'/name)
+                self.assertFalse(np.any(changed & (layer[:,:,3] > 0)))
 
     def test_new_body_has_no_detached_faint_pixels_or_saturated_export_fringe(self):
         a = read(ROOT/'base_female.png'); alpha = a[:,:,3]
@@ -85,8 +134,8 @@ class FemaleBaseReplacementTests(unittest.TestCase):
         self.assertEqual(len(manifest['files']),17)
         for entry in manifest['files']:
             digest = hashlib.sha256((ROOT/entry['path']).read_bytes()).hexdigest()
-            self.assertEqual(digest,entry['sha256'],entry['path'])
-            self.assertIn(entry['path']+'?v='+digest[:8],catalog)
+            self.assertEqual(digest,approved_current_hash(entry['path'],entry['sha256']),entry['path'])
+            self.assertIn(entry['path']+'?v='+entry['sha256'][:8],catalog)
         self.assertEqual(len(manifest['protected_sha256']),30)  # 47 art files minus the 17 authorised replacements
         self.assertIn('base_male.png',manifest['protected_sha256'])
         self.assertIn('assets/wardrobe/faces/male_asian_head.png',manifest['protected_sha256'])

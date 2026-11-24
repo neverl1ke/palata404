@@ -3,6 +3,7 @@ import json,hashlib,unittest,io
 from pathlib import Path
 from PIL import Image
 from tests import test_game as game_tests
+from tests.asset_history import approved_current_hash
 ROOT=Path(__file__).resolve().parents[1]
 REVIEW=ROOT/'review/appearance-catalog-20261102'
 
@@ -34,7 +35,7 @@ class AppearanceCatalogTests(unittest.TestCase):
         for record in manifest['sources']+manifest['female_heads']:
             self.assertEqual(hashlib.sha256((ROOT/record['path']).read_bytes()).hexdigest(),record['sha256'])
         for path,digest in manifest['unchanged_bodies'].items():
-            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),digest)
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),approved_current_hash(path,digest))
         for item_id in manifest['excluded_ids']:
             self.assertFalse(self.page.evaluate('id=>PAPER_DOLL_ITEMS.some(i=>i.id===id)',item_id))
         paths=self.page.evaluate('PAPER_DOLL_ITEMS.flatMap(i=>[i,...(i.layers||[])]).flatMap(i=>Object.values(i.genderVariants||{}).concat(Object.values(i.bodyMaskByGender||{}),Object.values(i.thumbnailByGender||{})))')

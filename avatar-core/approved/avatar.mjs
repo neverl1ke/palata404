@@ -19,7 +19,7 @@ export class ApprovedAvatar {
     }
     async setGender(gender) {
         this.scene?.dispose();
-        const revision=gender==='female'?'d193f46e6416':'e25f307c84e1';
+        const revision=gender==='female'?'67c6b02f143d':'e25f307c84e1';
         const module=await import(`./${gender}-scene.mjs?v=${revision}`);
         this.scene=await module.createScene(canvas());this.gender=gender;this.width=this.scene.width;
         this.canvas.width=this.width;this.canvas.height=1672;this.canvas.style.width=`${this.width/941*100}%`;

@@ -3,6 +3,7 @@ import hashlib,json,unittest
 from pathlib import Path
 from PIL import Image
 from tests import test_game as game_tests
+from tests.asset_history import approved_current_hash
 ROOT=Path(__file__).resolve().parents[1]
 REPORT=ROOT/'review/female-two-approved-20261104'
 IDS=['hair-female-braids','hair-female-curls']
@@ -14,7 +15,8 @@ class FemaleTwoApprovedAssets(unittest.TestCase):
    path,version=r['source'].split('?v=');raw=(ROOT/path).read_bytes();digest=hashlib.sha256(raw).hexdigest();self.assertEqual(digest,r['sha256']);self.assertEqual(version,digest[:8])
    with Image.open(ROOT/path) as im:self.assertEqual(im.mode,'RGBA');self.assertEqual(im.size,(941,1672))
   for entry in receipt['palette_references']+receipt['heads']:self.assertEqual(hashlib.sha256((ROOT/entry['path']).read_bytes()).hexdigest(),entry['sha256'])
-  for g,digest in receipt['bodies'].items():self.assertEqual(hashlib.sha256((ROOT/f'base_{g}.png').read_bytes()).hexdigest(),digest)
+  for g,digest in receipt['bodies'].items():
+   path=f'base_{g}.png';self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),approved_current_hash(path,digest))
 class FemaleTwoApprovedBrowser(unittest.TestCase):
  @classmethod
  def setUpClass(cls):game_tests.GameTests.setUpClass.__func__(cls)

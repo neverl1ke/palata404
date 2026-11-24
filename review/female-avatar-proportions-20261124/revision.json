@@ -1,0 +1,40 @@
+{
+  "approval": "User-approved canonical female lower-body sprite; upper anatomy and authored hand poses remain unchanged.",
+  "approved_preview": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "a6a88c6317ff92cd03b8e84a5c2b9d04184c6c25a4a24c28039b8c895119b41e",
+    "crop_origin": [
+      105,
+      0
+    ]
+  },
+  "before_commit": "e87f14664aa7271ac8192677533ead396f07d694",
+  "unchanged_above_y": 712,
+  "runtime": {
+    "base_female.png": {
+      "before_sha256": "a27b499c03fc15c4788ae3a651483a36463f28b1f034178feccdaa852e7e50f9",
+      "sha256": "e2930351d2cc52e8e22fff00d078b33604a9ea172ae629469879962b3853685a"
+    },
+    "avatar-core/approved/female/Approved20261103/arms-rifle.png": {
+      "before_sha256": "25ed457b18e1b2aa97a1386ffb6e36c2e4b4d1de4af4f3356badbe7a85db4676",
+      "sha256": "770decc62cdddb0dec709451943cea83afe5b44f6c155c34fabe6a539999ea27"
+    }
+  },
+  "cache_runtime": {
+    "avatar-core/approved/female-scene.mjs": {
+      "before_sha256": "d193f46e6416ec68db0a6b9cd3500fd8409b794457ec115e06ec63f6a891af9a",
+      "superseded_cleanup_sha256": "34f35b0b4def327551416c757326475ad9409acdc8b051db975887f3f5ef5fff",
+      "sha256": "67c6b02f143da7b3529bf33583eee57f7adc6085038e4d5bfae6f33116fcba3a"
+    },
+    "avatar-core/approved/avatar.mjs": {
+      "before_sha256": "a55fe9eea1b738bbbd07b10ebd59fce7815f9ba358d148463ca28a02bed5235c",
+      "superseded_cleanup_sha256": "533b62eb2626dabb5215b13e7e3398998f1d18917c737d4c70776fb1003c8309",
+      "sha256": "0c3cc02c5739009746949c9972032d5059e4427427ab8f434afb4ff83acee176"
+    },
+    "avatar-core/game-preview.mjs": {
+      "before_sha256": "18a10599e74c75cbf91c4302c66c8939687affd952a76bc93b69a3758d4b2e17",
+      "superseded_cleanup_sha256": "6288993930cb70b39f76d27b2a7d19d4fdad272c3a34a3ba38991e5a3b5affb3",
+      "sha256": "84b723bf247020ac3f2613a9534156e4a99bb66c158bf888422930cc8fd41564"
+    }
+  }
+}

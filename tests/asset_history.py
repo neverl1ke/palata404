@@ -12,6 +12,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def female_proportions_revision():
+    return json.loads((ROOT/'review/female-avatar-proportions-20261124/revision.json').read_text())
+
+
+def female_proportions_before_bytes(relative):
+    """Immutable pre-revision source, never a substitute for runtime checks."""
+    receipt = female_proportions_revision()
+    record = receipt['runtime'].get(str(relative)) or receipt.get('cache_runtime', {})[str(relative)]
+    data = subprocess.check_output(['git', 'show', receipt['before_commit']+':'+str(relative)], cwd=ROOT)
+    assert hashlib.sha256(data).hexdigest() == record['before_sha256']
+    return data
+
+
 def male_release_asset(relative):
     relative=Path(relative)
     if relative.is_absolute():relative=relative.relative_to(ROOT)
@@ -47,6 +60,12 @@ def historical_asset(relative):
 
 def approved_current_hash(relative, old_hash):
     """No broad exemption: only the explicit user-approved replacement list."""
+    proportions = ROOT/'review/female-avatar-proportions-20261124/revision.json'
+    if proportions.is_file():
+        replacement = female_proportions_revision()['runtime'].get(str(relative))
+        if replacement and old_hash == replacement['before_sha256']:
+            female_proportions_before_bytes(relative)
+            return replacement['sha256']
     if hashlib.sha256((ROOT/relative).read_bytes()).hexdigest()==old_hash:
         return old_hash
     # UI/renderer code has approved successors after the historical art releases.
@@ -54,7 +73,13 @@ def approved_current_hash(relative, old_hash):
     cleanup=ROOT/'docs/cleanup-summary.json'
     if Path(relative).suffix in {'.js','.mjs','.css','.html'} and cleanup.is_file():
         approved=json.loads(cleanup.read_text())['protectedRuntimeFiles'].get(str(relative))
-        if approved:return approved
+        if approved:
+            cache=female_proportions_revision().get('cache_runtime',{}).get(str(relative)) if proportions.is_file() else None
+            if cache:
+                assert cache['superseded_cleanup_sha256']==approved
+                female_proportions_before_bytes(relative)
+                return cache['sha256']
+            return approved
     insert=ROOT/'review/weapon-insert-20261106/runtime-receipt.json'
     if insert.exists():
         receipt=json.loads(insert.read_text())
@@ -157,7 +182,7 @@ def approved_current_hash(relative, old_hash):
                 assert old_hash in {e['before_sha256'],history['before_sha256'].get(relative)}
                 saved = replacement.parent/e['before']
                 assert hashlib.sha256(saved.read_bytes()).hexdigest() == e['before_sha256']
-                return e['sha256']
+                return approved_current_hash(relative,e['sha256'])
     manifest = ROOT/'review/female-faces-integration/integration-manifest.json'
     if manifest.exists():
         data=json.loads(manifest.read_text())

@@ -1,6 +1,6 @@
 import { AvatarEngine } from './female/runtime/engine.mjs';
 import { config } from './config.mjs';
-// Approved rifle paint stays unchanged; idle uses the current approved neutral body.
+// Rifle and idle share the approved lower-body registration. Rifle arms and weapon are authored in place.
 // The knife uses that same body and the complete shared weapon artwork.
 // One breathing surface keeps the chest, both grips and rifle together. The previous
 // IK arm motion must not be applied to this newly authored, already posed artwork.
@@ -93,8 +93,8 @@ export class BreathingSurface {
     dispose(){this.gl.getExtension('WEBGL_lose_context')?.loseContext()}
 }
 export async function createScene() {
-    const armed=await load('arms-rifle.png');
-    const neutral=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Neutral female body unavailable'));i.src=new URL('../../base_female.png?v=a27b499c',import.meta.url).href});
+    const armed=await load('arms-rifle.png?v=770decc62cdd');
+    const neutral=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Neutral female body unavailable'));i.src=new URL('../../base_female.png?v=e2930351',import.meta.url).href});
     const rest=document.createElement('canvas');rest.width=WIDTH;rest.height=HEIGHT;rest.getContext('2d').drawImage(neutral,0,0);
     let melee=null;
     for(const image of [armed])if(image.width!==WIDTH||image.height!==HEIGHT)

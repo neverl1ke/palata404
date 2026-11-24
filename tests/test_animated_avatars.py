@@ -4,8 +4,35 @@ from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 from tests import test_game as support
-from tests.asset_history import approved_current_hash, approved_female_arms_integration_html
+from tests.asset_history import (approved_current_hash, approved_female_arms_integration_html,
+                                 female_proportions_before_bytes, female_proportions_revision)
+from tests.female_pose_reference import canonical_female_melee_reference
 ROOT=Path(__file__).resolve().parents[1]
+
+def female_reference_frames(page, times, historical=False):
+    """Full approved posed PNG through the independently instantiated surface.
+
+    Keep original phase receipts reproducible with their immutable source while
+    comparing every current runtime pixel against the newly approved PNG.
+    """
+    import base64,io
+    from PIL import Image
+    path='avatar-core/approved/female/Approved20261103/arms-rifle.png'
+    source=('data:image/png;base64,'+base64.b64encode(female_proportions_before_bytes(path)).decode()
+            if historical else path+'?v='+female_proportions_revision()['runtime'][path]['sha256'][:12])
+    frames=page.evaluate('''async([source,times])=>{
+        const {BreathingSurface,breathAt}=await import('./avatar-core/approved/female-scene.mjs');
+        const image=new Image();image.src=source;await image.decode();
+        const surface=new BreathingSurface(),frames=[];
+        try{for(const time of times){
+            const output=document.createElement('canvas');output.width=1200;output.height=1672;
+            const breath=breathAt(time,{amplitude:1,cycleMs:4000});
+            output.getContext('2d').drawImage(breath===0?image:surface.draw(image,breath),0,0);
+            frames.push(output.toDataURL().split(',')[1]);
+        }}finally{surface.dispose()}
+        return frames;
+    }''',[source,times])
+    return [Image.open(io.BytesIO(base64.b64decode(frame))).convert('RGBA') for frame in frames]
 class AnimatedAvatarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls): support.GameTests.setUpClass.__func__(cls)
@@ -37,12 +64,17 @@ class AnimatedAvatarTests(unittest.TestCase):
         # present exactly once, with its module/defer semantics and ordering.
         positions=[]
         for script in original:
+            if script[0]=='/js/telegram-web-app.js':
+                # The current entry deliberately defers this network SDK; all
+                # local avatar loaders retain their original module semantics.
+                script=(script[0],script[1],True)
             self.assertEqual(current.count(script),1,script)
             positions.append(current.index(script))
         self.assertEqual(positions,sorted(positions))
         for gender in ['male','female']:
             rig=json.loads((ROOT/f'avatar-core/approved/{gender}/resources.json').read_text())['json'][f'rigs/{gender}_rig.json']
-            self.assertEqual(hashlib.sha256((ROOT/f'base_{gender}.png').read_bytes()).hexdigest(),rig['source_sha256'])
+            path=f'base_{gender}.png'
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),approved_current_hash(path,rig['source_sha256']))
     def test_poses_breathing_cosmetics_and_saved_weapons(self):
         self.load();self.page.evaluate('openCustomization();setPaperDollView("combat");equipPaperDollItem("upperBody",null)')
         for gender,face,hair in [('male','face-male-new-neutral','hair-m6-mullet'),('female','face-ginger-soft','hair-bob')]:
@@ -98,22 +130,41 @@ class AnimatedAvatarTests(unittest.TestCase):
                 import base64
                 image=Image.open(io.BytesIO(base64.b64decode(actual))).convert('RGBA')
                 expected_path=current_review/f'female-{"rifle" if weapon else "no-weapon"}-0.png' if gender=='female' else review/f'{gender}-approved-{"rifle" if weapon else "no-weapon"}.png'
-                expected=Image.open(expected_path).convert('RGBA')
+                historical=Image.open(expected_path).convert('RGBA')
+                expected=historical
                 if not weapon:
                     # Compare the approved neutral PNG after the same Canvas
                     # premultiplication; hidden RGB in a source PNG is not visible art.
                     rest=self.page.evaluate('''async([g,w,h])=>{const i=new Image();i.src='base_'+g+'.png';await i.decode();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0);return c.toDataURL().split(',')[1]}''',[gender,image.width,image.height])
                     expected=Image.open(io.BytesIO(base64.b64decode(rest))).convert('RGBA')
+                    if gender=='female':
+                        source='data:image/png;base64,'+base64.b64encode(female_proportions_before_bytes('base_female.png')).decode()
+                        rest=self.page.evaluate('''async([source,w,h])=>{const image=new Image();image.src=source;await image.decode();const output=document.createElement('canvas');output.width=w;output.height=h;output.getContext('2d').drawImage(image,0,0);return output.toDataURL().split(',')[1]}''',[source,image.width,image.height])
+                        historical=Image.open(io.BytesIO(base64.b64decode(rest))).convert('RGBA')
+                elif gender=='female':
+                    expected=female_reference_frames(self.page,[0])[0]
+                if gender=='female':
+                    self.assertTrue(np.array_equal(np.array(image)[:712],np.array(historical)[:712]),'Approved female upper anatomy/grips changed')
                 self.assertTrue(np.array_equal(np.array(image),np.array(expected)),f'{gender} {pose} differs from uploaded Lab')
                 phase_path=current_review/'render-proof.json' if gender=='female' else review/'archive-renderer-equivalence.json'
                 phases=json.loads(phase_path.read_text())['phases']
-                for phase in [p for p in phases if weapon and p['gender']==gender and p['weapon']==bool(weapon)]:
+                applicable=[p for p in phases if weapon and p['gender']==gender and p['weapon']==bool(weapon)]
+                current_frames=female_reference_frames(self.page,[p['time_ms'] for p in applicable]) if gender=='female' and applicable else []
+                historical_frames=female_reference_frames(self.page,[p['time_ms'] for p in applicable],historical=True) if gender=='female' and applicable else []
+                for index,phase in enumerate(applicable):
                     raw=self.page.evaluate("""t=>{const e=avatarCoreGamePreview.instances.get(document.getElementById('wardrobe-paperdoll')).engine;e.pause();e.time=t;e.render();return e.canvas.toDataURL().split(',')[1]}""",phase['time_ms'])
                     rgba=Image.open(io.BytesIO(base64.b64decode(raw))).convert('RGBA')
-                    self.assertEqual(hashlib.sha256(rgba.tobytes()).hexdigest(),phase['rgba_sha256'],f"{gender} {pose} at {phase['time_ms']}ms")
-                self.page.set_viewport_size({'width':390,'height':844})
-                self.page.wait_for_function("""()=>{const c=document.querySelector('#wardrobe-paperdoll canvas').getBoundingClientRect(),s=document.querySelector('.wardrobe-stage').getBoundingClientRect();return c.width>0&&c.left>=s.left-2&&c.right<=s.right+2}""")
-                self.page.locator('.wardrobe-stage').screenshot(path=str(ROOT/'review/male-facial-hair-approved-20261105'/f'{gender}-game-{"rifle" if weapon else "no-weapon"}.png'))
+                    if gender=='female':
+                        self.assertEqual(hashlib.sha256(historical_frames[index].tobytes()).hexdigest(),phase['rgba_sha256'],f"Archived female reference at {phase['time_ms']}ms")
+                        self.assertTrue(np.array_equal(np.array(rgba),np.array(current_frames[index])),f"Canonical full female rifle at {phase['time_ms']}ms")
+                        # Breathing can move boundary pixels by <2px. Keep four
+                        # source rows clear of the authorized lower-body edit.
+                        self.assertTrue(np.array_equal(np.array(rgba)[:708],np.array(historical_frames[index])[:708]),'Approved upper-body breathing/grips changed')
+                    else:
+                        self.assertEqual(hashlib.sha256(rgba.tobytes()).hexdigest(),phase['rgba_sha256'],f"{gender} {pose} at {phase['time_ms']}ms")
+                # Viewport fitting is exercised by responsive wardrobe tests.
+                # Native reference pixels must not depend on a390px DOM canvas
+                # box: authored rifle artwork deliberately extends past941px.
     def test_native_female_head_and_hair_match_static_registered_preview(self):
         import base64,io
         import numpy as np
@@ -128,6 +179,28 @@ class AnimatedAvatarTests(unittest.TestCase):
         self.assertIsNone(self.page.evaluate('paperDollState.appearance.face'));self.page.locator('#native-female-sync').evaluate('e=>e.remove()')
         self.page.evaluate('equipPaperDollItem("hair","hair-textured-short");setHairColor("blue")');self.ready('idle')
         self.assertTrue(self.page.evaluate("""async()=>{const part=paperDollItemLayers(selectedPaperDollItem('hair'),'female').find(p=>p.id==='front')||selectedPaperDollItem('hair');const fit=femaleHairFitFor('female',null,selectedPaperDollItem('hair').id,part.placementByGender.female);const expected=await fittedFemaleHairSource(part.genderVariants.female,'blue',part.colorReference,fit);const e=avatarCoreGamePreview.instances.get(document.getElementById('wardrobe-paperdoll')).engine;return e.appearance.layers.some(l=>l.slot==='hair'&&l.source===expected)}"""))
+
+    def test_complete_canonical_lower_body_is_identical_in_idle_melee_and_rifle(self):
+        import base64,io
+        import numpy as np
+        from PIL import Image
+        before=np.array(Image.open(io.BytesIO(female_proportions_before_bytes('base_female.png'))).convert('RGBA'))
+        canonical=np.array(Image.open(ROOT/'base_female.png').convert('RGBA'))
+        changed=np.any(before!=canonical,axis=2)
+        self.assertFalse(changed[:712].any())
+        self.assertGreater(int(changed.sum()),200000)
+        self.load();self.page.evaluate('openCustomization();setGender("female");setPaperDollView("combat");equipPaperDollItem("upperBody",null);equipPaperDollItem("face",null);equipPaperDollItem("hair","hair-none")')
+        source='base_female.png?v='+female_proportions_revision()['runtime']['base_female.png']['sha256'][:8]
+        raw=self.page.evaluate('''async source=>{const image=new Image();image.src=source;await image.decode();const output=document.createElement('canvas');output.width=1200;output.height=1672;output.getContext('2d').drawImage(image,0,0);return output.toDataURL().split(',')[1]}''',source)
+        expected=np.array(Image.open(io.BytesIO(base64.b64decode(raw))).convert('RGBA'))
+        melee_expected=np.array(canonical_female_melee_reference(self.page))
+        for weapon,pose in [(None,'idle'),('gear-knife','melee'),('gear-aks','rifle')]:
+            with self.subTest(pose=pose):
+                self.page.evaluate('w=>equipPaperDollItem("weapon",w)',weapon);self.ready(pose)
+                raw=self.page.evaluate('''async()=>{const e=avatarCoreGamePreview.instances.get(document.getElementById('wardrobe-paperdoll')).engine;e.pause();await e.setAppearance({layers:[],crown:null,bodyMask:null});e.time=0;e.render();return e.canvas.toDataURL().split(',')[1]}''')
+                actual=np.array(Image.open(io.BytesIO(base64.b64decode(raw))).convert('RGBA'))
+                posed=melee_expected if pose=='melee' else expected
+                self.assertTrue(np.array_equal(actual[:,:941][changed],posed[:,:941][changed]),pose+' does not contain the entire canonical anatomy/heel patch with its authored weapon foreground')
 
     def test_stash_art_and_rapid_changes(self):
         self.load();self.page.evaluate('openInventory()')

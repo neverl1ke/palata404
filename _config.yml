@@ -120,6 +120,7 @@ exclude:
   - "review/female-arms-approved-20261103/female-rifle-0.png"
   - "review/female-arms-approved-20261103/integration-manifest.json"
   - "review/female-arms-approved-20261103/render-proof.json"
+  - "review/female-avatar-proportions-20261124/revision.json"
   - "review/female-base-replacement/after-chromium/result.json"
   - "review/female-base-replacement/after-firefox/result.json"
   - "review/female-base-replacement/before-assets/assets/wardrobe/faces/female_alternative_head.png"

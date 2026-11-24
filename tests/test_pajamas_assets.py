@@ -9,6 +9,7 @@ from pathlib import Path
 import unittest
 
 from PIL import Image, ImageChops
+from tests.asset_history import approved_current_hash
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,7 +61,10 @@ class PajamasAssetTests(unittest.TestCase):
                 self.assertEqual(capture['approvedBaseSha256']['base_' + gender + '.png'],
                                  APPROVED_BODIES[gender])
                 path = ROOT / ('base_' + gender + '.png')
-                self.assertEqual(digest(path), APPROVED_BODIES[gender])
+                # The capture remains the immutable pajama fitting reference;
+                # runtime anatomy follows only explicitly approved successors.
+                self.assertEqual(digest(path),
+                                 approved_current_hash(path.name, APPROVED_BODIES[gender]))
                 with Image.open(path) as image:
                     self.assertEqual(image.size, FRAME)
                     self.assertEqual(image.mode, 'RGBA')

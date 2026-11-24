@@ -3,6 +3,7 @@ import hashlib,json,unittest
 from pathlib import Path
 from PIL import Image
 import numpy as np
+from tests.asset_history import approved_current_hash
 ROOT=Path(__file__).resolve().parents[1]
 REPORT=ROOT/'review/male-head-hair-20261104'
 class MaleReviewAssets(unittest.TestCase):
@@ -23,7 +24,8 @@ class MaleReviewAssets(unittest.TestCase):
      if part['id']=='skin-edge':self.assertIs(part['recolor'],False);self.assertLess((a>0).sum(),3000)
  def test_body_and_head_rgb_are_preserved(self):
   data=json.loads((REPORT/'integration.json').read_text())
-  for gender,digest in data['body_sha256'].items():self.assertEqual(hashlib.sha256((ROOT/f'base_{gender}.png').read_bytes()).hexdigest(),digest)
+  for gender,digest in data['body_sha256'].items():
+   path=f'base_{gender}.png';self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),approved_current_hash(path,digest))
   cat=json.loads(__import__('subprocess').check_output(['node','-e',"const fs=require('fs'),vm=require('vm');console.log(vm.runInNewContext(fs.readFileSync('paper-doll-data.js','utf8')+';JSON.stringify(PAPER_DOLL_ITEMS)'))"],cwd=ROOT,text=True))
   for face,source in data['config']['headSources'].items():
    original=next(x for x in cat if x['id']==face)['genderVariants']['male'].split('?')[0]

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageChops
 from scipy import ndimage as ndi
 import tests.test_game as game_support
-from tests.asset_history import historical_asset
+from tests.asset_history import historical_asset, approved_current_hash
 ROOT=game_support.ROOT
 
 def module(name,file):
@@ -40,8 +40,8 @@ class AuditAssetTests(unittest.TestCase):
    # Inventory thumbnails are illustrations, not registered anatomical overlays.
    if rel.startswith('avatar-core/assets/weapons/') and 'thumb' in Path(rel).name:continue
    if rel in immutable:
-    # Supplied bodies are immutable originals, not newly cleaned overlay derivatives.
-    self.assertEqual(digest((ROOT/rel).read_bytes()),immutable[rel]);continue
+    # Keep each supplied body, or its explicitly approved successor, exact.
+    self.assertEqual(digest((ROOT/rel).read_bytes()),approved_current_hash(rel,immutable[rel]));continue
    if '/masks/' in rel or 'patient_tunic_' in rel:continue
    if rel.startswith('assets/wardrobe/beards/approved-20261105/') or rel.startswith('assets/wardrobe/hair/female-approved-20261104/'):
     # Preserve explicitly approved subpixel strands; their exact bytes are the contract.

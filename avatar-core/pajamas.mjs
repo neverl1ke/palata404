@@ -2,7 +2,7 @@
  * The source garments are independent 941×1672 layers. Weapon pixels and grips
  * always come from the approved renderer, never from the costume sketch.
  */
-import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=d193f46e6416';
+import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
 import { config } from './approved/config.mjs';
 import { br1Foreground } from './armor.mjs?v=45dcb4927369';
 
