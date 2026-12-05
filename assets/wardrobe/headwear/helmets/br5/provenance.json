@@ -1,0 +1,41 @@
+{
+  "source": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "2dc7249c451ce4097d3694f52fec7627499fb4d4cb1cc213d62b17a56f7f5691",
+    "label": "Погоджений арт шолома БР-5"
+  },
+  "sourceCrop": [
+    1,
+    1,
+    332,
+    346
+  ],
+  "frame": [
+    941,
+    1672
+  ],
+  "registrationNote": "Separate native fits on the two approved base avatars.",
+  "variants": {
+    "male": {
+      "sha256": "7cb14b3565a761ef5e8b3c18d081324203c8683f0a26a2ff745f48ef99e7fdfc",
+      "fit": [
+        373,
+        22,
+        197,
+        209
+      ]
+    },
+    "female": {
+      "sha256": "233b190344db8ed79c89394dd010a801c17134d1f7868786f12298451f66d2f7",
+      "fit": [
+        374,
+        25,
+        196,
+        211
+      ]
+    },
+    "thumbnail": {
+      "sha256": "0424d75a65430324ce04efb9cfe31d81cc54fc227932c2b669b658e91421a9da"
+    }
+  }
+}

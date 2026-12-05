@@ -1,0 +1,41 @@
+{
+  "source": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "40e0db73b273fe1658bd2411576a6aca8757dcbe38d87b085c43ac60f30b3c0d",
+    "label": "Погоджений арт шолома БР-7"
+  },
+  "sourceCrop": [
+    3,
+    5,
+    1147,
+    1190
+  ],
+  "frame": [
+    941,
+    1672
+  ],
+  "registrationNote": "Match the tinted viewports from the approved fitting. The metal frame and center bridge stay opaque.",
+  "variants": {
+    "male": {
+      "sha256": "d6789c65d160ad10902a2abebc44f2c21578dc572214291227f4d082a9fcf895",
+      "fit": [
+        348,
+        5,
+        247,
+        251
+      ]
+    },
+    "female": {
+      "sha256": "1f728df5b616f0bd1960256642db07dd9c5b3825822aeac5ad3d4924a494d710",
+      "fit": [
+        355,
+        13,
+        235,
+        242
+      ]
+    },
+    "thumbnail": {
+      "sha256": "f4021210f3c0855444302c1cc288425e7dbe25f736c9a6f8d87c7f7c172f777e"
+    }
+  }
+}

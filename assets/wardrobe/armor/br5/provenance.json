@@ -1,0 +1,38 @@
+{
+  "materialSha256": "08191d650cdae6bd02c7db261a2edd697572ab20bb58c507a65603eb3d871c35",
+  "crop": [
+    26,
+    9,
+    708,
+    1008
+  ],
+  "nativeFrame": [
+    941,
+    1672
+  ],
+  "variants": {
+    "male": {
+      "position": [
+        323,
+        246,
+        303,
+        426
+      ],
+      "sha256": "0ae2b089638d2924eef1125c5888cb7e916b7dbec0f6e048ba83b34eae8b9f24",
+      "shortenedAboveUpperPlate": 33
+    },
+    "female": {
+      "position": [
+        339,
+        269,
+        271,
+        379
+      ],
+      "sha256": "ebd70724df6d2d7878febe020760d9d890f77097c346f1ac74bb7c2593d49c61",
+      "shortenedAboveUpperPlate": 14
+    }
+  },
+  "thumbnailSha256": "b3ea9f2f6a01950820bbc8deccc5fdb15405317c04279877fadeb218b308e49c",
+  "registrationNote": "The shoulder straps rest at the shoulder surface. The laser-cut webbing and lower panel keep their original texture.",
+  "sourcePage": "https://chatgpt.com/space/page_95b3a52616748191aab32b112124dcae"
+}

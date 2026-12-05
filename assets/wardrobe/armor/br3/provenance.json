@@ -1,0 +1,192 @@
+{
+  "source": {
+    "source": "exec-8413a01e-b36d-43d8-99af-94e28c2edb48.png",
+    "sha256": "d42afacc69b9a0ee578141e7ec3a0a654e0bc6c6b0c8c0a1c45145b0e02cc74e",
+    "size": [
+      1158,
+      1359
+    ],
+    "mode": "RGBA",
+    "scope": "Original transparent standalone art matches approved item design; not a fitted native941x1672 layer or pose variant."
+  },
+  "referencePage": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+  "registration": {
+    "male": [
+      0.359766,
+      0.358699,
+      -41.028705,
+      0.895437
+    ],
+    "female": [
+      0.35956,
+      0.361571,
+      -40.924762,
+      -3.773607
+    ]
+  },
+  "variants": [
+    {
+      "file": "assets/wardrobe/armor/br3/male/idle-front.png",
+      "sha256": "0db8c33c4c20ae4148f1cab9a51423fc542b3eeff91a7cd9a91c60054baec35b",
+      "alphaBounds": [
+        306,
+        272,
+        641,
+        804
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "idle",
+      "placementTile": [
+        68.04600849102744,
+        98.13413476064164,
+        122.32463968576042,
+        196.80762078007638
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 0.0
+    },
+    {
+      "file": "assets/wardrobe/armor/br3/male/melee-front.png",
+      "sha256": "d0e04925f07ea83d526bde11b8b7d01265d69f4131d2008efe81c8706a62a90f",
+      "alphaBounds": [
+        306,
+        272,
+        640,
+        802
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "melee",
+      "placementTile": [
+        68.06457352386113,
+        98.09928184529097,
+        122.30106017064642,
+        196.90068253476028
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 6.499964380051267
+    },
+    {
+      "file": "assets/wardrobe/armor/br3/male/idle-front.png",
+      "sha256": "0db8c33c4c20ae4148f1cab9a51423fc542b3eeff91a7cd9a91c60054baec35b",
+      "alphaBounds": [
+        306,
+        272,
+        641,
+        804
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "idle",
+      "placementTile": [
+        68.04600849102744,
+        98.13413476064164,
+        122.32463968576042,
+        196.80762078007638
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 0.0
+    },
+    {
+      "file": "assets/wardrobe/armor/br3/female/idle-front.png",
+      "sha256": "1dd5e1c699feabc181d95cebdc384deaed6a997e64cf96e2d3f3901122a0040c",
+      "alphaBounds": [
+        313,
+        292,
+        633,
+        785
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "idle",
+      "placementTile": [
+        70.59418660835979,
+        101.43450450770723,
+        117.08338470231286,
+        180.5433494314473
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 0.0
+    },
+    {
+      "file": "assets/wardrobe/armor/br3/female/melee-front.png",
+      "sha256": "1a3209d50004049740f308f98529a70f553b319bfdd03c26a6cefa9b6fa7290a",
+      "alphaBounds": [
+        313,
+        293,
+        633,
+        783
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "melee",
+      "placementTile": [
+        70.60833636530184,
+        101.3265990203198,
+        117.07961887766666,
+        180.6483132637558
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 2.4749122840755717
+    },
+    {
+      "file": "assets/wardrobe/armor/br3/female/idle-front.png",
+      "sha256": "1dd5e1c699feabc181d95cebdc384deaed6a997e64cf96e2d3f3901122a0040c",
+      "alphaBounds": [
+        313,
+        292,
+        633,
+        785
+      ],
+      "fromStandaloneFile": "br3.png",
+      "referencePoseForVestFit": "idle",
+      "placementTile": [
+        70.59418660835979,
+        101.43450450770723,
+        117.08338470231286,
+        180.5433494314473
+      ],
+      "sourceCrop": [
+        94,
+        42,
+        1062,
+        1324
+      ],
+      "hemFitPixels": 0.0
+    }
+  ],
+  "filesByPose": {
+    "male": {
+      "idle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20",
+      "melee": "assets/wardrobe/armor/br3/male/melee-front.png?v=d0e04925f07e",
+      "rifle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20"
+    },
+    "female": {
+      "idle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe",
+      "melee": "assets/wardrobe/armor/br3/female/melee-front.png?v=1a3209d50004",
+      "rifle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe"
+    }
+  },
+  "thumbnailSha256": "b567fb2819c25a3be2d0b3972a6ce5fd64ff7a79ccca3ad3dfb9ba28defc0d97"
+}

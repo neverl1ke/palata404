@@ -1,0 +1,44 @@
+{
+  "source": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "c1841cc9db35aa8e3c7aaa272bfdd9123cef015f4abdfbee37233b9b1fa9ff6d",
+    "authoredFile": "exec-8b9e64fb-77a2-48b4-9ed5-fea09309b07a.png",
+    "authoredSha256": "a52094f479ad23f57eb6107198b33fad291f27024b349d428c426bce328677a3",
+    "scope": "Exact right graphite standalone variant from original authored transparent PNG; 1:1 crop, no scaling/avatar pixels. Geometry matches approved BR1 dented helmet hero.",
+    "label": "Погоджений арт шолома БР-1"
+  },
+  "sourceCrop": [
+    96,
+    33,
+    770,
+    866
+  ],
+  "frame": [
+    941,
+    1672
+  ],
+  "registrationNote": "Separate native fits on the two approved base avatars.",
+  "variants": {
+    "male": {
+      "sha256": "d72bb02189873e2d70df966aede66205519fd789be9a8dcb0a9edebe09dd1c39",
+      "fit": [
+        371,
+        17,
+        199,
+        244
+      ]
+    },
+    "female": {
+      "sha256": "9db206746758131b5a21692d19bd9a9ba11c8431e8a5144f19d59f4827cd811f",
+      "fit": [
+        373,
+        18,
+        197,
+        240
+      ]
+    },
+    "thumbnail": {
+      "sha256": "b0896d959974e191baf1169a3d7b87a32fc294e7fce2176b2c0ae1df28c939d4"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "source": "Погоджена примірка кросівок зі штанами й без них",
+  "sourceSha256": "bab23a50d6d3fe06cf5130fc610a739197f9e6e61d873a09462e9a82ee06b9f1",
+  "registration": {
+    "male": [
+      0.359766,
+      0.358699,
+      -41.028705,
+      0.895437
+    ],
+    "female": [
+      0.35956,
+      0.361571,
+      -40.924762,
+      -3.773607
+    ]
+  },
+  "canvas": [
+    941,
+    1672
+  ],
+  "assets": {
+    "male": {
+      "body": "base_male.png",
+      "bodySha256": "b40a31b26dcf9aeea1dad02091228377330c9bb3af3a4b9669cfcc67247fc41d",
+      "footwearAlphaBounds": [
+        246,
+        1529,
+        724,
+        1666
+      ],
+      "eraseAlphaBounds": [
+        241,
+        1580,
+        732,
+        1660
+      ],
+      "footwearSha256": "a70f90c5b2c8d603a7780dcaa73743ca35d663a692059c63b3d98717313c40db",
+      "eraseSha256": "c0dec486ea09f07da65b67e6320de96c59d685ea63fc826aae9c0d66af0e5c99",
+      "footwearPixels": 26531,
+      "erasePixels": 16971
+    },
+    "female": {
+      "body": "base_female.png",
+      "bodySha256": "e2930351d2cc52e8e22fff00d078b33604a9ea172ae629469879962b3853685a",
+      "footwearAlphaBounds": [
+        296,
+        1527,
+        661,
+        1657
+      ],
+      "eraseAlphaBounds": [
+        289,
+        1542,
+        672,
+        1653
+      ],
+      "footwearSha256": "3f20fc11f12308f43f468313c2b3cd29b3410ec709ee2151e86edcf1a18a7814",
+      "eraseSha256": "289aaf9d77d34e75186d45b6af59b34f490b89c3953f3217276a6cb7d9a2b49d",
+      "footwearPixels": 20187,
+      "erasePixels": 12817
+    }
+  },
+  "notes": "Approved authorship separated at native registration, source-over footwear, body-only mask.",
+  "sourcePage": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496"
+}

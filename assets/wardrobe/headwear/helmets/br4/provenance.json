@@ -1,0 +1,41 @@
+{
+  "source": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "7483ce4f46480df10967e065d046a01cbaa2940fd8cffe7af0ed1a0ce09abdc0",
+    "label": "Погоджений арт шолома БР-4"
+  },
+  "sourceCrop": [
+    39,
+    24,
+    423,
+    424
+  ],
+  "frame": [
+    941,
+    1672
+  ],
+  "registrationNote": "Fit the brow above the eyes and align the glass edge to the approved fittings.",
+  "variants": {
+    "male": {
+      "sha256": "2c50731b06187a5bb64b9f240b2504e917140cb5aa95289b198a9bce08a7ce43",
+      "fit": [
+        372,
+        14,
+        199,
+        192
+      ]
+    },
+    "female": {
+      "sha256": "f27bfdeb930d38e5605b3e5ef52f506df9c856d10d621fc2308c654d8ba5414c",
+      "fit": [
+        375,
+        13,
+        193,
+        190
+      ]
+    },
+    "thumbnail": {
+      "sha256": "52ac8b5b87ddab5560a167d8550de0a374e05537b6d4415165843b8a288ca194"
+    }
+  }
+}
