@@ -4,7 +4,7 @@
  */
 import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
 import { config } from './approved/config.mjs';
-import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=fcffa7c2b179';
+import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=deb46511ad97';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
 const bitmapCache=new Map(), foregroundCache=new Map();
@@ -117,13 +117,16 @@ export class PoseClothing {
             const foregroundSource=sourceFor(item.poseClothingForegroundMaskByGender,gender,pose,false)
                 || (!hasTop?sourceFor(item.poseClothingBareForegroundMaskByGender,gender,pose,false):null);
             const armSource=sourceFor(item.poseClothingArmSupportByGender,gender,pose,false);
+            const sleeveOwnerSource=sourceFor(item.poseClothingSleeveOwnerMaskByGender,gender,pose,false);
             if(isReviewedArmorOwner(item.poseClothingArmOwner)&&!armSource)
                 throw new Error(item.id+' has no '+gender+' '+pose+' arm ownership');
             const keepSources=garmentKeepMaskSources(clothing,item,gender,pose);
             // An optional occlusion asset failure leaves the original garment visible.
             const keepMasks=await Promise.all(keepSources.map(path=>bitmap(absolute(path)))).catch(()=>[]);
             return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(await bitmap(absolute(source)),keepMasks),mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
-                armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner};
+                sleeveOwnerMask:sleeveOwnerSource?await bitmap(absolute(sleeveOwnerSource)):null,
+                armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner,
+                separatedSleeveOwnership:item.id==='patient-pajama-top'||item.poseClothingSleeveOwnership===true};
         }));
         parts.sort((a,b)=>PART_ORDER.indexOf(a.part)-PART_ORDER.indexOf(b.part));
         const foreground=await weaponForeground(engine,gender,pose);
@@ -143,10 +146,10 @@ export class PoseClothing {
             const dressed=parts.some(part=>part.part==='top');
             const clothed=makeCanvas();
             this.paint(clothed,engine,parts.filter(part=>part.part!=='armor'),foreground);
-            // Only the actual authored PJ top opts into separated sleeve rows.
-            // Another top needs its own reviewed ownership contract.
-            const pjSleeves=parts.find(part=>part.part==='top'&&part.id==='patient-pajama-top')?.image;
-            for(const part of armor)arms.push(armorForeground(engine,{native:clothed,front:part.armSupport,dressed,profile:part.armOwner,pjSleeves}));
+            // Separated sleeve edges come from the actual registered top.
+            const top=parts.find(part=>part.part==='top');
+            const sleeveArt=top?.separatedSleeveOwnership?top.image:null;
+            for(const part of armor)arms.push(armorForeground(engine,{native:clothed,front:part.armSupport,dressed,profile:part.armOwner,pjSleeves:sleeveArt,sleeveOwnerMask:top?.sleeveOwnerMask}));
         }
         this.paint(this.neutral,engine,parts,foreground,arms);
     }

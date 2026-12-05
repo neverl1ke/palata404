@@ -1,0 +1,455 @@
+{
+  "approvedCompositions": {
+    "review/under-armor-colorways/source/approved-fittings.png": "50b55725957f0aa6c6694dc265ff36c7edc806b5d480bc83f2fd8c861fa8dc63",
+    "review/under-armor-colorways/source/approved-sneakers.png": "1adab82fd3a71f7bc574f49241127a7b4f74dc0d7958e7bf6ad1ec28338a1c99"
+  },
+  "canvas": [
+    941,
+    1672
+  ],
+  "nativeBodySha256": {
+    "male": "b40a31b26dcf9aeea1dad02091228377330c9bb3af3a4b9669cfcc67247fc41d",
+    "female": "e2930351d2cc52e8e22fff00d078b33604a9ea172ae629469879962b3853685a"
+  },
+  "registration": {
+    "shirt": "Cloth detail separated from the approved fitting art and registered on the original bodies. In armed poses the approved cloth is fitted to the original arm positions.",
+    "pants": "Approved fabric separated from the fitting art. The waistband hidden under the shirt uses adjoining fabric so the pants are also wearable on their own.",
+    "footwear": "The approved materials and color layouts use the reviewed native sneaker placement and body-only foot masks.",
+    "rifleSleeveOwner": "Original separated sleeve alpha for the male rifle pose. It limits the BR-1, BR-2, and BR-3 cuff overlap to the garment and preserves the native gripping hand."
+  },
+  "idleSourceToNative": {
+    "slate": {
+      "male": {
+        "sx": 3.3095238095238093,
+        "sy": 3.2941176470588234,
+        "tx": -519.6666666666666,
+        "ty": 27.94117647058829
+      },
+      "female": {
+        "sx": 3.3525641025641026,
+        "sy": 3.3333333333333335,
+        "tx": -539.474358974359,
+        "ty": -1690.0
+      }
+    },
+    "sand": {
+      "male": {
+        "sx": 3.2514619883040936,
+        "sy": 3.2941176470588234,
+        "tx": -2025.5,
+        "ty": 27.94117647058829
+      },
+      "female": {
+        "sx": 3.34185303514377,
+        "sy": 3.3333333333333335,
+        "tx": -2102.7332268370606,
+        "ty": -1690.0
+      }
+    },
+    "burgundy": {
+      "male": {
+        "sx": 3.2705882352941176,
+        "sy": 3.2941176470588234,
+        "tx": -3546.3235294117644,
+        "ty": 27.94117647058829
+      },
+      "female": {
+        "sx": 3.289308176100629,
+        "sy": 3.3333333333333335,
+        "tx": -3574.4937106918237,
+        "ty": -1690.0
+      }
+    }
+  },
+  "files": {
+    "assets/wardrobe/clothing/patient/colorways/slate/male/top-idle.png": {
+      "sha256": "5e7ad4196811c26b87d4f2101d06fe34cfce72acdc74b320f776ad15749a66a9",
+      "alphaBounds": [
+        157,
+        255,
+        799,
+        846
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/top-melee.png": {
+      "sha256": "ad49f17c726e0de7b12847479731b5a004185be9df20cca5c96f395353941fef",
+      "alphaBounds": [
+        156,
+        255,
+        799,
+        846
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/top-rifle.png": {
+      "sha256": "92be5efb7f1e8a8b7151defee30b87574eab844ba0679be58fbf14d308d51653",
+      "alphaBounds": [
+        154,
+        255,
+        786,
+        811
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/pants.png": {
+      "sha256": "36c138f38f2d338968db8acb85b3caa6aeb92871645c867bd49155a4f9e6e374",
+      "alphaBounds": [
+        269,
+        685,
+        689,
+        1574
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/footwear.png": {
+      "sha256": "85b60a570e32075fa72e71dffd0e311859d0520f5ba308e036ed99095d5a4fc5",
+      "alphaBounds": [
+        246,
+        1529,
+        724,
+        1666
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-shirt.webp": {
+      "sha256": "44983d8ab0ca200a73fb5311cc26d50de8e6985309f424a10256a4d410650e86"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-pants.webp": {
+      "sha256": "1501a4f0a5c2505ba68ba2c8ae6a4876a1e827fb3d2d3d77536834b7aa6ebbbf"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-sneakers.webp": {
+      "sha256": "e943a9554596e7a94627aa14c8d5b6e93abcc89375abaf7e8f7c58ca0b6cf9ab"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/top-idle.png": {
+      "sha256": "e15fa39214d3acf793211acdd14eab5e25ab60fac32a5ce75313a91f9c44e7ef",
+      "alphaBounds": [
+        177,
+        258,
+        776,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/top-melee.png": {
+      "sha256": "1ec29a6d0d985b680989c5d45fc9f4d7d093a6719f3fd2c834c008f0c3848780",
+      "alphaBounds": [
+        166,
+        258,
+        776,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/top-rifle.png": {
+      "sha256": "44feaed888a4038c3bf1fd9c2ef67183a276b452582ed4f14aaac9657a6d6c24",
+      "alphaBounds": [
+        148,
+        258,
+        752,
+        768
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/pants.png": {
+      "sha256": "33fc38c9e705cf7aafbacd8b4b63ec01eb1a4dbfbf09ffece672c0594548324e",
+      "alphaBounds": [
+        282,
+        638,
+        671,
+        1572
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/footwear.png": {
+      "sha256": "52efee8068fec1ca8c6caf1991e6512550f767fbe39341b7b1ee6265bd461394",
+      "alphaBounds": [
+        296,
+        1527,
+        661,
+        1657
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/thumb-shirt.webp": {
+      "sha256": "e2e78867bcb46886e86c0dc15a2a04a7529e91f0a80b993ddb8f40317c84192b"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/thumb-pants.webp": {
+      "sha256": "24c54a07c814bd171e0823df8decba212a6dce86d198964a6974f048cec47a8c"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/thumb-sneakers.webp": {
+      "sha256": "3b03325130707f0d167ed147f26256a66c2d5010a8ac32f54c1d230c1e305746"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/top-idle.png": {
+      "sha256": "45e6044905995bc1310a7bcb530b69938b46e24bb8fae47f8caefacf3fdb63fc",
+      "alphaBounds": [
+        155,
+        254,
+        798,
+        846
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/top-melee.png": {
+      "sha256": "c57946fc5fcb7bfb990cc738129378f6dd533fad3400f29561b8b5d1e32ee8b7",
+      "alphaBounds": [
+        156,
+        254,
+        798,
+        844
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/top-rifle.png": {
+      "sha256": "a8207071ec5799681f9b8762b8d7130711535fda83deccda3bd125eea43ed03e",
+      "alphaBounds": [
+        153,
+        254,
+        782,
+        811
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/pants.png": {
+      "sha256": "2efa4d96174b6f8b8a9860028c5a2070f669159b89c3a8ef4022c9a232b6b573",
+      "alphaBounds": [
+        271,
+        685,
+        687,
+        1574
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/footwear.png": {
+      "sha256": "b505217a7977393e525a43121a3291533ccc2d6a7e67a47c5fffab2a3856c2f7",
+      "alphaBounds": [
+        246,
+        1529,
+        724,
+        1666
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-shirt.webp": {
+      "sha256": "a69168df62d79f843fc0008d8c20d0d4052b3e6a00b81c067edcb4edf5b2d419"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-pants.webp": {
+      "sha256": "db52191b08395855be24e25e897804eccce5b5a871b49771e82bcc75745725dc"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-sneakers.webp": {
+      "sha256": "bebe51664cae198fca7857080be996836b14ea6b5b8c1eaf53e63716381422e7"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/top-idle.png": {
+      "sha256": "b5fdcb5f5bb2c89a7acac298d8219ce412dea98557d34b74137df9fe10348cac",
+      "alphaBounds": [
+        175,
+        259,
+        773,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/top-melee.png": {
+      "sha256": "b0d1b4fb7a27d8f0be5ae109b7f5d8f81a9822b6287988133d1a18651978f06c",
+      "alphaBounds": [
+        164,
+        259,
+        773,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/top-rifle.png": {
+      "sha256": "78a66a0e7e2c79694636b63b1f54a619b439e23410d5dad0a1b9083ad2941bf1",
+      "alphaBounds": [
+        142,
+        259,
+        751,
+        768
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/pants.png": {
+      "sha256": "e6242608a5459228fdce4885997be93f5fa02defb232331ccf08b1727696a6dc",
+      "alphaBounds": [
+        281,
+        638,
+        671,
+        1572
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/footwear.png": {
+      "sha256": "e8b328f898d21197f3b54ed25be6127821356626d532f521150d8767c97296fa",
+      "alphaBounds": [
+        296,
+        1527,
+        661,
+        1657
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-shirt.webp": {
+      "sha256": "f904371ca2d0aa5a49e88443867f03dfec1e5a26d6202914ab7e6fb74f92e93a"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-pants.webp": {
+      "sha256": "2d7b368ac510aff665222ee989dd97c27da682d755cc8335527a1dfc7b87f22b"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-sneakers.webp": {
+      "sha256": "b3258fe4a1dd1213346aa080d5a57b2b72cd455b88c91c37eef68350cc2b4623"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-idle.png": {
+      "sha256": "846d91ad92c2414a9f788a90c30462a154eaddbc9343b4deceb4f9913a48d0bb",
+      "alphaBounds": [
+        155,
+        254,
+        801,
+        846
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-melee.png": {
+      "sha256": "8f116fcbd861e2146ca43d632a55838d5808d62bb84fd45a5c8d26c85e5189b5",
+      "alphaBounds": [
+        155,
+        254,
+        801,
+        846
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-rifle.png": {
+      "sha256": "d0e6fb878cd160ae1684b67069f08a936e66129ab5d750a2f4802ef3255b59ef",
+      "alphaBounds": [
+        150,
+        254,
+        783,
+        811
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/pants.png": {
+      "sha256": "333ee5cc119e2be5d90be46446924b4b9a783b6b2e6c2e5ad13e2f52987d6b65",
+      "alphaBounds": [
+        268,
+        685,
+        686,
+        1574
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/footwear.png": {
+      "sha256": "ba9d2b134b2fc8fcdec033d37988d2d608bbd0b3c345e3c82f7b60391be747f3",
+      "alphaBounds": [
+        246,
+        1529,
+        724,
+        1666
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-shirt.webp": {
+      "sha256": "2ceaab5f5bae779118b4bf6c38f695200dd05ee2c027b9513d807f30bb907a14"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-pants.webp": {
+      "sha256": "7d230e7468986ba5a1b7dd2bf6a489d8ebbaf0572b5ccaa154b5d871962594a2"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-sneakers.webp": {
+      "sha256": "964c23c5cda1ea28f5e20d9bfced357965158368081a989d6b23545b947985e4"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/top-idle.png": {
+      "sha256": "0ab429d825d26179fb73af9dd8c953b728e608355e2bc964cf535f291ca7e1b5",
+      "alphaBounds": [
+        174,
+        255,
+        775,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/top-melee.png": {
+      "sha256": "87da89321083f560a0f57b1dc06fb0e231be37aacfa6d4848ea7b860d72428bf",
+      "alphaBounds": [
+        163,
+        255,
+        775,
+        821
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/top-rifle.png": {
+      "sha256": "1fca546e41cd1460da3a87ae7bf7696f785a5c133c86675c43babeeb3902854e",
+      "alphaBounds": [
+        144,
+        255,
+        750,
+        768
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/pants.png": {
+      "sha256": "6b3308c7e7a7f86af4bbad900df4f1e320b4d03a55567314da2314fcd4b02dea",
+      "alphaBounds": [
+        284,
+        638,
+        672,
+        1572
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/footwear.png": {
+      "sha256": "0c56b09840b813412aa97685ef83e5eccffdaf104b5593b7619abfcdb158ed23",
+      "alphaBounds": [
+        296,
+        1527,
+        661,
+        1657
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/thumb-shirt.webp": {
+      "sha256": "72a4aae54f0110cf0a9b8c56f0e6b65caeccb2ca7787c7a764d9048ee7ba4d14"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/thumb-pants.webp": {
+      "sha256": "ea366771ea778c9d03cfd108bb436aed3216e33385bea2f548ae6e249bd8d4c2"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/thumb-sneakers.webp": {
+      "sha256": "fd14cdf10877b1af4b82f0544a8c132738342e809d2f7da12f9569e3c423e2b0"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/male/rifle-sleeve-owner.png": {
+      "sha256": "31ce8c8435f77b66d03b6ecfb413fcac51fe6e9281732b679ed93a84030dae9b",
+      "alphaBounds": [
+        160,
+        332,
+        786,
+        649
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/rifle-sleeve-owner.png": {
+      "sha256": "8736b852f778490487238a2eccc69c0cbed03e673dcadf13cc9b065925b96ebd",
+      "alphaBounds": [
+        164,
+        332,
+        782,
+        648
+      ]
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/rifle-sleeve-owner.png": {
+      "sha256": "ec8dd342e1cf7848c82406839b42cd462d41fa034303b058c0adc500659e2677",
+      "alphaBounds": [
+        163,
+        332,
+        783,
+        650
+      ]
+    }
+  },
+  "localPoseRetouches": {
+    "assets/wardrobe/clothing/patient/colorways/slate/male/top-melee.png": {
+      "beforeSha256": "74cfa2dcd94efb2bd8e834ae48f676d42a715fb83e8bd9380f8759a74ec0d4a1",
+      "sha256": "ad49f17c726e0de7b12847479731b5a004185be9df20cca5c96f395353941fef"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/male/top-melee.png": {
+      "beforeSha256": "443606674fa70791593d05df980ce6b1960b582a6a7c47b1a6bb32538765b816",
+      "sha256": "c57946fc5fcb7bfb990cc738129378f6dd533fad3400f29561b8b5d1e32ee8b7"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-melee.png": {
+      "beforeSha256": "f37af7b5f950f654a536738f5e83168153a8f2effdedf892e3ea4cd4f1706a1e",
+      "sha256": "8f116fcbd861e2146ca43d632a55838d5808d62bb84fd45a5c8d26c85e5189b5"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/top-melee.png": {
+      "beforeSha256": "827719aa150227a7ff9cabf7fda3d70377fe3b1d2121f1bcfeedc8d9eb1aac31",
+      "sha256": "1ec29a6d0d985b680989c5d45fc9f4d7d093a6719f3fd2c834c008f0c3848780"
+    },
+    "assets/wardrobe/clothing/patient/colorways/slate/female/top-rifle.png": {
+      "beforeSha256": "c6f5642db51e4c08e58b08544ca7009d9ab9fe46a1892ff3e76165e756d9fa49",
+      "sha256": "44feaed888a4038c3bf1fd9c2ef67183a276b452582ed4f14aaac9657a6d6c24"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/top-melee.png": {
+      "beforeSha256": "9a133873c6dd3202845b89f32a5dc1a63a9bd5dbdcebd0448558b6e3c0a8cf87",
+      "sha256": "b0d1b4fb7a27d8f0be5ae109b7f5d8f81a9822b6287988133d1a18651978f06c"
+    },
+    "assets/wardrobe/clothing/patient/colorways/sand/female/top-rifle.png": {
+      "beforeSha256": "939ae5eb467815999ef9b9eb33c2c986766af62ab794d317fb25176e03e4ef0a",
+      "sha256": "78a66a0e7e2c79694636b63b1f54a619b439e23410d5dad0a1b9083ad2941bf1"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/top-melee.png": {
+      "beforeSha256": "56725be7541ff44818e08c2d850e06ae41f39545fdf3906a9d81f3a69e85edb4",
+      "sha256": "87da89321083f560a0f57b1dc06fb0e231be37aacfa6d4848ea7b860d72428bf"
+    },
+    "assets/wardrobe/clothing/patient/colorways/burgundy/female/top-rifle.png": {
+      "beforeSha256": "950e6ecd23258de861642e9deddf0445cf9b1e3abcffb7b68dbe3b4e26fabe90",
+      "sha256": "1fca546e41cd1460da3a87ae7bf7696f785a5c133c86675c43babeeb3902854e"
+    }
+  }
+}

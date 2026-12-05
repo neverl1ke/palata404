@@ -1,6 +1,6 @@
 /** Game adapter. Inventory and Paper Doll remain the only owners of saved state. */
 import { ApprovedAvatar as AvatarEngine } from './approved/avatar.mjs?v=0c3cc02c5739';
-import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=5a7f52cd75a8';
+import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=d434bcadba43';
 const instances = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const absolute = path => new URL('../' + path, import.meta.url).href;

@@ -131,15 +131,45 @@ test('covered static male hair does not request a hairstyle review for a null la
  assert.doesNotThrow(()=>vm.runInContext("renderPaperDollLayersAt(host,'wardrobe-')",c));
  assert.equal(reviews,0);
 });
+test('the three colorways equip as separate clothing pieces and retain their poses after normalization', () => {
+ const g = wardrobe();
+ const pieces = [['shirt', 'upperBody'], ['pants', 'pants'], ['sneakers', 'footwear']];
+ const colors = ['slate', 'sand', 'burgundy'];
+ for (const mode of ['patient', 'combat']) {
+  g.run(`paperDollState.activeViewMode='${mode}'`);
+  for (const color of colors) {
+   const loadout = mode === 'patient' ? 'patientLoadout' : 'combatLoadout';
+   for (const [part, slot] of pieces) {
+    const id = `gear-${color}-${part}`;
+    const item = g.json(`PAPER_DOLL_ITEMS.find(item => item.id === '${id}')`);
+    assert.equal(item.slot, slot);
+    assert.equal(item.inventoryName, undefined);
+    assert.equal(item.inventoryCategory, undefined);
+    assert.equal(g.run(`equipPaperDollItem('${slot}', '${id}')`), true);
+    for (const gender of ['male', 'female']) {
+     const artwork = item.poseClothingByGender[gender];
+     assert.deepEqual(Object.keys(artwork), ['idle', 'melee', 'rifle']);
+     assert.equal(item.genderVariants[gender], artwork.idle);
+     if (part === 'shirt') assert.equal(new Set(Object.values(artwork)).size, 3);
+    }
+   }
+   assert.equal(g.run("equipPaperDollItem('pants', null)"), true);
+   const saved = g.json('normalizePaperDollState(paperDollState)')[loadout];
+   assert.equal(saved.upperBody, `gear-${color}-shirt`);
+   assert.equal(saved.pants, null);
+   assert.equal(saved.footwear, `gear-${color}-sneakers`);
+  }
+ }
+});
 test('new equipment URLs point to exact current source bytes',()=>{
  const {createHash}=require('node:crypto'),g=wardrobe();
- const items=g.json("PAPER_DOLL_ITEMS.filter(i=>i.artApproval==='registered-20261205'||i.artApproval==='approved-20261205')");
+ const items=g.json("PAPER_DOLL_ITEMS.filter(i=>['registered-20261205','approved-20261205','colorways-20261205'].includes(i.artApproval))");
  const refs=new Set();
  for(const item of items){
   Object.values(item.genderVariants).forEach(p=>refs.add(p));
   if(item.thumbnail)refs.add(item.thumbnail);
   Object.values(item.thumbnailByGender||{}).forEach(p=>refs.add(p));
-  for(const variants of [item.poseClothingByGender,item.poseClothingMaskByGender,item.poseClothingStaticKeepMaskByTop]){
+  for(const variants of [item.poseClothingByGender,item.poseClothingMaskByGender,item.poseClothingForegroundMaskByGender,item.poseClothingSleeveOwnerMaskByGender,item.poseClothingStaticKeepMaskByTop]){
    for(const poses of Object.values(variants||{}))Object.values(poses).forEach(p=>refs.add(p));
   }
  }
