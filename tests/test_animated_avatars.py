@@ -204,7 +204,14 @@ class AnimatedAvatarTests(unittest.TestCase):
 
     def test_stash_art_and_rapid_changes(self):
         self.load();self.page.evaluate('openInventory()')
-        self.page.wait_for_function('''()=>[...document.querySelectorAll('#stash-items .weapon-icon-frame img')].length===5&&[...document.querySelectorAll('#stash-items .weapon-icon-frame img')].every(i=>i.complete&&i.naturalWidth>0)''')
+        helmet_thumbnail = self.page.evaluate("PAPER_DOLL_ITEMS.find(item => item.id === 'gear-helmet').thumbnail")
+        self.page.wait_for_function('''source => [...document.querySelectorAll('#stash-items img')].some(img =>
+            img.getAttribute('src') === source && img.complete && img.naturalWidth > 0)''', arg=helmet_thumbnail)
+        self.page.locator('#inventory-modal').get_by_role('button', name='Оружие', exact=True).click()
+        self.page.wait_for_function('''() => {
+            const weapons = [...document.querySelectorAll('#stash-items .weapon-icon-frame img')];
+            return weapons.length === 5 && weapons.every(img => img.complete && img.naturalWidth > 0);
+        }''')
         self.page.evaluate('openCustomization();setPaperDollView("combat");equipPaperDollItem("upperBody",null);for(let i=0;i<8;i++){setGender(i%2?"male":"female");equipPaperDollItem("weapon",i%2?"gear-knife":"gear-aks")}setGender("female");equipPaperDollItem("weapon","gear-aks")');self.ready('rifle')
         self.assertTrue(self.page.evaluate('''()=>[...avatarCoreGamePreview.instances.values()].every(s=>s.engine.gender==='female'&&s.host.querySelectorAll('canvas').length===1)'''))
         self.page.evaluate('equipPaperDollItem("weapon",null)');self.ready('idle')

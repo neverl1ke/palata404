@@ -78,7 +78,12 @@ def approved_current_hash(relative, old_hash):
             if cache:
                 assert cache['superseded_cleanup_sha256']==approved
                 female_proportions_before_bytes(relative)
-                return cache['sha256']
+                approved=cache['sha256']
+            loadout=ROOT/'review/olive-loadout/runtime-receipt.json'
+            if str(relative)=='avatar-core/game-preview.mjs' and loadout.is_file():
+                adapter=json.loads(loadout.read_text())['game_preview']
+                assert adapter['before_sha256']==approved
+                return adapter['sha256']
             return approved
     insert=ROOT/'review/weapon-insert-20261106/runtime-receipt.json'
     if insert.exists():

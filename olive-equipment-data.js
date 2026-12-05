@@ -78,13 +78,13 @@
         "3": {
             "variants": {
                 "male": {
-                    "idle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20",
+                    "idle": "assets/wardrobe/armor/br3/male/idle-front.png?v=3962e45e9fe3",
                     "melee": "assets/wardrobe/armor/br3/male/melee-front.png?v=d0e04925f07e",
-                    "rifle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20"
+                    "rifle": "assets/wardrobe/armor/br3/male/idle-front.png?v=3962e45e9fe3"
                 },
                 "female": {
                     "idle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe",
-                    "melee": "assets/wardrobe/armor/br3/female/melee-front.png?v=1a3209d50004",
+                    "melee": "assets/wardrobe/armor/br3/female/melee-front.png?v=3e2f25f4df0a",
                     "rifle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe"
                 }
             },
@@ -123,8 +123,8 @@
                 "female": "assets/wardrobe/armor/br3/female-idle-bare-keep.png?v=d35ac61ac068"
             },
             "shirt": {
-                "male": "assets/wardrobe/armor/br3/male-idle-shirt-keep.png?v=70aee7413c30",
-                "female": "assets/wardrobe/armor/br3/female-idle-shirt-keep.png?v=f1dbf15fba90"
+                "male": "assets/wardrobe/armor/br3/male-idle-shirt-keep.png?v=7ec825589e25",
+                "female": "assets/wardrobe/armor/br3/female-idle-shirt-keep.png?v=1ab2afba30d6"
             }
         }
     };

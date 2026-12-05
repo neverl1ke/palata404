@@ -98,7 +98,34 @@ const femaleIdleForearms=[
 // Carry the dressed rifle cuff up to the original gripping wrist. The
 // surrounding torso stays behind the armor and supplies no replacement pixels.
 const maleRifleCuff='M357 548 C368 548 378 553 385 558 C386 573 383 592 382 610 L377 620 L358 615 Z';
-function foregroundArms({gender,pose,dressed,native,ownership,front,refineKnife=false,refineIdle=false,extendIdleForearms=false}){
+const sleeveOwnershipCache=new WeakMap();
+function separatedSleeves(image){
+    if(!image)return null;
+    if(!sleeveOwnershipCache.has(image)){
+        const y=530,height=150,source=readableSupport(image).getContext('2d',{willReadFrequently:true}).getImageData(0,y,BODY,height).data;
+        const selected=canvas();selected.height=height;
+        const ctx=selected.getContext('2d');
+        for(let row=0;row<height;row++){
+            const alpha=x=>source[(row*BODY+x)*4+3],runs=[];
+            for(let x=0;x<BODY;){
+                if(alpha(x)<=12){x++;continue;}
+                const start=x;while(x<BODY&&alpha(x)>12)x++;
+                if(x-start>=16)runs.push([start,x]);
+            }
+            const torso=runs.find(([a,b])=>a<=470&&b>470);
+            if(!torso)continue;
+            for(const [a,b]of runs){
+                // A connected torso/sleeve row is deliberately left to the
+                // reviewed upper-arm paths; only separate side runs qualify.
+                if(!(b<torso[0]&&b<430||a>torso[1]&&a>530))continue;
+                ctx.fillRect(a,row,b-a,1);
+            }
+        }
+        sleeveOwnershipCache.set(image,{canvas:selected,y});
+    }
+    return sleeveOwnershipCache.get(image);
+}
+function foregroundArms({gender,pose,dressed,native,ownership,front,refineKnife=false,refineIdle=false,extendIdleForearms=false,sleeves=null}){
     const state=dressed?'shirt':'base';
     const biceps=upper[gender][pose][state];
     const forearms=pose==='rifle'?lower[gender][state]:[];
@@ -120,6 +147,12 @@ function foregroundArms({gender,pose,dressed,native,ownership,front,refineKnife=
             selection.drawImage(ownership[side],0,0);
             selection.globalCompositeOperation='source-over';
         }
+        const mask=selection.getImageData(...area).data;
+        for(let index=0;index<matte.length;index++)matte[index]=Math.max(matte[index],mask[index*4+3]);
+    }
+    if(sleeves){
+        selection.clearRect(0,0,selected.width,selected.height);
+        selection.drawImage(sleeves.canvas,0,sleeves.y);
         const mask=selection.getImageData(...area).data;
         for(let index=0;index<matte.length;index++)matte[index]=Math.max(matte[index],mask[index*4+3]);
     }
@@ -164,12 +197,13 @@ export function br1Foreground(engine,{native,front,dressed}){
 export function isReviewedArmorOwner(profile){
     return ['br1-reviewed-20261123','br2-reviewed-20261205','br3-reviewed-20261205'].includes(profile);
 }
-export function armorForeground(engine,{native,front,dressed,profile}){
+export function armorForeground(engine,{native,front,dressed,profile,pjSleeves=null}){
     if(profile==='br1-reviewed-20261123')return br1Foreground(engine,{native,front,dressed});
     if(!isReviewedArmorOwner(profile))throw new Error('Unknown armor ownership: '+profile);
     const {gender,pose}=engine;
     if(!['idle','melee','rifle'].includes(pose))throw new Error('Armor has no '+pose+' ownership');
     const ownership=gender==='male'&&!dressed?maleOwnership(engine,pose):null;
     return foregroundArms({gender,pose,dressed,native,front:readableSupport(front),ownership,
-        refineKnife:true,refineIdle:true,extendIdleForearms:profile==='br3-reviewed-20261205'});
+        refineKnife:true,refineIdle:true,extendIdleForearms:profile==='br3-reviewed-20261205',
+        sleeves:profile==='br3-reviewed-20261205'&&dressed&&['idle','melee'].includes(pose)?separatedSleeves(pjSleeves):null});
 }

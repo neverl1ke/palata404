@@ -27,7 +27,7 @@
   "variants": [
     {
       "file": "assets/wardrobe/armor/br3/male/idle-front.png",
-      "sha256": "0db8c33c4c20ae4148f1cab9a51423fc542b3eeff91a7cd9a91c60054baec35b",
+      "sha256": "3962e45e9fe3da69f96d562f6ce7974c33bb2eb8f7d1685216014d68abc2aada",
       "alphaBounds": [
         306,
         272,
@@ -77,7 +77,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br3/male/idle-front.png",
-      "sha256": "0db8c33c4c20ae4148f1cab9a51423fc542b3eeff91a7cd9a91c60054baec35b",
+      "sha256": "3962e45e9fe3da69f96d562f6ce7974c33bb2eb8f7d1685216014d68abc2aada",
       "alphaBounds": [
         306,
         272,
@@ -127,7 +127,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br3/female/melee-front.png",
-      "sha256": "1a3209d50004049740f308f98529a70f553b319bfdd03c26a6cefa9b6fa7290a",
+      "sha256": "3e2f25f4df0a905437dc400b9df508b6795061e377784282ff170b5f6f1376b4",
       "alphaBounds": [
         313,
         293,
@@ -178,13 +178,13 @@
   ],
   "filesByPose": {
     "male": {
-      "idle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20",
+      "idle": "assets/wardrobe/armor/br3/male/idle-front.png?v=3962e45e9fe3",
       "melee": "assets/wardrobe/armor/br3/male/melee-front.png?v=d0e04925f07e",
-      "rifle": "assets/wardrobe/armor/br3/male/idle-front.png?v=0db8c33c4c20"
+      "rifle": "assets/wardrobe/armor/br3/male/idle-front.png?v=3962e45e9fe3"
     },
     "female": {
       "idle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe",
-      "melee": "assets/wardrobe/armor/br3/female/melee-front.png?v=1a3209d50004",
+      "melee": "assets/wardrobe/armor/br3/female/melee-front.png?v=3e2f25f4df0a",
       "rifle": "assets/wardrobe/armor/br3/female/idle-front.png?v=1dd5e1c699fe"
     }
   },
@@ -194,8 +194,38 @@
     "sha256ByFile": {
       "male-idle-bare-keep.png": "6a0555008f984aa4adf6c5e28d78967c622e72cc2a6e45753e59999471adf443",
       "female-idle-bare-keep.png": "d35ac61ac0686d1bfe8ebb9f8d8d92e707c8b604b2f720f10fff6629849a0543",
-      "male-idle-shirt-keep.png": "70aee7413c308cf5c40808bdb7e636228aeafbd2803c7148431fe2ceba5e993c",
-      "female-idle-shirt-keep.png": "f1dbf15fba90cd2a84722fcc56240459912128caff1ee696fd14ea7f9faaf4ea"
+      "male-idle-shirt-keep.png": "7ec825589e25f6cdb01f241a1a24a748be64ef404675d3aeb7c5be771d4dc428",
+      "female-idle-shirt-keep.png": "1ab2afba30d6e424f42d470c16a5cf8b7ec87f688edbb0cfacba8670d03eb14e"
+    }
+  },
+  "localArtRepairs20261205": {
+    "maleIdleRifle": {
+      "changedPixels": 4442,
+      "alphaChangedPixels": 362,
+      "dimensions": [
+        941,
+        1672
+      ],
+      "outsideScopeChanged": 0,
+      "beforeSha256": "0db8c33c4c20ae4148f1cab9a51423fc542b3eeff91a7cd9a91c60054baec35b",
+      "sha256": "3962e45e9fe3da69f96d562f6ce7974c33bb2eb8f7d1685216014d68abc2aada",
+      "donor": "male/melee-front.png",
+      "donorSha256": "d0e04925f07ea83d526bde11b8b7d01265d69f4131d2008efe81c8706a62a90f",
+      "scope": "Restore existing sewn lower binding with a rigid 2px translation; clean only the confirmed extraction spur at x376..398/y765..794. All other alpha and image pixels unchanged."
+    },
+    "femaleMelee": {
+      "changedPixels": 4195,
+      "alphaChangedPixels": 3365,
+      "dimensions": [
+        941,
+        1672
+      ],
+      "outsideScopeChanged": 0,
+      "beforeSha256": "1a3209d50004049740f308f98529a70f553b319bfdd03c26a6cefa9b6fa7290a",
+      "sha256": "3e2f25f4df0a905437dc400b9df508b6795061e377784282ff170b5f6f1376b4",
+      "donor": "female/idle-front.png",
+      "donorSha256": "1dd5e1c699feabc181d95cebdc384deaed6a997e64cf96e2d3f3901122a0040c",
+      "scope": "Restore the two missing sewn armhole segments from the existing registered front; local source alpha and seam repair only, no body or pose edits."
     }
   }
 }

@@ -4,7 +4,7 @@
  */
 import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
 import { config } from './approved/config.mjs';
-import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=c6c283a74caf';
+import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=fcffa7c2b179';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
 const bitmapCache=new Map(), foregroundCache=new Map();
@@ -143,7 +143,10 @@ export class PoseClothing {
             const dressed=parts.some(part=>part.part==='top');
             const clothed=makeCanvas();
             this.paint(clothed,engine,parts.filter(part=>part.part!=='armor'),foreground);
-            for(const part of armor)arms.push(armorForeground(engine,{native:clothed,front:part.armSupport,dressed,profile:part.armOwner}));
+            // Only the actual authored PJ top opts into separated sleeve rows.
+            // Another top needs its own reviewed ownership contract.
+            const pjSleeves=parts.find(part=>part.part==='top'&&part.id==='patient-pajama-top')?.image;
+            for(const part of armor)arms.push(armorForeground(engine,{native:clothed,front:part.armSupport,dressed,profile:part.armOwner,pjSleeves}));
         }
         this.paint(this.neutral,engine,parts,foreground,arms);
     }

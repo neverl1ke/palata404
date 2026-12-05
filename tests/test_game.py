@@ -1193,11 +1193,27 @@ class GameTests(unittest.TestCase):
         self.load()
         self.page.set_viewport_size({'width':1280,'height':800})
         self.page.evaluate("""()=>{const h=document.createElement('div');h.id='neck-pixels';h.className='character-paperdoll';Object.assign(h.style,{position:'fixed',left:'0',top:'0',width:'941px',height:'1672px',zIndex:'2147483647'});document.body.append(h)}""")
+        def wait_neck_frame():
+            # Decoded child images can coexist with the previous frozen avatar.
+            # Compare backgrounds only after the current complete frame is shown.
+            self.page.locator('#neck-pixels').evaluate("""async h=>{
+                await h.paperDollReady;
+                await Promise.all([...h.querySelectorAll(':scope > .char-layer[src]')].map(i=>i.decode()));
+                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            }""")
+            self.page.wait_for_function("""()=>{
+                const h=document.getElementById('neck-pixels'),g=paperDollState.selectedGender;
+                const body=document.getElementById('neck-pixel-layer-body'),face=document.getElementById('neck-pixel-layer-face');
+                const expected=selectedPaperDollItem('face')||PAPER_DOLL_NATIVE_HEADS[g];
+                const ready=i=>i?.complete&&i.naturalWidth===941&&!i.classList.contains('hidden')&&getComputedStyle(i).visibility==='visible';
+                return !h.hasAttribute('data-paper-loading')&&!h.hasAttribute('aria-busy')&&!h.querySelector('.paper-doll-frozen')
+                    &&ready(body)&&body.getAttribute('src')===PAPER_DOLL_BODIES[g]
+                    &&(expected?ready(face)&&face.getAttribute('src')===expected.genderVariants[g]:!face?.getAttribute('src'));
+            }""")
         for entry in json.loads((ROOT/'tests/fixtures/face-neck-transitions.json').read_text())['files']:
             for mode in ['patient','combat']:
                 self.page.evaluate("""([gender,kind,mode])=>{setGender(gender);setPaperDollView(mode);equipPaperDollItem('face','face-'+kind);equipPaperDollItem('hair','hair-none');renderPaperDollAt(document.getElementById('neck-pixels'),'neck-pixel-')}""",[entry['gender'],entry['kind'],mode])
-                self.page.evaluate("""async()=>{const i=new Image();i.src=selectedPaperDollItem('face').bodyMaskByGender[paperDollState.selectedGender];await i.decode()}""")
-                self.page.wait_for_function("""()=>['body','face'].every(slot=>{const i=document.getElementById('neck-pixel-layer-'+slot);return i.complete&&i.naturalWidth===941&&!i.classList.contains('hidden')})""")
+                wait_neck_frame()
                 reference=None
                 for bg in ['#faf7ef','#33343a','#000000','#00ff00']:
                     self.page.locator('#neck-pixels').evaluate('(e,bg)=>e.style.background=bg',bg)
@@ -1215,6 +1231,7 @@ class GameTests(unittest.TestCase):
                 clip={'x':360,'y':y,'width':230,'height':45}
                 after=self.page.screenshot(clip=clip)
                 self.page.evaluate("""()=>{equipPaperDollItem('face',null);renderPaperDollAt(document.getElementById('neck-pixels'),'neck-pixel-')}""")
+                wait_neck_frame()
                 before=self.page.screenshot(clip=clip)
                 self.assertEqual(before,after,'Face switch altered the unchanged lower body')
         self.page.locator('#neck-pixels').evaluate('e=>e.remove()')
