@@ -166,16 +166,16 @@
             "male": {
                 "shirt": {
                     "idle": "assets/wardrobe/clothing/patient/colorways/slate/male/top-idle.png?v=5e7ad4196811",
-                    "melee": "assets/wardrobe/clothing/patient/colorways/slate/male/top-melee.png?v=ad49f17c726e",
+                    "melee": "assets/wardrobe/clothing/patient/colorways/slate/male/top-melee.png?v=ea0c928d7099",
                     "rifle": "assets/wardrobe/clothing/patient/colorways/slate/male/top-rifle.png?v=92be5efb7f1e"
                 },
                 "rifleSleeveOwner": "assets/wardrobe/clothing/patient/colorways/slate/male/rifle-sleeve-owner.png?v=31ce8c8435f7",
                 "pants": "assets/wardrobe/clothing/patient/colorways/slate/male/pants.png?v=36c138f38f2d",
-                "sneakers": "assets/wardrobe/clothing/patient/colorways/slate/male/footwear.png?v=85b60a570e32",
+                "sneakers": "assets/wardrobe/clothing/patient/colorways/slate/male/footwear.png?v=9c2a613d48f4",
                 "thumbnails": {
                     "shirt": "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-shirt.webp?v=44983d8ab0ca",
                     "pants": "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-pants.webp?v=1501a4f0a5c2",
-                    "sneakers": "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-sneakers.webp?v=e943a9554596"
+                    "sneakers": "assets/wardrobe/clothing/patient/colorways/slate/male/thumb-sneakers.webp?v=7a5704bfc906"
                 }
             },
             "female": {
@@ -197,16 +197,16 @@
             "male": {
                 "shirt": {
                     "idle": "assets/wardrobe/clothing/patient/colorways/sand/male/top-idle.png?v=45e604490599",
-                    "melee": "assets/wardrobe/clothing/patient/colorways/sand/male/top-melee.png?v=c57946fc5fcb",
+                    "melee": "assets/wardrobe/clothing/patient/colorways/sand/male/top-melee.png?v=d6bd797525b8",
                     "rifle": "assets/wardrobe/clothing/patient/colorways/sand/male/top-rifle.png?v=a8207071ec57"
                 },
                 "rifleSleeveOwner": "assets/wardrobe/clothing/patient/colorways/sand/male/rifle-sleeve-owner.png?v=8736b852f778",
                 "pants": "assets/wardrobe/clothing/patient/colorways/sand/male/pants.png?v=2efa4d96174b",
-                "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/male/footwear.png?v=b505217a7977",
+                "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/male/footwear.png?v=dc24e7ade1a3",
                 "thumbnails": {
                     "shirt": "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-shirt.webp?v=a69168df62d7",
                     "pants": "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-pants.webp?v=db52191b0839",
-                    "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-sneakers.webp?v=bebe51664cae"
+                    "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/male/thumb-sneakers.webp?v=b6be38cf8014"
                 }
             },
             "female": {
@@ -215,11 +215,11 @@
                     "melee": "assets/wardrobe/clothing/patient/colorways/sand/female/top-melee.png?v=b0d1b4fb7a27",
                     "rifle": "assets/wardrobe/clothing/patient/colorways/sand/female/top-rifle.png?v=78a66a0e7e2c"
                 },
-                "pants": "assets/wardrobe/clothing/patient/colorways/sand/female/pants.png?v=e6242608a545",
+                "pants": "assets/wardrobe/clothing/patient/colorways/sand/female/pants.png?v=94118b14f7ca",
                 "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/female/footwear.png?v=e8b328f898d2",
                 "thumbnails": {
                     "shirt": "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-shirt.webp?v=f904371ca2d0",
-                    "pants": "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-pants.webp?v=2d7b368ac510",
+                    "pants": "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-pants.webp?v=f03722b2eb41",
                     "sneakers": "assets/wardrobe/clothing/patient/colorways/sand/female/thumb-sneakers.webp?v=b3258fe4a1dd"
                 }
             }
@@ -228,16 +228,16 @@
             "male": {
                 "shirt": {
                     "idle": "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-idle.png?v=846d91ad92c2",
-                    "melee": "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-melee.png?v=8f116fcbd861",
+                    "melee": "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-melee.png?v=c286094bacf9",
                     "rifle": "assets/wardrobe/clothing/patient/colorways/burgundy/male/top-rifle.png?v=d0e6fb878cd1"
                 },
                 "rifleSleeveOwner": "assets/wardrobe/clothing/patient/colorways/burgundy/male/rifle-sleeve-owner.png?v=ec8dd342e1cf",
                 "pants": "assets/wardrobe/clothing/patient/colorways/burgundy/male/pants.png?v=333ee5cc119e",
-                "sneakers": "assets/wardrobe/clothing/patient/colorways/burgundy/male/footwear.png?v=ba9d2b134b2f",
+                "sneakers": "assets/wardrobe/clothing/patient/colorways/burgundy/male/footwear.png?v=0944c479d1a7",
                 "thumbnails": {
                     "shirt": "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-shirt.webp?v=2ceaab5f5bae",
                     "pants": "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-pants.webp?v=7d230e746898",
-                    "sneakers": "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-sneakers.webp?v=964c23c5cda1"
+                    "sneakers": "assets/wardrobe/clothing/patient/colorways/burgundy/male/thumb-sneakers.webp?v=73f33929e151"
                 }
             },
             "female": {
@@ -278,6 +278,10 @@
     };
     const genders = ['male', 'female'];
     const byGender = read => Object.fromEntries(genders.map(gender => [gender, read(gender)]));
+    const colorwayFootwearMasks = {
+        male: poses('assets/wardrobe/clothing/patient/colorways/male-footwear-mask.png?v=b814da398912'),
+        female: poses(sneakerArt.female.mask)
+    };
     const rifleHands = PAPER_DOLL_ITEMS.find(item => item.id === 'patient-pajama-top')?.poseClothingForegroundMaskByGender;
     const parts = [
         { key: 'shirt', name: 'Сорочка', slot: 'upperBody', part: 'top' },
@@ -301,7 +305,7 @@
                 placement, artApproval: 'colorways-20261205'
             };
             if (key === 'sneakers') {
-                item.poseClothingMaskByGender = byGender(gender => poses(sneakerArt[gender].mask));
+                item.poseClothingMaskByGender = colorwayFootwearMasks;
                 item.renderOrder = 0.5;
             }
             if (key === 'shirt') {
