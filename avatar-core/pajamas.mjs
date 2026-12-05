@@ -4,7 +4,7 @@
  */
 import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
 import { config } from './approved/config.mjs';
-import { br1Foreground } from './armor.mjs?v=45dcb4927369';
+import { br1Foreground } from './armor.mjs?v=4c303fb4bcfa';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
 const bitmapCache=new Map(), foregroundCache=new Map();

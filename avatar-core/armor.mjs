@@ -89,6 +89,9 @@ const smooth=(a,b,value)=>{
 // In the knife pose the unarmed arm sits above the bra seam. The old
 // torso-facing section crossed that seam and picked up part of the chest.
 const femaleKnifeLeft='M941 235 H639 C632 276 620 307 611 330 C603 353 602 377 608 397 C610 410 613 422 613 435 C612 453 612 467 613 481 C613 495 608 505 608 514 Q611 538 624 564 H941 Z';
+// Carry the dressed rifle cuff up to the original gripping wrist. The
+// surrounding torso stays behind the armor and supplies no replacement pixels.
+const maleRifleCuff='M357 548 C368 548 378 553 385 558 C386 573 383 592 382 610 L377 620 L358 615 Z';
 function foregroundArms({gender,pose,dressed,native,ownership,front,refineKnife=false}){
     const state=dressed?'shirt':'base';
     const biceps=upper[gender][pose][state];
@@ -101,6 +104,7 @@ function foregroundArms({gender,pose,dressed,native,ownership,front,refineKnife=
         const region=refineKnife&&gender==='female'&&pose==='melee'&&!dressed&&side==='left'?femaleKnifeLeft:biceps[i];
         selection.fill(new Path2D(region));
         if(forearms[i])selection.fill(new Path2D(forearms[i]));
+        if(gender==='male'&&pose==='rifle'&&dressed&&side==='right')selection.fill(new Path2D(maleRifleCuff));
         if(ownership?.[side]){
             selection.globalCompositeOperation='destination-in';
             selection.drawImage(ownership[side],0,0);
