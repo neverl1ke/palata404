@@ -10,7 +10,7 @@
         },
         "3": {
             "male": "assets/wardrobe/headwear/helmets/br3/male.png?v=909b74bb1919",
-            "female": "assets/wardrobe/headwear/helmets/br3/female.png?v=99323c233358",
+            "female": "assets/wardrobe/headwear/helmets/br3/female.png?v=c6424b30735e",
             "thumbnail": "assets/wardrobe/headwear/helmets/br3/thumbnail.webp?v=0d44c22da767"
         },
         "4": {
@@ -63,14 +63,14 @@
         "2": {
             "variants": {
                 "male": {
-                    "idle": "assets/wardrobe/armor/br2/male/idle-front.png?v=7a26b2958824",
-                    "melee": "assets/wardrobe/armor/br2/male/melee-front.png?v=c4954d4a27e4",
-                    "rifle": "assets/wardrobe/armor/br2/male/idle-front.png?v=7a26b2958824"
+                    "idle": "assets/wardrobe/armor/br2/male/idle-front.png?v=2885d0aa9a3e",
+                    "melee": "assets/wardrobe/armor/br2/male/melee-front.png?v=836457996471",
+                    "rifle": "assets/wardrobe/armor/br2/male/idle-front.png?v=2885d0aa9a3e"
                 },
                 "female": {
-                    "idle": "assets/wardrobe/armor/br2/female/idle-front.png?v=e50eb74cb92b",
-                    "melee": "assets/wardrobe/armor/br2/female/melee-front.png?v=aa91026f0868",
-                    "rifle": "assets/wardrobe/armor/br2/female/idle-front.png?v=e50eb74cb92b"
+                    "idle": "assets/wardrobe/armor/br2/female/idle-front.png?v=8387f2ada534",
+                    "melee": "assets/wardrobe/armor/br2/female/melee-front.png?v=7224c0e16ad1",
+                    "rifle": "assets/wardrobe/armor/br2/female/idle-front.png?v=8387f2ada534"
                 }
             },
             "thumbnail": "assets/wardrobe/armor/br2/thumbnail.webp?v=ab49a04a0b98"
@@ -106,9 +106,32 @@
             "thumbnail": "assets/wardrobe/armor/br5/thumbnail.webp?v=b3ea9f2f6a01"
         }
     };
+    const armKeepByLevel = {
+        "2": {
+            "bare": {
+                "male": "assets/wardrobe/armor/br2/male-idle-bare-keep.png?v=1cb21525a27c",
+                "female": "assets/wardrobe/armor/br2/female-idle-bare-keep.png?v=b9f59d5371ea"
+            },
+            "shirt": {
+                "male": "assets/wardrobe/armor/br2/male-idle-shirt-keep.png?v=615c277918f6",
+                "female": "assets/wardrobe/armor/br2/female-idle-shirt-keep.png?v=15df7160e9d6"
+            }
+        },
+        "3": {
+            "bare": {
+                "male": "assets/wardrobe/armor/br3/male-idle-bare-keep.png?v=6a0555008f98",
+                "female": "assets/wardrobe/armor/br3/female-idle-bare-keep.png?v=d35ac61ac068"
+            },
+            "shirt": {
+                "male": "assets/wardrobe/armor/br3/male-idle-shirt-keep.png?v=70aee7413c30",
+                "female": "assets/wardrobe/armor/br3/female-idle-shirt-keep.png?v=f1dbf15fba90"
+            }
+        }
+    };
     const reviewedArmor = PAPER_DOLL_ITEMS.find(item=>item.id==='gear-br1');
     for (const [level, art] of Object.entries(armorArt)) {
         const genderVariants = Object.fromEntries(Object.entries(art.variants).map(([sex,fit])=>[sex,fit.idle]));
+        const keep = armKeepByLevel[level];
         PAPER_DOLL_ITEMS.push({
             id:'gear-br'+level, slot:'armor', name:'Бронежилет БР-'+level, icon:'shield',
             description:'Вигляд бронежилета для гардероба.', availableByDefault:true,
@@ -116,10 +139,12 @@
             poseClothingByGender:art.variants, genderVariants, thumbnail:art.thumbnail, placement,
             // Arm ownership belongs to the approved body or sleeve. The front
             // alpha for this vest determines which of those pixels to restore.
-            poseClothingArmOwner:reviewedArmor.poseClothingArmOwner,
+            poseClothingArmOwner:keep ? 'br'+level+'-reviewed-20261205' : reviewedArmor.poseClothingArmOwner,
             poseClothingArmSupportByGender:art.variants,
             poseClothingBareForegroundMaskByGender:reviewedArmor.poseClothingBareForegroundMaskByGender,
-            poseClothingStaticKeepMaskByTop:reviewedArmor.poseClothingStaticKeepMaskByTop,
+            poseClothingStaticKeepMaskByTop:keep
+                ? {'@bare':keep.bare, '@legacy':keep.bare, 'patient-pajama-top':keep.shirt}
+                : reviewedArmor.poseClothingStaticKeepMaskByTop,
             artApproval:'registered-20261205'
         });
     }

@@ -27,7 +27,7 @@
   "variants": [
     {
       "file": "assets/wardrobe/armor/br2/male/idle-front.png",
-      "sha256": "7a26b295882400991b44482a16da7c14c8297fca01408bc9c62d4a65df61863e",
+      "sha256": "2885d0aa9a3e862894253ce65beb4d654c93a256e208cca66ef62bcc27c5005c",
       "alphaBounds": [
         297,
         265,
@@ -52,7 +52,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br2/male/melee-front.png",
-      "sha256": "c4954d4a27e4860e4c9c30a1a293c0d2e308e14d9d2135a4cd752cb9f7474ca9",
+      "sha256": "836457996471f4f0116064c43435daee01b8268b1777181448b659dfa4ac4301",
       "alphaBounds": [
         297,
         265,
@@ -77,7 +77,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br2/male/idle-front.png",
-      "sha256": "7a26b295882400991b44482a16da7c14c8297fca01408bc9c62d4a65df61863e",
+      "sha256": "2885d0aa9a3e862894253ce65beb4d654c93a256e208cca66ef62bcc27c5005c",
       "alphaBounds": [
         297,
         265,
@@ -102,7 +102,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br2/female/idle-front.png",
-      "sha256": "e50eb74cb92b61538ea72f53633354358a3f37b68d506d0021db799c64f9b0f8",
+      "sha256": "8387f2ada53476106f649bd4e219e026621d4fab4e4d4d317465d6d5cbd8ee5b",
       "alphaBounds": [
         321,
         265,
@@ -127,7 +127,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br2/female/melee-front.png",
-      "sha256": "aa91026f0868bc3888bf2c535b042f22be9f17b3b02f366fbaca81eb5f508777",
+      "sha256": "7224c0e16ad18cc4155a14ad2874e52c636bf637324f221211eb68b0d70fecbd",
       "alphaBounds": [
         319,
         265,
@@ -152,7 +152,7 @@
     },
     {
       "file": "assets/wardrobe/armor/br2/female/idle-front.png",
-      "sha256": "e50eb74cb92b61538ea72f53633354358a3f37b68d506d0021db799c64f9b0f8",
+      "sha256": "8387f2ada53476106f649bd4e219e026621d4fab4e4d4d317465d6d5cbd8ee5b",
       "alphaBounds": [
         321,
         265,
@@ -178,15 +178,54 @@
   ],
   "filesByPose": {
     "male": {
-      "idle": "assets/wardrobe/armor/br2/male/idle-front.png?v=7a26b2958824",
-      "melee": "assets/wardrobe/armor/br2/male/melee-front.png?v=c4954d4a27e4",
-      "rifle": "assets/wardrobe/armor/br2/male/idle-front.png?v=7a26b2958824"
+      "idle": "assets/wardrobe/armor/br2/male/idle-front.png?v=2885d0aa9a3e",
+      "melee": "assets/wardrobe/armor/br2/male/melee-front.png?v=836457996471",
+      "rifle": "assets/wardrobe/armor/br2/male/idle-front.png?v=2885d0aa9a3e"
     },
     "female": {
-      "idle": "assets/wardrobe/armor/br2/female/idle-front.png?v=e50eb74cb92b",
-      "melee": "assets/wardrobe/armor/br2/female/melee-front.png?v=aa91026f0868",
-      "rifle": "assets/wardrobe/armor/br2/female/idle-front.png?v=e50eb74cb92b"
+      "idle": "assets/wardrobe/armor/br2/female/idle-front.png?v=8387f2ada534",
+      "melee": "assets/wardrobe/armor/br2/female/melee-front.png?v=7224c0e16ad1",
+      "rifle": "assets/wardrobe/armor/br2/female/idle-front.png?v=8387f2ada534"
     }
   },
-  "thumbnailSha256": "ab49a04a0b98c75b0e1e3feb9402aebfd9a83ef06a47f6f6a1bcdc1ed3011be8"
+  "thumbnailSha256": "ab49a04a0b98c75b0e1e3feb9402aebfd9a83ef06a47f6f6a1bcdc1ed3011be8",
+  "shoulderEdgeRefinement": {
+    "baseline": "d800d9be033fcd8a646b4eedbd873725f5359f2a",
+    "scope": "Only sloping external shoulders. The rifle shares the idle armor artwork as before.",
+    "changedBounds": {
+      "male-idle": [
+        300,
+        265,
+        657,
+        321
+      ],
+      "male-melee": [
+        299,
+        265,
+        657,
+        321
+      ],
+      "female-idle": [
+        323,
+        265,
+        639,
+        323
+      ],
+      "female-melee": [
+        323,
+        265,
+        638,
+        315
+      ]
+    }
+  },
+  "staticArmKeepMasks": {
+    "profile": "br2-reviewed-20261205",
+    "sha256ByFile": {
+      "male-idle-bare-keep.png": "1cb21525a27c557dec4e2ca50916b4af78467b24037d68e7407b7440632ad9ef",
+      "female-idle-bare-keep.png": "b9f59d5371ea5e3a526b0a45fcca33ae39a3e24801bdafa80cefb50b98ed57e9",
+      "male-idle-shirt-keep.png": "615c277918f607e31282377e0cab6f9306edf5535f707035225ac8648f1a616b",
+      "female-idle-shirt-keep.png": "15df7160e9d6c67acc82f7c965d2529763730b43642634f437f2a05739ba5051"
+    }
+  }
 }

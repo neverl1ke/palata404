@@ -88,7 +88,7 @@ test('registered vest appearances use the combat armor slot without granting equ
  for(const level of [2,3,5]){
   const id='gear-br'+level,item=g.json(`PAPER_DOLL_ITEMS.find(i=>i.id==='${id}')`);
   const original=g.json("PAPER_DOLL_ITEMS.find(i=>i.id==='gear-br1')");
-  assert.equal(item.poseClothingArmOwner,original.poseClothingArmOwner);
+  assert.equal(item.poseClothingArmOwner,level===5?original.poseClothingArmOwner:`br${level}-reviewed-20261205`);
   assert.deepEqual(item.poseClothingArmSupportByGender,item.poseClothingByGender);
   assert.equal(Object.hasOwn(item,'inventoryCategory'),false);
   assert.equal(Object.hasOwn(item,'inventoryName'),false);
@@ -100,6 +100,19 @@ test('registered vest appearances use the combat armor slot without granting equ
   assert.equal(saved.combatLoadout.armor,id);
   assert.equal(saved.patientLoadout.armor,null);
   assert.equal(g.run("equipPaperDollItem('armor',null)"),true);
+ }
+});
+test('BR2 and BR3 each use their reviewed static arm masks under bare, pajama, and legacy tops',()=>{
+ const g=wardrobe();
+ g.run("paperDollState.activeViewMode='combat'");
+ for(const level of [2,3])for(const gender of ['male','female']){
+  g.run(`paperDollState.selectedGender='${gender}'; equipPaperDollItem('armor','gear-br${level}')`);
+  for(const [top,kind] of [[null,'bare'],['patient-pajama-top','shirt'],['patient-tunic','bare']]){
+   assert.equal(g.run(`equipPaperDollItem('upperBody',${JSON.stringify(top)})`),true);
+   const masks=g.json(`paperDollGarmentKeepMasksAt('',selectedPaperDollItem('armor'),'${gender}')`);
+   assert.equal(masks.length,1);
+   assert.match(masks[0],new RegExp(`/armor/br${level}/${gender}-idle-${kind}-keep\\.png\\?v=`));
+  }
  }
 });
 test('covered static male hair does not request a hairstyle review for a null layer',()=>{
@@ -126,7 +139,7 @@ test('new equipment URLs point to exact current source bytes',()=>{
   Object.values(item.genderVariants).forEach(p=>refs.add(p));
   if(item.thumbnail)refs.add(item.thumbnail);
   Object.values(item.thumbnailByGender||{}).forEach(p=>refs.add(p));
-  for(const variants of [item.poseClothingByGender,item.poseClothingMaskByGender]){
+  for(const variants of [item.poseClothingByGender,item.poseClothingMaskByGender,item.poseClothingStaticKeepMaskByTop]){
    for(const poses of Object.values(variants||{}))Object.values(poses).forEach(p=>refs.add(p));
   }
  }

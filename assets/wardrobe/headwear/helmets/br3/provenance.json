@@ -30,12 +30,19 @@
       "registrationNote": "Lower the center of the chin strap without moving its side anchors."
     },
     "female": {
-      "sha256": "99323c233358c296fda0523243cad524c7d8dc14b0034d3b8a7e40c38ef4c21d",
+      "sha256": "c6424b30735ebbd3d8c69a5bea55bcb68dfd6646b98e6688061a78bbef4fa76f",
       "fit": [
         378,
         24,
         190,
         210
+      ],
+      "registrationNote": "Seat the central chin strap against the lower jaw. The side anchors and shell retain their registration.",
+      "strapEditBounds": [
+        403,
+        175,
+        540,
+        254
       ]
     },
     "thumbnail": {
