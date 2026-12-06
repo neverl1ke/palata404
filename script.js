@@ -1232,6 +1232,9 @@ function consumeMedicalItem(item) {
     item.count -= 1;
     if (item.count <= 0) inventory = inventory.filter(entry => entry !== item);
     recordPlayerRecovery(stats.hp - previousHp, true);
+    if (isBattleActive && stats.hp > previousHp) {
+        presentRaidEvent({ type: 'heal', amount: stats.hp - previousHp });
+    }
     return true;
 }
 
@@ -1403,8 +1406,10 @@ let playerAttackCooldown = false;
 let friendAttackInterval = null;
 let attackCooldownTimeout = null;
 let bossCounterTimeout = null;
+let defeatPresentationTimer = null;
 // Own every delayed response, including overlapping player and ally actions.
 const bossCounterQueue = new Map();
+const RAID_BLOCK_RECOVERY_MS = 4000;
 let attackCooldownEndsAt = 0;
 let raidEndsAt = 0;
 let battleGeneration = 0;
@@ -1453,12 +1458,13 @@ function closeDoctorDossier() {
 }
 
 // === УНІВЕРСАЛЬНИЙ ЗАПУСК БОЮ ===
-function stopBattleTimers() {
+function stopBattleTimers({ keepHitEffect = false } = {}) {
     stopWeaponBattleTimers();
     clearInterval(raidTimerInterval);
     clearInterval(friendAttackInterval);
     clearTimeout(attackCooldownTimeout);
     clearTimeout(bossCounterTimeout);
+    clearTimeout(defeatPresentationTimer);
     const hadCounters = bossCounterQueue.size > 0;
     for (const entry of bossCounterQueue.values()) clearTimeout(entry.handle);
     bossCounterQueue.clear();
@@ -1466,10 +1472,12 @@ function stopBattleTimers() {
     friendAttackInterval = null;
     attackCooldownTimeout = null;
     bossCounterTimeout = null;
+    defeatPresentationTimer = null;
     playerAttackCooldown = false;
     attackCooldownEndsAt = 0;
     raidEndsAt = 0;
     battleGeneration += 1;
+    if (!keepHitEffect) presentRaidEvent({ type: 'reset' });
     // Terminal handlers commit their result/reward after cleanup. Observers must
     // not persist a finished checkpoint before that durable result exists.
     if (hadCounters && isBattleActive && !currentBattleSession?.finished) notifyBossCounterState();
@@ -1558,12 +1566,17 @@ function startNurseFight() { startBossFight('nurse'); }
 function startDoctorFight() { startBossFight('doctor'); }
 
 function closeNurseBattle() {
+    const showingDefeat = defeatPresentationTimer !== null;
+    clearTimeout(defeatPresentationTimer);
+    defeatPresentationTimer = null;
     closeFriendInviteModal();
     const modal = document.getElementById('nurse-battle-modal');
     if (modal) {
         modal.classList.add('hidden');
         modal.style.display = 'none';
     }
+    presentRaidEvent({ type: 'reset' });
+    if (showingDefeat) showCustomToast('Бос переміг.');
     updateLobbyRaidWidget();
 }
 
@@ -1722,39 +1735,31 @@ function updateRaidListUI() {
     `).join('');
 }
 
-function showFloatingDamage(text, isHit = false, x = null, y = null) {
-    const container = document.getElementById('damage-floating-container');
-    if (!container) return;
-    const el = document.createElement('div');
-    el.textContent = text;
-    el.style.cssText = `position: fixed; left: ${x ?? window.innerWidth / 2}px; top: ${y ?? window.innerHeight / 2}px; color: ${isHit ? '#e74c3c' : '#f39c12'}; font-size: 24px; font-weight: bold; z-index: 99999; pointer-events: none; transition: all 0.8s ease-out;`;
-    container.appendChild(el);
-    setTimeout(() => { el.style.transform = 'translateY(-60px) scale(1.2)'; el.style.opacity = '0'; }, 50);
-    setTimeout(() => el.remove(), 850);
-}
-
-function triggerBossAttackAnimation() {
-    const sprite = document.getElementById('nurse-boss-sprite');
-    if (sprite) {
-        sprite.classList.remove('boss-attacking');
-        void sprite.offsetWidth;
-        sprite.classList.add('boss-attacking');
-        setTimeout(() => sprite.classList.remove('boss-attacking'), 550);
-    }
+function presentRaidEvent(detail) {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    const EventType = typeof CustomEvent === 'function' ? CustomEvent : window.CustomEvent;
+    if (typeof EventType === 'function') window.dispatchEvent(new EventType('raid-presentation', { detail }));
 }
 
 function openFleeConfirmModal() {
     if (!isBattleActive) return;
-    if (confirm("Выйти из боя? Стоимость: 20 серебра.")) {
-        recordUnrewardedRaid('fled');
-        stats.silver = Math.max(0, stats.silver - 20);
-        updateUI();
-        isBattleActive = false;
-        stopBattleTimers();
-        closeNurseBattle();
-        closeFriendInviteModal();
-        showCustomToast("Вы вышли из боя (−20 серебра).");
-    }
+    updateRaidTimerTick();
+    if (!isBattleActive) return;
+    const session = currentBattleSession;
+    const price = Math.min(20, stats.silver);
+    const confirmed = confirm(`Выйти из боя? Стоимость — ${price} серебра.`);
+    // The dialog can keep the raid timers from running until it closes.
+    updateRaidTimerTick();
+    if (!confirmed || !isBattleActive || currentBattleSession !== session) return;
+    const charged = Math.min(price, stats.silver);
+    stats.silver -= charged;
+    recordUnrewardedRaid('fled');
+    isBattleActive = false;
+    stopBattleTimers();
+    closeNurseBattle();
+    closeFriendInviteModal();
+    updateUI();
+    showCustomToast(charged ? `Вы вышли из боя (−${charged} серебра).` : 'Вы вышли из боя.');
 }
 
 // Checkpoint observers are optional: the isolated VM and legacy pages do not
@@ -1772,6 +1777,31 @@ function pendingBossCounters() {
         entry.generation === battleGeneration && entry.sessionId === session.id
         && !session.events.has(`${id}:counter`)
     ).map(([id, entry]) => [id, entry.dueAt]);
+}
+
+function bossCounterDefenseSnapshot() {
+    const now = Date.now();
+    const session = currentBattleSession;
+    const nextCounter = pendingBossCounters().reduce((next, pending) => {
+        return pending[1] > now && (!next || pending[1] < next[1]) ? pending : next;
+    }, null);
+    const [triggerId, dueAt] = nextCounter || [null, 0];
+    const incoming = !!triggerId && now < raidEndsAt;
+    const blocked = incoming && session.blockedCounterId === triggerId;
+    const readyAt = Number.isFinite(session?.blockReadyAt) ? session.blockReadyAt : 0;
+    return { incoming, blocked, dueAt, readyAt, available: incoming && !blocked && now >= readyAt, triggerId };
+}
+
+function blockBossCounter() {
+    if (!isBattleActive) return false;
+    updateRaidTimerTick();
+    const defense = bossCounterDefenseSnapshot();
+    if (!defense.available) return false;
+    // The raid checkpoint already carries the session along with the pending counters.
+    currentBattleSession.blockedCounterId = defense.triggerId;
+    currentBattleSession.blockReadyAt = Date.now() + RAID_BLOCK_RECOVERY_MS;
+    notifyBossCounterState();
+    return true;
 }
 
 function queueBossCounter(triggerId, dueAt = Date.now() + 500) {
@@ -1809,25 +1839,34 @@ function resolveBossCounter(triggerId, entry) {
         if (!isBattleActive) return false;
         const activeBoss = bossesDatabase[currentBossKey];
         const player = raidMembers.find(member => member.isPlayer);
-        // Preserve the existing armor formula and the existing per-response damage.
-        const counter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
+        const blocked = session.blockedCounterId === triggerId;
+        const armoredDamage = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
+        const counter = blocked ? Math.ceil(armoredDamage / 2) : armoredDamage;
         const actualDamage = Math.min(stats.hp, counter);
         if (!recordBattleEvent(`${triggerId}:counter`, player, { damageTaken: actualDamage })) return false;
-        triggerBossAttackAnimation();
+        if (blocked) delete session.blockedCounterId;
         stats.hp = Math.max(0, stats.hp - counter);
-        showFloatingDamage(`-${actualDamage} HP`, true);
         if (stats.hp <= 0) {
+            const modal = document.getElementById('nurse-battle-modal');
+            const keepHitEffect = !!modal && !modal.classList.contains('hidden');
+            presentRaidEvent({ type: 'counter', damage: actualDamage, blocked, fatal: true });
+            updateBattleUI();
             recordUnrewardedRaid('defeat');
             isBattleActive = false;
-            stopBattleTimers();
+            stopBattleTimers({ keepHitEffect });
             closeFriendInviteModal();
-            alert('Босс одержал верх…');
             stats.hp = stats.maxHp;
-            closeNurseBattle();
             updateUI();
-            updateLobbyRaidWidget();
+            if (keepHitEffect) {
+                // The defeat is already recorded. Keep the final hit visible briefly.
+                defeatPresentationTimer = setTimeout(closeNurseBattle, 500);
+            } else {
+                closeNurseBattle();
+                showCustomToast('Бос переміг.');
+            }
             return true;
         }
+        presentRaidEvent({ type: 'counter', damage: actualDamage, blocked });
         updateUI();
         return true;
     } finally {
@@ -1835,7 +1874,7 @@ function resolveBossCounter(triggerId, entry) {
     }
 }
 
-function performPlayerAttack(event) {
+function performPlayerAttack() {
     if (!isBattleActive) return;
     updateRaidTimerTick();
     if (!isBattleActive || Date.now() < attackCooldownEndsAt || bossCurrentHp <= 0) return;
@@ -1852,7 +1891,8 @@ function performPlayerAttack(event) {
     if (!recordBattleEvent(attackId, player, { damage: dmg, turns: 1 })) return;
     if (attackProfile.capacity) battleWeaponAmmo--;
     bossCurrentHp = Math.max(0, bossCurrentHp - dmg);
-    showFloatingDamage(hit ? `${critical ? 'КРИТ ' : ''}-${dmg}` : 'ПРОМАХ', false, event?.clientX, event?.clientY);
+    const weapon = attackProfile.capacity ? 'ranged' : battleWeaponSlot === 'melee' ? 'melee' : 'unarmed';
+    presentRaidEvent({ type: 'attack', weapon, hit, critical, damage: dmg });
     updateRaidListUI();
     updateBattleUI();
     if (bossCurrentHp <= 0) {
@@ -1861,7 +1901,6 @@ function performPlayerAttack(event) {
     }
     playerAttackCooldown = true;
     attackCooldownEndsAt = Date.now() + attackProfile.cooldown * 1000;
-    if (attackProfile.capacity && battleWeaponAmmo === 0) startWeaponReload();
     renderWeaponBattleState();
     clearTimeout(attackCooldownTimeout);
     attackCooldownTimeout = setTimeout(() => {
@@ -1875,6 +1914,7 @@ function friendsAutoAttackTick() {
     updateRaidTimerTick();
     if (!isBattleActive) return;
     let responseTrigger = null;
+    let volleyDamage = 0;
     raidMembers.forEach(member => {
         if (!member.isPlayer && member.called && member.active && bossCurrentHp > 0 && isBattleActive) {
             const damage = Math.min(bossCurrentHp, Math.floor(Math.random() * 8) + 4);
@@ -1882,10 +1922,11 @@ function friendsAutoAttackTick() {
             if (!recordBattleEvent(attackId, member, { damage, turns: 1 })) return;
             if (responseTrigger === null) responseTrigger = attackId;
             bossCurrentHp = Math.max(0, bossCurrentHp - damage);
-            showFloatingDamage(`${member.name}: -${damage}`, false);
-            if (bossCurrentHp <= 0) handleVictory();
+            volleyDamage += damage;
         }
     });
+    if (volleyDamage) presentRaidEvent({ type: 'ally', damage: volleyDamage });
+    if (bossCurrentHp <= 0) handleVictory();
     // One response follows the team volley, not one response per invited ally.
     if (responseTrigger && isBattleActive && bossCurrentHp > 0) queueBossCounter(responseTrigger);
     updateRaidListUI();

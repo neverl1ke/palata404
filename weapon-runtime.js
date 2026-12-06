@@ -5,6 +5,7 @@ let weaponReloadEndsAt = 0;
 let weaponReloadTimer = null;
 let battleWeaponSlots = null;
 let battleWeaponSlot = null;
+let weaponBattleControls = null;
 function raidWeaponKind(item) { return weaponModelId(item)==='gear-knife'?'melee':WEAPON_MODELS[weaponModelId(item)]?.capacity?'ranged':null; }
 function rememberRaidWeapon(itemId, state=paperDollState) {
     const item=weaponInventoryItem(itemId),kind=raidWeaponKind(item);
@@ -59,13 +60,18 @@ function stopWeaponBattleTimers() {
 }
 function selectBattleWeapon(kind) {
     if(!isBattleActive||!battleWeaponSlots?.[kind])return false;
+    updateRaidTimerTick();
+    if(!isBattleActive)return false;
     finishReadyWeaponReloads();battleWeaponSlot=kind;loadBattleWeaponSlot();renderWeaponBattleState();
     window.dispatchEvent?.(new Event('raid-weapon-state'));return true;
 }
 function startWeaponReload() {
+    if(!isBattleActive)return false;
+    updateRaidTimerTick();
+    if(!isBattleActive)return false;
     finishReadyWeaponReloads();
     const profile=getBattleAttackProfile();
-    if(!isBattleActive||!profile.capacity||weaponReloadEndsAt||battleWeaponAmmo>=profile.capacity)return false;
+    if(!profile.capacity||weaponReloadEndsAt||battleWeaponAmmo>=profile.capacity)return false;
     weaponReloadEndsAt=Date.now()+profile.reload*1000;stashBattleWeapon();scheduleWeaponReloads();renderWeaponBattleState();return true;
 }
 function battleWeaponSnapshot() { stashBattleWeapon();return battleWeaponSlots?{active:battleWeaponSlot,slots:JSON.parse(JSON.stringify(battleWeaponSlots))}:null; }
@@ -86,8 +92,20 @@ function restoreBattleWeapons(saved, legacy) {
 }
 function renderWeaponBattleState() {
     const panel=document.getElementById('weapon-battle-state');if(!panel)return;
+    if(weaponBattleControls?.panel!==panel){
+        const status=document.createElement('span');
+        const reload=document.createElement('button');
+        reload.type='button';
+        reload.onclick=event=>{event.stopPropagation();startWeaponReload();};
+        panel.appendChild(status);panel.appendChild(reload);
+        weaponBattleControls={panel,status,reload};
+    }
+    const {status,reload}=weaponBattleControls;
     const profile=getBattleAttackProfile(),reloading=Date.now()<weaponReloadEndsAt;
-    panel.innerHTML=`<span>${profile.capacity?reloading?'Перезарядка…':`Магазин: ${battleWeaponAmmo}/${profile.capacity}`:'Ближний бой'} · КД ${profile.cooldown.toFixed(1)} с</span><button type="button" onclick="event.stopPropagation();startWeaponReload()"${!profile.capacity||reloading||battleWeaponAmmo>=profile.capacity?' disabled':''}>Перезарядить</button>`;
+    const available=isBattleActive&&profile.capacity&&!reloading&&battleWeaponAmmo<profile.capacity;
+    status.textContent=profile.capacity ? `Набої ${battleWeaponAmmo}/${profile.capacity}` : 'Ближній бій';
+    reload.textContent=reloading?'Перезарядження…':'Перезарядити';
+    reload.setAttribute('aria-disabled',String(!available));
     window.PalataRaidHUD?.renderWeapons();
 }
 let wardrobeSession = null;

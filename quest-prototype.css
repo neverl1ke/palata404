@@ -177,6 +177,13 @@
 #quest-location-screen .scene-paper.is-collapsed{display:none}
 #quest-location-screen .quest-room-tools{position:absolute;z-index:12;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;pointer-events:none}
 #quest-location-screen .quest-room-tools button{pointer-events:auto;min-height:36px;padding:7px 14px;background:#e5d7b9eb;color:#30291f;border:1px solid #9a815a;border-radius:3px;font:14px/1.25 Georgia,serif;box-shadow:0 2px 7px #0007}
+#quest-location-screen .quest-room-tools [data-raid-resume]{
+ min-height:44px;padding:8px 22px;background:#733a30;color:#fff1cf;
+ border:2px solid #c29763;font:700 16px/1.25 var(--document-font,monospace);
+ box-shadow:inset 0 0 0 2px #462820,0 4px 14px #000a;
+}
+#quest-location-screen .quest-room-tools [data-raid-resume][hidden]{display:none}
+#quest-location-screen .quest-room-tools [data-raid-resume]:focus-visible{outline:2px solid #fff1cf;outline-offset:3px}
 @media(max-height:600px){#quest-location-screen .scene-paper{top:56px;bottom:10px;padding:10px;width:min(300px,34vw)}#quest-location-screen .scene-paper p{font-size:12px}}
 
 /* Accessible alternatives for scene targets covered by the existing paper. */

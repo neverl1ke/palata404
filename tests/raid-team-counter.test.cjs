@@ -109,3 +109,73 @@ test('queue changes emit the optional checkpoint event and remain safe without D
  volley(g);a.equal(g.run('signals'),1);g.advance(500);a.equal(g.run('signals'),2);volley(g);a.equal(g.run('signals'),3);g.run('stopBattleTimers()');a.equal(g.run('signals'),4);
  const plain=game();volley(plain);plain.advance(500);a.equal(plain.run('stats.hp'),82);
 });
+
+test('a block reduces one telegraphed counter, preserves overlapping damage and recovers after four seconds',()=>{
+ const g=game();
+ a.equal(g.run('blockBossCounter()'),false);
+ g.run('performPlayerAttack()');g.advance(100);
+ const ready=g.run('bossCounterDefenseSnapshot().available');a.equal(ready,true);
+ a.equal(g.run('blockBossCounter()'),true);a.equal(g.run('bossCounterDefenseSnapshot().blocked'),true);
+ a.equal(g.run('blockBossCounter()'),false);
+ volley(g);g.advance(400);
+ a.equal(g.run('stats.hp'),91);a.equal(counters(g),1);
+ a.equal(g.run('bossCounterDefenseSnapshot().incoming'),true);a.equal(g.run('blockBossCounter()'),false);
+ g.advance(100);a.equal(g.run('stats.hp'),73);a.equal(g.run('raidMembers[0].metrics.damageTaken'),27);
+ g.advance(3500);g.run('performPlayerAttack()');
+ a.equal(g.run('blockBossCounter()'),true);
+});
+
+test('a raid session checkpoint carries the guarded trigger and guard recovery without a schema change',()=>{
+ const g=game();g.run('performPlayerAttack();blockBossCounter()');
+ const [[id,due]]=read(g);
+ g.run('var savedSession=JSON.stringify({...currentBattleSession,events:[...currentBattleSession.events]}), originalEnd=raidEndsAt;stopBattleTimers();isBattleActive=true;raidEndsAt=originalEnd;currentBattleSession=JSON.parse(savedSession);currentBattleSession.events=new Set(currentBattleSession.events)');
+ a.equal(g.run(`restoreBossCounter(${JSON.stringify(id)},${due})`),true);
+ a.equal(g.run('bossCounterDefenseSnapshot().blocked'),true);
+ a.equal(g.run('blockBossCounter()'),false);
+ g.advance(500);a.equal(g.run('stats.hp'),91);a.equal(counters(g),1);
+});
+
+test('flee confirmation is rechecked at the deadline and shows the amount actually charged',()=>{
+ const expired=game();
+ expired.run('stats.silver=20;confirm=()=>{raidEndsAt=Date.now();return true};openFleeConfirmModal()');
+ a.equal(expired.run('stats.silver'),20);
+ a.equal(expired.run('readRaidArchive()[0].outcome'),'timeout');
+ const poor=game();
+ poor.run('stats.silver=5;var promptText, toast;confirm=text=>{promptText=text;return true};showCustomToast=text=>{toast=text};openFleeConfirmModal()');
+ a.equal(poor.run('stats.silver'),0);a.equal(poor.run('readRaidArchive()[0].outcome'),'fled');
+ a.match(poor.run('promptText'),/5 серебра/);a.match(poor.run('toast'),/−5 серебра/);
+});
+
+test('the presentation channel describes accepted attacks, guarded hits and healing only once',()=>{
+ const g=game();
+ g.run('var visual=[];window.CustomEvent=function(type,{detail}={}){this.type=type;this.detail=detail};window.dispatchEvent=event=>{if(event.type==="raid-presentation")visual.push(event.detail)};performPlayerAttack();performPlayerAttack();blockBossCounter()');
+ g.advance(500);
+ g.run('inventory.push({...MEDICAL_ITEMS.hp_10,count:1});useBattleMedkit("small");useBattleMedkit("small")');
+ a.deepEqual(JSON.parse(g.run('JSON.stringify(visual)')),[
+  {type:'attack',weapon:'unarmed',hit:true,critical:false,damage:10},
+  {type:'counter',damage:9,blocked:true},
+  {type:'heal',amount:9}
+ ]);
+});
+
+test('a lethal hit commits defeat immediately and leaves zero HP visible until the effect ends',()=>{
+ const g=game();
+ g.run('var effects=[],defeatToast;window.CustomEvent=function(type,{detail}={}){this.type=type;this.detail=detail};window.dispatchEvent=event=>{if(event.type==="raid-presentation")effects.push(event.detail)};showCustomToast=text=>{defeatToast=text};stats.hp=1;performPlayerAttack()');
+ g.advance(500);
+ a.equal(g.run('isBattleActive'),false);a.equal(g.run('readRaidArchive()[0].outcome'),'defeat');
+ a.equal(g.run('stats.hp'),100);a.equal(g.run('document.getElementById("b-player-hp").textContent'),'0/100');
+ a.equal(g.run('document.getElementById("nurse-battle-modal").classList.contains("hidden")'),false);
+ a.deepEqual(JSON.parse(g.run('JSON.stringify(effects.at(-1))')),{type:'counter',damage:1,blocked:false,fatal:true});
+ g.advance(499);a.equal(g.run('document.getElementById("nurse-battle-modal").classList.contains("hidden")'),false);
+ g.advance(1);a.equal(g.run('document.getElementById("nurse-battle-modal").classList.contains("hidden")'),true);
+ a.equal(g.run('defeatToast'),'Бос переміг.');
+});
+
+test('a new raid cancels the previous defeat handoff',()=>{
+ const g=game();g.run('stats.hp=1;performPlayerAttack()');
+ g.advance(500);g.run('startBossFight("nurse")');
+ g.advance(500);
+ a.equal(g.run('currentBattleSession.bossKey'),'nurse');
+ a.equal(g.run('isBattleActive'),true);
+ a.equal(g.run('document.getElementById("nurse-battle-modal").classList.contains("hidden")'),false);
+});

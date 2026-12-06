@@ -1740,12 +1740,16 @@ test('manual shots consume one round; cooldown and reload never schedule automat
     assert.equal(g.run('startWeaponReload()'),true);g.run('performPlayerAttack()');assert.equal(g.run('bossCurrentHp'),hp);g.advance(2501);assert.equal(g.run('battleWeaponAmmo'),10);assert.equal(g.run('bossCurrentHp'),hp);
     g.run('performPlayerAttack()');assert.equal(g.run('battleWeaponAmmo'),9);assert.equal(g.run('bossCurrentHp'),hp-45);
 });
-test('misses consume ammo, critical hits use the centralized multiplier, empty magazines reload', () => {
+test('misses consume ammo, critical hits use the centralized multiplier, empty magazines wait for a reload action', () => {
     const g=game();g.run('setPaperDollView("combat");equipPaperDollItem("weapon","gear-aks");startBossFight("doctor");bossCurrentHp=bossMaxHp=10000;Math.random=()=>0;performPlayerAttack()');
     assert.equal(g.run('bossCurrentHp'),10000);assert.equal(g.run('battleWeaponAmmo'),9);
     g.advance(4001);g.run('var rolls=[.5,0];Math.random=()=>rolls.shift()??.5;performPlayerAttack()');assert.equal(g.run('bossCurrentHp'),9932);
-    g.advance(4001);g.run('battleWeaponAmmo=1;performPlayerAttack()');assert.equal(g.run('battleWeaponAmmo'),0);assert.equal(g.run('weaponReloadEndsAt>Date.now()'),true);
-    g.advance(2501);assert.equal(g.run('battleWeaponAmmo'),10);
+    g.advance(4001);g.run('battleWeaponAmmo=1;performPlayerAttack()');
+    const hp=g.run('bossCurrentHp');
+    assert.equal(g.run('battleWeaponAmmo'),0);assert.equal(g.run('weaponReloadEndsAt'),0);
+    g.advance(4001);assert.equal(g.run('battleWeaponAmmo'),0);
+    g.run('performPlayerAttack()');assert.equal(g.run('weaponReloadEndsAt>Date.now()'),true);
+    g.advance(2501);assert.equal(g.run('battleWeaponAmmo'),10);assert.equal(g.run('bossCurrentHp'),hp);
 });
 test('pullup accuracy changes the real attack roll and survives profile reload and weapon-slot restore', () => {
     const equipment = { palata404_equipped: JSON.stringify({ weapon: 'Штурмовий АКС-74У' }) };

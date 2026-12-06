@@ -59,5 +59,120 @@
 #friend-invite-modal .btn-outfit{background:#654b32!important;color:#f7e3bf!important;border:1px solid #b89c6b!important;border-radius:2px!important}
 #friends-checkbox-container label{background:#d3bc93!important;border-color:#92724f!important;border-radius:1px!important;color:#3c2c1f!important;overflow-wrap:anywhere}#friends-checkbox-container label span{color:inherit!important}#friends-checkbox-container input{accent-color:#714435}
 body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!important;left:22%!important;max-width:340px!important;background:#ddc99f!important;color:#352318!important;border:3px double #765031!important;border-radius:2px!important;font:13px/1.4 var(--document-font,monospace)!important;box-shadow:2px 4px 12px #0008!important}
-.raid-arena .boss-attacking{animation:raidBossCounter .45s ease-in-out!important}@keyframes raidBossCounter{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) translateY(7px) scale(1.04)}}
-@media(prefers-reduced-motion:reduce){.raid-cooldown svg{filter:none}.raid-arena .boss-attacking{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.raid-cooldown svg{filter:none}}
+
+/* Keep actions legible over painted backgrounds and distinguish the active slot. */
+.raid-journal-tab,.raid-compact-reload{display:none}
+.raid-command-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.raid-commands{position:absolute;left:26.6%;bottom:18.5%;width:46.3%;z-index:7;color:#f6e3ba;cursor:default}
+.raid-command-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.raid-command-buttons>button{min-height:38px;padding:4px 10px;background:#d6bd8e;color:#37241a;border:2px solid #5d3d29;border-radius:4px;font-size:15px;line-height:1.12;white-space:normal}
+.raid-command-buttons>#raid-attack{background:#824034;border-color:#c39561;color:#fff0cc;text-shadow:0 1px #3b2018}
+.raid-command-buttons>button[aria-disabled=true]{cursor:default;background:#3c332b;color:#dbc6a6;border-color:#8c6e52}
+.raid-commands.raid-counter-warning #raid-guard{background:#f0cc83;color:#3f2416;border-color:#f3d49e;box-shadow:inset 0 0 0 2px #7e412b,0 0 7px #35180c}
+.raid-commands.raid-guard-armed #raid-guard{background:#314637;color:#efdfba;border-color:#b9b588}
+.raid-command-state{margin:4px 0 0;padding:4px 8px;border:1px solid #9e7c56;border-radius:3px;background:#241b15e8;text-align:center;font-size:13px;line-height:1.2;min-height:1.2em}
+.raid-weapon-select[aria-pressed=true]{box-shadow:inset 0 0 0 3px #843829,0 0 0 2px #f6d497,0 2px 6px #0009}
+.raid-weapon-active{position:absolute;right:5%;top:58%;display:none;padding:2px 4px;background:#653629;color:#fff1d0;border-radius:2px;font-size:9px;line-height:1;pointer-events:none}
+.raid-weapon-select[aria-pressed=true] .raid-weapon-active{display:block}
+.raid-weapon-caption{font-size:12px;color:#3f2b1d}
+.raid-journal-hint{line-height:1.45;padding-inline:9px;overflow-wrap:anywhere}
+.raid-medkits button{height:28px}.raid-medkits button:disabled{opacity:.7}
+#weapon-battle-state{height:25px;font-size:11px;right:12%}
+#weapon-battle-state button{padding:4px 7px;border-radius:2px}
+#weapon-battle-state button[aria-disabled=true]{opacity:.65;cursor:default}
+
+/* The landscape shell scales the entire iframe. Compensate within the arena
+   so that the controls retain a usable physical hit area on a phone. */
+html[data-touch-ui=true] .raid-arena{
+ --raid-touch:clamp(62px,calc(42px * var(--touch-ui-scale,1.85)),118px);
+ --raid-pad:18px;
+ --raid-bottom:16px;
+ --raid-paper:#dbc498;
+ --raid-metal:#31251e;
+}
+html[data-touch-ui=true] .raid-hud-art{display:none}
+html[data-touch-ui=true] #nurse-boss-sprite{left:47%;bottom:20%;height:66%}
+html[data-touch-ui=true] .raid-boss,
+html[data-touch-ui=true] .raid-top-controls,
+html[data-touch-ui=true] .raid-player{
+ box-sizing:border-box;background:linear-gradient(#3a2c22f5,#211913f5);border:2px solid #d1ae7d;
+ border-radius:7px;box-shadow:0 2px 6px #0007,inset 0 0 0 2px #78543b;
+}
+html[data-touch-ui=true] .raid-boss{
+ left:var(--raid-pad);top:var(--raid-pad);width:58%;height:calc(var(--raid-touch) + 4px);padding:8px 15px;gap:14px;
+}
+html[data-touch-ui=true] .raid-boss-tag{font-size:17px;padding:6px 8px}
+html[data-touch-ui=true] .raid-boss>strong{width:188px;height:100%;font-size:var(--fit-font,28px)}
+html[data-touch-ui=true] .raid-boss-health>span{font-size:22px;bottom:51%;line-height:1.1}
+html[data-touch-ui=true] .raid-boss-health .raid-health-track{top:53%;height:18px}
+html[data-touch-ui=true] .raid-top-controls{
+ left:auto;right:var(--raid-pad);top:var(--raid-pad);height:calc(var(--raid-touch) + 4px);width:37%;
+ padding:0 2px;grid-template-columns:1fr .84fr 1fr;gap:3px;align-items:stretch;
+}
+html[data-touch-ui=true] .raid-top-controls>button{
+ display:flex;flex-direction:column;justify-content:center;gap:4px;align-items:center;min-height:100%;
+ padding:2px 4px;background:#443126;color:#fff0cb;border:1px solid #a67953;border-radius:4px;font-size:21px;line-height:1;
+}
+html[data-touch-ui=true] .raid-top-controls>button img{width:20px;height:20px}
+html[data-touch-ui=true] .raid-clock{padding:0;color:#2d2017;background:#dac094;border-radius:3px}
+html[data-touch-ui=true] .raid-clock small{font-size:14px}
+html[data-touch-ui=true] .raid-clock time{font-size:var(--fit-font,24px)}
+html[data-touch-ui=true] .raid-journal-tab{
+ display:block;position:absolute;right:var(--raid-pad);top:calc(var(--raid-pad) + var(--raid-touch) + 13px);
+ z-index:13;min-height:var(--raid-touch);padding:8px 18px;background:var(--raid-paper);color:#392419;
+ border:2px solid #6c472e;border-radius:5px;font-size:22px;line-height:1.1;box-shadow:0 3px 7px #0008;
+}
+html[data-touch-ui=true] .raid-journal{display:none}
+html[data-touch-ui=true] .raid-journal-open .raid-journal{
+ display:flex;box-sizing:border-box;left:auto;right:var(--raid-pad);bottom:calc(var(--raid-bottom) + var(--raid-touch) + 50px);
+ top:calc(var(--raid-pad) + var(--raid-touch) * 2 + 22px);width:43%;height:auto;z-index:12;
+ padding:10px 12px;background:#30241df7;border:2px solid #a97953;border-radius:6px;box-shadow:0 6px 18px #000a;
+}
+html[data-touch-ui=true] .raid-journal-header{display:none}
+html[data-touch-ui=true] .raid-journal-body{padding:0 0 8px;gap:6px}
+html[data-touch-ui=true] .raid-accordion h3 button{min-height:var(--raid-touch);font-size:23px;line-height:1.1}
+html[data-touch-ui=true] .raid-invite{min-height:var(--raid-touch);height:auto;background:#503023;border:2px solid #a97953;border-radius:3px}
+html[data-touch-ui=true] :is(#raid-actions-list,.raid-member,.raid-journal-hint){font-size:19px}
+html[data-touch-ui=true] :is(#raid-actions-list time,.raid-member small){font-size:17px}
+html[data-touch-ui=true] #raid-actions-list li[data-kind]{grid-template-columns:60px minmax(0,1fr)}
+html[data-touch-ui=true] .raid-player{
+ left:var(--raid-pad);bottom:var(--raid-bottom);top:auto;width:19.5%;height:calc(var(--raid-touch) + 58px);color:#fde8c2;
+}
+html[data-touch-ui=true] .raid-player h2{top:4px;left:8px;right:48px;height:29px;padding:0;border:0;text-align:left;justify-content:flex-start}
+html[data-touch-ui=true] .raid-player-health{left:8px;top:32px;width:calc(100% - 56px);font-size:20px}
+html[data-touch-ui=true] .raid-player-health>span{padding-bottom:2px}
+html[data-touch-ui=true] .raid-player-health .raid-health-track{height:9px}
+html[data-touch-ui=true] .raid-player-photo{top:8px;right:7px;width:36px;height:44px}
+html[data-touch-ui=true] .raid-medkits{left:7px;right:7px;top:auto;bottom:4px;width:auto;gap:6px}
+html[data-touch-ui=true] .raid-medkits>span{display:none}
+html[data-touch-ui=true] .raid-medkits button{
+ height:var(--raid-touch);gap:5px;min-width:0;background:var(--raid-paper);color:#36251b;border-radius:4px;font-size:22px;
+}
+html[data-touch-ui=true] .raid-medkits img{width:25px;height:25px}
+html[data-touch-ui=true] #raid-weapon-cards{
+ left:21.7%;top:auto;bottom:var(--raid-bottom);width:35.3%;height:calc(var(--raid-touch) + 58px);gap:8px;
+}
+html[data-touch-ui=true] .raid-weapon-select .wardrobe-item-name{top:6%;height:28%;font-size:var(--fit-font,21px)}
+html[data-touch-ui=true] .raid-weapon-select .weapon-icon-frame{top:33%;height:38%;width:66%}
+html[data-touch-ui=true] .raid-weapon-select .archive-rarity-mark small{display:none}
+html[data-touch-ui=true] .raid-weapon-caption{bottom:7%;font-size:20px}
+html[data-touch-ui=true] .raid-weapon-active{top:50%;right:4%;font-size:14px}
+html[data-touch-ui=true] .raid-weapon-slot .raid-cooldown{display:none}
+html[data-touch-ui=true] .raid-commands{
+ left:auto;right:var(--raid-pad);bottom:var(--raid-bottom);width:40%;height:calc(var(--raid-touch) + 58px);
+ display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:5px;
+}
+html[data-touch-ui=true] .raid-command-buttons{grid-template-columns:1fr .77fr 1.13fr;gap:6px}
+html[data-touch-ui=true] .raid-command-buttons>button,
+html[data-touch-ui=true] #weapon-battle-state button{min-height:var(--raid-touch);font-size:23px;line-height:1.05;overflow-wrap:anywhere}
+html[data-touch-ui=true] .raid-command-state{margin:0;font-size:20px;min-height:35px;line-height:1.15}
+html[data-touch-ui=true] .raid-compact-reload{display:block;min-width:0}
+html[data-touch-ui=true] #weapon-battle-state{position:static;height:auto;width:100%;white-space:normal;pointer-events:auto}
+html[data-touch-ui=true] #weapon-battle-state button{width:100%;border:2px solid #785a3b;border-radius:4px;color:#3a2416;background:var(--raid-paper)}
+html[data-touch-ui=true] #raid-cursor-cooldown{display:none}
+html[data-touch-ui=true] #friend-invite-modal>div{width:min(690px,90vw)!important;max-height:90vh;max-width:90vw;overflow:auto;box-sizing:border-box}
+html[data-touch-ui=true] #friend-invite-modal :is(button,label,input[type=text]){min-height:calc(44px * var(--touch-ui-scale,1.85));font-size:calc(14px * var(--touch-ui-scale,1.85))!important}
+html[data-touch-ui=true] #friend-invite-modal>div>button:first-child{min-width:calc(44px * var(--touch-ui-scale,1.85))}
+html[data-touch-ui=true] #friend-invite-modal h3{padding:0 calc(44px * var(--touch-ui-scale,1.85)) 8px}
+html[data-touch-ui=true] .raid-arena button{touch-action:manipulation}

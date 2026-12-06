@@ -73,6 +73,40 @@ class RaidHUDTests(unittest.TestCase):
   self.page.locator('#raid-members-toggle').click();self.assertTrue(self.page.locator('#battle-raid-panel').is_visible())
   self.page.locator('.raid-minimize').click();self.assertFalse(self.page.locator('#nurse-battle-modal').is_visible());self.assertTrue(self.page.evaluate('isBattleActive'))
   self.page.locator('#nav-raid-btn').click();self.assertTrue(self.page.locator('#nurse-battle-modal').is_visible());self.assertEqual(self.page.evaluate('raidEndsAt'),before['end']);self.assertTrue(self.page.locator('#battle-raid-panel').is_visible());self.assertEqual(self.page.locator('#raid-members-toggle').get_attribute('aria-expanded'),'true')
+ def test_combat_feedback_block_and_room_resume(self):
+  self.enter()
+  self.page.emulate_media(reduced_motion='reduce')
+  self.page.evaluate('''()=>{
+   stats.baseArmor=0;recalculateEquipmentStats();
+   window.raidTestEvents=[];
+   window.addEventListener('raid-presentation',({detail})=>raidTestEvents.push(detail));
+  }''')
+  before=self.page.evaluate('({id:currentBattleSession.id,end:raidEndsAt,hp:stats.hp,ammo:battleWeaponAmmo})')
+  # Exercise the two live buttons in one browser turn so the fixed 500 ms
+  # response window is independent of Playwright round-trip latency.
+  self.assertTrue(self.page.evaluate('''()=>{
+   document.getElementById('raid-attack').click();
+   const arena=document.getElementById('battle-arena-screen');
+   const warning=arena.hasAttribute('data-raid-windup');
+   document.getElementById('raid-guard').click();
+   return warning&&bossCounterDefenseSnapshot().blocked;
+  }'''))
+  self.page.wait_for_function("raidTestEvents.some(event=>event.type==='counter')")
+  events=self.page.evaluate('raidTestEvents.filter(event=>["attack","counter"].includes(event.type))')
+  self.assertEqual([event['type'] for event in events],['attack','counter'])
+  self.assertEqual(events[0]['weapon'],'ranged')
+  self.assertTrue(events[1]['blocked'])
+  self.assertEqual(self.page.evaluate('battleWeaponAmmo'),before['ammo']-1)
+  self.assertEqual(self.page.evaluate('stats.hp'),before['hp']-events[1]['damage'])
+  self.assertTrue(self.page.locator('.raid-effects-label--blocked').is_visible())
+  self.page.locator('.raid-minimize').click()
+  resume=self.page.locator('button[data-raid-resume]')
+  resume.wait_for(state='visible')
+  resume.click()
+  self.assertTrue(self.page.locator('#nurse-battle-modal').is_visible())
+  self.assertTrue(resume.is_hidden())
+  self.assertEqual(self.page.evaluate('currentBattleSession.id'),before['id'])
+  self.assertEqual(self.page.evaluate('raidEndsAt'),before['end'])
  def test_responsive_controls_and_legacy_checkpoint(self):
   self.enter(weapon='gear-pm')
   for w,h in [(1672,941),(1280,800),(844,390),(390,844),(320,568)]:

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="room-scene.css?v=12dcf6d78c79">
     <link rel="stylesheet" href="scene-loading.css?v=9c9bf32b3eaf">
     <link rel="stylesheet" href="hud-card.css?v=d64aced52614">
-<link rel="stylesheet" href="quest-prototype.css?v=1c0e80fe2f50">
+<link rel="stylesheet" href="quest-prototype.css?v=c16b4e662262">
 <link rel="stylesheet" href="quest-bed-view.css?v=a93e93b4b062">
 <link rel="stylesheet" href="quest-workbench.css?v=cff599bcfe36">
 <link rel="stylesheet" href="quest-dialogues.css?v=ef2925c7d7bf">
@@ -44,7 +44,8 @@
 <link rel="stylesheet" href="rehab-boxing.css?v=959b84ab3038">
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
-<link rel="stylesheet" href="raid-hud.css?v=63c6ad485683">
+<link rel="stylesheet" href="raid-hud.css?v=edeac4b76964">
+<link rel="stylesheet" href="raid-effects.css?v=fe65cfbf6764">
 <link rel="stylesheet" href="paper-material.css?v=ccc6ec2f4361">
 <link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
 <link rel="stylesheet" href="ui-text-alignment.css?v=6479b44fdad4">
@@ -418,12 +419,12 @@
     <script src="paper-doll.js?v=74fb759e3ed3" defer></script>
     <script src="rehab-training.js?v=2852c59b87f4" defer></script>
     <script src="weapon-system.js?v=56d598b2b8fa" defer></script>
-    <script src="weapon-runtime.js?v=170ac81393b4" defer></script>
+    <script src="weapon-runtime.js?v=758ac6cc975d" defer></script>
     <script src="appearance-icons.js?v=c2c6cfbc83f8" defer></script>
     <script src="wardrobe.js?v=f7526db229ae" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=d77b4ffeaa50" defer></script>
-    <script src="script.js?v=24cf405f9b60" defer></script>
+    <script src="script.js?v=a923780e0a19" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -778,8 +779,9 @@
 <script src="quest-notes.js?v=92a8df51be3b" defer></script>
 <script src="quest-dialogues.js?v=297dfbb197ae" defer></script>
 <script src="quest-journal.js?v=478b93a3b25c" defer></script>
-<script src="quest-prototype.js?v=82f92a8cad01" defer></script>
-<script src="raid-hud.js?v=2af17a847df6" defer></script>
+<script src="quest-prototype.js?v=03d0b2c6667b" defer></script>
+<script src="raid-hud.js?v=275454aaea04" defer></script>
+<script src="raid-effects.js?v=07f6a973a8ce" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>
 </body>

@@ -1,0 +1,228 @@
+/* Sepia paper labels above the two combatants, with restrained contact effects. */
+.raid-effects {
+    position: absolute;
+    z-index: 8;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint;
+}
+
+.raid-effects-announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.raid-effects-label,
+.raid-effects-warning {
+    position: absolute;
+    z-index: 2;
+    padding: 7px 12px;
+    transform: translate(-50%, -100%);
+    white-space: nowrap;
+    font: bold 18px/1.15 var(--document-font, monospace);
+    color: var(--raid-effect-ink, #f7e2b8);
+    background: #241913f7;
+    border: 1px solid var(--raid-effect-border, #aa8052);
+    border-radius: 3px;
+    box-shadow: 0 2px 7px #110a07b8, inset 0 0 0 2px #120b0760;
+    text-shadow: 0 1px #120a07;
+}
+
+.raid-effects-label {
+    animation: raid-effect-label 1.02s linear both;
+}
+
+.raid-effects-label--critical {
+    --raid-effect-ink: #fff0c0;
+    --raid-effect-border: #e1b364;
+    background: #46231a;
+}
+
+.raid-effects-label--miss {
+    --raid-effect-ink: #ede1ce;
+    --raid-effect-border: #9a8c7b;
+}
+
+.raid-effects-label--incoming {
+    --raid-effect-ink: #ffe2db;
+    --raid-effect-border: #c06651;
+    background: #3a1714;
+}
+
+.raid-effects-label--blocked {
+    --raid-effect-ink: #f4dfaf;
+    --raid-effect-border: #c4a465;
+    background: #322718;
+}
+
+.raid-effects-label--heal {
+    --raid-effect-ink: #eaf1d2;
+    --raid-effect-border: #91a673;
+    background: #222a1b;
+}
+
+.raid-effects-warning {
+    z-index: 3;
+    --raid-effect-ink: #fff0c6;
+    --raid-effect-border: #d69a53;
+    padding-left: 33px;
+    background: #43201a;
+    animation: raid-effect-warning .18s ease-out both;
+}
+
+.raid-effects-warning::before {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    width: 15px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: #3d2113;
+    background: #f3d197;
+    font: bold 13px/16px var(--document-font, monospace);
+    text-shadow: none;
+    text-align: center;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    content: '!';
+}
+
+#battle-arena-screen[data-raid-windup] #nurse-boss-sprite {
+    transform: translateX(-50%) translateY(-4px) scale(.985) rotate(1deg);
+    filter: drop-shadow(0 1px 4px #d98d4c86);
+    transition: transform .14s ease-out;
+}
+
+.raid-effects-strike {
+    position: absolute;
+    width: 112px;
+    height: 74px;
+    transform: translate(-50%, -50%);
+    color: #f8deaf;
+}
+
+.raid-effects-strike::before,
+.raid-effects-strike::after {
+    position: absolute;
+    box-sizing: border-box;
+    content: '';
+}
+
+/* Thin blade glint and a broad asymmetric arc that rolls across the hit point. */
+.raid-effects-strike--melee::before {
+    inset: 1px 0 4px;
+    border-top: 4px solid currentColor;
+    border-radius: 52% 48% 44% 55%;
+    box-shadow: 0 -2px 5px #b1723bad, inset 0 3px 4px #eed3a75c;
+    animation: raid-effect-knife .39s ease-out both;
+}
+
+.raid-effects-strike--melee::after {
+    inset: 18px 13px 11px 11px;
+    border-top: 1px solid #edcba691;
+    border-radius: 52% 48% 44% 54%;
+    animation: raid-effect-knife .28s 35ms ease-out both;
+}
+
+/* Shot trajectory and brief spark anchored together, away from journal/HUD. */
+.raid-effects-strike--ranged::before {
+    top: 54%;
+    right: 51%;
+    width: 135px;
+    height: 3px;
+    transform-origin: right center;
+    background: linear-gradient(90deg, transparent, #d1904d98 55%, #fff3d0);
+    box-shadow: 0 1px 6px #c98650aa;
+    animation: raid-effect-shot .24s ease-out both;
+}
+
+.raid-effects-strike--ranged::after {
+    inset: 12px 24px;
+    background: radial-gradient(circle, #fff9e0 0 9%, #ffcf84 15%, #d37c38bb 40%, transparent 67%);
+    clip-path: polygon(50% 18%, 58% 39%, 83% 12%, 72% 42%, 99% 52%, 69% 58%, 79% 81%, 56% 69%,
+        48% 97%, 40% 68%, 17% 83%, 28% 58%, 0 49%, 28% 43%, 19% 15%, 42% 39%);
+    animation: raid-effect-spark .32s ease-out both;
+}
+
+.raid-effects-strike--unarmed::before {
+    inset: 13px 26px;
+    border: 2px solid #d8b68c;
+    border-radius: 50%;
+    animation: raid-effect-spark .31s ease-out both;
+}
+
+.raid-effects-strike--miss { opacity: .5; }
+.raid-effects-strike--miss::after { display: none; }
+.raid-effects-strike--critical { color: #fff2be; }
+
+.raid-effects-edge {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: radial-gradient(ellipse at 51% 45%, transparent 59%, var(--raid-edge, #842b24a8) 100%);
+    animation: raid-effect-edge .53s ease-out both;
+}
+
+.raid-effects-edge--blocked { --raid-edge: #a8884970; }
+.raid-effects-edge--heal { --raid-edge: #748d5270; }
+.raid-effects-edge--fatal { --raid-edge: #681a15d9; }
+
+.raid-effects-portrait-impact {
+    position: absolute;
+    width: 62px;
+    height: 79px;
+    transform: translate(-50%, -50%) rotate(-3deg);
+    border: 2px solid #dd8775;
+    background: #a52b2422;
+    box-shadow: 0 0 7px #a83e3b;
+    animation: raid-effect-edge .42s ease-out both;
+}
+
+@keyframes raid-effect-label {
+    0%, 76% { opacity: 1; transform: translate(-50%, -100%); }
+    100% { opacity: 0; transform: translate(-50%, -115%); }
+}
+
+@keyframes raid-effect-warning {
+    from { opacity: 0; transform: translate(-50%, -92%); }
+    to { opacity: 1; transform: translate(-50%, -100%); }
+}
+
+@keyframes raid-effect-knife {
+    0% { opacity: 0; transform: rotate(-54deg) scale(.66); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(-19deg) scale(1.13); }
+}
+
+@keyframes raid-effect-shot {
+    from { opacity: .91; transform: rotate(-25deg) scaleX(.64); }
+    to { opacity: 0; transform: rotate(-25deg) scaleX(1); }
+}
+
+@keyframes raid-effect-spark {
+    0% { opacity: 1; transform: scale(.55); }
+    100% { opacity: 0; transform: scale(1.17); }
+}
+
+@keyframes raid-effect-edge {
+    0% { opacity: .93; }
+    100% { opacity: 0; }
+}
+
+html[data-touch-ui='true'] :is(.raid-effects-label, .raid-effects-warning) { font-size: 23px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .raid-effects-label, .raid-effects-warning, .raid-effects-edge, .raid-effects-portrait-impact {
+        animation: none !important;
+    }
+    .raid-effects-strike { display: none; }
+    .raid-effects-edge { opacity: .45; }
+    #battle-arena-screen[data-raid-windup] #nurse-boss-sprite {
+        transform: translateX(-50%);
+        transition: none;
+    }
+}

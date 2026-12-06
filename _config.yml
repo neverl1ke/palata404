@@ -417,6 +417,8 @@ exclude:
   - "review/project-general-audit/geometry-after.json"
   - "review/project-general-audit/geometry-before.json"
   - "review/project-general-audit/source-diagnostics.json"
+  - "review/raid-combat-feedback/raid-animation.mp4"
+  - "review/raid-combat-feedback/raid-feedback.jpg"
   - "review/rarity-cards-20261106/before/index.html"
   - "review/rarity-cards-20261106/geometry-final.json"
   - "review/rarity-cards-20261106/runtime-receipt.json"
