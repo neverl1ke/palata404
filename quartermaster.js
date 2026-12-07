@@ -32,7 +32,7 @@
         const heading = element('div', 'quartermaster-heading');
         const title = element('h2', '', 'Степан «Комірник»');
         title.id = 'quartermaster-title';
-        heading.append(element('p', 'quartermaster-location', 'Ординаторська · Секція А'), title);
+        heading.append(element('p', 'quartermaster-location', 'Комора · Секція А · Трип'), title);
         const wallet = element('div', 'quartermaster-wallet');
         const silver = element('strong', 'quartermaster-silver');
         const walletText = element('div', 'quartermaster-wallet-text');

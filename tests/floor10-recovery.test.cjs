@@ -2,10 +2,46 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 const E=require('../quest-engine.js'),c={};vm.createContext(c);vm.runInContext(fs.readFileSync('quest-art.js','utf8'),c);const art=c.PalataFloorArt;
 const {nextOperation}=require('./quest-workbench-solver.cjs');
 for(const row of JSON.parse(fs.readFileSync('assets/floor10-approved/provenance.json')))test('Original bytes '+row.runtime,()=>a.equal(crypto.createHash('sha256').update(fs.readFileSync(''+row.runtime)).digest('hex'),row.sha256));
-test('17 scenes resolve both modes',()=>{a.equal(Object.keys(E.rooms).length,17);for(const id of Object.keys(E.rooms))for(const mode of ['patient','trip'])a.ok(fs.existsSync(''+art.resolve(id,mode).background));});
-test('Six approved physical room pairs resolve independently',()=>{for(const id of Object.keys(E.rooms)){a.equal(art.resolve(id,'trip').paired,['doctor','nurse','collector','procedure','gym','ward406'].includes(id));if(art.resolve(id,'trip').paired)a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);}});
+const storeroom = 'quartermaster';
+const regularRooms = Object.keys(E.rooms).filter(id => id !== storeroom);
+test('The 17 existing scenes resolve both modes and the storeroom resolves in Trip', () => {
+ a.equal(regularRooms.length, 17);
+ for (const id of regularRooms) {
+  for (const mode of ['patient', 'trip']) a.ok(fs.existsSync(art.resolve(id, mode).background), id + ' ' + mode);
+ }
+ a.equal(art.resolve(storeroom, 'trip').background, 'assets/quest-living/quartermaster-trip-storeroom.webp');
+ a.ok(fs.existsSync(art.resolve(storeroom, 'trip').background));
+});
+test('Six approved physical room pairs resolve independently',()=>{for(const id of regularRooms){a.equal(art.resolve(id,'trip').paired,['doctor','nurse','collector','procedure','gym','ward406'].includes(id));if(art.resolve(id,'trip').paired)a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);}});
 test('Both bosses use supplied Trip arena/sprite/portrait without stats changes',()=>{const b={nurse:{hp:120,dossier:{name:'retain'}},doctor:{hp:250,dossier:{name:'retain'}}};art.configureBosses(b);for(const id of Object.keys(b)){a.equal(b[id].sprite,art.resolve(id,'trip').sprite);a.equal(b[id].bg,art.resolve(id,'trip').background);a.equal(b[id].avatar,art.resolve(id,'trip').portrait);a.equal(b[id].dossier.name,'retain');}a.equal(b.nurse.hp,120);a.equal(b.doctor.hp,250);});
-test('544 open ordered routes',()=>{for(const mode of ['patient','trip'])for(const from of Object.keys(E.rooms))for(const to of Object.keys(E.rooms)){if(from===to)continue;const s=E.initial();Object.assign(s,{mode,room:from});s.flags={unlockB:true,unlockC:true};a.ok(E.routePoints(s,to).length>1,from+' -> '+to);}});
+test('Every available room has a route in each mode', () => {
+ for (const mode of ['patient', 'trip']) {
+  const rooms = mode === 'patient' ? regularRooms : [...regularRooms, storeroom];
+  for (const from of rooms) {
+   const s = {...E.initial(), mode, room: from, flags: {unlockB: true, unlockC: true}};
+   for (const to of rooms) {
+    if (from !== to) a.ok(E.routePoints(s, to).length > 1, mode + ' ' + from + ' -> ' + to);
+   }
+  }
+ }
+});
+test('The Trip storeroom can be restored and leads to corridor A on mode change', () => {
+ const s = E.initial();
+ const move = {type: 'move', room: storeroom};
+ a.equal(E.roomAvailable(s, storeroom), false);
+ a.deepEqual(E.routePoints(s, storeroom), []);
+ a.equal(E.apply(s, move).ok, false);
+ a.equal(E.apply(s, {type: 'switch'}).ok, true);
+ a.equal(E.roomAvailable(s, storeroom), true);
+ a.equal(E.apply(s, move).ok, true);
+ const restored = E.restore(JSON.parse(JSON.stringify(s)));
+ a.equal(restored.room, storeroom);
+ a.equal(restored.mode, 'trip');
+ a.equal(E.apply(restored, {type: 'switch'}).ok, true);
+ a.equal(restored.room, 'A');
+ a.equal(restored.mode, 'patient');
+ a.equal(E.restore({...restored, room: storeroom}).room, 'A');
+});
 test('Closed intermediate B blocks stale open C',()=>{const s=E.initial();s.mode='trip';s.flags.unlockC=true;a.deepEqual(E.routePoints(s,'doctor'),[]);a.equal(E.apply(s,{type:'move',room:'doctor'}).ok,false);});
 test('Versions 1–7 migrate without mutating input',()=>{for(let version=1;version<=7;version++){const raw={version,mode:'trip',room:'doctor',battle:'doctor',flags:{unlockB:true,unlockC:true},jobs:{},other:'keep'},before=JSON.stringify(raw),s=E.restore(raw);a.equal(s.room,'doctor');a.equal(s.battle,'doctor');a.equal(JSON.stringify(raw),before);}});
 test('Both bosses repeat; Clara never opens C',()=>{const s=E.initial();s.mode='trip';s.flags.unlockB=true;for(const boss of ['nurse','doctor']){s.room=boss;if(boss==='doctor')s.flags.unlockC=true;for(let i=0;i<2;i++){a.ok(E.apply(s,{type:'action',id:'boss:'+boss}).ok);a.ok(E.apply(s,{type:'battleEnd',victory:true}).ok);if(boss==='nurse')a.ok(!s.flags.unlockC);}}});

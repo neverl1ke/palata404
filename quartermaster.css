@@ -18,27 +18,49 @@ body:has(#quartermaster-modal:not(.hidden)) #custom-toast-notification { visibil
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Percentages follow the same painted scene coordinates as the room objects. */
-[data-quartermaster-sprite] {
+/* The Trip annex uses the same crop and coordinate system as the plan. */
+.quest-quartermaster-plan {
     position: absolute;
-    z-index: 1;
-    top: 28%;
-    left: 56.25%;
-    width: 18.7%;
-    height: 44.95%;
-    object-fit: fill;
-    clip-path: polygon(0 0, 100% 0, 100% 93.6%, 42.8% 91.2%, 2.4% 100%, 0 100%);
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    user-select: none;
 }
+
+.quest-quartermaster-plan svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.quest-quartermaster-passage {
+    fill: none;
+    stroke: #707b68;
+    stroke-width: 5;
+    stroke-dasharray: 8 6;
+}
+
+.quest-quartermaster-room {
+    fill: #e1e5d5;
+    stroke: #393e34;
+    stroke-width: 5;
+}
+
+.quest-quartermaster-door {
+    fill: none;
+    stroke: #828e79;
+    stroke-width: 2;
+}
+
+/* The invisible target follows the seated quartermaster in the room painting. */
 
 .painted-room > button[data-quartermaster-character] {
     position: absolute;
     z-index: 2;
-    top: 28%;
-    left: 57%;
-    width: 12%;
-    height: 38%;
+    top: 19.4%;
+    left: 26%;
+    width: 28.2%;
+    height: 75.6%;
     padding: 0;
     border: 0;
     border-radius: 8px;
