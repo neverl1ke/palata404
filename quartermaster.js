@@ -35,21 +35,12 @@
         heading.append(element('p', 'quartermaster-location', 'Комора · Секція А · Трип'), title);
         const wallet = element('div', 'quartermaster-wallet');
         const silver = element('strong', 'quartermaster-silver');
-        const walletText = element('div', 'quartermaster-wallet-text');
-        walletText.append(element('span', '', 'Срібло'), silver);
-        wallet.append(icon('coin'), walletText);
+        wallet.append(icon('coin'), element('span', '', 'Срібло'), silver);
         const closeButton = element('button', 'quartermaster-close', '×');
         closeButton.type = 'button';
         closeButton.setAttribute('aria-label', 'Закрити торгівлю');
         closeButton.addEventListener('click', close);
-        header.append(heading, wallet, closeButton);
-
-        const body = element('div', 'quartermaster-body');
-        const portrait = element('img', 'quartermaster-portrait');
-        portrait.src = 'assets/quest-living/quartermaster-portrait.webp?v=10b41b7a2b5a';
-        portrait.alt = '';
-        portrait.decoding = 'sync';
-        portrait.draggable = false;
+        header.append(heading, closeButton);
 
         const ledger = element('div', 'quartermaster-ledger');
         const listScroll = element('div', 'quartermaster-list-scroll');
@@ -70,7 +61,9 @@
             buy.type = 'button';
             buy.dataset.quartermasterBuy = offer.id;
             buy.setAttribute('aria-label', `Купити за ${offer.cost} срібла · ${offer.name}`);
-            buy.append(element('span', '', `Купити · ${offer.cost}`), icon('coin'));
+            const price = element('span', 'quartermaster-price', offer.cost);
+            price.append(icon('coin'));
+            buy.append(element('span', '', 'Купити'), price);
             buy.addEventListener('click', () => {
                 if (modal.classList.contains('hidden')) return;
                 const result = purchase(offer.id);
@@ -85,8 +78,7 @@
 
         listScroll.append(quote, list);
         ledger.append(listScroll, feedback);
-        body.append(portrait, ledger);
-        sheet.append(header, body);
+        sheet.append(header, wallet, ledger);
         modal.append(sheet);
         document.body.append(modal);
         let opener = null;
@@ -115,17 +107,16 @@
             modal.classList.add('hidden');
         }
 
-        // The room UI can be rebuilt after a purchase. The modal controller
-        // handles the normal opener and this fallback handles its replacement.
+        // The room toolbar is hidden during trade and purchases can rebuild it.
+        // Restore the original control or its replacement after the modal closes.
         new MutationObserver(() => {
             if (!modal.classList.contains('hidden') || !opener) return;
             const previous = opener;
             opener = null;
-            if (previous.isConnected) return;
             requestAnimationFrame(() => {
                 const focused = document.activeElement;
                 if (!modal.classList.contains('hidden') || (focused !== document.body && !modal.contains(focused))) return;
-                restoreFocus(previous)?.focus({preventScroll: true});
+                (previous.isConnected ? previous : restoreFocus(previous))?.focus({preventScroll: true});
             });
         }).observe(modal, {attributes: true, attributeFilter: ['class']});
 

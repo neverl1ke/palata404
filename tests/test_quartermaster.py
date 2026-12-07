@@ -76,6 +76,33 @@ class QuartermasterTests(unittest.TestCase):
             };
         }''')
 
+    def resize_game(self, viewport):
+        self.page.set_viewport_size(viewport)
+        displayed_width = min(viewport['width'], viewport['height'] * 16 / 9)
+        self.game.wait_for_function(
+            """width => Math.abs(Number.parseFloat(
+                document.documentElement.style.getPropertyValue('--touch-ui-width')
+            ) - width) < 1""",
+            arg=displayed_width,
+        )
+
+    def assert_docked_trade_layout(self, modal, painting, trigger):
+        sheet = modal.locator('.quartermaster-sheet')
+        original = self.page.viewport_size
+        for viewport in ({'width': 568, 'height': 320}, {'width': 736, 'height': 414}, original):
+            with self.subTest(viewport=viewport):
+                self.resize_game(viewport)
+                expect(painting).to_be_visible()
+                expect(painting).to_have_css('filter', 'none')
+                expect(trigger).to_be_visible()
+                expect(sheet).to_be_visible()
+                expect(modal.locator('.quartermaster-portrait, img[src*="quartermaster-portrait"]')).to_have_count(0)
+                room, actor, panel = (item.bounding_box() for item in (painting, trigger, sheet))
+                self.assertGreaterEqual(panel['x'], room['x'] + room['width'] / 2)
+                self.assertGreaterEqual(panel['x'], actor['x'] + actor['width'],
+                                        'The buying panel covers the seated merchant')
+                self.assertLessEqual(panel['x'] + panel['width'], room['x'] + room['width'] + 1)
+
     def test_trip_storeroom_trade_persists_and_keeps_patient_supplies(self):
         store_pin = '.quest-map-pin[data-room="quartermaster"]'
         character = 'button[data-quartermaster-character]'
@@ -101,16 +128,19 @@ class QuartermasterTests(unittest.TestCase):
         self.assertEqual(initial['mode'], 'trip')
 
         close = modal.get_by_role('button', name='Закрити торгівлю')
+        original_viewport = self.page.viewport_size
+        self.resize_game({'width': 568, 'height': 320})
         toolbar.press('Enter')
         expect(close).to_be_focused()
         close.press('Escape')
         expect(toolbar).to_be_focused()
+        self.resize_game(original_viewport)
 
         original_trigger = trigger.element_handle()
         trigger.tap()
         expect(modal).to_be_visible()
         expect(close).to_be_focused()
-        modal.locator('.quartermaster-portrait').evaluate('image => image.decode()')
+        self.assert_docked_trade_layout(modal, painting, trigger)
         self.assertEqual(self.snapshot(), initial)
 
         modal.locator('[data-quartermaster-buy="small-medkit"]').tap()
