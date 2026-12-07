@@ -71,22 +71,34 @@ quartermasterStock.push({
 });
 
 // Balance values are for the trial stock. The fitting layers stay available.
-const quartermasterVestOffers = [
- {level:2,cost:100,armorBonus:36},
- {level:3,cost:160,armorBonus:46},
- {level:5,cost:240,armorBonus:62}
+const quartermasterGearOffers = [
+ {id:'armor-br2',visualId:'gear-br2',cost:100,armorBonus:36},
+ {id:'armor-br3',visualId:'gear-br3',cost:160,armorBonus:46},
+ {id:'armor-br5',visualId:'gear-br5',cost:240,armorBonus:62},
+ {id:'helmet-br3',visualId:'gear-helmet-br3',cost:65,armorBonus:16},
+ {id:'helmet-br6',visualId:'gear-helmet-br6',cost:140,armorBonus:24}
 ];
-for(const {level,cost,armorBonus} of quartermasterVestOffers){
- const visual=PAPER_DOLL_ITEMS.find(item=>item.id===`gear-br${level}`);
- if(!visual?.inventoryName||visual.inventoryCategory!=='armor')continue;
- const armor={
+for(const {id,visualId,cost,armorBonus} of quartermasterGearOffers){
+ const visual=PAPER_DOLL_ITEMS.find(item=>item.id===visualId);
+ if(!visual?.inventoryName||!['armor','helmet'].includes(visual.inventoryCategory))continue;
+ const equipment={
   name:visual.inventoryName, icon:visual.icon, category:visual.inventoryCategory,
-  armorBonus, count:1, desc:'Бронежилет зі складу Степана. Захищає у бою після спорядження.'
+  armorBonus, count:1, desc:'Спорядження зі складу Степана. Дає захист у бою після надягання.'
  };
  quartermasterStock.push({
-  id:`armor-br${level}`, name:armor.name, icon:armor.icon, image:visual.thumbnail,
-  category:'armor', description:`+${armorBonus} до броні`, cost, armor,
-  owned:()=>inventory.some(item=>item.category===armor.category&&item.name===armor.name&&item.count>0)
+  id, name:equipment.name, icon:equipment.icon, image:visual.thumbnail,
+  category:equipment.category==='helmet'?'helmets':'armor',
+  description:`+${armorBonus} до броні`, cost, equipment,
+  owned:()=>inventory.some(item=>item.category===equipment.category&&item.name===equipment.name&&item.count>0)
+ });
+}
+
+for(const id of ['gear-slate-shirt','gear-sand-pants','gear-burgundy-sneakers']){
+ const visual=PAPER_DOLL_ITEMS.find(item=>item.id===id&&item.availableByDefault);
+ if(!visual)continue;
+ quartermasterStock.push({
+  id, name:visual.name, icon:visual.icon, image:visual.thumbnailByGender?.male,
+  description:visual.description, category:'clothing', wardrobe:true
  });
 }
 
@@ -103,17 +115,18 @@ function purchaseQuartermasterItem(id){
  if(protectedSave||rewardRecoveryError)return {ok:false,message:'Збереження потребує відновлення. Срібло залишилося в профілі.'};
  const item=quartermasterStock.find(entry=>entry.id===id);
  if(!item)return {ok:false,message:'Цього товару немає.'};
+ if(item.wardrobe)return {ok:false,message:'Цей одяг уже доступний у гардеробі.'};
  const result=weaponTransaction(()=>{
-  if(item.owned?.())return {ok:false,error:'Цей бронежилет уже є в інвентарі.'};
+  if(item.owned?.())return {ok:false,error:'Цей предмет уже є в інвентарі.'};
   if(!canAffordWeaponCost({silver:item.cost}))return {ok:false,error:'Бракує срібла.'};
   stats.silver-=item.cost;
   if(item.medicine)addMedicalItemToInventory(item.medicine);
-  else if(item.armor)inventory.push({...item.armor});
+  else if(item.equipment)inventory.push({...item.equipment});
   else stats.equipmentParts+=1;
   return {ok:true};
  });
  if(!result.ok)return {ok:false,message:result.error};
- if(item.medicine||item.armor)renderMinecraftStash();
+ if(item.medicine||item.equipment)renderMinecraftStash();
  return {ok:true,message:`Придбано: ${item.name}.`};
 }
 

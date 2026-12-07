@@ -6,7 +6,10 @@ function emptyPaperDollLoadout() {
     return Object.fromEntries(PAPER_DOLL_LAYER_ORDER.filter(slot => slot !== 'baseBody' && slot !== 'hair' && slot !== 'beard').map(slot => [slot, null]));
 }
 
-function isCombatPaperDollItem(item) { return Boolean(item && (['weapon','armor'].includes(item.slot) || ['weapon','helmet','armor'].includes(item.inventoryCategory))); }
+function isCombatPaperDollItem(item) {
+    if (!item || (item.slot === 'headwear' && item.allowPatientAppearance === true)) return false;
+    return ['weapon','armor'].includes(item.slot) || ['weapon','helmet','armor'].includes(item.inventoryCategory);
+}
 
 function normalizePaperDollState(value, legacy = {}) {
     const valid = value && typeof value === 'object' && !Array.isArray(value) && [1,2].includes(value.schemaVersion);

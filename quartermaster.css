@@ -258,6 +258,11 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     scrollbar-width: thin;
 }
 
+.quartermaster-catalog:focus-visible {
+    outline: 2px solid #883f30;
+    outline-offset: -2px;
+}
+
 .quartermaster-stock {
     list-style: none;
     margin: 0;
@@ -275,12 +280,28 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     box-sizing: border-box;
 }
 
-.quartermaster-offer[data-quartermaster-category='armor'] {
+.quartermaster-offer:has(> .quartermaster-item-art) {
     grid-template-columns: 66px minmax(0, 1fr) auto;
     min-height: 79px;
 }
 
 .quartermaster-offer[data-quartermaster-state='owned'] { background: #63744120; }
+
+.quartermaster-wardrobe-state {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 2px 5px;
+    border: 1px solid #658055;
+    color: #3b5032;
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+.quartermaster-empty {
+    margin: 0;
+    padding: 12px 6px;
+    font-size: 13px;
+}
 
 .quartermaster-offer > .quartermaster-icon {
     width: 26px;
@@ -316,7 +337,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     color: #55412f;
 }
 
-[data-quartermaster-category='armor'] .quartermaster-item-description {
+:is([data-quartermaster-category='armor'], [data-quartermaster-category='helmets']) .quartermaster-item-description {
     color: #6c3527;
     font-weight: 700;
 }
@@ -403,11 +424,16 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
         padding: 5px 2px;
     }
     .quartermaster-offer > .quartermaster-icon { width: 19px; height: 19px; }
-    .quartermaster-offer[data-quartermaster-category='armor'] {
+    .quartermaster-offer:has(> .quartermaster-item-art) {
         grid-template-columns: 50px minmax(0, 1fr) auto;
         min-height: 70px;
     }
     .quartermaster-item-art { height: 57px; }
     .quartermaster-item-name { font-size: 13px; }
     .quartermaster-item-description { font-size: 12px; }
+}
+
+@container (min-width: 380px) {
+    .quartermaster-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .quartermaster-tab { padding-inline: 2px; font-size: 13px; }
 }

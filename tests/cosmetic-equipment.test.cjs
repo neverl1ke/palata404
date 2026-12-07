@@ -35,12 +35,21 @@ test('cosmetic helmets are not inventory grants and preserve the original helmet
  for(const n of [3,4,5,6,7]){
   const item=g.json(`PAPER_DOLL_ITEMS.find(i=>i.id==='gear-helmet-br${n}')`);
   assert.equal(item.availableByDefault,true);assert.equal(item.headwearKind,'helmet');assert.equal(item.coversHair,true);
-  for(const field of ['inventoryCategory','inventoryName','armorBonus','damage','starterForPatient'])assert.equal(Object.hasOwn(item,field),false,field);
+  if([3,6].includes(n)){
+   assert.equal(item.inventoryCategory,'helmet');
+   assert.equal(item.inventoryName,`Шолом БР-${n}`);
+   assert.equal(item.allowPatientAppearance,true);
+  }else{
+   assert.equal(Object.hasOwn(item,'inventoryCategory'),false);
+   assert.equal(Object.hasOwn(item,'inventoryName'),false);
+  }
+  for(const field of ['armorBonus','damage','starterForPatient'])assert.equal(Object.hasOwn(item,field),false,field);
   for(const mode of ['patient','combat']){
    g.run(`paperDollState.activeViewMode='${mode}'`);
    assert.equal(g.run(`equipPaperDollItem('headwear','${item.id}')`),true);
    const state=g.json('normalizePaperDollState(paperDollState)');
    assert.equal(state[mode==='patient'?'patientLoadout':'combatLoadout'].headwear,item.id);
+   assert.equal(g.run('inventory.length'),0);
    assert.equal(g.run("equipPaperDollItem('headwear',null)"),true);
   }
  }

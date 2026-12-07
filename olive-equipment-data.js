@@ -54,11 +54,19 @@
     });
     // The original owned BR-1 item keeps its ID, name and inventory binding.
     Object.assign(PAPER_DOLL_ITEMS.find(item=>item.id==='gear-helmet'), helmetLayers(1));
-    for (const level of [3,4,5,6,7]) PAPER_DOLL_ITEMS.push({
-        id:'gear-helmet-br'+level, slot:'headwear', name:'Шолом БР-'+level,
-        description:'Окремий головний убір для комплекту спорядження.', icon:'helmet',
-        availableByDefault:true, ...helmetLayers(level)
-    });
+    for (const level of [3,4,5,6,7]) {
+        const name = 'Шолом БР-'+level;
+        const tradeable = level === 3 || level === 6;
+        PAPER_DOLL_ITEMS.push({
+            id:'gear-helmet-br'+level, slot:'headwear', name, icon:'helmet',
+            description:tradeable
+                ? 'Вигляд доступний для примірки. Бойовий захист дає шолом з інвентарю.'
+                : 'Окремий головний убір для комплекту спорядження.',
+            availableByDefault:true,
+            ...(tradeable ? {inventoryName:name, inventoryCategory:'helmet', allowPatientAppearance:true} : {}),
+            ...helmetLayers(level)
+        });
+    }
     const armorArt = {
         "2": {
             "variants": {

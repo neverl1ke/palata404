@@ -49,7 +49,9 @@
         tabs.setAttribute('aria-label', 'Товари комірника');
         const catalogs = [
             {id: 'supplies', title: 'Припаси'},
-            {id: 'armor', title: 'Бронежилети'}
+            {id: 'armor', title: 'Бронежилети'},
+            {id: 'helmets', title: 'Шоломи'},
+            {id: 'clothing', title: 'Одяг'}
         ].map(({id, title}) => {
             const tab = element('button', 'quartermaster-tab', title);
             const panel = element('section', 'quartermaster-catalog');
@@ -87,18 +89,26 @@
         feedback.setAttribute('role', 'status');
         feedback.setAttribute('aria-atomic', 'true');
 
-        const offers = stock.map(offer => {
+        const offers = [];
+        for (const offer of stock) {
             const catalog = catalogs.find(entry => entry.id === offer.category) || catalogs[0];
             const row = element('li', 'quartermaster-offer');
             row.dataset.quartermasterCategory = catalog.id;
             const description = element('div', 'quartermaster-item');
-            description.append(element('strong', 'quartermaster-item-name', offer.name),
-                element('p', 'quartermaster-item-description', offer.description));
+            const details = element('p', 'quartermaster-item-description', offer.description);
+            description.append(element('strong', 'quartermaster-item-name', offer.name), details);
             const preview = offer.image ? element('img', 'quartermaster-item-art') : icon(offer.icon);
             if (offer.image) {
                 preview.src = offer.image;
                 preview.alt = '';
                 preview.draggable = false;
+            }
+            row.append(preview, description);
+            catalog.list.append(row);
+            if (offer.wardrobe) {
+                row.dataset.quartermasterState = 'wardrobe';
+                description.insertBefore(element('small', 'quartermaster-wardrobe-state', 'У гардеробі'), details);
+                continue;
             }
             const buy = element('button', 'quartermaster-buy');
             buy.type = 'button';
@@ -114,10 +124,13 @@
                 feedback.textContent = result.message;
                 refresh();
             });
-            row.append(preview, description, buy);
-            catalog.list.append(row);
-            return {row, offer, buy, buyLabel, price};
-        });
+            row.append(buy);
+            offers.push({row, offer, buy, buyLabel, price});
+        }
+        for (const {panel, list} of catalogs) {
+            if (list.children.length === 0) panel.append(element('p', 'quartermaster-empty', 'Немає товарів.'));
+            if (!list.querySelector('button')) panel.tabIndex = 0;
+        }
 
         ledger.append(listScroll, feedback);
         sheet.append(header, wallet, tabs, ledger);
