@@ -44,26 +44,69 @@
 
         const ledger = element('div', 'quartermaster-ledger');
         const listScroll = element('div', 'quartermaster-list-scroll');
-        const quote = element('p', 'quartermaster-quote', '«За журналом ця шафа порожня. Обирай, поки ніхто не питає.»');
-        const list = element('ul', 'quartermaster-stock');
-        list.setAttribute('aria-label', 'Припаси комірника');
+        const tabs = element('div', 'quartermaster-tabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', 'Товари комірника');
+        const catalogs = [
+            {id: 'supplies', title: 'Припаси'},
+            {id: 'armor', title: 'Бронежилети'}
+        ].map(({id, title}) => {
+            const tab = element('button', 'quartermaster-tab', title);
+            const panel = element('section', 'quartermaster-catalog');
+            const list = element('ul', 'quartermaster-stock');
+            tab.type = 'button';
+            tab.id = `quartermaster-tab-${id}`;
+            tab.dataset.quartermasterTab = id;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', `quartermaster-catalog-${id}`);
+            panel.id = `quartermaster-catalog-${id}`;
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            panel.append(list);
+            tabs.append(tab);
+            listScroll.append(panel);
+            return {id, tab, panel, list};
+        });
+        for (const [index, catalog] of catalogs.entries()) {
+            catalog.tab.addEventListener('click', () => selectCatalog(catalog.id));
+            catalog.tab.addEventListener('keydown', event => {
+                const target = {
+                    ArrowLeft: (index + catalogs.length - 1) % catalogs.length,
+                    ArrowRight: (index + 1) % catalogs.length,
+                    Home: 0,
+                    End: catalogs.length - 1
+                }[event.key];
+                if (!Number.isInteger(target)) return;
+                event.preventDefault();
+                selectCatalog(catalogs[target].id);
+                catalogs[target].tab.focus({preventScroll: true});
+            });
+        }
         const feedback = element('p', 'quartermaster-feedback');
         feedback.id = 'quartermaster-feedback';
         feedback.setAttribute('role', 'status');
         feedback.setAttribute('aria-atomic', 'true');
 
         const offers = stock.map(offer => {
+            const catalog = catalogs.find(entry => entry.id === offer.category) || catalogs[0];
             const row = element('li', 'quartermaster-offer');
+            row.dataset.quartermasterCategory = catalog.id;
             const description = element('div', 'quartermaster-item');
             description.append(element('strong', 'quartermaster-item-name', offer.name),
                 element('p', 'quartermaster-item-description', offer.description));
+            const preview = offer.image ? element('img', 'quartermaster-item-art') : icon(offer.icon);
+            if (offer.image) {
+                preview.src = offer.image;
+                preview.alt = '';
+                preview.draggable = false;
+            }
             const buy = element('button', 'quartermaster-buy');
             buy.type = 'button';
             buy.dataset.quartermasterBuy = offer.id;
-            buy.setAttribute('aria-label', `Купити за ${offer.cost} срібла · ${offer.name}`);
+            const buyLabel = element('span', 'quartermaster-buy-label', 'Купити');
             const price = element('span', 'quartermaster-price', offer.cost);
             price.append(icon('coin'));
-            buy.append(element('span', '', 'Купити'), price);
+            buy.append(buyLabel, price);
             buy.addEventListener('click', () => {
                 if (modal.classList.contains('hidden')) return;
                 const result = purchase(offer.id);
@@ -71,24 +114,42 @@
                 feedback.textContent = result.message;
                 refresh();
             });
-            row.append(icon(offer.icon), description, buy);
-            list.append(row);
-            return {buy, cost: offer.cost};
+            row.append(preview, description, buy);
+            catalog.list.append(row);
+            return {row, offer, buy, buyLabel, price};
         });
 
-        listScroll.append(quote, list);
         ledger.append(listScroll, feedback);
-        sheet.append(header, wallet, ledger);
+        sheet.append(header, wallet, tabs, ledger);
         modal.append(sheet);
         document.body.append(modal);
         let opener = null;
+
+        function selectCatalog(id) {
+            for (const catalog of catalogs) {
+                const selected = catalog.id === id;
+                catalog.tab.setAttribute('aria-selected', String(selected));
+                catalog.tab.tabIndex = selected ? 0 : -1;
+                catalog.panel.hidden = !selected;
+            }
+            listScroll.scrollTop = 0;
+        }
 
         function refresh() {
             const amount = balance();
             silver.textContent = amount;
             const trading = canTrade();
-            for (const {buy, cost} of offers) {
-                buy.setAttribute('aria-disabled', String(!trading || amount < cost));
+            for (const {row, offer, buy, buyLabel, price} of offers) {
+                const owned = offer.owned?.() === true;
+                const state = owned ? 'owned' : !trading ? 'closed' : amount < offer.cost ? 'unaffordable' : 'available';
+                const label = owned ? 'Придбано' : !trading ? 'Закрито' : 'Купити';
+                row.dataset.quartermasterState = state;
+                buyLabel.textContent = label;
+                price.hidden = owned;
+                buy.setAttribute('aria-disabled', String(state !== 'available'));
+                buy.setAttribute('aria-label', state === 'unaffordable'
+                    ? `Бракує срібла · ${offer.name}, ${offer.cost}`
+                    : `${label} · ${offer.name}${state === 'available' ? `, ${offer.cost} срібла` : ''}`);
             }
         }
 
@@ -99,7 +160,7 @@
             delete feedback.dataset.outcome;
             refresh();
             modal.classList.remove('hidden');
-            listScroll.scrollTop = 0;
+            selectCatalog('supplies');
             return true;
         }
 

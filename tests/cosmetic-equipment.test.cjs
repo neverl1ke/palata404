@@ -90,8 +90,9 @@ test('registered vest appearances use the combat armor slot without granting equ
   const original=g.json("PAPER_DOLL_ITEMS.find(i=>i.id==='gear-br1')");
   assert.equal(item.poseClothingArmOwner,level===5?original.poseClothingArmOwner:`br${level}-reviewed-20261205`);
   assert.deepEqual(item.poseClothingArmSupportByGender,item.poseClothingByGender);
-  assert.equal(Object.hasOwn(item,'inventoryCategory'),false);
-  assert.equal(Object.hasOwn(item,'inventoryName'),false);
+  assert.equal(item.inventoryCategory,'armor');
+  assert.equal(item.inventoryName,`Бронежилет БР-${level}`);
+  assert.equal(item.availableByDefault,true);
   g.run("paperDollState.activeViewMode='patient'");
   assert.equal(g.run(`equipPaperDollItem('armor','${id}')`),false);
   g.run("paperDollState.activeViewMode='combat'");
@@ -99,6 +100,7 @@ test('registered vest appearances use the combat armor slot without granting equ
   const saved=g.json('normalizePaperDollState(paperDollState)');
   assert.equal(saved.combatLoadout.armor,id);
   assert.equal(saved.patientLoadout.armor,null);
+  assert.equal(g.run('inventory.length'),0);
   assert.equal(g.run("equipPaperDollItem('armor',null)"),true);
  }
 });

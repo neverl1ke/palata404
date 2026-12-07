@@ -207,5 +207,106 @@ class QuartermasterTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), after_claim)
 
 
+    def test_stock_armor_purchase_equips_real_protection_and_is_unique(self):
+        self.switch_mode('trip')
+        self.enter_room('quartermaster')
+
+        def armor_state():
+            return self.game.evaluate("""() => ({
+                silver: stats.silver, protection: stats.armor,
+                equipped: getEquippedItem('armor')?.name ?? null,
+                appearance: paperDollState.combatLoadout.armor,
+                inventory: Object.fromEntries(inventory.filter(item => item.category === 'armor')
+                    .map(item => [item.name, [item.count, item.armorBonus]]))
+            })""")
+
+        def open_stash():
+            description = self.game.locator('[data-room-info-toggle]')
+            if description.get_attribute('aria-expanded') == 'false':
+                description.tap()
+            self.game.locator('.scene-paper').get_by_role('button', name='Открыть инвентарь').tap()
+            return self.game.locator('#inventory-modal')
+
+        def apply_armor(stash, name, action):
+            stash.get_by_role('button', name=name, exact=True).tap()
+            control = self.game.locator('#item-info-modal #item-action-btn')
+            expect(control).to_have_text(action)
+            control.tap()
+            expect(self.game.locator('#item-info-modal')).to_be_hidden()
+
+        starter, purchased = 'Бронежилет БР-1', 'Бронежилет БР-2'
+        stash = open_stash()
+        apply_armor(stash, starter, 'Надіти спорядження')
+        self.assertEqual(armor_state()['protection'], 28)
+        self.assertEqual(armor_state()['equipped'], starter)
+        stash.locator('.btn-close-mini').tap()
+
+        # The new inventory binding leaves previously available fittings usable.
+        self.assertTrue(self.game.evaluate('equipPaperDollItem("armor", "gear-br2")'))
+        initial = armor_state()
+        self.assertEqual(initial['appearance'], 'gear-br2')
+        self.assertIsNone(initial['equipped'])
+        self.assertEqual(initial['protection'], 0)
+        self.assertEqual(initial['inventory'], {starter: [1, 28]})
+
+        self.game.locator('[data-quartermaster-open]').tap()
+        modal = self.game.locator('#quartermaster-modal')
+        modal.get_by_role('tab', name='Бронежилети').tap()
+        catalog = modal.locator('#quartermaster-catalog-armor')
+        expect(catalog).to_be_visible()
+        for level, price, protection in ((2, 100, 36), (3, 160, 46), (5, 240, 62)):
+            buy = self.game.locator(f'[data-quartermaster-buy="armor-br{level}"]')
+            row = catalog.locator('li').filter(has=buy)
+            expect(row).to_contain_text(f'+{protection} до броні')
+            expect(row.locator('.quartermaster-price')).to_have_text(str(price))
+            row.locator(f'img[src*="/armor/br{level}/thumbnail.webp"]').evaluate('image => image.decode()')
+        self.assertEqual(catalog.locator('[data-quartermaster-buy]').count(), 3)
+
+        expensive = catalog.locator('[data-quartermaster-buy="armor-br3"]')
+        expect(expensive).to_have_attribute('aria-disabled', 'true')
+        expensive.press('Enter')
+        expect(modal.locator('#quartermaster-feedback')).to_contain_text('Бракує срібла')
+        self.assertEqual(armor_state(), initial)
+
+        br2 = catalog.locator('[data-quartermaster-buy="armor-br2"]')
+        br2.tap()
+        after_buy = dict(initial, silver=initial['silver'] - 100,
+                         inventory={**initial['inventory'], purchased: [1, 36]})
+        self.assertEqual(armor_state(), after_buy)
+        expect(br2).to_have_attribute('aria-label', f'Придбано · {purchased}')
+        expect(br2).to_have_attribute('aria-disabled', 'true')
+        br2.press('Enter')
+        expect(modal.locator('#quartermaster-feedback')).to_contain_text('уже є в інвентарі')
+        self.assertEqual(armor_state(), after_buy)
+        self.page.keyboard.press('Escape')
+        expect(modal).to_be_hidden()
+
+        stash = open_stash()
+        apply_armor(stash, purchased, 'Надіти спорядження')
+        equipped = dict(after_buy, protection=36, equipped=purchased)
+        self.assertEqual(armor_state(), equipped)
+
+        self.page.reload()
+        self.game = self.ready()
+        self.assertEqual(armor_state(), equipped)
+        self.enter_room('quartermaster')
+        self.game.locator('[data-quartermaster-open]').tap()
+        modal = self.game.locator('#quartermaster-modal')
+        modal.get_by_role('tab', name='Бронежилети').tap()
+        expect(modal.locator('[data-quartermaster-buy="armor-br2"]')).to_have_attribute(
+            'aria-label', f'Придбано · {purchased}'
+        )
+        self.page.keyboard.press('Escape')
+        expect(modal).to_be_hidden()
+        stash = open_stash()
+        apply_armor(stash, purchased, 'Зняти')
+        removed = dict(after_buy, appearance=None)
+        self.assertEqual(armor_state(), removed)
+        self.page.reload()
+        self.game = self.ready()
+        self.assertEqual(armor_state(), removed)
+
+
+
 if __name__ == '__main__':
     unittest.main()

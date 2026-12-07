@@ -143,7 +143,11 @@ function syncCombatEquipmentFromPaperDoll() {
         if (category === 'weapon') {
             const instance = weaponInventoryItem(visual);
             equippedGear.weapon = instance?.instanceId || null;
-        } else equippedGear[category] = visual?.inventoryName || null;
+        } else {
+            const item = inventory.find(entry => entry.category === category
+                && entry.name === visual?.inventoryName && entry.count > 0);
+            equippedGear[category] = item?.name || null;
+        }
     }
 }
 function syncInventoryEquipmentToPaperDoll(category) {

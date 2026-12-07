@@ -116,74 +116,75 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     container-type: inline-size;
     box-sizing: border-box;
     width: min(45%, 425px);
-    max-height: 100%;
+    height: min(100%, 452px);
     min-height: 0;
     display: flex;
     flex-direction: column;
     padding: clamp(9px, calc(var(--touch-ui-width, 850px) / 50), 16px);
     overflow: hidden;
-    border: 1px solid #897955;
-    border-radius: 4px;
-    background-color: #272b21;
-    background-image: linear-gradient(150deg, #39392bea, #171d16f5), var(--paper-material-landscape);
+    background: #2a211a linear-gradient(#16161148, #21140dcc);
+    background-image: linear-gradient(#15170f80, #1d130de3), var(--archive-steel);
     background-size: cover;
     background-position: center;
-    box-shadow: 0 9px 28px #050603a8, inset 0 0 0 3px #b6a47914;
+    border: 2px solid #846747;
+    border-radius: 5px;
+    box-shadow: 0 12px 25px #0e0707a8, inset 0 0 0 3px #1a160fd9;
 }
 
 .quartermaster-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex: 0 0 auto;
-    border-bottom: 3px double #897857;
-    padding-bottom: 9px;
+    padding: 6px 7px 6px 10px;
+    border: 1px solid #a78051;
+    border-bottom: 3px double #704933;
+    background: #dec18f var(--paper-material-strip) center / cover no-repeat;
 }
 
 .quartermaster-heading h2 {
     margin: 0;
-    color: #f3e4c7;
-    font: 700 24px/1.2 var(--document-font, 'Courier New', monospace);
+    color: #35271d;
+    font: 700 22px/1.16 var(--document-font, 'Courier New', monospace);
     overflow-wrap: anywhere;
 }
 
 .quartermaster-location {
-    margin: 0 0 4px;
-    color: #cabc9d;
+    margin: 0 0 3px;
+    color: #664737;
     font-size: 12px;
 }
 
 .quartermaster-wallet {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 35px;
-    padding: 5px 0;
+    gap: 6px;
+    min-height: 31px;
+    padding: 3px 3px 3px 6px;
     box-sizing: border-box;
-    border-bottom: 1px solid #9485659c;
     font-size: 13px;
-    color: #e3d2ac;
+    color: #ecdbb6;
 }
 
 .quartermaster-silver {
     margin-left: auto;
-    color: #ebd29b;
-    font-size: 19px;
+    color: #eed0a1;
+    font-size: 18px;
     font-variant-numeric: tabular-nums;
 }
 
 .quartermaster-icon {
     display: block;
-    width: 21px;
-    height: 21px;
+    width: 19px;
+    height: 19px;
     object-fit: contain;
 }
 
 #quartermaster-modal button {
     min-height: 44px;
     min-width: 44px;
-    border-radius: 3px;
+    border-radius: 2px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
@@ -193,65 +194,107 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     place-items: center;
     width: 44px;
     padding: 0;
-    background: #d1bc8911;
-    color: #f3dec0;
-    border: 1px solid #887754;
-    font: 27px/1 Georgia, serif;
+    background: #6e3c2d23;
+    color: #512b20;
+    border: 1px solid #8e6445;
+    font: 26px/1 Georgia, serif;
 }
 
-.quartermaster-close:hover { background: #e0cc9630; }
+.quartermaster-close:hover { background: #71392a44; }
 
 #quartermaster-modal button:focus-visible {
-    outline: 2px solid #f4d38d;
+    outline: 2px solid #f2cf80;
     outline-offset: 2px;
 }
 
+#quartermaster-modal :is(.quartermaster-close, .quartermaster-buy):focus-visible {
+    outline-color: #883f30;
+}
+
+.quartermaster-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+.quartermaster-tab {
+    padding: 4px;
+    border: 1px solid #977654;
+    border-bottom-color: #ad8757;
+    background: #25231b linear-gradient(145deg, #5343318c, #26221a96);
+    color: #f0d9b0;
+    font: 700 14px/1.12 var(--document-font, 'Courier New', monospace);
+}
+
+.quartermaster-tab:not([aria-selected='true']):hover { background-color: #4a3b28; }
+
+.quartermaster-tab[aria-selected='true'] {
+    background: #dec18f var(--paper-material-strip) center / cover no-repeat;
+    box-shadow: inset 0 -3px #874333;
+    color: #3c2a21;
+}
+
 .quartermaster-ledger {
+    flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    margin-top: 4px;
+    border: 1px solid #a17b50;
+    background: #dec59d var(--paper-material-portrait) center / cover no-repeat;
+    color: #3c2a21;
 }
 
 .quartermaster-list-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 0 4px 4px;
+    padding: 0 5px 4px;
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-color: #8b7b59 #2e3024;
+    scrollbar-color: #98734b #e2cc9e;
     scrollbar-width: thin;
-}
-
-.quartermaster-quote {
-    margin: 8px 0;
-    border-left: 2px solid #9c8963;
-    padding: 4px 8px;
-    font: italic 15px/1.3 Georgia, serif;
-    color: #e0d2b5;
 }
 
 .quartermaster-stock {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-top: 1px solid #8d8061a8;
 }
 
 .quartermaster-offer {
     display: grid;
-    grid-template-columns: 29px minmax(0, 1fr) auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
     align-items: center;
     min-height: 61px;
-    gap: 9px;
-    padding: 7px 1px;
-    border-bottom: 1px solid #8d806197;
+    gap: 8px;
+    padding: 7px 3px;
+    border-bottom: 1px solid #9165408a;
     box-sizing: border-box;
 }
 
+.quartermaster-offer[data-quartermaster-category='armor'] {
+    grid-template-columns: 66px minmax(0, 1fr) auto;
+    min-height: 79px;
+}
+
+.quartermaster-offer[data-quartermaster-state='owned'] { background: #63744120; }
+
 .quartermaster-offer > .quartermaster-icon {
-    width: 27px;
-    height: 27px;
+    width: 26px;
+    height: 26px;
+}
+
+.quartermaster-item-art {
+    box-sizing: border-box;
+    width: 100%;
+    height: 64px;
+    padding: 3px;
+    border: 1px solid #8f6a44;
+    background: linear-gradient(145deg, #5c431f2b, #8158262c);
+    object-fit: contain;
 }
 
 .quartermaster-item {
@@ -261,7 +304,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 
 .quartermaster-item-name {
     display: block;
-    color: #fff0cf;
+    color: #35271d;
     font-size: 15px;
     line-height: 1.25;
 }
@@ -270,7 +313,12 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     margin: 4px 0 0;
     font-size: 13px;
     line-height: 1.25;
-    color: #d1c4aa;
+    color: #55412f;
+}
+
+[data-quartermaster-category='armor'] .quartermaster-item-description {
+    color: #6c3527;
+    font-weight: 700;
 }
 
 .quartermaster-buy {
@@ -279,72 +327,87 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 66px;
+    width: 70px;
     padding: 4px 7px;
-    border: 1px solid #a29366;
-    background: #414d36;
-    box-shadow: inset 0 1px #dbc68426;
+    border: 1px solid #4c231e;
+    background: linear-gradient(#7c4434, #663629);
+    box-shadow: inset 0 1px #dbc68428;
     color: #fff0cc;
-    font: 700 12px/1.12 var(--document-font, 'Courier New', monospace);
+    font: 700 11px/1.12 var(--document-font, 'Courier New', monospace);
     white-space: nowrap;
 }
 
-.quartermaster-buy:hover:not([aria-disabled='true']) { background: #526247; }
+.quartermaster-buy:hover:not([aria-disabled='true']) { background: #8a4734; }
 
 .quartermaster-buy[aria-disabled='true'] {
-    background: #36382e;
-    color: #bcb29c;
-    border-color: #71664e;
+    background: #6d4d2e16;
+    color: #5b4232;
+    border-color: #927556;
     box-shadow: none;
+}
+
+[data-quartermaster-state='owned'] .quartermaster-buy {
+    color: #3c5036;
+    border-color: #5f7158;
+    background: #56704322;
 }
 
 .quartermaster-price {
     display: flex;
     align-items: center;
     gap: 4px;
-    color: #ead6aa;
+    color: #f4deae;
     font-size: 13px;
     font-variant-numeric: tabular-nums;
 }
 
-.quartermaster-buy[aria-disabled='true'] .quartermaster-price { color: #bcb29c; }
-.quartermaster-buy .quartermaster-icon { width: 14px; height: 14px; }
+.quartermaster-price[hidden] { display: none; }
+.quartermaster-buy[aria-disabled='true'] .quartermaster-price { color: #5b4232; }
+.quartermaster-buy .quartermaster-icon { width: 13px; height: 13px; }
 
 .quartermaster-feedback {
     box-sizing: border-box;
     flex: 0 0 auto;
-    min-height: 32px;
-    margin: 4px 0 0;
-    padding: 6px 8px;
-    font-size: 13px;
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 8px;
+    border-top: 1px solid #9165406e;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
+.quartermaster-feedback:empty {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+
 .quartermaster-feedback[data-outcome='ok'] {
-    color: #e6edce;
-    background: #6579473d;
+    color: #2e462d;
+    background: #63794524;
 }
 
 .quartermaster-feedback[data-outcome='error'] {
-    color: #f8d1bf;
-    background: #854f3c51;
+    color: #792f22;
+    background: #98403020;
 }
 
 @container (max-width: 300px) {
-    .quartermaster-header { gap: 6px; padding-bottom: 6px; }
-    .quartermaster-heading h2 { font-size: 18px; }
+    .quartermaster-header { gap: 4px; padding: 5px; }
+    .quartermaster-heading h2 { font-size: 17px; }
     .quartermaster-location { font-size: 11px; }
-    .quartermaster-quote { font-size: 13px; }
+    .quartermaster-tab { font-size: 13px; }
     .quartermaster-offer {
-        grid-template-columns: 21px minmax(0, 1fr) auto;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
         gap: 6px;
-        padding-block: 6px;
+        padding: 5px 2px;
     }
-    .quartermaster-offer > .quartermaster-icon { width: 20px; height: 20px; }
+    .quartermaster-offer > .quartermaster-icon { width: 19px; height: 19px; }
+    .quartermaster-offer[data-quartermaster-category='armor'] {
+        grid-template-columns: 50px minmax(0, 1fr) auto;
+        min-height: 70px;
+    }
+    .quartermaster-item-art { height: 57px; }
     .quartermaster-item-name { font-size: 13px; }
     .quartermaster-item-description { font-size: 12px; }
-}
-
-@container (max-width: 240px) {
-    .quartermaster-quote { display: none; }
 }

@@ -70,6 +70,26 @@ quartermasterStock.push({
  id:'equipment-part', name:'Деталь спорядження', description:'Для поліпшення зброї та встановлення модулів', icon:'gear', cost:60
 });
 
+// Balance values are for the trial stock. The fitting layers stay available.
+const quartermasterVestOffers = [
+ {level:2,cost:100,armorBonus:36},
+ {level:3,cost:160,armorBonus:46},
+ {level:5,cost:240,armorBonus:62}
+];
+for(const {level,cost,armorBonus} of quartermasterVestOffers){
+ const visual=PAPER_DOLL_ITEMS.find(item=>item.id===`gear-br${level}`);
+ if(!visual?.inventoryName||visual.inventoryCategory!=='armor')continue;
+ const armor={
+  name:visual.inventoryName, icon:visual.icon, category:visual.inventoryCategory,
+  armorBonus, count:1, desc:'Бронежилет зі складу Степана. Захищає у бою після спорядження.'
+ };
+ quartermasterStock.push({
+  id:`armor-br${level}`, name:armor.name, icon:armor.icon, image:visual.thumbnail,
+  category:'armor', description:`+${armorBonus} до броні`, cost, armor,
+  owned:()=>inventory.some(item=>item.category===armor.category&&item.name===armor.name&&item.count>0)
+ });
+}
+
 function isQuartermasterRoom(room){
  return room==='quartermaster' && state.mode==='trip';
 }
@@ -84,14 +104,16 @@ function purchaseQuartermasterItem(id){
  const item=quartermasterStock.find(entry=>entry.id===id);
  if(!item)return {ok:false,message:'Цього товару немає.'};
  const result=weaponTransaction(()=>{
+  if(item.owned?.())return {ok:false,error:'Цей бронежилет уже є в інвентарі.'};
   if(!canAffordWeaponCost({silver:item.cost}))return {ok:false,error:'Бракує срібла.'};
   stats.silver-=item.cost;
   if(item.medicine)addMedicalItemToInventory(item.medicine);
+  else if(item.armor)inventory.push({...item.armor});
   else stats.equipmentParts+=1;
   return {ok:true};
  });
  if(!result.ok)return {ok:false,message:result.error};
- if(item.medicine)renderMinecraftStash();
+ if(item.medicine||item.armor)renderMinecraftStash();
  return {ok:true,message:`Придбано: ${item.name}.`};
 }
 

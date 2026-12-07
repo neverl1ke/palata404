@@ -132,9 +132,11 @@
     for (const [level, art] of Object.entries(armorArt)) {
         const genderVariants = Object.fromEntries(Object.entries(art.variants).map(([sex,fit])=>[sex,fit.idle]));
         const keep = armKeepByLevel[level];
+        const name = 'Бронежилет БР-'+level;
         PAPER_DOLL_ITEMS.push({
-            id:'gear-br'+level, slot:'armor', name:'Бронежилет БР-'+level, icon:'shield',
-            description:'Вигляд бронежилета для гардероба.', availableByDefault:true,
+            id:'gear-br'+level, slot:'armor', name, icon:'shield',
+            inventoryName:name, inventoryCategory:'armor',
+            description:'Вигляд доступний для примірки. Бойовий захист дає бронежилет з інвентарю.', availableByDefault:true,
             genders:['male','female'], fittedToGender:true, poseAwareClothing:true, poseClothingPart:'armor',
             poseClothingByGender:art.variants, genderVariants, thumbnail:art.thumbnail, placement,
             // Arm ownership belongs to the approved body or sleeve. The front
