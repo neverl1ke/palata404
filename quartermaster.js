@@ -125,7 +125,7 @@
             requestAnimationFrame(() => {
                 const focused = document.activeElement;
                 if (!modal.classList.contains('hidden') || (focused !== document.body && !modal.contains(focused))) return;
-                restoreFocus()?.focus({preventScroll: true});
+                restoreFocus(previous)?.focus({preventScroll: true});
             });
         }).observe(modal, {attributes: true, attributeFilter: ['class']});
 

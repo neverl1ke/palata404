@@ -61,16 +61,29 @@ class QuartermasterTests(unittest.TestCase):
             };
         }''')
 
-    def test_trade_uses_real_inventory_and_preserves_the_supply_claim(self):
-        trigger = self.game.locator('[data-quartermaster-open]')
+    def test_scene_trade_preserves_the_supply_claim_and_reserve_cabinet(self):
+        toolbar = self.game.locator('[data-quartermaster-open]')
+        trigger = self.game.locator('button[data-quartermaster-character]')
+        sprite = self.game.locator('img[data-quartermaster-sprite]')
         modal = self.game.locator('#quartermaster-modal')
-        expect(trigger).to_be_hidden()
+        expect(trigger).to_have_count(0)
         self.enter_staff_room()
+        expect(toolbar).to_be_visible()
         expect(trigger).to_be_visible()
+        expect(trigger).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        expect(trigger).to_have_css('background-image', 'none')
+        expect(sprite).to_be_visible()
+        sprite.evaluate('image => image.decode()')
         initial = self.snapshot()
 
-        trigger.press('Enter')
         close = modal.get_by_role('button', name='Закрити торгівлю')
+        toolbar.press('Enter')
+        expect(close).to_be_focused()
+        close.press('Escape')
+        expect(toolbar).to_be_focused()
+
+        original_trigger = trigger.element_handle()
+        trigger.tap()
         expect(modal).to_be_visible()
         expect(close).to_be_focused()
         self.game.wait_for_function('document.querySelector(".quartermaster-portrait")?.naturalWidth > 0')
@@ -99,6 +112,7 @@ class QuartermasterTests(unittest.TestCase):
         expect(close).not_to_be_focused()
         self.page.keyboard.press('Escape')
         expect(modal).to_be_hidden()
+        self.assertFalse(original_trigger.evaluate('element => element.isConnected'))
         expect(trigger).to_be_focused()
 
         description = self.game.locator('[data-room-info-toggle]')
@@ -112,14 +126,32 @@ class QuartermasterTests(unittest.TestCase):
             collected=initial['collected'] + 1, collectedAt=after_claim['collectedAt'],
         ))
 
+        self.game.locator('button[data-c1-direct="supplyNote"]').tap()
+        cabinet = self.game.locator('[data-c1-inspection="supplyNote"]')
+        expect(cabinet).to_have_attribute('data-c1-stage', '1')
+        cabinet.locator('[data-choice="cabinet"]').tap()
+        expect(cabinet).to_have_attribute('data-c1-stage', '2')
+        cabinet.locator('[data-c1-close]').tap()
+        self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().flags.reserveKnown'))
+        self.assertEqual(self.snapshot(), after_claim)
+
         self.page.reload()
         self.game = self.ready()
         self.assertEqual(self.snapshot(), after_claim)
+        self.enter_staff_room()
+        expect(self.game.locator('[data-room-info-toggle]')).to_have_attribute('aria-expanded', 'false')
+        self.game.locator('[data-quartermaster-character]').tap()
+        expect(self.game.locator('#quartermaster-modal')).to_be_visible()
+        self.page.keyboard.press('Escape')
+        self.game.locator('.quest-room-tools button').first.tap()
+        self.game.locator('#map-modal .btn-close-map').tap()
 
         self.game.locator('.room-trip-switch').tap()
         self.enter_staff_room()
         self.assertEqual(self.snapshot()['mode'], 'trip')
         expect(self.game.locator('[data-quartermaster-open]')).to_have_count(0)
+        expect(self.game.locator('[data-quartermaster-character]')).to_have_count(0)
+        expect(self.game.locator('[data-quartermaster-sprite]')).to_have_count(0)
         expect(self.game.locator('#quartermaster-modal')).to_be_hidden()
 
 

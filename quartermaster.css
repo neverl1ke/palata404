@@ -14,7 +14,63 @@
 
 body:has(#quartermaster-modal:not(.hidden)) #custom-toast-notification { visibility: hidden; }
 
-[data-quartermaster-open] { -webkit-tap-highlight-color: transparent; }
+[data-quartermaster-open], [data-quartermaster-character] {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Percentages follow the same painted scene coordinates as the room objects. */
+[data-quartermaster-sprite] {
+    position: absolute;
+    z-index: 1;
+    top: 28%;
+    left: 56.25%;
+    width: 18.7%;
+    height: 44.95%;
+    object-fit: fill;
+    clip-path: polygon(0 0, 100% 0, 100% 93.6%, 42.8% 91.2%, 2.4% 100%, 0 100%);
+    pointer-events: none;
+    user-select: none;
+}
+
+.painted-room > button[data-quartermaster-character] {
+    position: absolute;
+    z-index: 2;
+    top: 28%;
+    left: 57%;
+    width: 12%;
+    height: 38%;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+[data-quartermaster-character] > span {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    transform: translateX(-50%);
+    padding: 4px 7px;
+    border: 1px solid #ad9b69;
+    border-radius: 3px;
+    width: max-content;
+    background: #21271bea;
+    color: #f8e6bf;
+    font: calc(13px * var(--touch-ui-scale, 1))/1.3 var(--document-font, 'Courier New', monospace);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.painted-room > button[data-quartermaster-character]:focus-visible {
+    outline: 2px dashed #f3d49b;
+    outline-offset: 2px;
+}
+
+[data-quartermaster-character]:hover > span,
+[data-quartermaster-character]:focus-visible > span { opacity: 1; }
+
 
 .quartermaster-sheet {
     container-type: inline-size;

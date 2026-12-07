@@ -417,6 +417,7 @@ exclude:
   - "review/project-general-audit/geometry-after.json"
   - "review/project-general-audit/geometry-before.json"
   - "review/project-general-audit/source-diagnostics.json"
+  - "review/quartermaster/room.jpg"
   - "review/quartermaster/trade.jpg"
   - "review/raid-combat-feedback/raid-animation.mp4"
   - "review/raid-combat-feedback/raid-feedback.jpg"
