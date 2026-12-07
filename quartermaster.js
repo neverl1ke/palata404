@@ -46,7 +46,7 @@
 
         const body = element('div', 'quartermaster-body');
         const portrait = element('img', 'quartermaster-portrait');
-        portrait.src = 'assets/quest-living/quartermaster-portrait.webp?v=ec72867fce20';
+        portrait.src = 'assets/quest-living/quartermaster-portrait.webp?v=10b41b7a2b5a';
         portrait.alt = '';
         portrait.decoding = 'sync';
         portrait.draggable = false;

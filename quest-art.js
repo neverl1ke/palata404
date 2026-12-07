@@ -3,7 +3,7 @@
 'use strict';
 const actors={nurse:'Клара',doctor:'Дежурный врач'};
 function resolve(room,mode){
- if(room==='quartermaster')return {background:'assets/quest-living/quartermaster-trip-storeroom.webp?v=620267d090bc',paired:true};
+ if(room==='quartermaster')return {background:'assets/quest-living/quartermaster-trip-storeroom.webp?v=c415f8e594b1',paired:true};
  if(room==='ward406')return{background:'assets/quest-world/ward406-'+(mode==='trip'?'trip':'patient')+'.webp',paired:true};
  if(room==='gym')return{background:'assets/rehabilitation/'+(mode==='trip'?'trip':'patient')+'.png',paired:true};
  if(Object.hasOwn(actors,room)){
