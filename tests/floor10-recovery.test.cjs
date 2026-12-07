@@ -9,8 +9,11 @@ test('The 17 existing scenes resolve both modes and the storeroom resolves in Tr
  for (const id of regularRooms) {
   for (const mode of ['patient', 'trip']) a.ok(fs.existsSync(art.resolve(id, mode).background), id + ' ' + mode);
  }
- a.equal(art.resolve(storeroom, 'trip').background, 'assets/quest-living/quartermaster-trip-storeroom.webp');
- a.ok(fs.existsSync(art.resolve(storeroom, 'trip').background));
+ const background = new URL(art.resolve(storeroom, 'trip').background, 'https://palata404.test/');
+ const path = background.pathname.slice(1);
+ a.equal(path, 'assets/quest-living/quartermaster-trip-storeroom.webp');
+ const digest = crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
+ a.equal(background.searchParams.get('v'), digest.slice(0, 12));
 });
 test('Six approved physical room pairs resolve independently',()=>{for(const id of regularRooms){a.equal(art.resolve(id,'trip').paired,['doctor','nurse','collector','procedure','gym','ward406'].includes(id));if(art.resolve(id,'trip').paired)a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);}});
 test('Both bosses use supplied Trip arena/sprite/portrait without stats changes',()=>{const b={nurse:{hp:120,dossier:{name:'retain'}},doctor:{hp:250,dossier:{name:'retain'}}};art.configureBosses(b);for(const id of Object.keys(b)){a.equal(b[id].sprite,art.resolve(id,'trip').sprite);a.equal(b[id].bg,art.resolve(id,'trip').background);a.equal(b[id].avatar,art.resolve(id,'trip').portrait);a.equal(b[id].dossier.name,'retain');}a.equal(b.nurse.hp,120);a.equal(b.doctor.hp,250);});
