@@ -43,7 +43,9 @@
         header.append(heading, closeButton);
 
         const ledger = element('div', 'quartermaster-ledger');
+        const listView = element('div', 'quartermaster-list-view');
         const listScroll = element('div', 'quartermaster-list-scroll');
+        listView.append(listScroll);
         const tabs = element('div', 'quartermaster-tabs');
         tabs.setAttribute('role', 'tablist');
         tabs.setAttribute('aria-label', 'Товари комірника');
@@ -103,7 +105,9 @@
                 preview.alt = '';
                 preview.draggable = false;
             }
-            row.append(preview, description);
+            const itemFrame = element('div', 'quartermaster-product-frame');
+            itemFrame.append(preview);
+            row.append(itemFrame, description);
             catalog.list.append(row);
             if (offer.wardrobe) {
                 row.dataset.quartermasterState = 'wardrobe';
@@ -119,10 +123,18 @@
             buy.append(buyLabel, price);
             buy.addEventListener('click', () => {
                 if (modal.classList.contains('hidden')) return;
+                const previousBalance = balance();
                 const result = purchase(offer.id);
+                const spent = previousBalance - balance();
                 feedback.dataset.outcome = result.ok ? 'ok' : 'error';
-                feedback.textContent = result.message;
+                feedback.replaceChildren(element('span', 'quartermaster-receipt-message', result.message));
+                if (result.ok && spent > 0) {
+                    const cost = element('strong', 'quartermaster-receipt-cost', `−${spent}`);
+                    cost.append(icon('coin'));
+                    feedback.append(cost);
+                }
                 refresh();
+                updateScrollEdges();
             });
             row.append(buy);
             offers.push({row, offer, buy, buyLabel, price});
@@ -132,11 +144,35 @@
             if (!list.querySelector('button')) panel.tabIndex = 0;
         }
 
-        ledger.append(listScroll, feedback);
+        ledger.append(listView, feedback);
         sheet.append(header, wallet, tabs, ledger);
         modal.append(sheet);
         document.body.append(modal);
         let opener = null;
+
+        function updateScrollEdges() {
+            const {scrollTop, clientHeight, scrollHeight} = listScroll;
+            listView.toggleAttribute('data-scroll-before', scrollTop > 1);
+            listView.toggleAttribute('data-scroll-after', scrollHeight - scrollTop > clientHeight + 1);
+        }
+        listScroll.addEventListener('scroll', updateScrollEdges, {passive: true});
+        listScroll.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const {scrollTop, clientHeight, scrollHeight} = listScroll;
+            const top = {
+                ArrowUp: scrollTop - 40,
+                ArrowDown: scrollTop + 40,
+                PageUp: scrollTop - clientHeight,
+                PageDown: scrollTop + clientHeight,
+                Home: 0,
+                End: scrollHeight
+            }[event.key];
+            if (!Number.isFinite(top)) return;
+            event.preventDefault();
+            listScroll.scrollTo({top, behavior: 'instant'});
+            updateScrollEdges();
+        });
+        new ResizeObserver(updateScrollEdges).observe(listScroll);
 
         function selectCatalog(id) {
             for (const catalog of catalogs) {
@@ -145,7 +181,8 @@
                 catalog.tab.tabIndex = selected ? 0 : -1;
                 catalog.panel.hidden = !selected;
             }
-            listScroll.scrollTop = 0;
+            listScroll.scrollTo({top: 0, behavior: 'instant'});
+            updateScrollEdges();
         }
 
         function refresh() {
@@ -155,13 +192,13 @@
             for (const {row, offer, buy, buyLabel, price} of offers) {
                 const owned = offer.owned?.() === true;
                 const state = owned ? 'owned' : !trading ? 'closed' : amount < offer.cost ? 'unaffordable' : 'available';
-                const label = owned ? 'Придбано' : !trading ? 'Закрито' : 'Купити';
+                const label = {owned: 'Придбано', closed: 'Закрито', unaffordable: 'Бракує', available: 'Купити'}[state];
                 row.dataset.quartermasterState = state;
                 buyLabel.textContent = label;
                 price.hidden = owned;
                 buy.setAttribute('aria-disabled', String(state !== 'available'));
                 buy.setAttribute('aria-label', state === 'unaffordable'
-                    ? `Бракує срібла · ${offer.name}, ${offer.cost}`
+                    ? `Бракує ${offer.cost - amount} срібла · ${offer.name}, ціна ${offer.cost}`
                     : `${label} · ${offer.name}${state === 'available' ? `, ${offer.cost} срібла` : ''}`);
             }
         }
