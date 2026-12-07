@@ -61,6 +61,54 @@ new MutationObserver(()=>{
   if(resume.isConnected&&!resume.hidden&&raidCanResume())resume.focus({preventScroll:true});
  });
 }).observe(raidModal,{attributes:true,attributeFilter:['class']});
+
+const quartermasterStock = [
+ {id:'small-medkit', medicine:MEDICAL_ITEMS.hp_10},
+ {id:'large-medkit', medicine:MEDICAL_ITEMS.hp_full}
+].map(({id,medicine})=>({id,medicine,name:medicine.name,description:medicine.effectDesc,icon:medicine.icon,cost:medicine.cost}));
+quartermasterStock.push({
+ id:'equipment-part', name:'Деталь спорядження', description:'Для поліпшення зброї та встановлення модулів', icon:'gear', cost:60
+});
+
+function canTradeWithQuartermaster(){
+ return state.room==='collector' && state.mode==='patient' && locationView && !travelling && !isBattleActive;
+}
+
+function purchaseQuartermasterItem(id){
+ if(!canTradeWithQuartermaster())return {ok:false,message:'Степан торгує в ординаторській у режимі Пацієнта.'};
+ if(protectedSave||rewardRecoveryError)return {ok:false,message:'Збереження потребує відновлення. Срібло залишилося в профілі.'};
+ const item=quartermasterStock.find(entry=>entry.id===id);
+ if(!item)return {ok:false,message:'Цього товару немає.'};
+ const result=weaponTransaction(()=>{
+  if(!canAffordWeaponCost({silver:item.cost}))return {ok:false,error:'Бракує срібла.'};
+  stats.silver-=item.cost;
+  if(item.medicine)addMedicalItemToInventory(item.medicine);
+  else stats.equipmentParts+=1;
+  return {ok:true};
+ });
+ if(!result.ok)return {ok:false,message:result.error};
+ if(item.medicine)renderMinecraftStash();
+ return {ok:true,message:`Придбано: ${item.name}.`};
+}
+
+const quartermaster = window.PalataQuartermaster?.mount({
+ canTrade:canTradeWithQuartermaster,
+ purchase:purchaseQuartermasterItem,
+ balance:()=>stats.silver,
+ stock:quartermasterStock,
+ restoreFocus:()=>locationScreen.querySelector('[data-quartermaster-open]')
+});
+
+function renderQuartermasterButton(tools){
+ if(!quartermaster||!canTradeWithQuartermaster())return;
+ const trade=button('Степан · торгівля',()=>{
+  if(canTradeWithQuartermaster()&&closeOtherModals(['quartermaster-modal']))quartermaster.open(trade);
+ });
+ trade.dataset.quartermasterOpen='';
+ trade.setAttribute('aria-haspopup','dialog');
+ trade.setAttribute('aria-controls','quartermaster-modal');
+ tools.append(trade);
+}
 const officialHeader=document.createElement('div');officialHeader.className='quest-official-header';officialHeader.innerHTML='<document-header variant="left" department="ПЛАН ДЕСЯТОГО ЭТАЖА" scale="compact"></document-header><document-stamp type="service" rotate="-5"></document-stamp><document-stamp type="seal" rotate="8"></document-stamp>';byId('map-modal').querySelector('.map-clipboard-header').append(officialHeader);byId('map-modal').setAttribute('aria-label','Карта этажей');byId('map-modal').querySelector('.btn-close-map').setAttribute('aria-label','Закрыть окно');
 // A single quest checkpoint holds position and the live raid together. Production
 // payouts remain exclusively owned by handleVictory's durable reward journal.
@@ -322,7 +370,7 @@ function switchHint(host,g){
 
 function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);return b;}
 const roomDescriptions={
- ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: шкаф с хозяйственным резервом и припасами.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка с замком на выходе.'
+ ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: здесь Степан выдаёт припасы и торгует в режиме Пациента.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка с замком на выходе.'
 };
 const doorIcon='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 28V2h18v26M1 28h22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 27V5l12-2v24Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="16" r="1.3" fill="currentColor"/></svg>';
 let selectedRoom=null,roomInfoCollapsed=state.room==='gym',planScrollLeft=0,planScrollTop=0,paperPlacement={key:null,side:'right'};
@@ -587,7 +635,7 @@ if(interaction && info.querySelector('[data-choice],.scene-document-actions'))ro
 info.classList.toggle('is-collapsed',roomInfoCollapsed);
 const collapsedLabel=state.room==='gym'?'Карта восстановления':'Описание и задания';
 const toggle=button(roomInfoCollapsed?collapsedLabel:'Свернуть описание',()=>{const collapsed=info.classList.toggle('is-collapsed');roomInfoCollapsed=collapsed;toggle.textContent=collapsed?collapsedLabel:'Свернуть описание';toggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)positionRoomPaper(scene,info);});toggle.setAttribute('aria-expanded',String(!roomInfoCollapsed));toggle.dataset.roomInfoToggle='true';
-tools.append(back,resume,toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);
+tools.append(back,resume);renderQuartermasterButton(tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);
 if(restoreRaidFocus&&!resume.hidden)resume.focus({preventScroll:true});
 }
 
@@ -689,7 +737,7 @@ function dispatch(event){
    if(result.reward?.kind==='collector')for(const [currency,amount] of Object.entries(collectorPayout))stats[currency]+=amount;
    if(result.reward?.kind==='job'){
     stats.silver+=result.reward.silver;reachedLevels=addExperience(result.reward.exp,false);
-    if(result.reward.medical){const item=MEDICAL_ITEMS[result.reward.medical],existing=inventory.find(x=>x.name===item.name&&x.category==='meds');if(existing)existing.count++;else inventory.push({...item,count:1});}
+    if(result.reward.medical)addMedicalItemToInventory(MEDICAL_ITEMS[result.reward.medical]);
    }
    state.transaction++;if(event.type!=='work'||result.completed)state.lastReceipt=result.message;
    const receipt=result.reward?.kind==='collector'?result.reward:{kind:'quest',id:'transaction:'+state.transaction};

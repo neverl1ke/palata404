@@ -1191,11 +1191,15 @@ function buyMedicalItem(itemType, cost, currencyType) {
         return;
     }
     stats[newItem.currency] -= newItem.cost;
-    const existingItem = inventory.find(item => item.name === newItem.name && item.category === 'meds');
-    if (existingItem) existingItem.count += 1;
-    else inventory.push({ ...newItem, count: 1 });
+    addMedicalItemToInventory(newItem);
     updateUI();
     renderMinecraftStash();
+}
+
+function addMedicalItemToInventory(medicine) {
+    const existingItem = inventory.find(item => item.name === medicine.name && item.category === 'meds');
+    if (existingItem) existingItem.count += 1;
+    else inventory.push({ ...medicine, count: 1 });
 }
 
 function consumeMedicalItem(item) {
@@ -2116,7 +2120,7 @@ function closeTasks() {
 
 const MODAL_IDS = [
     'settings-modal', 'bank-modal', 'inventory-modal', 'item-info-modal', 'custom-modal',
-    'weapon-dialog', 'friends-modal', 'map-modal', 'gym-modal', 'medical-hub-modal', 'procedure-room-modal',
+    'weapon-dialog', 'friends-modal', 'map-modal', 'gym-modal', 'medical-hub-modal', 'procedure-room-modal', 'quartermaster-modal',
     'dossier-modal', 'universal-dossier-modal', 'nurse-battle-modal', 'friend-invite-modal',
     'nurse-victory-modal', 'battle-detail-modal', 'raid-archive-modal', 'raid-archive-confirm', 'staff-archive-modal', 'tasks-modal'
 ];
