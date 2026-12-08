@@ -445,6 +445,8 @@ exclude:
   - "review/trial-braided-curls/generated-source.png"
   - "review/trial-braided-curls/local-edit-mask.png"
   - "review/trial-braided-curls/registration.json"
+  - "review/under-armor-colorways/source/approved-fittings.png"
+  - "review/under-armor-colorways/source/approved-sneakers.png"
   - "review/wardrobe-controls-20261106/before/index.html"
   - "review/wardrobe-controls-20261106/runtime-receipt.json"
   - "review/wardrobe-mask-tile-20261111/manifest.json"

@@ -4,7 +4,7 @@
  */
 import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
 import { config } from './approved/config.mjs';
-import { br1Foreground } from './armor.mjs?v=45dcb4927369';
+import { br1Foreground } from './armor.mjs?v=901047ee91e0';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
 const bitmapCache=new Map(), foregroundCache=new Map();
@@ -117,12 +117,14 @@ export class PoseClothing {
             const foregroundSource=sourceFor(item.poseClothingForegroundMaskByGender,gender,pose,false)
                 || (!hasTop?sourceFor(item.poseClothingBareForegroundMaskByGender,gender,pose,false):null);
             const armSource=sourceFor(item.poseClothingArmSupportByGender,gender,pose,false);
+            const sleeveOwnerSource=sourceFor(item.poseClothingSleeveOwnerMaskByGender,gender,pose,false);
             if(item.poseClothingArmOwner==='br1-reviewed-20261123'&&!armSource)
                 throw new Error('BR-1 has no '+gender+' '+pose+' arm ownership');
             const keepSources=garmentKeepMaskSources(clothing,item,gender,pose);
             // An optional occlusion asset failure leaves the original garment visible.
             const keepMasks=await Promise.all(keepSources.map(path=>bitmap(absolute(path)))).catch(()=>[]);
             return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(await bitmap(absolute(source)),keepMasks),mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
+                sleeveOwnerMask:sleeveOwnerSource?await bitmap(absolute(sleeveOwnerSource)):null,
                 armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner};
         }));
         parts.sort((a,b)=>PART_ORDER.indexOf(a.part)-PART_ORDER.indexOf(b.part));
@@ -143,7 +145,8 @@ export class PoseClothing {
             const dressed=parts.some(part=>part.part==='top');
             const clothed=makeCanvas();
             this.paint(clothed,engine,parts.filter(part=>part.part!=='armor'),foreground);
-            for(const part of armor)arms.push(br1Foreground(engine,{native:clothed,front:part.armSupport,dressed}));
+            const top=parts.find(part=>part.part==='top');
+            for(const part of armor)arms.push(br1Foreground(engine,{native:clothed,front:part.armSupport,dressed,sleeveOwnerMask:top?.sleeveOwnerMask}));
         }
         this.paint(this.neutral,engine,parts,foreground,arms);
     }

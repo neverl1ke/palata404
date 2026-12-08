@@ -1,6 +1,6 @@
 /** Game adapter. Inventory and Paper Doll remain the only owners of saved state. */
 import { ApprovedAvatar as AvatarEngine } from './approved/avatar.mjs?v=0c3cc02c5739';
-import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=06c11224ef72';
+import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=bc0bbf39ec41';
 const instances = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const absolute = path => new URL('../' + path, import.meta.url).href;
@@ -53,8 +53,8 @@ async function descriptor(snapshot) {
     layers.sort((a,b)=>a.order-b.order);
     return {layers,crown,bodyMask:layers.some(layer=>layer.slot==='face') && face?.bodyMaskByGender?.[gender] ? absolute(face.bodyMaskByGender[gender]) : null};
 }
-function snapshot() {
-    const pick = slot => wardrobeSession && wardrobeHiddenSlots.has(slot) ? null : selectedPaperDollItem(slot);
+function snapshot(wardrobePreview = false) {
+    const pick = slot => wardrobePreview && wardrobeSession && wardrobeHiddenSlots.has(slot) ? null : selectedPaperDollItem(slot);
     const gender=paperDollState.selectedGender;
     const image=document.createElement('img');
     applyPaperDollCrownMask(image,gender);
@@ -94,7 +94,7 @@ function original(state) {
 async function update(state) {
     while(state.pending) {
         state.pending=false;
-        const current=snapshot(), revision=state.revision;
+        const current=snapshot(state.host.id==='wardrobe-paperdoll'), revision=state.revision;
         if (current.key===state.key && !state.dirty && (!state.canvas.hidden || current.unsupported)) {
             if(!state.canvas.hidden) {
                 state.host.querySelectorAll('.char-layer').forEach(n=>n.style.visibility='hidden');
