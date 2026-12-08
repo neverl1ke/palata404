@@ -1,0 +1,52 @@
+{
+  "source": {
+    "page": "https://chatgpt.com/space/page_1cc25998da7481919bb8b6446a690496",
+    "sha256": "22bb76a94e0b692ee95f54b563262ee6cac6046039d2d9283bc37315e753165c",
+    "authoredFile": null,
+    "authoredSha256": "a6941489f0122cb41ff870f084025802532e343f8fc746d25ea0ff38fdfee543",
+    "scope": "Lossless 1:1 standalone hero crop, no avatar pixels, no scaling. RGB donor from original approved JPEG board, not recovered native game overlay or original alpha PNG.",
+    "label": "Погоджений арт шолома БР-3"
+  },
+  "sourceCrop": [
+    10,
+    11,
+    334,
+    362
+  ],
+  "frame": [
+    941,
+    1672
+  ],
+  "registrationNote": "Separate the approved standalone helmet from its uniform paper matte.",
+  "variants": {
+    "male": {
+      "sha256": "909b74bb1919ad385ddbd725c008b553fbe3a2445ca0dfe6b6965d6d9bdb9acc",
+      "fit": [
+        376,
+        23,
+        192,
+        221
+      ],
+      "registrationNote": "Lower the center of the chin strap without moving its side anchors."
+    },
+    "female": {
+      "sha256": "c6424b30735ebbd3d8c69a5bea55bcb68dfd6646b98e6688061a78bbef4fa76f",
+      "fit": [
+        378,
+        24,
+        190,
+        210
+      ],
+      "registrationNote": "Seat the central chin strap against the lower jaw. The side anchors and shell retain their registration.",
+      "strapEditBounds": [
+        403,
+        175,
+        540,
+        254
+      ]
+    },
+    "thumbnail": {
+      "sha256": "0d44c22da767a7b0f808a4bd29a912fc9d817de82279ca44904f490806e4cb52"
+    }
+  }
+}

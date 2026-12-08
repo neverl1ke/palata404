@@ -1,6 +1,6 @@
 /** Game adapter. Inventory and Paper Doll remain the only owners of saved state. */
 import { ApprovedAvatar as AvatarEngine } from './approved/avatar.mjs?v=0c3cc02c5739';
-import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=bc0bbf39ec41';
+import { PoseClothing, isPoseClothing } from './pajamas.mjs?v=30b17208d057';
 const instances = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const absolute = path => new URL('../' + path, import.meta.url).href;
@@ -62,10 +62,11 @@ function snapshot(wardrobePreview = false) {
     const crown=polygon ? polygon[1].split(',').map(p=>p.trim().split(/\s+/).map((v,i)=>parseFloat(v)*[941,1672][i]/100)) : null;
     const clothing=['upperBody','outerwear','armor','loadout','gloves','pants','footwear','back','accessory'].map(pick);
     const unsupported=clothing.some(item=>item && !isPoseClothing(item) && paperDollItemLayers(item,gender).some(p=>paperDollImageCandidates(p,gender).length));
-    const weapon=pick('weapon');
-    return {gender,face:paperDollRenderedFace(gender) || null,faceId:paperDollState.appearance.face,hair:selectedPaperDollItem('hair'),headwear:selectedPaperDollItem('headwear'),
+    const weapon=pick('weapon'),headwear=pick('headwear');
+    const hair=paperDollHeadwearCoversHair(headwear,gender)?null:pick('hair');
+    return {gender,face:paperDollRenderedFace(gender) || null,faceId:paperDollState.appearance.face,hair,headwear,
         beard:selectedPaperDollItem('beard'),beardColor:paperDollState.appearance.beardColor,color:paperDollState.appearance.hairColor,crown,unsupported,clothing:clothing.filter(isPoseClothing),weapon:weapon?.avatarWeapon ? (weapon.modelId || weapon.id) : null,
-        key:JSON.stringify([gender,paperDollState.activeViewMode,paperDollState.appearance,weapon?.id,clothing.map(i=>i?.id),selectedPaperDollItem('headwear')?.id])};
+        key:JSON.stringify([gender,paperDollState.activeViewMode,paperDollState.appearance,weapon?.id,clothing.map(i=>i?.id),headwear?.id])};
 }
 function present(state) {
     const output=state.engine.canvas;

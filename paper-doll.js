@@ -6,7 +6,10 @@ function emptyPaperDollLoadout() {
     return Object.fromEntries(PAPER_DOLL_LAYER_ORDER.filter(slot => slot !== 'baseBody' && slot !== 'hair' && slot !== 'beard').map(slot => [slot, null]));
 }
 
-function isCombatPaperDollItem(item) { return Boolean(item && (['weapon','armor'].includes(item.slot) || ['weapon','helmet','armor'].includes(item.inventoryCategory))); }
+function isCombatPaperDollItem(item) {
+    if (!item || (item.slot === 'headwear' && item.allowPatientAppearance === true)) return false;
+    return ['weapon','armor'].includes(item.slot) || ['weapon','helmet','armor'].includes(item.inventoryCategory);
+}
 
 function normalizePaperDollState(value, legacy = {}) {
     const valid = value && typeof value === 'object' && !Array.isArray(value) && [1,2].includes(value.schemaVersion);
@@ -362,6 +365,11 @@ function paperDollKeptGarmentSource(source,masks){
     return paperDollKeptGarmentCache.get(key);
 }
 
+// A helmet hides the rendered hair only; the saved hairstyle remains selected.
+function paperDollHeadwearCoversHair(item, selectedGender) {
+    return item?.coversHair === true && paperDollItemLayers(item, selectedGender)
+        .some(part => paperDollImageCandidates(part, selectedGender).some(path => !failedPaperDollImages.has(path)));
+}
 function renderPaperDollLayersAt(host, prefix = '') {
     if (!host) return;
     const selectedGender = paperDollState.selectedGender;
@@ -369,12 +377,15 @@ function renderPaperDollLayersAt(host, prefix = '') {
     host.style.setProperty('--paper-doll-ratio', String(PAPER_DOLL_FRAME.width / PAPER_DOLL_FRAME.height));
     host.setAttribute('aria-label', `${selectedGender === 'female' ? 'Жінка' : 'Чоловік'} · ${paperDollState.activeViewMode === 'combat' ? 'Трип' : 'Пацієнт'}`);
     const extraLayers = new Set();
+    const visibleHeadwear = wardrobeSession && prefix === 'wardrobe-' && wardrobeHiddenSlots.has('headwear') ? null : selectedPaperDollItem('headwear');
+    const coveredHair = paperDollHeadwearCoversHair(visibleHeadwear, selectedGender);
     PAPER_DOLL_LAYER_ORDER.forEach((slot, index) => {
         const definition = PAPER_DOLL_SLOTS[slot];
         if (!definition) return;
-        const item = wardrobeSession && prefix === 'wardrobe-' && wardrobeHiddenSlots.has(slot) ? null : slot === 'baseBody' ? { image: PAPER_DOLL_BODIES[selectedGender] } : slot === 'face' ? paperDollRenderedFace(selectedGender) : selectedPaperDollItem(slot);
+        const hidden = wardrobeSession && prefix === 'wardrobe-' && wardrobeHiddenSlots.has(slot) || slot === 'hair' && coveredHair;
+        const item = hidden ? null : slot === 'baseBody' ? { image: PAPER_DOLL_BODIES[selectedGender] } : slot === 'face' ? paperDollRenderedFace(selectedGender) : selectedPaperDollItem(slot);
         const parts = paperDollItemLayers(item || {}, selectedGender);
-        const review = slot === 'hair' && maleHairReviewFor(selectedGender, paperDollState.appearance.face, item?.id);
+        const review = slot === 'hair' && item && maleHairReviewFor(selectedGender, paperDollState.appearance.face, item.id);
         const layered = (Array.isArray(item?.layers) && item.layers.length > 0) ||
             Boolean(review && (review.layers[item.id] || MALE_HAIR_REVIEW.shared[item.id]));
         // A multipart hair front reuses this stable root. Clearing it here would

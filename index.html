@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
 <link rel="stylesheet" href="raid-hud.css?v=63c6ad485683">
+<link rel="stylesheet" href="quartermaster.css?v=5f2ae9463d0d">
 <link rel="stylesheet" href="paper-material.css?v=ccc6ec2f4361">
 <link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
 <link rel="stylesheet" href="ui-text-alignment.css?v=6479b44fdad4">
@@ -408,6 +409,7 @@
     <script src="paper-doll-data.js?v=f1ac22411716" defer></script>
     <script src="pajama-data.js?v=81a42939798e" defer></script>
     <script src="underarmor-data.js?v=6be99ecf60f8" defer></script>
+    <script src="equipment-data.js?v=d5e6a400feb0" defer></script>
     <script src="outline-manifest.js?v=d3136a12e18c" defer></script>
     <script src="outline-finish.js?v=925dc0565332" defer></script>
     <script src="hair-color.js?v=9992402faf4f" defer></script>
@@ -415,15 +417,15 @@
     <script src="female-hair-fit.js?v=9b2e85e6aac5" defer></script>
     <script src="male-hair-fit-data.js?v=99f75a9f213d" defer></script>
     <script src="male-hair-fit.js?v=bf7735c664ca" defer></script>
-    <script src="paper-doll.js?v=93033d7fc87c" defer></script>
+    <script src="paper-doll.js?v=65b653a5878e" defer></script>
     <script src="rehab-training.js?v=2852c59b87f4" defer></script>
     <script src="weapon-system.js?v=56d598b2b8fa" defer></script>
-    <script src="weapon-runtime.js?v=170ac81393b4" defer></script>
+    <script src="weapon-runtime.js?v=372cfc322cad" defer></script>
     <script src="appearance-icons.js?v=c2c6cfbc83f8" defer></script>
     <script src="wardrobe.js?v=f7526db229ae" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
-    <script src="wardrobe-archive.js?v=2cc4980cab6c" defer></script>
-    <script src="script.js?v=24cf405f9b60" defer></script>
+    <script src="wardrobe-archive.js?v=d77b4ffeaa50" defer></script>
+    <script src="script.js?v=47ef6c359f01" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -744,7 +746,7 @@
     </article>
 </div>
 
-<script type="module" src="avatar-core/game-preview.mjs?v=811c85f74222"></script>
+<script type="module" src="avatar-core/game-preview.mjs?v=5109704bd637"></script>
 <script src="hud-card.js?v=4f70fe15d49d" defer></script>
     <script src="hud-main.js?v=1aa0f4d08826" defer></script>
     <script src="room-projection.js?v=baa9f2b97440" defer></script>
@@ -755,8 +757,8 @@
 <script src="room-door-rattle.js?v=bd36015147bc" defer></script>
 <script src="scene-loading.js?v=694da03e74b2" defer></script>
 <script src="quest-job-model.js?v=b58428465860" defer></script>
-<script src="quest-engine.js?v=db8c615e33a1" defer></script>
-<script src="quest-art.js?v=c488b129e9c9" defer></script>
+<script src="quest-engine.js?v=958945f2f6cc" defer></script>
+<script src="quest-art.js?v=e78b6ada8a7c" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
 <script src="rehab-pullup-renderer.js?v=84a9fc8389a6" defer></script>
 <script src="rehab-pullups.js?v=00b3c34617ca" defer></script>
@@ -767,7 +769,7 @@
 <script src="rehab-exercises.js?v=9d26cde4a582" defer></script>
 <script src="rehab-scene-masks.js?v=688b2bc944f1" defer></script>
 <script src="rehab-scene.js?v=63ff2302f83a" defer></script>
-<script src="quest-scenes.js?v=1b2a97875302" defer></script>
+<script src="quest-scenes.js?v=97cbfe954c40" defer></script>
 <script src="rehab-training-ui.js?v=bdd620496f48" defer></script>
 <script src="assets/quest-bed/geometry.js?v=091c54727fe0" defer></script>
 <script src="quest-bed-art-candidates.js?v=045056e25c80" defer></script>
@@ -778,7 +780,8 @@
 <script src="quest-notes.js?v=92a8df51be3b" defer></script>
 <script src="quest-dialogues.js?v=297dfbb197ae" defer></script>
 <script src="quest-journal.js?v=478b93a3b25c" defer></script>
-<script src="quest-prototype.js?v=82f92a8cad01" defer></script>
+<script src="quartermaster.js?v=b6726fd464fc" defer></script>
+<script src="quest-prototype.js?v=64a5a9da2bd2" defer></script>
 <script src="raid-hud.js?v=2af17a847df6" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>

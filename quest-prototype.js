@@ -50,6 +50,113 @@ const journal=window.PalataQuestJournal.mount(tasks);
 const journalParts=[...tasks.children],dossier=document.createElement('section');dossier.className='quest-dossier hidden';tasks.append(dossier);let dossierId=null,dossierSelected=null,journalReturn=null;
 const map=byId('map-floors-view');map.classList.add('quest-floor');byId('map-modal').querySelector('.map-clipboard-body').classList.add('quest-map-sheet');
 const mapHome=byId('map-modal').querySelector('.map-clipboard-body');const locationScreen=document.createElement('main');locationScreen.id='quest-location-screen';locationScreen.classList.add('hidden');locationScreen.setAttribute('aria-label','Локация');document.body.append(locationScreen);
+const quartermasterStock = [
+ {id:'small-medkit', medicine:MEDICAL_ITEMS.hp_10},
+ {id:'large-medkit', medicine:MEDICAL_ITEMS.hp_full}
+].map(({id,medicine})=>({id,medicine,name:medicine.name,description:medicine.effectDesc,icon:medicine.icon,cost:medicine.cost}));
+quartermasterStock.push({
+ id:'equipment-part', name:'Деталь спорядження', description:'Для поліпшення зброї та встановлення модулів', icon:'gear', cost:60
+});
+
+// Section A trades only the listed class I–III vests. Existing inventory has its own equipment rules.
+const quartermasterVestOffers = Object.freeze({
+ 'armor-br2':{visualId:'gear-br2',cost:100,armorBonus:36},
+ 'armor-br3':{visualId:'gear-br3',cost:160,armorBonus:46}
+});
+const quartermasterGearOffers = {
+ ...quartermasterVestOffers,
+ 'helmet-br3':{visualId:'gear-helmet-br3',cost:65,armorBonus:16},
+ 'helmet-br6':{visualId:'gear-helmet-br6',cost:140,armorBonus:24}
+};
+for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOffers)){
+ const visual=PAPER_DOLL_ITEMS.find(item=>item.id===visualId);
+ if(!visual?.inventoryName||!['armor','helmet'].includes(visual.inventoryCategory))continue;
+ const equipment={
+  name:visual.inventoryName, icon:visual.icon, category:visual.inventoryCategory,
+  armorBonus, count:1, desc:'Спорядження зі складу Степана. Дає захист у бою після надягання.'
+ };
+ quartermasterStock.push({
+  id, name:equipment.name, icon:equipment.icon, image:visual.thumbnail,
+  category:equipment.category==='helmet'?'helmets':'armor',
+  description:`+${armorBonus} до броні`, cost, equipment,
+  owned:()=>inventory.some(item=>item.category===equipment.category&&item.name===equipment.name&&item.count>0)
+ });
+}
+
+for(const id of ['gear-slate-shirt','gear-sand-pants','gear-burgundy-sneakers']){
+ const visual=PAPER_DOLL_ITEMS.find(item=>item.id===id&&item.availableByDefault);
+ if(!visual)continue;
+ quartermasterStock.push({
+  id, name:visual.name, icon:visual.icon, image:visual.thumbnailByGender?.male,
+  description:visual.description, category:'clothing', wardrobe:true
+ });
+}
+
+function isQuartermasterRoom(room){
+ return room==='quartermaster' && state.mode==='trip';
+}
+
+function canTradeWithQuartermaster(){
+ return isQuartermasterRoom(state.room) && locationView && !travelling && !isBattleActive;
+}
+
+function purchaseQuartermasterItem(id){
+ if(!canTradeWithQuartermaster())return {ok:false,message:'Степан торгує у своїй коморі в Трипі.'};
+ if(protectedSave||rewardRecoveryError)return {ok:false,message:'Збереження потребує відновлення. Срібло залишилося в профілі.'};
+ if(typeof id==='string'&&id.startsWith('armor-')&&!Object.hasOwn(quartermasterVestOffers,id)){
+  return {ok:false,message:'Степан продає лише зазначені в каталозі бронежилети I–III класів.'};
+ }
+ const item=quartermasterStock.find(entry=>entry.id===id);
+ if(!item)return {ok:false,message:'Цього товару немає.'};
+ if(item.wardrobe)return {ok:false,message:'Цей одяг уже доступний у гардеробі.'};
+ const result=weaponTransaction(()=>{
+  if(item.owned?.())return {ok:false,error:'Цей предмет уже є в інвентарі.'};
+  if(!canAffordWeaponCost({silver:item.cost}))return {ok:false,error:'Бракує срібла.'};
+  stats.silver-=item.cost;
+  if(item.medicine)addMedicalItemToInventory(item.medicine);
+  else if(item.equipment)inventory.push({...item.equipment});
+  else stats.equipmentParts+=1;
+  return {ok:true};
+ });
+ if(!result.ok)return {ok:false,message:result.error};
+ if(item.medicine||item.equipment)renderMinecraftStash();
+ return {ok:true,message:`Придбано: ${item.name}.`};
+}
+
+const quartermaster = window.PalataQuartermaster?.mount({
+ canTrade:canTradeWithQuartermaster,
+ purchase:purchaseQuartermasterItem,
+ balance:()=>stats.silver,
+ stock:quartermasterStock,
+ restoreFocus:previous=>{
+  const actor=previous?.hasAttribute('data-quartermaster-character')&&locationScreen.querySelector('[data-quartermaster-character]');
+  return actor||locationScreen.querySelector('[data-quartermaster-open]');
+ }
+});
+
+function makeQuartermasterButton(){
+ const trade=button('Степан · торгівля',()=>{
+  if(canTradeWithQuartermaster()&&closeOtherModals(['quartermaster-modal']))quartermaster.open(trade);
+ });
+ trade.lang='uk';
+ trade.setAttribute('aria-haspopup','dialog');
+ trade.setAttribute('aria-controls','quartermaster-modal');
+ return trade;
+}
+
+function renderQuartermasterScene(scene,tools){
+ if(!quartermaster||!canTradeWithQuartermaster())return;
+ const shortcut=makeQuartermasterButton();
+ shortcut.dataset.quartermasterOpen='';
+ tools.append(shortcut);
+
+ const actor=makeQuartermasterButton();
+ actor.dataset.quartermasterCharacter='';
+ const label=document.createElement('span');
+ label.textContent=actor.textContent;
+ actor.replaceChildren(label);
+ scene.append(actor);
+}
 const officialHeader=document.createElement('div');officialHeader.className='quest-official-header';officialHeader.innerHTML='<document-header variant="left" department="ПЛАН ДЕСЯТОГО ЭТАЖА" scale="compact"></document-header><document-stamp type="service" rotate="-5"></document-stamp><document-stamp type="seal" rotate="8"></document-stamp>';byId('map-modal').querySelector('.map-clipboard-header').append(officialHeader);byId('map-modal').setAttribute('aria-label','Карта этажей');byId('map-modal').querySelector('.btn-close-map').setAttribute('aria-label','Закрыть окно');
 // A single quest checkpoint holds position and the live raid together. Production
 // payouts remain exclusively owned by handleVictory's durable reward journal.
@@ -311,12 +418,12 @@ function switchHint(host,g){
 
 function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);return b;}
 const roomDescriptions={
- ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: шкаф с хозяйственным резервом и припасами.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка с замком на выходе.'
+ ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: шкаф с хозяйственным резервом и припасами.',quartermaster:'Комора Степана: він торгує припасами для тих, хто заходить у Трип.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка с замком на выходе.'
 };
 const doorIcon='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 28V2h18v26M1 28h22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 27V5l12-2v24Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="16" r="1.3" fill="currentColor"/></svg>';
 let selectedRoom=null,roomInfoCollapsed=state.room==='gym',planScrollLeft=0,planScrollTop=0,paperPlacement={key:null,side:'right'};
 function showRoomPreview(id,{focus=false}={}){
- if(!E.rooms[id])return;selectedRoom=id;
+ if(!E.rooms[id]||!roomShownOnMap(id))return;selectedRoom=id;
  const sidebar=map.querySelector('.quest-map-sidebar');if(!sidebar)return;
  sidebar.querySelector('.quest-room-preview')?.remove();
  const card=document.createElement('section');card.id='quest-room-preview';card.className='quest-room-preview';card.setAttribute('aria-live','polite');
@@ -332,11 +439,23 @@ function showRoomPreview(id,{focus=false}={}){
  window.PalataCompactUI?.previewOpened();
  if(focus)requestAnimationFrame(()=>{if(card.isConnected&&card.getClientRects().length){if(matchMedia('(max-width:900px)').matches)card.scrollIntoView({block:'nearest'});title.focus({preventScroll:true});}});
 }
+function roomShownOnMap(id){
+ return id!=='quartermaster'||E.roomAvailable(state,id);
+}
+function renderQuartermasterPlan(figure){
+ if(!roomShownOnMap('quartermaster'))return;
+ const annex=document.createElement('div');
+ annex.className='quest-quartermaster-plan';
+ annex.setAttribute('aria-hidden','true');
+ annex.innerHTML='<svg viewBox="70 280 1610 850" preserveAspectRatio="none"><path class="quest-quartermaster-passage" d="M100 740H85V390H110"/><rect class="quest-quartermaster-room" x="110" y="300" width="205" height="118"/><path class="quest-quartermaster-door" d="M110 371V408m0 -37h35a35 35 0 0 1 -35 35"/></svg>';
+ figure.append(annex);
+}
 function renderRoomDescriptions(host){
  const details=document.createElement('details');details.className='quest-map-descriptions';
  const summary=document.createElement('summary');summary.textContent='Описания помещений';
  const list=document.createElement('div');list.className='quest-map-description-list';
  for(const [id,room] of Object.entries(E.rooms)){
+  if(!roomShownOnMap(id))continue;
   const control=button(room[1],()=>showRoomPreview(id,{focus:true}));
   control.dataset.previewRoom=id;control.setAttribute('aria-expanded',String(selectedRoom===id));
   control.setAttribute('aria-controls','quest-room-preview');list.append(control);
@@ -346,7 +465,7 @@ function renderRoomDescriptions(host){
 function openRoom(id){
  if(!E.rooms[id]||travelling)return;
  if(isBattleActive){reopenNurseBattle();return;}
- if(!E.accessible(state,E.rooms[id][0])){showRoomPreview(id,{focus:true});return;}
+ if(!E.roomAvailable(state,id)){showRoomPreview(id,{focus:true});return;}
  selectedRoom=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);interaction=null;
  if(id===state.room){
   const keyboard=document.activeElement?.matches(':focus-visible');
@@ -390,11 +509,12 @@ function c1ActionInRoom(room=state.room){
  return room==='collector'?'supplyNote':null;
 }
 function initialRoomPaperCollapsed(room){
+ if(quartermaster&&isQuartermasterRoom(room))return true;
  const c1Action=c1ActionInRoom(room);
  return room==='gym'||!!c1Action&&E.actions({...state,room}).some(action=>action.id===c1Action);
 }
 function focusRoomArrival(){
- const primary=locationScreen.querySelector('.painted-target[data-c1-direct]');
+ const primary=locationScreen.querySelector('.painted-target[data-c1-direct]')||locationScreen.querySelector('[data-quartermaster-character]');
  (primary||locationScreen.querySelector('[data-room-info-toggle]'))?.focus({preventScroll:true});
 }
 function isC1Inspection(id){return !!id&&id===c1ActionInRoom();}
@@ -571,7 +691,7 @@ if(interaction && info.querySelector('[data-choice],.scene-document-actions'))ro
 info.classList.toggle('is-collapsed',roomInfoCollapsed);
 const collapsedLabel=state.room==='gym'?'Карта восстановления':'Описание и задания';
 const toggle=button(roomInfoCollapsed?collapsedLabel:'Свернуть описание',()=>{const collapsed=info.classList.toggle('is-collapsed');roomInfoCollapsed=collapsed;toggle.textContent=collapsed?collapsedLabel:'Свернуть описание';toggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)positionRoomPaper(scene,info);});toggle.setAttribute('aria-expanded',String(!roomInfoCollapsed));toggle.dataset.roomInfoToggle='true';
-tools.append(back,toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
+tools.append(back);renderQuartermasterScene(scene,tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
 
 
 function workbenchKeyboardContinuation(current,kind,{op,value},previousFocus){
@@ -630,12 +750,13 @@ function renderWorkLocation(){
 }
 
 function renderMap(){if(travelling)return;if(locationView){renderWorkLocation();return;}const previousPlan=map.querySelector('.quest-blueprint-viewport'),planFocused=document.activeElement===previousPlan,mapTop=map.scrollTop;if(previousPlan?.getClientRects().length){planScrollLeft=previousPlan.scrollLeft;planScrollTop=previousPlan.scrollTop;}const planLeft=planScrollLeft,planTop=planScrollTop;if(!locationScreen.classList.contains('hidden')){mapHome.append(map);locationScreen.classList.add('hidden');byId('map-modal').classList.remove('hidden');window.PalataCompactUI?.setMapView('plan');}map.classList.remove('quest-location');byId('map-title-text').textContent='10-Й ЭТАЖ';byId('map-floors-view').classList.remove('hidden');byId('map-single-floor-view').classList.add('hidden');map.replaceChildren();const status=document.createElement('h3');status.textContent=`${state.mode==='trip'?'Трип':'Пациент'} · ${E.rooms[state.room][1]}`;map.append(status);const note=document.createElement('p');note.textContent=(state.allSectionsUnlocked?'Все секции открыты отдельной кнопкой. ':'')+(state.mode==='patient'?'Пациент: штриховки нет, все секции доступны. ':'Трип: B '+(E.accessible(state,'B')?'открыта':'закрыта: требуется осмотреть переход A/B')+'; C '+(E.accessible(state,'C')?'открыта':'закрыта: требуется проверить замок B/C')+'. ')+'Пациент: A–B–C, без спуска. Трип: '+['A','B','C'].filter(x=>E.accessible({...state,mode:'trip'},x)).join('–')+'. Режим меняется красным переключателем. Серебро: '+stats.silver+' · Таблетки: '+stats.pills+(state.materials?' · Архив старых тестовых материалов: '+state.materials:'')+'.';map.append(note);const figure=document.createElement('figure');figure.className='quest-blueprint';figure.setAttribute('aria-label','План десятого этажа редакции 04 с интерактивными точками');
-const img=document.createElement('img');img.src='quest-plan.svg';img.alt='Общий план Пациента и Трипа: секции A, B, C; палаты 404–408, медпункт, процедурная, кабинет врача и лестница.';img.className='quest-blueprint-image';figure.append(img);
+const img=document.createElement('img');img.src='quest-plan.svg';img.alt='Общий план Пациента и Трипа: секции A, B, C; палаты 404–408, медпункт, процедурная, кабинет врача и лестница.';img.className='quest-blueprint-image';figure.append(img);renderQuartermasterPlan(figure);
 for(const [id,spec] of Object.entries(E.mapLabels)){const [l,t,r,b]=spec.box;const label=document.createElement('span');label.className='quest-plan-label';label.dataset.labelRoom=id;label.lang='ru';label.textContent=spec.text;label.title=spec.full;label.setAttribute('aria-label',spec.full);label.style.left=((l-70)/1610*100)+'%';label.style.top=((t-280)/850*100)+'%';label.style.width=((r-l)/1610*100)+'%';label.style.height=((b-t)/850*100)+'%';figure.append(label);}const origin=document.createElement('span');origin.className='quest-plan-origin-mask';origin.setAttribute('aria-hidden','true');figure.append(origin);
 for(const sec of ['B','C'])if(!E.accessible(state,sec)){const shade=document.createElement('div');shade.className='quest-locked-zone';shade.dataset.section=sec;shade.style.clipPath='polygon('+E.sectionPolygons[sec].map(p=>((p[0]-70)/1610*100)+'% '+((p[1]-280)/850*100)+'%').join(',')+')';shade.setAttribute('aria-label','Секция '+sec+' закрыта');figure.append(shade);}
 const reachable=E.destinations(state),guidance=earlyStoryGuide()||(focusQuest?guideFor(focusQuest):null),target=guidance?.room||focusRoom;
 
 for(const [id,point] of Object.entries(E.pins)){
+ if(!roomShownOnMap(id))continue;
  const current=id===state.room,locked=!E.accessible(state,E.rooms[id][0]),available=reachable.includes(id);
  const label=locked?'×':id==='A'||id==='B'||id==='C'?id:id.startsWith('ward')?id.slice(4):id==='stairs'?'↓':'•';
  const pin=button('',()=>selectRoomDoor(id),false);pin.innerHTML=doorIcon;pin.dataset.room=id;
@@ -645,8 +766,11 @@ for(const [id,point] of Object.entries(E.pins)){
  const outcomes=window.PalataQuestStateView?.forRoom(E,state,id)||[];if(outcomes.length){const outcome=outcomes[0],mark=document.createElement('span');mark.className='quest-map-outcome';mark.dataset.roomOutcome=outcome.id;mark.dataset.outcomeStatus=outcome.status;mark.setAttribute('aria-hidden','true');mark.textContent=outcome.mark;pin.append(mark);pin.title+=' · '+outcomes.map(item=>item.label).join('; ');}
  pin.setAttribute('aria-label',pin.title);if(current)pin.setAttribute('aria-current','location');figure.append(pin);
 }
-for(const [sec,x] of [['A',16],['B',49],['C',81]]){const label=document.createElement('span');label.className='plan-section-caption';label.textContent='СЕКЦИЯ '+sec;label.style.left=x+'%';figure.append(label);}const planViewport=document.createElement('div');planViewport.className='quest-blueprint-viewport';planViewport.setAttribute('role','region');planViewport.setAttribute('aria-label','План этажа · прокрутка по горизонтали и вертикали');planViewport.tabIndex=0;planViewport.addEventListener('scroll',()=>{if(planViewport.getClientRects().length){planScrollLeft=planViewport.scrollLeft;planScrollTop=planViewport.scrollTop;}},{passive:true});planViewport.append(figure);map.append(planViewport);planViewport.scrollLeft=planLeft;planViewport.scrollTop=planTop;if(planFocused)planViewport.focus({preventScroll:true});const legend=document.createElement('p');legend.className='quest-map-legend';legend.textContent='УСЛОВНЫЕ ОБОЗНАЧЕНИЯ\nДверь с синей меткой — вы здесь\nЗелёная дверь — проход доступен\nОдно нажатие — войти\nОписания помещений — в панели «Описание и действия»\n× Штриховка — закрыто в Трипе\n◎ Золотой контур — цель задания\nМетка у двери — подтверждённое состояние; подробности в описании.';const sidebar=document.createElement('aside');sidebar.className='quest-map-sidebar';sidebar.setAttribute('aria-label','Действия и подсказка карты');sidebar.tabIndex=0;const names=document.createElement('p');names.className='quest-room-key';names.textContent='КОМНАТЫ\n'+Object.values(E.mapLabels).map(x=>x.text+' — '+x.full).join('\n');sidebar.append(legend);renderRoomDescriptions(sidebar);map.append(sidebar);
-const heading=document.createElement('h4');heading.textContent='Действия в этой комнате';sidebar.append(heading);const acts=document.createElement('div');acts.className='quest-actions';for(const a of E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;acts.append(b);}acts.append(button('Войти в текущую комнату',()=>{locationView=true;renderMap();}));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Открыть задания',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map);}
+for(const [sec,x] of [['A',16],['B',49],['C',81]]){const label=document.createElement('span');label.className='plan-section-caption';label.textContent='СЕКЦИЯ '+sec;label.style.left=x+'%';figure.append(label);}const planViewport=document.createElement('div');planViewport.className='quest-blueprint-viewport';planViewport.setAttribute('role','region');planViewport.setAttribute('aria-label','План этажа · прокрутка по горизонтали и вертикали');planViewport.tabIndex=0;planViewport.addEventListener('scroll',()=>{if(planViewport.getClientRects().length){planScrollLeft=planViewport.scrollLeft;planScrollTop=planViewport.scrollTop;}},{passive:true});planViewport.append(figure);map.append(planViewport);planViewport.scrollLeft=planLeft;planViewport.scrollTop=planTop;if(planFocused)planViewport.focus({preventScroll:true});const legend=document.createElement('p');legend.className='quest-map-legend';legend.textContent='УСЛОВНЫЕ ОБОЗНАЧЕНИЯ\nДверь с синей меткой — вы здесь\nЗелёная дверь — проход доступен\nОдно нажатие — войти\nОписания помещений — в панели «Описание и действия»\n× Штриховка — закрыто в Трипе\n◎ Золотой контур — цель задания\nМетка у двери — подтверждённое состояние; подробности в описании.';const sidebar=document.createElement('aside');sidebar.className='quest-map-sidebar';sidebar.setAttribute('aria-label','Действия и подсказка карты');sidebar.tabIndex=0;const names=document.createElement('p');names.className='quest-room-key';names.textContent='КОМНАТЫ\n'+Object.entries(E.mapLabels).filter(([id])=>roomShownOnMap(id)).map(([,x])=>x.text+' — '+x.full).join('\n');sidebar.append(legend);renderRoomDescriptions(sidebar);map.append(sidebar);
+const heading=document.createElement('h4');heading.textContent='Действия в этой комнате';sidebar.append(heading);const acts=document.createElement('div');acts.className='quest-actions';for(const a of E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;acts.append(b);}acts.append(button('Войти в текущую комнату',()=>{
+ if(quartermaster&&isQuartermasterRoom(state.room)){openRoom(state.room);return;}
+ locationView=true;renderMap();
+}));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Открыть задания',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map);}
 function scheduleCollector(){clearTimeout(collectorWake);const remaining=state.collectorAt+60000-Date.now();if(remaining>0)collectorWake=setTimeout(()=>{if(state.room==='collector'&&!interaction&&!travelling&&!isBattleActive)renderMap();},remaining);}
 function refresh(){sync();originalUpdate();save();byId('current-location-name').textContent=E.rooms[state.room][1];byId('current-location-desc').textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const b=document.querySelector('.room-trip-switch');b.disabled=false;b.setAttribute('aria-pressed',String(state.mode==='trip'));b.setAttribute('aria-label',state.mode==='trip'?'Выйти из Трипа':'Войти в Трип');b.querySelector('.room-action-label').textContent=state.mode==='trip'?'Выйти из Трипа':'Войти в Трип';b.title='Переключить режим';b.dataset.mode=state.mode;document.querySelector('.hospital-hud').dataset.roomMode=state.mode;renderTasks();renderMap();scheduleCollector();}
 function dispatch(event){
@@ -671,7 +795,7 @@ function dispatch(event){
    if(result.reward?.kind==='collector')for(const [currency,amount] of Object.entries(collectorPayout))stats[currency]+=amount;
    if(result.reward?.kind==='job'){
     stats.silver+=result.reward.silver;reachedLevels=addExperience(result.reward.exp,false);
-    if(result.reward.medical){const item=MEDICAL_ITEMS[result.reward.medical],existing=inventory.find(x=>x.name===item.name&&x.category==='meds');if(existing)existing.count++;else inventory.push({...item,count:1});}
+    if(result.reward.medical)addMedicalItemToInventory(MEDICAL_ITEMS[result.reward.medical]);
    }
    state.transaction++;if(event.type!=='work'||result.completed)state.lastReceipt=result.message;
    const receipt=result.reward?.kind==='collector'?result.reward:{kind:'quest',id:'transaction:'+state.transaction};
