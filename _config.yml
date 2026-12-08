@@ -238,6 +238,8 @@ exclude:
   - "review/female-two-approved-20261104/braids-approval.json"
   - "review/female-two-approved-20261104/curls-approval.json"
   - "review/female-two-approved-20261104/integration.json"
+  - "review/floor09-evacuation/patient.png"
+  - "review/floor09-evacuation/trip.png"
   - "review/floor09-fixator/reaction.jpg"
   - "review/floor09-live/playthrough.mp4"
   - "review/floor09-sisters/903-exam.jpg"

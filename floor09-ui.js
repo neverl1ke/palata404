@@ -1,53 +1,106 @@
 /* Floor 09 presentation. Progress, travel, mode and battles belong to the controller. */
 (() => {
     'use strict';
-    const layouts={A:['901','902','903','904','905','914'],B:['906','907','908','909','913'],C:['910','911','912']};
+    const gateSides={AB:['A','B'],BC:['B','C']};
     const states=new WeakMap(),battles=new WeakMap();
     let serial=0;
     const text=value=>typeof value==='string'||typeof value==='number'?String(value):'';
     function node(tag,className,content){const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=text(content);return el;}
     function button(label,callback,data){const el=node('button','floor09-button',label);el.type='button';if(data)for(const [key,value]of Object.entries(data))el.dataset[key]=value;el.addEventListener('click',callback);return el;}
     function reason(content,className='floor09-reason'){return node('p',className,content);}
-    function act(state,id,anchor){if(typeof state.handlers.act==='function')state.handlers.act(id,anchor);}
+    function act(state,id,anchor){if(typeof state.handlers.act==='function')return state.handlers.act(id,anchor);}
     function packageReady(view,encounter){return encounter.packageReady===true||view.encounterPackageReady===true;}
     function roomFor(view,id){return (Array.isArray(view.rooms)?view.rooms:[]).find(room=>String(room.id)===String(id));}
-    function setPanel(state,panel){state.panel=panel;state.root.dataset.panel=panel;for(const tab of state.root.querySelectorAll('[data-floor09-panel]')){const active=tab.dataset.floor09Panel===panel;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;}}
-    function selectRoom(state,id){state.selected=String(id);state.resetScroll=true;setPanel(state,'room');draw(state);state.root.querySelector('.floor09-room-title')?.focus({preventScroll:true});}
+    function rememberMapScroll(state){
+        const viewport=state.root.querySelector('.floor09-map-viewport');
+        if(viewport?.getClientRects().length){
+            state.mapScrollLeft=viewport.scrollLeft;
+            state.mapScrollTop=viewport.scrollTop;
+            state.planScrollTop=viewport.closest('.floor09-plan').scrollTop;
+        }
+    }
+    function setPanel(state,panel){
+        state.panel=panel;state.root.dataset.panel=panel;
+        for(const tab of state.root.querySelectorAll('[data-floor09-panel]')){
+            const active=tab.dataset.floor09Panel===panel;
+            tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+        }
+        const viewport=state.root.querySelector('.floor09-map-viewport');
+        if(!viewport?.getClientRects().length)return;
+        const plan=viewport.closest('.floor09-plan');
+        if(state.mapScrollLeft!==undefined){
+            viewport.scrollLeft=state.mapScrollLeft;
+            viewport.scrollTop=state.mapScrollTop;
+            plan.scrollTop=state.planScrollTop;
+            return;
+        }
+        const target=viewport.querySelector('[data-floor09-room="'+state.view.room+'"]');
+        if(!target)return;
+        const marker=target.getBoundingClientRect(),frame=viewport.getBoundingClientRect();
+        const scale=frame.width/viewport.offsetWidth;
+        if(viewport.scrollWidth>viewport.clientWidth)viewport.scrollLeft+=(marker.left+marker.width/2-frame.left-frame.width/2)/scale;
+        if(viewport.scrollHeight>viewport.clientHeight)viewport.scrollTop+=(marker.top+marker.height/2-frame.top-frame.height/2)/scale;
+    }
+    function selectPanel(state,panel){rememberMapScroll(state);setPanel(state,panel);}
+    function focusRoomTitle(state){state.root.querySelector('.floor09-room-title')?.focus({preventScroll:true});}
+    function selectRoom(state,id){
+        state.selected=String(id);state.selectedGate=null;state.resetScroll=true;state.panel='room';
+        draw(state);focusRoomTitle(state);
+    }
+    function selectMapRoom(state,id){
+        const room=roomFor(state.view,id);
+        if(!room)return;
+        if(!room.available||room.staffOnly||room.current){selectRoom(state,id);return;}
+        state.selected=String(id);state.selectedGate=null;state.resetScroll=true;state.panel='room';
+        if(act(state,'move:'+id))focusRoomTitle(state);
+        else selectRoom(state,id);
+    }
+    function gateOpen(view,id){return view.mode==='patient'||view.gates?.[id]?.open===true;}
+    function selectMapGate(state,id){
+        if(!Object.hasOwn(gateSides,id))return;
+        const [near,far]=gateSides[id],from=roomFor(state.view,state.view.room)?.section;
+        const destination=from===far||from==='C'?near:far;
+        if(gateOpen(state.view,id)&&roomFor(state.view,destination)?.available){
+            selectMapRoom(state,destination);
+            return;
+        }
+        state.selectedGate=id;state.resetScroll=true;state.panel='room';
+        draw(state);focusRoomTitle(state);
+    }
+    function gateReason(view,id){
+        const gate=node('div','floor09-gate-detail');
+        gate.dataset.floor09GateReason=id;
+        const label=gateSides[id].join('/');
+        const open=gateOpen(view,id);
+        gate.append(reason('Двері '+label+(open?' відчинені.':' зачинені.')));
+        const missing=view.gates?.[id]?.missing;
+        if(!open&&missing?.length){
+            const list=node('ul','floor09-gate-missing');
+            for(const item of missing)list.append(node('li','',item));
+            gate.append(list);
+        }
+        return gate;
+    }
     function drawPlan(state){
-        const {view}=state,plan=node('section','floor09-plan');plan.id=state.prefix+'-plan';plan.setAttribute('role','tabpanel');plan.setAttribute('aria-labelledby',state.prefix+'-tab-plan');
-        const location=node('figure','floor09-location-art'),image=document.createElement('img'),patient=view.mode!=='trip',portrait=patient&&(String(view.room)==='903'?'fixator':String(view.room)==='906'?'metronome':null);
-        image.src=portrait?'assets/floor09/patient/'+portrait+'.png':'assets/floor09/hall-'+(patient?'patient':'trip')+'.png';image.alt=portrait?(portrait==='fixator'?'Фіксатор':'Метроном')+' · звичайний образ':'Реабілітаційна зала · '+(patient?'Пацієнт':'Трип');image.draggable=false;location.dataset.portrait=String(Boolean(portrait));
-        const caption=node('figcaption','','Ви тут: '+text(view.room)+' · '+text(roomFor(view,view.room)?.name));location.append(image,caption);plan.append(location);
-        const heading=node('header','floor09-section-heading');heading.append(node('h2','','План відділення'),node('p','','Схема переходів · кімнати 901–914'));plan.append(heading);
-        const route=node('p','floor09-route','901 · сходи A → секція A → секція B → секція C');plan.append(route);
-        const sections=node('div','floor09-sections');
-        for(const [section,ids]of Object.entries(layouts)){
-            const group=node('section','floor09-section');group.dataset.section=section;
-            const h=node('h3','','Секція '+section);group.append(h);
-            const corridor=roomFor(view,section);if(corridor){group.classList.add('floor09-has-corridor');const b=button('Коридор '+section,()=>selectRoom(state,section),{floor09Room:section});b.classList.add('floor09-corridor');b.dataset.current=String(String(view.room)===section);b.setAttribute('aria-pressed',String(state.selected===section));group.append(b);}
-            const rooms=node('div','floor09-rooms');
-            for(const id of ids){
-                const room=roomFor(view,id);if(!room)continue;
-                const current=String(view.room)===id,selected=state.selected===id;
-                const card=button('',()=>selectRoom(state,id),{floor09Room:id});card.className='floor09-room';card.dataset.current=String(current);card.dataset.selected=String(selected);card.dataset.available=String(room.available!==false);card.setAttribute('aria-pressed',String(selected));
-                card.setAttribute('aria-label',id+' · '+text(room.name)+(current?' · ви тут':room.available===false?' · '+text(room.reason||'доступ обмежено'):''));
-                card.append(node('strong','floor09-room-number',id),node('span','floor09-room-name',room.name||id),node('span','floor09-room-state',current?'Ви тут':room.available===false?'Доступ обмежено':id==='913'?'Вікно з коридору B':'Оглянути'));
-                if(id==='901')card.dataset.stairs='true';if(id==='913')card.dataset.service='true';rooms.append(card);
-            }
-            group.append(rooms);sections.append(group);
-        }
-        plan.append(sections);
-        const gates=node('div','floor09-gates');
-        for(const [id,label]of [['AB','A → B'],['BC','B → C']]){
-            const gate=view.gates?.[id];if(!gate)continue;
-            const item=node('div','floor09-gate');item.dataset.floor09Gate=id;item.dataset.open=String(gate.open===true);
-            item.append(node('strong','',label),node('span','',gate.open?'Прохід відкрито':gate.prepared?'Роботу виконано · потрібна перемога':'Прохід потребує підготовки'));
-            if(gate.reason)item.append(node('span','floor09-reason',gate.reason));
-            if(Array.isArray(gate.missing)&&gate.missing.length){const list=node('ul','floor09-gate-missing');for(const missing of gate.missing)list.append(node('li','',missing));item.append(list);}gates.append(item);
-        }
-        if(gates.childElementCount)plan.append(gates);
-        plan.append(node('p','floor09-plan-caption','901 — сходи A. Службове вікно 913 доступне лише з коридору B. Схема показує зв’язки приміщень.'));
+        const {view}=state,plan=node('section','floor09-plan');
+        plan.id=state.prefix+'-plan';plan.setAttribute('role','tabpanel');plan.setAttribute('aria-labelledby',state.prefix+'-tab-plan');
+        const map=globalThis.PalataFloor09Map?.render({
+            ...view,selectedRoom:state.selectedGate?null:state.selected,selectedGate:state.selectedGate
+        },{
+            selectRoom:id=>selectMapRoom(state,id),selectGate:id=>selectMapGate(state,id)
+        });
+        plan.append(map||reason('План поверху не завантажився.'));
         return plan;
+    }
+    function drawLocationArt(view){
+        const location=node('figure','floor09-location-art'),image=document.createElement('img');
+        const patient=view.mode!=='trip',portrait=patient&&(view.room==='903'?'fixator':view.room==='906'?'metronome':null);
+        image.src=portrait?'assets/floor09/patient/'+portrait+'.png':'assets/floor09/hall-'+(patient?'patient':'trip')+'.png';
+        image.alt=portrait?(portrait==='fixator'?'Фіксатор':'Метроном')+' · звичайний образ':'Реабілітаційна зала · '+(patient?'Пацієнт':'Трип');
+        image.draggable=false;location.dataset.portrait=String(Boolean(portrait));
+        const caption=node('figcaption','','Ви тут: '+text(view.room)+' · '+text(roomFor(view,view.room)?.name));
+        location.append(image,caption);
+        return location;
     }
     function appendActions(state,host,actions){
         for(const action of actions){
@@ -60,19 +113,40 @@
     function drawRoom(state){
         const {view}=state,current=roomFor(view,view.room),selected=roomFor(view,state.selected)||current;
         const sheet=node('section','floor09-paper');sheet.id=state.prefix+'-room';sheet.setAttribute('role','tabpanel');sheet.setAttribute('aria-labelledby',state.prefix+'-tab-room');sheet.tabIndex=0;
-        const heading=node('header','floor09-section-heading');heading.append(node('p','floor09-kicker',String(selected?.id)===String(view.room)?'Ви тут':'Огляд кімнати'));
-        const title=node('h2','floor09-room-title',(selected?selected.id+' · '+text(selected.name):'Кімната '+text(view.room)));title.tabIndex=-1;heading.append(title);sheet.append(heading);
-        if(String(selected?.id)===String(view.room)){
+        const here=!state.selectedGate&&selected?.current;
+        const heading=node('header','floor09-section-heading');
+        const label=state.selectedGate?'Перехід '+gateSides[state.selectedGate].join('/')
+            :selected?.staffOnly?'913 · Службове вікно'
+            :selected?selected.id+' · '+text(selected.name):'Кімната '+text(view.room);
+        if(!state.selectedGate)heading.append(node('p','floor09-kicker',here?'Ви тут':'Огляд кімнати'));
+        const title=node('h2','floor09-room-title',label);title.tabIndex=-1;heading.append(title);sheet.append(heading);
+        if(state.selectedGate){
+            sheet.append(gateReason(view,state.selectedGate),button('До поточної кімнати '+text(view.room),
+                ()=>selectRoom(state,view.room),{floor09Current:''}));
+            return sheet;
+        }
+        if(here){
             const scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id)});
             if(scene)sheet.append(scene);
         }
-        if(view.lastReport){const summary=node('section','floor09-last-report');summary.append(node('h3','',view.lastReport.title||'Остання зустріч'),reason(view.lastReport.outcome==='victory'?'Перемогу збережено.':'Результат зустрічі збережено.'));if(view.lastReport.reward)summary.append(reason(view.lastReport.reward));if(typeof state.handlers.showReport==='function')summary.append(button('Переглянути звіт',()=>state.handlers.showReport(),{floor09ShowReport:''}));sheet.append(summary);}
-        if(selected?.reason)sheet.append(reason(selected.reason));
-        if(selected&&String(selected.id)!==String(view.room)){
-            const move=(view.actions||[]).find(action=>action.id==='move:'+selected.id)||{id:'move:'+selected.id,label:'Перейти: '+text(selected.id)+' · '+text(selected.name),enabled:selected.available===true&&!selected.staffOnly,reason:selected.reason};
-            appendActions(state,sheet,[move]);
+        if(selected&&!here){
+            if(selected.staffOnly){
+                const windowNote=reason('Службове вікно 913 доступне з коридору B. Вхід відсутній.');
+                windowNote.dataset.floor09ServiceReason='';
+                sheet.append(windowNote);
+            }else{
+                const gate=!selected.available&&view.mode==='trip'&&selected.section!=='A'
+                    ?gateOpen(view,'AB')?'BC':'AB':null;
+                if(gate)sheet.append(gateReason(view,gate));
+                const move=(view.actions||[]).find(action=>action.id==='move:'+selected.id)||{
+                    id:'move:'+selected.id,label:'Перейти: '+text(selected.id)+' · '+text(selected.name),
+                    enabled:selected.available===true,reason:gate?null:selected.reason
+                };
+                appendActions(state,sheet,[move]);
+            }
             sheet.append(button('До поточної кімнати '+text(view.room),()=>selectRoom(state,view.room),{floor09Current:''}));
         }
+        if(view.lastReport){const summary=node('section','floor09-last-report');summary.append(node('h3','',view.lastReport.title||'Остання зустріч'),reason(view.lastReport.outcome==='victory'?'Перемогу збережено.':'Результат зустрічі збережено.'));if(view.lastReport.reward)summary.append(reason(view.lastReport.reward));if(typeof state.handlers.showReport==='function')summary.append(button('Переглянути звіт',()=>state.handlers.showReport(),{floor09ShowReport:''}));sheet.append(summary);}
         const tasks=node('section','floor09-current-actions');tasks.append(node('h3','','Дії · '+text(view.room)));
         const canTalk=String(selected?.id)===String(view.room)&&view.canTalkFixator;
         if(canTalk){
@@ -99,6 +173,7 @@
             const back=button('↑ Повернутися на 10-й поверх',()=>state.handlers.returnTo10?.(),{floor09Return:''});back.classList.add('floor09-return');back.disabled=view.canLeave!==true||typeof state.handlers.returnTo10!=='function';sheet.append(back);
             if(!view.canLeave&&view.leaveReason)sheet.append(reason(view.leaveReason));
         }
+        if(here)sheet.append(drawLocationArt(view));
         const notes=Array.isArray(view.notes)?view.notes:[];
         if(notes.length){const section=node('section','floor09-notes');section.append(node('h3','','Записи'));const list=node('ul');for(const entry of notes){const li=node('li','',typeof entry==='string'?entry:entry.text);if(entry?.id)li.dataset.floor09Note=entry.id;list.append(li);}section.append(list);sheet.append(section);}
         return sheet;
@@ -108,6 +183,7 @@
         const focused=state.root.contains(document.activeElement)?document.activeElement.dataset:{};
         const focusedAction=focused.floor09Action,focusedStoryObject=focused.floor09StoryObject;
         state.reasonSerial=0;state.resetScroll=false;
+        rememberMapScroll(state);
         const body=state.root.querySelector('.floor09-body');body.replaceChildren(drawPlan(state),drawRoom(state));state.root.querySelector('.floor09-paper').scrollTop=scrollTop;setPanel(state,state.panel);
         if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
         if(focusedStoryObject){
@@ -124,10 +200,10 @@
             state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:'plan',reasonSerial:0};states.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · план відділення'),node('h1','','9-й поверх'));state.location=node('p','floor09-location');identity.append(state.location);header.append(identity);
             root.append(header);
-            const tabs=node('nav','floor09-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','План і кімната');for(const [id,label]of [['plan','План'],['room','Кімната й дії']]){const tab=button(label,()=>setPanel(state,id),{floor09Panel:id});tab.id=state.prefix+'-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',state.prefix+'-'+id);tabs.append(tab);}tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const panel=event.key==='Home'?'plan':event.key==='End'?'room':state.panel==='plan'?'room':'plan';setPanel(state,panel);tabs.querySelector('[data-floor09-panel="'+panel+'"]').focus();});root.append(tabs,node('div','floor09-body'));state.message=reason('','floor09-message');state.message.setAttribute('role','status');state.message.setAttribute('aria-live','polite');root.append(state.message);host.replaceChildren(root);
+            const tabs=node('nav','floor09-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','План і кімната');for(const [id,label]of [['plan','План'],['room','Кімната й дії']]){const tab=button(label,()=>selectPanel(state,id),{floor09Panel:id});tab.id=state.prefix+'-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',state.prefix+'-'+id);tabs.append(tab);}tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const panel=event.key==='Home'?'plan':event.key==='End'?'room':state.panel==='plan'?'room':'plan';selectPanel(state,panel);tabs.querySelector('[data-floor09-panel="'+panel+'"]').focus();});root.append(tabs,node('div','floor09-body'));state.message=reason('','floor09-message');state.message.setAttribute('role','status');state.message.setAttribute('aria-live','polite');root.append(state.message);host.replaceChildren(root);
         }
         const changed=String(state.view.room)!==String(view.room);state.view=view;state.handlers=handlers;
-        if(changed||!roomFor(view,state.selected)){state.selected=String(view.room||'901');state.resetScroll=true;}
+        if(changed||!roomFor(view,state.selected)){state.selected=String(view.room||'901');state.selectedGate=null;state.resetScroll=true;}
         state.root.dataset.mode=view.mode==='trip'?'trip':'patient';state.root.dataset.active=String(view.active!==false);
         const current=roomFor(view,view.room);state.location.textContent=(view.mode==='trip'?'Трип':'Пацієнт')+' · '+text(view.room)+(current?.name?' · '+current.name:'');
         state.message.textContent=text(view.message);state.message.hidden=!view.message;draw(state);return state.root;
