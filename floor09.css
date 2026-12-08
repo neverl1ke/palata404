@@ -56,3 +56,97 @@ html[data-touch-ui=true] #floor09-screen>.floor09-ui{width:100%;height:100%;tran
 @container floor09 (max-width:420px){
     .floor09-duo-prelude-body{grid-template-columns:1fr;grid-template-rows:minmax(145px,1fr) auto}
 }
+
+/* Duo cues sit with the named targets, above the general combat log. */
+.floor09-duo-target {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.floor09-battle[data-duo=true] .floor09-targets { margin-top: 0; }
+.floor09-battle[data-duo=true] .floor09-cue { margin-top: 9px; }
+.floor09-duo-note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 6px;
+    margin-top: 4px;
+    padding: 7px 8px;
+    border: 1px solid #9d794d;
+    border-left: 3px solid #805136;
+    background: #f5e4bb;
+    color: #50321e;
+    font-size: 14px;
+    line-height: 1.25;
+}
+.floor09-duo-note-icon { width: 16px; height: 16px; }
+.floor09-duo-note strong { font-weight: 700; }
+.floor09-duo-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #4a3222;
+}
+.floor09-duo-countdown {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.floor09-duo-note[data-floor09-duo-state=interrupted] {
+    border-style: double;
+    border-width: 3px;
+    border-color: #637052;
+    background: #e4e9ce;
+    color: #32412b;
+}
+.floor09-duo-note[data-floor09-duo-state=boosted] {
+    border-color: #8e553e;
+    background: #edd1b6;
+}
+@container floor09 (max-height: 420px) {
+    .floor09-battle[data-duo=true] .floor09-header { padding-bottom: 6px; }
+    .floor09-battle[data-duo=true] .floor09-battle-scroll { padding: 7px; }
+    .floor09-battle[data-duo=true] .floor09-battle-readiness { padding: 4px 8px; }
+    .floor09-battle[data-duo=true] .floor09-battle-actions { padding: 6px; gap: 6px; }
+    .floor09-battle[data-duo=true] .floor09-battle-actions button { padding: 4px 6px; }
+    .floor09-battle[data-duo=true] .floor09-cue {
+        margin-top: 5px;
+        padding: 4px 6px;
+        gap: 2px 8px;
+    }
+    .floor09-battle[data-duo=true] .floor09-cue > strong { font-size: 15px; }
+    .floor09-battle[data-duo=true] .floor09-cue-countdown { font-size: 17px; }
+    .floor09-battle[data-duo=true] .floor09-cue .floor09-reason { font-size: 12px; }
+    .floor09-battle[data-duo=true] .floor09-target { padding: 6px 7px; gap: 3px; }
+    .floor09-battle[data-duo=true] .floor09-target[aria-pressed=true] { padding: 5px 6px; }
+    .floor09-duo-target .floor09-health {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 5px;
+    }
+    .floor09-duo-target .floor09-health meter { height: 10px; }
+    .floor09-duo-target .floor09-target-state { font-size: 12px; line-height: 1.2; }
+    .floor09-duo-note { padding: 5px 6px; }
+}
+@media (max-height: 360px) {
+    #floor09-screen > .floor09-battle[data-duo=true] { padding: 10px; gap: 8px; }
+}
+@container floor09 (min-width: 431px) and (max-width: 680px) and (max-height: 360px) {
+    .floor09-battle[data-duo=true] .floor09-battle-body {
+        grid-template-columns: minmax(100px, .55fr) minmax(0, 1.45fr);
+    }
+    .floor09-battle[data-duo=true] .floor09-target { padding: 3px 6px; gap: 1px; }
+    .floor09-battle[data-duo=true] .floor09-target[aria-pressed=true] { padding: 2px 5px; }
+    .floor09-duo-target .floor09-target > strong { font-size: 16px; }
+    .floor09-duo-target .floor09-health { font-size: 12px; line-height: 1.2; }
+    .floor09-duo-note { padding: 4px 5px; font-size: 13px; line-height: 1.15; }
+
+    /* The target still shows its guarded stance, and the cue announces the advice. */
+    .floor09-battle[data-duo=true] .floor09-cue[data-kind=press] > .floor09-reason {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

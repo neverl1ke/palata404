@@ -252,11 +252,70 @@
     function put(el,value){const next=text(value);if(el.textContent!==next)el.textContent=next;}
     function meter(label){const box=node('div','floor09-health'),caption=node('span'),bar=document.createElement('meter');bar.min=0;bar.setAttribute('aria-label',label);box.append(caption,bar);return{box,caption,bar};}
     function health(target,hp,maxHp){const current=Math.max(0,Number(hp)||0),max=Math.max(1,Number(maxHp)||1);put(target.caption,current+' / '+max+' HP');target.bar.max=max;target.bar.value=Math.min(current,max);}
+    const duoNotes = {
+        warning: { icon: 'bell', label: 'Посилить Фіксатора', hint: 'Влуч у Метронома, щоб перервати' },
+        interrupted: { icon: 'check', label: 'Сигнал зірвано' },
+        boosted: { icon: 'lightning', label: 'Наступний удар посилено' }
+    };
+
+    function makeDuoNote(enemyId) {
+        const box = node('div', 'floor09-duo-note');
+        box.id = 'floor09-duo-feedback-' + enemyId;
+        box.dataset.floor09DuoNote = enemyId;
+        box.hidden = true;
+        const icon = node('img', 'floor09-duo-note-icon');
+        icon.alt = '';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.draggable = false;
+        const label = node('strong');
+        const countdown = node('time', 'floor09-duo-countdown');
+        countdown.dataset.floor09DuoCountdown = '';
+        countdown.setAttribute('role', 'timer');
+        const hint = node('p', 'floor09-duo-hint');
+        box.append(icon, label, countdown, hint);
+        return { box, icon, label, countdown, hint };
+    }
+
+    function showDuoNote(entry, kind) {
+        const note = entry?.note;
+        if (!note) return;
+        note.box.hidden = !kind;
+        if (kind) entry.button.setAttribute('aria-describedby', note.box.id);
+        else entry.button.removeAttribute('aria-describedby');
+        if (!kind) {
+            delete note.box.dataset.floor09DuoState;
+            return;
+        }
+        const copy = duoNotes[kind];
+        if (note.box.dataset.floor09DuoState !== kind) {
+            note.box.dataset.floor09DuoState = kind;
+            note.icon.src = 'assets/icons/' + copy.icon + '.svg';
+            put(note.label, copy.label);
+            put(note.hint, copy.hint);
+        }
+        note.countdown.hidden = kind !== 'warning';
+        note.hint.hidden = !copy.hint;
+    }
+
+    function announceBattleCue(state, id, message) {
+        if (state.announcedCue === id) return;
+        state.announcedCue = id;
+        state.announcer.replaceChildren(document.createTextNode(message));
+    }
+
+    function countdown(time, cue, now) {
+        const remaining = Math.max(0, (cue.dueAt - now) / 1000);
+        put(time, remaining.toFixed(1).replace('.', ',') + ' с');
+        if (Number.isFinite(cue.dueAt)) time.dateTime = new Date(cue.dueAt).toISOString();
+    }
+
     function renderBattle(host,view={},handlers={}){
         if(!host?.replaceChildren)throw new TypeError('Floor09 battle UI requires a host element.');
+        const encounter = view.encounter || view.report?.encounter;
+        const duo = encounter === '912' || encounter === 'duo';
         let state=battles.get(host);
         if(!state||!host.contains(state.root)||state.id!==view.id){
-            const root=node('section','floor09-ui floor09-battle');root.dataset.floor09Battle='';root.setAttribute('aria-label','Бій на дев’ятому поверсі');
+            const root=node('section','floor09-ui floor09-battle');root.dataset.floor09Battle='';root.dataset.duo=String(duo);root.setAttribute('aria-label','Бій на дев’ятому поверсі');
             state={root,id:view.id,view,handlers,selected:null,enemyNodes:new Map(),artPath:null};battles.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · 9-й поверх · Трип'));state.title=node('h1');identity.append(state.title);header.append(identity);state.player=meter('Здоров’я гравця');header.append(state.player.box);root.append(header);
             const body=node('div','floor09-battle-body'),art=node('figure','floor09-battle-art');state.image=document.createElement('img');state.image.draggable=false;state.image.decoding='async';state.artMissing=reason('Погоджений образ зустрічі недоступний.','floor09-package-note');state.artMissing.hidden=true;state.image.addEventListener('error',()=>{state.image.hidden=true;state.artMissing.hidden=false;});art.append(state.image,state.artMissing);body.append(art);
@@ -264,6 +323,7 @@
             state.cue=node('section','floor09-cue');state.cue.dataset.floor09Cue='';state.cue.setAttribute('aria-label','Сигнал суперника');state.cueName=node('strong');state.countdown=node('time','floor09-cue-countdown');state.countdown.dataset.floor09Countdown='';state.countdown.setAttribute('aria-hidden','true');state.cueHelp=reason('');state.cue.append(state.cueName,state.countdown,state.cueHelp);scroll.append(state.cue);
             state.support=reason('','floor09-support');scroll.append(state.support);
             const enemies=node('div','floor09-targets');enemies.setAttribute('role','group');enemies.setAttribute('aria-label','Оберіть ціль');state.enemies=enemies;scroll.append(enemies);
+            if (duo) scroll.append(state.cue);
             state.status=reason('','floor09-battle-status');state.status.setAttribute('role','status');state.status.setAttribute('aria-live','polite');scroll.append(state.status);
             state.result=node('section','floor09-battle-result');state.result.setAttribute('role','status');scroll.append(state.result);controls.append(scroll);
             state.readiness=reason('','floor09-battle-readiness');controls.append(state.readiness);
@@ -273,25 +333,83 @@
         }
         state.view=view;state.handlers=handlers;
         const ended=Boolean(view.report||view.result||view.outcome),victory=(view.report?.outcome||view.result?.outcome||view.outcome)==='victory';state.ended=ended;state.root.dataset.phase=text(view.phase);state.root.dataset.outcome=ended?(victory?'victory':'defeat'):'';
-        const encounter=view.encounter||view.report?.encounter;put(state.title,encounterNames[encounter]||'Зустріч на дев’ятому поверсі');state.player.box.hidden=!view.player;if(view.player)health(state.player,view.player.hp,view.player.maxHp);
+        put(state.title,encounterNames[encounter]||'Зустріч на дев’ятому поверсі');state.player.box.hidden=!view.player;if(view.player)health(state.player,view.player.hp,view.player.maxHp);
         const artPath=battleArt[encounter];if(state.artPath!==artPath){state.artPath=artPath;state.image.hidden=!artPath;state.artMissing.hidden=Boolean(artPath);if(artPath){state.image.src=artPath;state.image.alt=encounterNames[encounter]+' · погоджений образ';}}
         const enemies=Array.isArray(view.enemies)?view.enemies:[],living=enemies.filter(enemy=>enemy.alive);
         if(!living.some(enemy=>enemy.id===state.selected))state.selected=living[0]?.id||null;
-        for(const [id,entry]of state.enemyNodes)if(!enemies.some(enemy=>enemy.id===id)){entry.button.remove();state.enemyNodes.delete(id);}
-        for(const enemy of enemies){
-            let entry=state.enemyNodes.get(enemy.id);
-            if(!entry){const b=button('',()=>{state.selected=enemy.id;renderBattle(host,state.view,state.handlers);},{floor09Target:enemy.id}),name=node('strong'),hp=meter('Здоров’я: '+text(enemy.name)),status=node('span','floor09-target-state');b.classList.add('floor09-target');b.append(name,hp.box,status);state.enemies.append(b);entry={button:b,name,hp,status};state.enemyNodes.set(enemy.id,entry);}
-            put(entry.name,enemy.name);health(entry.hp,enemy.hp,enemy.maxHp);entry.button.disabled=!enemy.alive||ended;entry.button.setAttribute('aria-pressed',String(state.selected===enemy.id));put(entry.status,!enemy.alive?'Подолано':enemy.guarded?'Захищена стійка':'Відкрита ціль');entry.button.dataset.guarded=String(Boolean(enemy.guarded));
+        for (const [id, entry] of state.enemyNodes) {
+            if (enemies.some(enemy => enemy.id === id)) continue;
+            entry.container.remove();
+            state.enemyNodes.delete(id);
         }
-        const cue=view.cue,now=Number.isFinite(view.now)?view.now:Date.now();state.cue.hidden=!cue||ended;
-        if(cue&&!ended){
-            state.cue.dataset.kind=text(cue.kind);state.cue.dataset.interruptible=String(Boolean(cue.interruptible));put(state.cueName,cue.name|| (cue.kind==='press'?'Фіксатор готує натиск':'Метроном подає сигнал'));
-            const remaining=Math.max(0,(Number(cue.dueAt)-now)/1000);put(state.countdown,remaining.toFixed(1).replace('.',',')+' с');if(Number.isFinite(cue.dueAt))state.countdown.dateTime=new Date(cue.dueAt).toISOString();
-            put(state.cueHelp,cue.interruptible?'Влучіть у Метронома до завершення сигналу, щоб перервати його.':cue.boosted?'Підсилений натиск. Стежте за завершенням сигналу.':'Дочекайтеся відкриття після натиску.');
-            if(state.announcedCue!==cue.id&&remaining>0){state.announcedCue=cue.id;put(state.announcer,(cue.name||'Суперник готує дію')+'. '+state.cueHelp.textContent);}
+        for (const enemy of enemies) {
+            let entry = state.enemyNodes.get(enemy.id);
+            if (!entry) {
+                const target = button('', () => {
+                    state.selected = enemy.id;
+                    renderBattle(host, state.view, state.handlers);
+                }, { floor09Target: enemy.id });
+                const name = node('strong');
+                const hp = meter('Здоров’я: ' + text(enemy.name));
+                const status = node('span', 'floor09-target-state');
+                target.classList.add('floor09-target');
+                target.append(name, hp.box, status);
+                const note = duo ? makeDuoNote(enemy.id) : null;
+                const container = note ? node('div', 'floor09-duo-target') : target;
+                if (note) container.append(target, note.box);
+                state.enemies.append(container);
+                entry = { button: target, container, name, hp, status, note };
+                state.enemyNodes.set(enemy.id, entry);
+            }
+            put(entry.name, enemy.name);
+            health(entry.hp, enemy.hp, enemy.maxHp);
+            entry.button.disabled = !enemy.alive || ended;
+            entry.button.setAttribute('aria-pressed', String(state.selected === enemy.id));
+            put(entry.status, !enemy.alive ? 'Подолано' : enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль');
+            entry.button.dataset.guarded = String(Boolean(enemy.guarded));
         }
-        state.support.hidden=!view.supportReady||ended;put(state.support,'Підсилення готове: наступний натиск Фіксатора буде сильнішим.');
-        put(state.status,view.message||view.lastEvent?.message||(!ended&&!view.attackAvailable&&view.cooldownMs>0?'До наступної атаки: '+Math.ceil(view.cooldownMs/100)/10+' с.':''));
+        const cue = view.cue;
+        const now = Number.isFinite(view.now) ? view.now : Date.now();
+        const warning = duo && !ended && cue?.kind === 'signal' && cue.supportOnly;
+        const boosted = duo && !ended && view.supportReady;
+        // Defeats and reloads can follow an interrupt in the same turn.
+        const latestMove = duo && !ended && view.phase === 'recovery' && view.events?.findLast(event =>
+            ['attack', 'interrupt', 'enemy-attack', 'support', 'cue'].includes(event.type));
+        const interrupted = latestMove?.type === 'interrupt' && latestMove.target === 'metronome';
+        if (duo) {
+            showDuoNote(state.enemyNodes.get('metronome'), warning ? 'warning' : interrupted ? 'interrupted' : null);
+            showDuoNote(state.enemyNodes.get('fixator'), boosted ? 'boosted' : null);
+            if (warning && cue.dueAt > now) {
+                announceBattleCue(state, cue.id, 'Метроном. ' + duoNotes.warning.label + '. ' + duoNotes.warning.hint + '.');
+            } else if (interrupted) {
+                announceBattleCue(state, latestMove.id, duoNotes.interrupted.label + '.');
+            } else if (boosted && !state.duoBoosted) {
+                announceBattleCue(state, view.lastEvent?.id, 'Фіксатор. ' + duoNotes.boosted.label + '.');
+            }
+            state.duoBoosted = boosted;
+        }
+
+        state.cue.hidden = !cue || ended || warning;
+        if (!state.cue.hidden) {
+            state.cue.dataset.kind = text(cue.kind);
+            state.cue.dataset.interruptible = String(Boolean(cue.interruptible));
+            const title = cue.name || (cue.kind === 'press' ? 'Фіксатор готує натиск' : 'Метроном подає сигнал');
+            put(state.cueName, title);
+            put(state.cueHelp, cue.interruptible ? 'Влучіть у Метронома до завершення сигналу, щоб перервати його.'
+                : 'Дочекайтеся відкриття після натиску.');
+            if (cue.dueAt > now) {
+                const boostNotice = duo && cue.boosted ? duoNotes.boosted.label + '. ' : '';
+                announceBattleCue(state, cue.id, title + '. ' + boostNotice + state.cueHelp.textContent);
+            }
+        }
+        state.support.hidden = duo || !view.supportReady || ended;
+        put(state.support, 'Підсилення готове: наступний натиск Фіксатора буде сильнішим.');
+        const message = view.message || view.lastEvent?.message || (!ended && !view.attackAvailable && view.cooldownMs > 0
+            ? 'До наступної атаки: ' + Math.ceil(view.cooldownMs / 100) / 10 + ' с.' : '');
+        const duplicate = duo && cue && view.lastEvent?.type === 'cue'
+            || interrupted && view.lastEvent?.type === 'interrupt'
+            || boosted && view.lastEvent?.type === 'support';
+        put(state.status, duplicate && message === view.lastEvent.message ? '' : message);
         const target=enemies.find(enemy=>enemy.id===state.selected);put(state.attack,target?'Атакувати: '+text(target.name):'Атакувати');state.attack.disabled=ended||view.attackAvailable!==true||!target||typeof handlers.battleAction!=='function';
         put(state.readiness,ended?'':view.attackAvailable?'Атака готова':view.cooldownMs>0?'До наступної атаки: '+(Math.ceil(view.cooldownMs/100)/10).toFixed(1).replace('.',',')+' с.':'Атака зараз недоступна.');state.readiness.hidden=ended;state.readiness.dataset.ready=String(Boolean(view.attackAvailable));
         put(state.retreat,ended?'Повернутися до поверху':'Відступити');state.retreat.dataset.floor09BattleAction=ended?'continue':'retreat';state.retreat.disabled=typeof handlers.battleAction!=='function';state.attack.hidden=ended;
@@ -310,7 +428,11 @@
         let readiness=state.ended?'':view.reloadMs>0?'Перезаряджання: '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с.':view.attackAvailable?'Атака готова':view.cooldownMs>0?'До наступної атаки: '+(Math.ceil(view.cooldownMs/100)/10).toFixed(1).replace('.',',')+' с.':'Атака зараз недоступна.';
         if(ranged&&!state.ended)readiness='Набої: '+text(view.player.ammo)+' / '+text(view.player.maxAmmo)+' · '+readiness;
         put(state.readiness,readiness);state.readiness.hidden=state.ended;state.readiness.dataset.ready=String(Boolean(view.attackAvailable));
-        if(view.cue&&!state.ended){const remaining=Math.max(0,(Number(view.cue.dueAt)-now)/1000);put(state.countdown,remaining.toFixed(1).replace('.',',')+' с');}
+        if (view.cue && !state.ended) {
+            const note = state.enemyNodes.get('metronome')?.note;
+            if (note?.box.dataset.floor09DuoState === 'warning') countdown(note.countdown, view.cue, now);
+            else if (!state.cue.hidden) countdown(state.countdown, view.cue, now);
+        }
         return true;
     }
     globalThis.PalataFloor09UI=Object.freeze({render,renderDuoPrelude,renderBattle,updateBattleClock});
