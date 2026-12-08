@@ -19,12 +19,58 @@
             state.planScrollTop=viewport.closest('.floor09-plan').scrollTop;
         }
     }
+    function removeGateScroll(state) {
+        if (!state) return;
+        state.gateScrollObserver?.disconnect();
+        state.gateScrollObserver = null;
+        state.updateGateScroll = null;
+    }
+    function attachGateScroll(state, paper) {
+        const lastCondition = paper.querySelector('.floor09-gate-missing > li:last-child');
+        if (!lastCondition) return;
+
+        const track = node('div', 'floor09-gate-scroll');
+        const thumb = node('span', 'floor09-gate-scroll-thumb');
+        track.dataset.floor09GateScroll = '';
+        track.setAttribute('aria-hidden', 'true');
+        track.hidden = true;
+        track.append(thumb);
+        paper.after(track);
+
+        const update = () => {
+            const { clientHeight, clientTop, offsetHeight, scrollHeight, scrollTop } = paper;
+            const range = scrollHeight - clientHeight;
+            const bounds = paper.getBoundingClientRect();
+            if (!clientHeight || !bounds.height || range <= 1) {
+                track.hidden = true;
+                return;
+            }
+            // The shell scales the floor. Compare the last condition to the pane in layout pixels.
+            const scale = bounds.height / offsetHeight;
+            const listEnd = (lastCondition.getBoundingClientRect().bottom - bounds.top) / scale
+                + scrollTop - clientTop;
+            track.hidden = listEnd <= clientHeight + 1;
+            if (track.hidden) return;
+            const thumbSize = Math.max(.2, clientHeight / scrollHeight);
+            const progress = Math.max(0, Math.min(1, scrollTop / range));
+            thumb.style.height = (thumbSize * 100) + '%';
+            thumb.style.top = (progress * (1 - thumbSize) * 100) + '%';
+        };
+        state.updateGateScroll = update;
+        paper.addEventListener('scroll', update, { passive: true });
+        if (typeof ResizeObserver === 'function') {
+            state.gateScrollObserver = new ResizeObserver(update);
+            state.gateScrollObserver.observe(paper);
+            state.gateScrollObserver.observe(lastCondition.parentElement);
+        }
+    }
     function setPanel(state,panel){
         state.panel=panel;state.root.dataset.panel=panel;
         for(const tab of state.root.querySelectorAll('[data-floor09-panel]')){
             const active=tab.dataset.floor09Panel===panel;
             tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
         }
+        state.updateGateScroll?.();
         const viewport=state.root.querySelector('.floor09-map-viewport');
         if(!viewport?.getClientRects().length)return;
         const plan=viewport.closest('.floor09-plan');
@@ -188,7 +234,13 @@
         const focusedAction=focused.floor09Action,focusedStoryObject=focused.floor09StoryObject;
         state.reasonSerial=0;state.resetScroll=false;
         rememberMapScroll(state);
-        const body=state.root.querySelector('.floor09-body');body.replaceChildren(drawPlan(state),drawRoom(state));state.root.querySelector('.floor09-paper').scrollTop=scrollTop;setPanel(state,state.panel);
+        removeGateScroll(state);
+        const body = state.root.querySelector('.floor09-body');
+        const paper = drawRoom(state);
+        body.replaceChildren(drawPlan(state), paper);
+        paper.scrollTop = scrollTop;
+        attachGateScroll(state, paper);
+        setPanel(state, state.panel);
         if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
         if(focusedStoryObject){
             const finding=focusedStoryObject==='exam-couch'?'fixator':'metronome';
@@ -200,6 +252,7 @@
         if(!host?.replaceChildren)throw new TypeError('Floor09 UI requires a host element.');
         let state=states.get(host);
         if(!state||!host.contains(state.root)){
+            removeGateScroll(state);
             const root=node('section','floor09-ui');root.setAttribute('aria-label','Дев’ятий поверх');root.dataset.floor09Ui='';
             state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:'plan',reasonSerial:0};states.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · план відділення'),node('h1','','9-й поверх'));state.location=node('p','floor09-location');identity.append(state.location);header.append(identity);
@@ -249,6 +302,7 @@
         body.append(scene,moment);
         root.append(header,body);
         root.addEventListener('keydown',event=>{if(event.key==='Escape')back();});
+        removeGateScroll(states.get(host));
         host.replaceChildren(root);
         title.focus({preventScroll:true});
         return root;
@@ -319,6 +373,7 @@
         const duo = encounter === '912' || encounter === 'duo';
         let state=battles.get(host);
         if(!state||!host.contains(state.root)||state.id!==view.id){
+            removeGateScroll(states.get(host));
             const root=node('section','floor09-ui floor09-battle');root.dataset.floor09Battle='';root.dataset.duo=String(duo);root.setAttribute('aria-label','Бій на дев’ятому поверсі');
             state={root,id:view.id,view,handlers,selected:null,enemyNodes:new Map(),artPath:null};battles.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · 9-й поверх · Трип'));state.title=node('h1');identity.append(state.title);header.append(identity);state.player=meter('Здоров’я гравця');header.append(state.player.box);root.append(header);
