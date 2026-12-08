@@ -82,7 +82,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     z-index: 2;
     top: 14%;
     left: 16%;
-    width: 32%;
+    width: 29%;
     height: 84%;
     padding: 0;
     border: 0;
@@ -90,6 +90,16 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     background: transparent;
     box-shadow: none;
     cursor: pointer;
+}
+
+/* Follow Stepan's hand over the desk without extending the target to the floor. */
+.painted-room > button[data-quartermaster-character]::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    top: 24%;
+    width: 11%;
+    height: 11%;
 }
 
 [data-quartermaster-character] > span {
