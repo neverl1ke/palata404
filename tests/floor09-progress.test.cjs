@@ -1,0 +1,174 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const F = require('../floor09-progress.js');
+const clone = x => JSON.parse(JSON.stringify(x));
+const entered = () => F.enter(F.initial(), 'trip').state;
+function act(state, mode, action) {
+    const before = JSON.stringify(state), result = F.apply(state, mode, action);
+    assert.equal(JSON.stringify(state), before, 'input changed: ' + action);
+    assert.equal(result.ok, true, action + ': ' + result.message);
+    return result.state;
+}
+function at(state, room, mode = 'patient') { return act(state, mode, 'move:' + room); }
+function patientA(state = entered()) {
+    let s = at(state, '902'); s = act(s, 'patient', 'read-plan');
+    s = at(s, '903'); s = act(s, 'patient', 'record-exam');
+    s = at(s, '905'); s = act(s, 'patient', 'record-anchor'); return s;
+}
+function prepareA(state = patientA()) {
+    let s = at(state, 'A'); s = act(s, 'patient', 'clear-ab'); return act(s, 'patient', 'test-ab');
+}
+function win(state, id, room) {
+    const s = at(state, room, 'trip'), before = JSON.stringify(s), result = F.recordWin(s, 'trip', id);
+    assert.equal(result.ok, true, result.message); assert.equal(JSON.stringify(s), before); return result;
+}
+function openA() { return win(prepareA(), 'fixator', '903').state; }
+function prepareB(state = openA()) {
+    let s = at(state, '907'); s = act(s, 'patient', 'read-coordination');
+    s = at(s, 'B'); s = act(s, 'patient', 'inspect-bc'); s = act(s, 'patient', 'request-service');
+    return act(s, 'patient', 'test-bc');
+}
+function openB() { return win(prepareB(), 'metronome', '906').state; }
+
+test('legacy absence creates independent progress without accepting foreign versions', () => {
+    assert.deepEqual(F.restore(undefined), F.initial()); assert.deepEqual(F.restore(null), F.initial());
+    const a = F.initial(), b = F.initial(); a.notes.plan = true; assert.equal(b.notes.plan, false);
+    for (const raw of [{ version: 2 }, [], 'snapshot', { ...F.initial(), future: true }, { ...F.initial(), active: 'yes' }]) {
+        assert.equal(F.restore(raw), null);
+    }
+});
+test('descent starts in901 Trip; ascent works only at901 in either mode and keeps all progress', () => {
+    assert.equal(F.enter(F.initial(), 'patient').ok, false);
+    let s = entered(); assert.equal(s.room, '901'); assert.equal(s.active, true);
+    assert.equal(F.enter(s, 'trip').ok, false);
+    s = patientA(s); assert.equal(F.leave(s, 'patient').ok, false);
+    s = at(s, '901'); const exit = F.leave(s, 'patient'); assert.equal(exit.ok, true); assert.equal(exit.state.active, false);
+    const again = F.enter(exit.state, 'trip'); assert.equal(again.state.room, '901'); assert.deepEqual(again.state.notes, s.notes);
+    assert.equal(F.leave(entered(), 'trip').ok, true);
+});
+test('Patient public A/B/C stays accessible immediately while913 is always staff-only', () => {
+    const s = entered(), v = F.view(s, 'patient');
+    assert.equal(v.rooms.filter(r => /^9\d\d$/.test(r.id)).length, 14);
+    assert.equal(v.rooms.filter(r => /^9\d\d$/.test(r.id) && r.available).length, 13);
+    for (const room of ['906', '910', '912', '914', 'A', 'B', 'C']) assert.equal(F.apply(s, 'patient', 'move:' + room).ok, true);
+    for (const mode of ['patient', 'trip']) assert.equal(F.apply(s, mode, 'move:913').ok, false);
+    assert.equal(F.restore({ ...s, room: '913' }), null);
+});
+test('Trip cannot cross either gate with preparation alone or a first solo alone', () => {
+    assert.equal(F.apply(entered(), 'trip', 'move:906').ok, false);
+    const prepared = prepareA(); assert.equal(F.view(prepared, 'trip').gates.AB.prepared, true);
+    assert.equal(F.apply(prepared, 'trip', 'move:B').ok, false);
+    const soloFirst = win(patientA(), 'fixator', '903').state;
+    assert.equal(F.view(soloFirst, 'trip').gates.AB.open, false);
+    const opened = prepareA(soloFirst); assert.equal(F.view(opened, 'trip').gates.AB.open, true);
+    const b = prepareB(opened); assert.equal(F.view(b, 'trip').gates.BC.prepared, true);
+    assert.equal(F.apply(b, 'trip', 'move:910').ok, false);
+    assert.equal(F.apply(openB(), 'trip', 'move:910').ok, true);
+});
+test('mode switching returns inaccessible Patient B/C to901 without erasing records or prepared gates', () => {
+    for (const room of ['906', '912']) {
+        const s = at(prepareA(), room), before = clone(s), r = F.switchMode(s, 'trip');
+        assert.equal(r.ok, true); assert.equal(r.state.room, '901'); assert.deepEqual(s, before);
+        assert.deepEqual(r.state.notes, s.notes); assert.deepEqual(r.state.preparation, s.preparation);
+    }
+    const b = at(openA(), '906'); assert.equal(F.switchMode(b, 'trip').state.room, '906');
+    const c = at(openB(), '912'); assert.equal(F.switchMode(c, 'trip').state.room, '912');
+    assert.equal(F.switchMode(c, 'unknown').ok, false);
+});
+test('gate work is ordered, local and Patient-only; the service window never grants a C shortcut', () => {
+    let s = at(entered(), 'A'); const before = clone(s);
+    assert.equal(F.apply(s, 'patient', 'test-ab').ok, false); assert.deepEqual(s, before);
+    assert.equal(F.apply(s, 'patient', 'clear-ab').ok, false);
+    s = at(patientA(), 'A'); assert.equal(F.apply(s, 'trip', 'clear-ab').ok, false);
+    s = at(prepareB(), 'B'); assert.equal(s.preparation.BC.tested, true);
+    assert.equal(F.apply(s, 'trip', 'move:C').ok, false);
+    assert.equal(F.apply(s, 'patient', 'move:913').ok, false);
+    assert.ok(F.view(s, 'trip').gates.BC.missing.some(x => x.includes('Метронома')));
+});
+test('actual909 preparation then906 walking grants only olive-footwear once', () => {
+    let s = at(entered(), '906'); assert.equal(F.apply(s, 'patient', 'test-walk').ok, false);
+    s = at(s, '909'); assert.equal(F.apply(s, 'patient', 'fit-support').ok, false);
+    s = act(s, 'patient', 'inspect-support'); s = act(s, 'patient', 'fit-support');
+    assert.equal(F.apply(s, 'patient', 'test-walk').ok, false, 'not a bench completion in909');
+    s = at(s, '906'); const r = F.apply(s, 'patient', 'test-walk');
+    assert.equal(r.ok, true); assert.equal(r.reward, 'olive-footwear');
+    assert.equal(r.state.preparation.support.completed, true);
+    assert.equal(F.apply(r.state, 'patient', 'test-walk').reward, undefined);
+    const restored = F.restore(clone(r.state)); assert.equal(F.apply(restored, 'patient', 'test-walk').reward, undefined);
+    assert.equal(Object.hasOwn(r, 'silver'), false); assert.equal(Object.hasOwn(r, 'inventory'), false);
+});
+test('distinct solo victories are validated against mode, exact room and access without invented rewards', () => {
+    const s = patientA();
+    for (const mode of ['patient', 'trip']) assert.equal(F.recordWin(s, mode, 'metronome').ok, false);
+    assert.equal(F.recordWin(at(s, '903'), 'patient', 'fixator').ok, false);
+    assert.equal(F.recordWin(at(entered(), '903'), 'trip', 'fixator').ok, false);
+    const a = win(s, 'fixator', '903'); assert.equal(a.reward, undefined); assert.equal(a.state.clears.metronome, false);
+    const repeatedSolo = F.recordWin(a.state, 'trip', 'fixator');
+    assert.equal(repeatedSolo.reward, undefined); assert.doesNotMatch(repeatedSolo.message, /відзнаку.*отримано/);
+    assert.equal(F.encounterAvailable(at(a.state, '903'), 'trip', 'duo').available, false);
+    const b = win(prepareB(prepareA(a.state)), 'metronome', '906'); assert.equal(b.reward, undefined);
+    assert.deepEqual(b.state.clears, { fixator: true, metronome: true, duo: false });
+});
+test('the first valid duo victory awards burgundy exactly once across visits, mode changes and reload', () => {
+    const first = win(openB(), 'duo', '912'); assert.equal(first.reward, 'burgundy');
+    assert.deepEqual(first.state.clears, { fixator: true, metronome: true, duo: true });
+    let s = F.restore(clone(first.state)); s = F.switchMode(s, 'patient').state;
+    s = at(s, '901'); s = F.leave(s, 'patient').state; s = F.enter(s, 'trip').state;
+    assert.equal(win(s, 'duo', '912').reward, undefined);
+});
+test('restore rejects forged work and victories, while preserving every honest partial state', () => {
+    const honest = [entered(), patientA(), prepareA(), openA(), prepareB(), openB()];
+    for (const state of honest) assert.deepEqual(F.restore(clone(state)), state);
+    const cases = [
+        s => { s.notes.apparatus = true; }, s => { s.preparation.AB.tested = true; },
+        s => { s.preparation.BC.serviced = true; }, s => { s.preparation.support.completed = true; },
+        s => { s.clears.fixator = true; }, s => { s.clears.metronome = true; }, s => { s.clears.duo = true; },
+        s => { s.notes.plan = 1; }, s => { s.clears.unknown = true; }, s => { s.room = '__proto__'; }
+    ];
+    for (const mutate of cases) { const state = entered(); mutate(state); const before = clone(state); assert.equal(F.restore(state), null); assert.deepEqual(state, before); }
+});
+test('missing fields in a version1 save cannot reset one-time footwear or duo rewards', () => {
+    let support = at(entered(), '909');
+    support = act(support, 'patient', 'inspect-support'); support = act(support, 'patient', 'fit-support');
+    support = F.apply(at(support, '906'), 'patient', 'test-walk').state;
+    const duo = win(openB(), 'duo', '912').state;
+    for (const [state, remove] of [
+        [support, s => delete s.preparation.support.completed],
+        [support, s => delete s.preparation.support],
+        [support, s => delete s.preparation],
+        [duo, s => delete s.clears.duo],
+        [duo, s => delete s.clears],
+        [duo, s => delete s.notes.apparatus],
+        [duo, s => delete s.active]
+    ]) {
+        const damaged = clone(state); remove(damaged); const before = JSON.stringify(damaged);
+        assert.equal(F.restore(damaged), null); assert.equal(JSON.stringify(damaged), before);
+    }
+    const inherited = Object.create(support); inherited.version = 1;
+    assert.equal(F.restore(inherited), null);
+    assert.deepEqual(F.restore(clone(support)), support); assert.deepEqual(F.restore(clone(duo)), duo);
+});
+test('notes accumulate in observed order without locking the public map or explaining blackouts', () => {
+    let s = at(entered(), '912');
+    const missingPrior = F.apply(s, 'patient', 'record-apparatus');
+    assert.equal(missingPrior.ok, false); assert.match(missingPrior.message, /911/);
+    s = patientA(s);
+    for (const [room, action] of [['907','read-coordination'],['908','record-activity'],['910','record-workshop'],['911','record-household'],['912','record-apparatus']]) {
+        s = at(s, room); s = act(s, 'patient', action);
+    }
+    const v = F.view(s, 'patient'); assert.equal(v.notes.length, 8);
+    assert.equal(v.rooms.find(r => r.id === '912').available, true);
+    assert.equal(v.gates.AB.open, false); assert.equal(v.gates.BC.open, false);
+    assert.ok(v.notes.every(n => typeof n.text === 'string' && n.text.length > 0));
+});
+test('queries and unsupported actions never mutate the caller or expose mutable rule data', () => {
+    const s = openB(), before = clone(s), v = F.view(s, 'patient');
+    v.preparation.AB.tested = false; v.clears.fixator = false; v.rooms[0].name = 'changed'; v.gates.AB.missing.push('changed');
+    assert.deepEqual(s, before); assert.notEqual(F.view(s, 'patient').rooms[0].name, 'changed');
+    for (const action of [null, {}, 'unknown', 'move:constructor', 'move:913']) {
+        assert.equal(F.apply(s, 'patient', action).ok, false); assert.deepEqual(s, before);
+    }
+    assert.equal(F.view({ version: 99 }, 'patient'), null);
+    assert.equal(F.recordWin(s, 'trip', '__proto__').ok, false);
+});

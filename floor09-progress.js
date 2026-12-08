@@ -1,0 +1,271 @@
+/* Production floor 9 progression. No profile writes, combat simulation or currency. */
+(function (root, factory) {
+    const api = factory();
+    root.PalataFloor09Progress = api;
+    if (typeof module === 'object' && module.exports) module.exports = api;
+})(globalThis, function () {
+    'use strict';
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const own = (value, key) => Object.hasOwn(value, key);
+    const object = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+    const modeValid = mode => mode === 'patient' || mode === 'trip';
+    const roomList = [
+        ['901', 'Сходовий хол', 'A'], ['902', 'Пост реабілітації', 'A'],
+        ['903', 'Кабінет функціонального огляду', 'A'], ['904', 'Роздягальня', 'A'],
+        ['905', 'Тиха кімната', 'A'], ['906', 'Зала відновлення ходьби', 'B'],
+        ['907', 'Кабінет координації', 'B'], ['908', 'Зала дозованої активності', 'B'],
+        ['909', 'Видача засобів опори', 'B'], ['910', 'Майстерня трудотерапії', 'C'],
+        ['911', 'Побутовий тренінг', 'C'], ['912', 'Кабінет апаратної терапії', 'C'],
+        ['913', 'Обслуговування обладнання', 'B'], ['914', 'Доступний санвузол', 'A'],
+        ['A', 'Коридор A', 'A'], ['B', 'Коридор B', 'B'], ['C', 'Коридор C', 'C']
+    ].map(([id, name, section]) => ({ id, name, section, staffOnly: id === '913' }));
+    const rooms = Object.fromEntries(roomList.map(room => [room.id, room]));
+    const noteText = {
+        plan: 'У журналі обхід обривається о 21:17. На полях записано «Знеструмлення». На плані дві стрілки ведуть до залу 906, кожна з іншим почерком.',
+        examination: 'На картці огляду — підпис реабілітологині, яка підбирала опори. Нижче її запис: «Сестра рахує кроки. Я тримаю, доки не ввімкнуть світло».',
+        anchor: 'На підвіконні тихої кімнати лежить запасний ліхтар із порожнім батарейним відсіком. Під ним клаптик: «Якщо загубимося, зустрінемось біля вікна. Почуєш три удари — іди на звук».',
+        coordination: 'У журналі інструкторки ходьби час той самий, 21:17. Вона записала: «Три удари. Двері ще стоять. Сестра просить продовжувати рахунок». Біля прізвища пацієнта порожня клітинка.',
+        activity: 'У графі «Після відновлення світла» хтось занотував вправу для двох. Дату виправлено двічі. На звороті чиясь помітка олівцем: «Я чула рахунок і після того, як вони пішли».',
+        workshop: 'У відомості видачі ключа від майстерні два підписи, такі самі, як на картці й у журналі. Поруч записано: «Ще один обхід. Підемо разом, якщо знову згасне».',
+        household: 'На підносі дві чашки. Під однією клаптик із тихої кімнати, тільки останній рядок інший: «Почуєш три удари — зачекай на мене». Обидва записи зроблено тим самим почерком.',
+        apparatus: 'Стрічка реєстратора закінчується двома короткими відмітками о 21:17. Під ними рукою дописано «дві на місці». Графи «Хто перевірив» і «Коли повернулися» порожні.'
+    };
+    const noteDependencies = {
+        examination: ['plan'], anchor: ['plan'], coordination: ['examination'], activity: ['coordination'],
+        workshop: ['activity'], household: ['workshop'], apparatus: ['household']
+    };
+    const noteDirections = {
+        plan: 'прочитайте план у 902', examination: 'зафіксуйте огляд у 903', anchor: 'позначте орієнтир у 905',
+        coordination: 'прочитайте запис у 907', activity: 'звірте вправу у 908',
+        workshop: 'зафіксуйте роботу у 910', household: 'зробіть запис тренінгу у 911'
+    };
+    const encounters = {
+        fixator: { id: 'fixator', room: '903', name: 'Фіксатор' },
+        metronome: { id: 'metronome', room: '906', name: 'Метроном' },
+        duo: { id: 'duo', room: '912', name: 'Фіксатор і Метроном' }
+    };
+
+    function initial() {
+        return {
+            version: 1, active: false, room: '901',
+            notes: Object.fromEntries(Object.keys(noteText).map(id => [id, false])),
+            preparation: {
+                AB: { cleared: false, tested: false },
+                BC: { inspected: false, serviced: false, tested: false },
+                support: { inspected: false, fitted: false, completed: false }
+            },
+            clears: { fixator: false, metronome: false, duo: false }
+        };
+    }
+
+    function gates(state) {
+        const a = state.preparation.AB, b = state.preparation.BC;
+        const am = [], bm = [];
+        if (!state.notes.plan) am.push('Прочитати план у 902');
+        if (!state.notes.examination) am.push('Зафіксувати огляд у 903');
+        if (!state.notes.anchor) am.push('Знайти орієнтир повернення у 905');
+        if (!a.cleared) am.push('Звільнити дугу дверей A/B');
+        if (!a.tested) am.push('Перевірити хід дверей A/B');
+        if (!state.notes.coordination) bm.push('Прочитати запис у 907');
+        if (!b.inspected) bm.push('Оглянути вузол B/C');
+        if (!b.serviced) bm.push('Звірити заявку через зовнішнє вікно 913');
+        if (!b.tested) bm.push('Перевірити двері B/C після обслуговування');
+        const preparedA = am.length === 0, preparedB = bm.length === 0;
+        if (!state.clears.fixator) am.push('Перемогти Фіксатора у 903 в Трипі');
+        if (!state.clears.metronome) bm.push('Перемогти Метронома у 906 в Трипі');
+        return {
+            AB: { prepared: preparedA, bossWon: state.clears.fixator, open: preparedA && state.clears.fixator, missing: am },
+            BC: { prepared: preparedB, bossWon: state.clears.metronome, open: preparedB && state.clears.metronome, missing: bm }
+        };
+    }
+
+    function sectionAvailable(state, mode, section) {
+        const g = gates(state);
+        return mode === 'patient' || section === 'A' || section === 'B' && g.AB.open
+            || section === 'C' && g.AB.open && g.BC.open;
+    }
+
+    function restore(raw) {
+        if (raw == null) return initial(); // Older floor 10 records have no floor 9 member.
+        if (!object(raw) || Object.keys(initial()).some(key => !own(raw, key)) || raw.version !== 1
+            || Object.keys(raw).some(key => !own(initial(), key))
+            || typeof raw.active !== 'boolean' || typeof raw.room !== 'string' || !own(rooms, raw.room)
+            || rooms[raw.room].staffOnly) return null;
+        const result = initial(); result.active = raw.active; result.room = raw.active ? raw.room : '901';
+        function flags(source, target) {
+            if (!object(source) || Object.keys(source).some(key => !own(target, key))
+                || Object.keys(target).some(key => !own(source, key))) return false;
+            for (const key of Object.keys(target)) {
+                if (typeof source[key] !== 'boolean') return false;
+                target[key] = source[key];
+            }
+            return true;
+        }
+        if (!flags(raw.notes, result.notes) || !flags(raw.clears, result.clears)
+            || !object(raw.preparation) || Object.keys(raw.preparation).some(key => !own(result.preparation, key))
+            || Object.keys(result.preparation).some(key => !own(raw.preparation, key))) return null;
+        for (const key of Object.keys(result.preparation)) {
+            if (!flags(raw.preparation[key], result.preparation[key])) return null;
+        }
+        for (const [note, dependencies] of Object.entries(noteDependencies)) {
+            if (result.notes[note] && dependencies.some(id => !result.notes[id])) return null;
+        }
+        const a = result.preparation.AB, b = result.preparation.BC, s = result.preparation.support;
+        if (a.cleared && (!result.notes.plan || !result.notes.examination || !result.notes.anchor)
+            || a.tested && !a.cleared || b.inspected && !result.notes.coordination
+            || b.serviced && !b.inspected || b.tested && !b.serviced
+            || s.fitted && !s.inspected || s.completed && !s.fitted
+            || result.clears.fixator && !result.notes.examination
+            || result.clears.metronome && (!gates(result).AB.open || !result.notes.coordination)
+            || result.clears.duo && (!gates(result).AB.open || !gates(result).BC.open)) return null;
+        return result;
+    }
+
+    function response(ok, state, message, reward) {
+        return { ok, state, message, ...(reward ? { reward } : {}) };
+    }
+    function checked(state, mode) {
+        const restored = restore(state);
+        return restored && modeValid(mode) ? restored : null;
+    }
+    function enter(state, mode) {
+        const next = checked(state, mode);
+        if (!next) return response(false, null, 'Не вдалося прочитати стан дев’ятого поверху.');
+        if (mode !== 'trip') return response(false, next, 'Спуск на дев’ятий поверх доступний у Трипі.');
+        if (next.active) return response(false, next, 'Ви вже на дев’ятому поверсі.');
+        next.active = true; next.room = '901';
+        return response(true, next, 'Дев’ятий поверх. Ви в сходовому холі 901, режим Трип.');
+    }
+    function leave(state, mode) {
+        const next = checked(state, mode);
+        if (!next) return response(false, null, 'Не вдалося прочитати стан дев’ятого поверху.');
+        if (!next.active || next.room !== '901') return response(false, next, 'Повернутися на десятий можна лише зі сходового холу 901.');
+        next.active = false; next.room = '901';
+        return response(true, next, 'Ви повертаєтеся на десятий поверх. Записи й завершена робота збережені.');
+    }
+    function switchMode(state, nextMode) {
+        const next = checked(state, nextMode);
+        if (!next) return response(false, null, 'Невідомий режим або некоректний стан поверху.');
+        const returned = next.active && !sectionAvailable(next, nextMode, rooms[next.room].section);
+        if (returned) next.room = '901';
+        return response(true, next, returned
+            ? 'У Трипі ця секція ще закрита. Ви повернулися до холу 901; записи й підготовка збережені.'
+            : nextMode === 'patient' ? 'Пацієнт: публічні секції A, B і C доступні. Вхід до 913 службовий.'
+                : 'Трип: проходи залежать від підготовки дверей і перемог.');
+    }
+
+    const operations = [
+        { id: 'read-plan', room: '902', label: 'Прочитати план і зробити запис', note: 'plan' },
+        { id: 'record-exam', room: '903', label: 'Зафіксувати функціональний огляд', note: 'examination' },
+        { id: 'record-anchor', room: '905', label: 'Позначити орієнтир повернення', note: 'anchor' },
+        { id: 'read-coordination', room: '907', label: 'Прочитати запис координації', note: 'coordination' },
+        { id: 'record-activity', room: '908', label: 'Звірити послідовність вправи', note: 'activity' },
+        { id: 'record-workshop', room: '910', label: 'Зафіксувати послідовність роботи', note: 'workshop' },
+        { id: 'record-household', room: '911', label: 'Зробити запис побутового тренінгу', note: 'household' },
+        { id: 'record-apparatus', room: '912', label: 'Звірити час із записом', note: 'apparatus' },
+        { id: 'clear-ab', room: 'A', label: 'Звільнити дугу дверей A/B', part: 'AB', flag: 'cleared' },
+        { id: 'test-ab', room: 'A', label: 'Перевірити хід дверей A/B', part: 'AB', flag: 'tested' },
+        { id: 'inspect-bc', room: 'B', label: 'Оглянути вузол B/C', part: 'BC', flag: 'inspected' },
+        { id: 'request-service', room: 'B', label: 'Звірити заявку через зовнішнє вікно 913', part: 'BC', flag: 'serviced' },
+        { id: 'test-bc', room: 'B', label: 'Перевірити двері B/C після обслуговування', part: 'BC', flag: 'tested' },
+        { id: 'inspect-support', room: '909', label: 'Оглянути стан і сумісність опори', part: 'support', flag: 'inspected' },
+        { id: 'fit-support', room: '909', label: 'Підібрати й перевірити опору для ходьби', part: 'support', flag: 'fitted' },
+        { id: 'test-walk', room: '906', label: 'Пройти вправу з підготовленою опорою з 909', part: 'support', flag: 'completed' }
+    ];
+    function operationReason(state, operation) {
+        if (operation.note) {
+            if (state.notes[operation.note]) return 'Цей запис уже зроблено.';
+            const missing = (noteDependencies[operation.note] || []).filter(id => !state.notes[id]);
+            if (missing.length) return 'Спершу ' + missing.map(id => noteDirections[id]).join('; ') + '.';
+        } else {
+            if (state.preparation[operation.part][operation.flag]) return 'Цю роботу вже завершено.';
+            const a = state.preparation.AB, b = state.preparation.BC, s = state.preparation.support;
+            if (operation.id === 'clear-ab' && (!state.notes.plan || !state.notes.examination || !state.notes.anchor)) return 'Потрібні план 902, огляд 903 та орієнтир 905.';
+            if (operation.id === 'test-ab' && !a.cleared) return 'Спершу звільніть дугу дверей A/B.';
+            if (operation.id === 'inspect-bc' && !state.notes.coordination) return 'Спершу прочитайте запис у 907.';
+            if (operation.id === 'request-service' && !b.inspected) return 'Спершу огляньте фактичний вузол B/C.';
+            if (operation.id === 'test-bc' && !b.serviced) return 'Спершу звірте заявку через зовнішнє вікно 913.';
+            if (operation.id === 'fit-support' && !s.inspected) return 'Спершу огляньте опору у 909.';
+            if (operation.id === 'test-walk' && !s.fitted) return 'Спершу підготуйте сумісну опору у 909.';
+        }
+        return null;
+    }
+
+    function apply(state, mode, action) {
+        const next = checked(state, mode);
+        if (!next) return response(false, null, 'Не вдалося прочитати стан дев’ятого поверху.');
+        if (!next.active) return response(false, next, 'Спершу спустіться на дев’ятий поверх.');
+        if (!sectionAvailable(next, mode, rooms[next.room].section)) next.room = '901';
+        if (typeof action !== 'string') return response(false, next, 'Невідома дія.');
+        if (action.startsWith('move:')) {
+            const id = action.slice(5);
+            if (!own(rooms, id)) return response(false, next, 'Такого приміщення на плані немає.');
+            if (rooms[id].staffOnly) return response(false, next, '913 — службове приміщення. Зверніться до зовнішнього вікна з коридору B.');
+            if (!sectionAvailable(next, mode, rooms[id].section)) return response(false, next, 'Прохід у цю секцію в Трипі ще закритий. Потрібні підготовка та перемога.');
+            next.room = id; return response(true, next, rooms[id].name + '.');
+        }
+        const operation = operations.find(item => item.id === action);
+        if (!operation || operation.room !== next.room) return response(false, next, 'Ця дія виконується в іншому приміщенні.');
+        if (mode !== 'patient') return response(false, next, 'Ця підготовка й записи виконуються в режимі Пацієнт.');
+        const reason = operationReason(next, operation);
+        if (reason) return response(false, next, reason);
+        if (operation.note) {
+            next.notes[operation.note] = true;
+            return response(true, next, noteText[operation.note]);
+        }
+        next.preparation[operation.part][operation.flag] = true;
+        if (operation.id === 'test-walk') return response(true, next,
+            'Вправу у 906 завершено з опорою, підготовленою у 909. Відкрито оливкові кросівки.', 'olive-footwear');
+        return response(true, next, operation.label + ': виконано. Підготовка збережена.');
+    }
+
+    function encounterAvailable(state, mode, id) {
+        const next = checked(state, mode), encounter = typeof id === 'string' && own(encounters, id) ? encounters[id] : null;
+        const deny = reason => ({ available: false, reason });
+        if (!next || !encounter) return deny('Невідомий бій або некоректний стан поверху.');
+        if (!next.active || mode !== 'trip') return deny('Бої доступні лише на дев’ятому поверсі в Трипі.');
+        if (next.room !== encounter.room) return deny('Потрібно бути у приміщенні ' + encounter.room + '.');
+        if (!sectionAvailable(next, mode, rooms[encounter.room].section)) return deny('Секція ще закрита.');
+        if (id === 'fixator' && !next.notes.examination) return deny('Спершу зафіксуйте огляд у 903 в режимі Пацієнт.');
+        if (id === 'metronome' && !next.notes.coordination) return deny('Спершу прочитайте запис у 907 в режимі Пацієнт.');
+        if (id === 'duo' && (!next.clears.fixator || !next.clears.metronome)) return deny('Потрібні дві окремі перемоги: 903 та 906.');
+        return { available: true, reason: null };
+    }
+    function recordWin(state, mode, id) {
+        const next = checked(state, mode), allowed = encounterAvailable(state, mode, id);
+        if (!next || !allowed.available) return response(false, next, allowed.reason);
+        const first = !next.clears[id]; next.clears[id] = true;
+        const message = first && id === 'duo' ? 'Перемогу зафіксовано. Відкрито комплект «Бордо».'
+            : first ? 'Перемогу зафіксовано; підготовка й попередні перемоги збережені.'
+                : id === 'duo' ? 'Повторну перемогу зафіксовано. Одноразову відзнаку вже отримано.'
+                    : 'Повторну перемогу зафіксовано; підготовка й попередні перемоги збережені.';
+        return response(true, next, message,
+            first && id === 'duo' ? 'burgundy' : undefined);
+    }
+
+    function view(state, mode) {
+        const next = checked(state, mode);
+        if (!next) return null;
+        if (next.active && !sectionAvailable(next, mode, rooms[next.room].section)) next.room = '901';
+        const result = {
+            active: next.active, mode, room: next.room, roomName: rooms[next.room].name,
+            rooms: roomList.map(room => {
+                const available = next.active && !room.staffOnly && sectionAvailable(next, mode, room.section);
+                return { ...room, available, current: next.active && next.room === room.id,
+                    reason: available ? null : room.staffOnly ? 'Службове приміщення; зовнішнє вікно доступне з B.' : 'Секція недоступна в цьому режимі.' };
+            }),
+            actions: next.active ? operations.filter(operation => operation.room === next.room).map(operation => {
+                const reason = mode !== 'patient' ? 'Доступно в режимі Пацієнт.' : operationReason(next, operation);
+                return { id: operation.id, label: operation.label, enabled: !reason, reason };
+            }) : [],
+            gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears),
+            notes: Object.entries(noteText).filter(([id]) => next.notes[id]).map(([id, text]) => ({ id, text })),
+            canLeave: next.active && next.room === '901',
+            encounters: Object.values(encounters).map(encounter => ({ ...encounter, ...encounterAvailable(next, mode, encounter.id) })),
+            message: mode === 'patient' ? 'Публічні секції відкриті. Оглядайте приміщення, звіряйте записи та готуйте проходи.'
+                : 'Для кожного проходу потрібні підготовка та окрема перемога. 913 не має проходу до C.'
+        };
+        return result;
+    }
+    return Object.freeze({ initial, restore, enter, leave, switchMode, apply, view, encounterAvailable, recordWin });
+});

@@ -34,15 +34,15 @@
             source: 'stepan', items: underarmorItems('sand')
         },
         {
-            setId: 'olive', family: 'underarmor', label: 'Оливковий',
+            setId: 'olive', family: 'underarmor', label: 'Оливкові кросівки',
             sourceText: 'Виконайте побічну справу 909 → 906.',
             note: 'Погоджені кросівки. Сорочка й штани потребують окремих шарів.',
-            future: true, items: ['gear-olive-sneakers']
+            source: 'floor09-support', items: ['gear-olive-sneakers']
         },
         {
             setId: 'burgundy', family: 'underarmor', label: 'Бордо',
             sourceText: 'Уперше переможіть дует на 9-му поверсі.',
-            future: true, items: underarmorItems('burgundy')
+            source: 'floor09-duo', items: underarmorItems('burgundy')
         }
     ];
     const itemSets = new Map(catalog.flatMap(set => set.items.map(id => [id, set])));

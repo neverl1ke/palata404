@@ -156,13 +156,29 @@ function incompatibleEarlyContract(raw) {
  return raw.version<7 && Object.entries(raw.jobs||{}).some(([id,j])=>
   j?.revision>=3 && Work?.supportsRevision?.(id,j.revision));
 }
-function restore(raw){const s=initial();if(!raw||![1,2,3,4,5,6,7,8,9,10,11].includes(raw.version)||incompatibleEarlyContract(raw))return s;if(raw.jobs?.k3?.revision===3&&(raw.version<10||!Work?.supportsRevision?.('k3',3)||!Work.validRecord?.('k3',raw.jobs.k3)))return s;s.world=raw.version>=8?restoreWorld(raw.world):emptyWorld(true);s.allSectionsUnlocked=raw.allSectionsUnlocked===true;for(const f of flags)s.flags[f]=raw.flags?.[f]===true;for(const sec of ['A','B','C'])s.visited[sec]=raw.visited?.[sec]===true;for(const id of Object.keys(jobs)){const j=raw.jobs?.[id];if(j)s.jobs[id]={active:j.active===true,done:Object.fromEntries(jobs[id].steps.filter(x=>j.done?.[x]===true).map(x=>[x,true])),count:integer(j.count),startTrip:integer(j.startTrip),...(raw.version>=7&&Work?.supportsRevision?.(id,j.revision)&&raw.version>=minimumSaveVersion(id,j.revision)?Work.restore(id,j):{revision:1})};}s.interactions=Object.fromEntries(Object.keys(interactions).map(id=>[id,Math.min(interactions[id].steps.length,integer(raw.interactions?.[id]))]));if(raw.version<3&&!s.flags.unlockB)s.interactions.unlockB=0;if(raw.version<4&&!s.flags.unlockC)for(const id of ['record','observation','unlockC'])s.interactions[id]=0;if(raw.version===4&&s.interactions.unlockC>0)s.interactions.unlockC=Math.min(4,s.interactions.unlockC+1);s.exerciseCount=integer(raw.exerciseCount);s.materials=integer(raw.materials);s.trip=integer(raw.trip);s.mode=raw.mode==='trip'?'trip':'patient';s.collectorCount=integer(raw.collectorCount);s.collectorAt=Number.isFinite(raw.collectorAt)?raw.collectorAt:0;s.log=[];s.transaction=integer(raw.transaction);s.lastReceipt=typeof raw.lastReceipt==='string'?raw.lastReceipt.slice(0,500):'';s.cargo=raw.version<6?cargoFromJobs(s):[...new Set((Array.isArray(raw.cargo)?raw.cargo:[]).filter(x=>Object.hasOwn(cargoCatalog,x)))];if(raw.version<6){for(const [id,j] of Object.entries(s.jobs))for(const step of jobs[id].steps)if(!j.done[step])s.interactions['job:'+step]=0;}
+function floor09Progress(raw) {
+ if(raw.version!==12)return null;
+ const floor=globalThis.PalataFloor09Progress?.restore(raw.floor09);
+ if(!raw.floor09||!floor||raw.flags?.exit!==true)return null;
+ if(floor.active&&(raw.room!=='stairs'||raw.battle))return null;
+ return floor;
+}
+function restore(raw){
+const s=initial();
+if(!raw||![1,2,3,4,5,6,7,8,9,10,11,12].includes(raw.version)||incompatibleEarlyContract(raw))return s;
+if(raw.version===12){
+ const floor=floor09Progress(raw);
+ if(!floor)return s;
+ s.version=12;s.floor09=floor;
+}
+if(raw.jobs?.k3?.revision===3&&(raw.version<10||!Work?.supportsRevision?.('k3',3)||!Work.validRecord?.('k3',raw.jobs.k3)))return s;s.world=raw.version>=8?restoreWorld(raw.world):emptyWorld(true);s.allSectionsUnlocked=raw.allSectionsUnlocked===true;for(const f of flags)s.flags[f]=raw.flags?.[f]===true;for(const sec of ['A','B','C'])s.visited[sec]=raw.visited?.[sec]===true;for(const id of Object.keys(jobs)){const j=raw.jobs?.[id];if(j)s.jobs[id]={active:j.active===true,done:Object.fromEntries(jobs[id].steps.filter(x=>j.done?.[x]===true).map(x=>[x,true])),count:integer(j.count),startTrip:integer(j.startTrip),...(raw.version>=7&&Work?.supportsRevision?.(id,j.revision)&&raw.version>=minimumSaveVersion(id,j.revision)?Work.restore(id,j):{revision:1})};}s.interactions=Object.fromEntries(Object.keys(interactions).map(id=>[id,Math.min(interactions[id].steps.length,integer(raw.interactions?.[id]))]));if(raw.version<3&&!s.flags.unlockB)s.interactions.unlockB=0;if(raw.version<4&&!s.flags.unlockC)for(const id of ['record','observation','unlockC'])s.interactions[id]=0;if(raw.version===4&&s.interactions.unlockC>0)s.interactions.unlockC=Math.min(4,s.interactions.unlockC+1);s.exerciseCount=integer(raw.exerciseCount);s.materials=integer(raw.materials);s.trip=integer(raw.trip);s.mode=raw.mode==='trip'?'trip':'patient';s.collectorCount=integer(raw.collectorCount);s.collectorAt=Number.isFinite(raw.collectorAt)?raw.collectorAt:0;s.log=[];s.transaction=integer(raw.transaction);s.lastReceipt=typeof raw.lastReceipt==='string'?raw.lastReceipt.slice(0,500):'';s.cargo=raw.version<6?cargoFromJobs(s):[...new Set((Array.isArray(raw.cargo)?raw.cargo:[]).filter(x=>Object.hasOwn(cargoCatalog,x)))];if(raw.version<6){for(const [id,j] of Object.entries(s.jobs))for(const step of jobs[id].steps)if(!j.done[step])s.interactions['job:'+step]=0;}
 s.room=roomAvailable(s,raw.room)?raw.room:raw.room==='quartermaster'?'A':'ward404';
 // The adapter validates the actual raid checkpoint against the existing raid ledger.
 s.battle=['nurse','doctor'].includes(raw.battle)&&s.mode==='trip'&&s.room===raw.battle?raw.battle:null;
 syncRoute(s);return s;}
 function supportsSave(raw){
- if(!raw||![1,2,3,4,5,6,7,8,9,10,11].includes(raw.version))return false;
+ if(!raw||![1,2,3,4,5,6,7,8,9,10,11,12].includes(raw.version))return false;
+ if(raw.version===12&&!floor09Progress(raw))return false;
  if(incompatibleEarlyContract(raw))return false;
  if(raw.version>=8&&(!validWorld(raw.world)||raw.world.version!==(raw.version===8?1:2)))return false;
  if(raw.jobs?.k3?.revision===3&&raw.version<10)return false;
@@ -260,8 +276,8 @@ if(id==='exercise'){s.exerciseCount++;s.interactions.exercise=0;message='Пра�
 else if(id==='stairsPatient'){f.stairsSeen=true;message='Персонал не разрешает спуск. Маршрут лестницы записан.';}
 else if(id==='unlockB'){if(!f.doorKnown||!f.reserveKnown||!f.tripHandle)return fail('Нужны знание механизма и аварийная рукоять из ординаторской A.');f.unlockB=true;message='Засов отведён. B открыта: аварийная рукоять остаётся в приводе. Дверь C имеет другую причину блокировки.';}
 else if(id==='unlockC'){if(!f.cKeyKnown||!f.cLockKnown)return fail('Нужны опись хранения ключа в процедурной и памятка о замке у врача в Пациенте. Поручения необязательны.');f.unlockC=true;message='Замок отперт ключом из тележки. Створка B/C открыта; можно пройти в C.';}
-else if(id==='exit'){if(!f.doctorWon||!f.route)return fail('Нужны маршрут и первая победа над врачом в Трипе.');f.exit=true;message='Лестница открыта в Трипе. 9-й этаж еще в разработке.';}
-else if(id==='descend')return {ok:true,message:'9-й этаж еще в разработке. Переход и расход предметов не происходят.'};
+else if(id==='exit'){if(!f.doctorWon||!f.route)return fail('Нужны маршрут и первая победа над врачом в Трипе.');f.exit=true;message='Лестница открыта в Трипе. Можно спуститься на 9-й этаж.';}
+else if(id==='descend')return {ok:true,message:'Лестничная площадка 901.'};
 else if(id.startsWith('accept:')){const key=id.slice(7);for(const step of jobs[key].steps)s.interactions['job:'+step]=0;s.jobs[key]={active:true,done:{},count:s.jobs[key]?.count||0,startTrip:s.trip,...(Work?Work.make(key,s.jobs[key]?.count||0,s.world.callEquipment,s):{revision:1})};if(key==='d3'&&!Work&&!s.cargo.includes('baseline'))s.cargo.push('baseline');const brief=jobBrief(key);message='Поручение принято. '+(brief?brief.giver+': '+brief.purpose+' Передайте: '+brief.deliverable+' ':'')+'Награда: '+rewardText(key)+'.'+(key==='d3'?(s.jobs.d3.revision>=4?' Выберите у врача предмет наблюдения. Табличка A доступна без других поручений.':' Сначала запишите показания таблички в коридоре A.'):'');}
 else if(id.startsWith('claim:')){const key=id.slice(6),j=s.jobs[key];if(key==='d1'&&j.revision===5){
  const order=j.work.order,calls={};
@@ -285,7 +301,7 @@ function story(s){const f=s.flags;return [
  {id:'С2',mode:'trip',title:'Дверь без питания',done:!!f.unlockB,detail:`Рукоять ${f.tripHandle?'найдена':'в резервном шкафу ординаторской A'}; засов ${f.unlockB?'отведён':'зажат створкой'}. Подготовка в Пациенте — С1.`},
  {id:'С3',mode:'trip',title:'Ключ от перехода C',done:!!f.unlockC,detail:`Дверь B/C ${f.unlockC?'открыта':'заперта'}. Найдите резервный ключ и отоприте замок. Подготовка в Пациенте — П3.`},
  {id:'С4',mode:'trip',title:'Право на выход',done:!!f.exit,detail:`Первая победа над врачом: ${f.doctorWon?'✓':'—'}. Затем проверить двери лестницы в Трипе C. Маршрут в Пациенте — П4.`},
- {id:'С5',mode:'trip',title:'Ниже десятого',done:false,detail:f.exit?'Лестница доступна. 9-й этаж в разработке; предметы не расходуются.':'Сначала откройте лестницу. 9-й этаж в разработке.'}
+ {id:'С5',mode:'trip',title:'Ниже десятого',done:!!s.floor09,detail:f.exit?'С площадки C можно спуститься на 9-й этаж.':'Сначала откройте лестницу.'}
 ];}
 // Progress-aware directions are advisory; they never mutate position or bypass locks.
 function guide(s,id){
@@ -301,7 +317,7 @@ function guide(s,id){
  else if(id==='П4')g=target('stairs','patient',f.stairsSeen||f.exit?'Маршрут лестницы уже записан. В Пациенте спуск запрещён.':'Осмотрите табличку запрета спуска на лестнице C.');
  else if(id==='С2'||id==='lockB')g=f.unlockB?target('B','trip','Секция B уже открыта.'):openB();
  else if(id==='С3'||id==='lockC')g=f.unlockC?target('C','trip','Секция C уже открыта.'):openC();
- else if(id==='С4'||id==='С5')g=f.exit?target('stairs','trip','Лестница открыта. 9-й этаж еще в разработке.'):exit();
+ else if(id==='С4'||id==='С5')g=f.exit?target('stairs','trip','Лестница открыта. Спуститесь на 9-й этаж.'):exit();
  else if(id==='d3'&&s.jobs.d3?.active&&[2,3].includes(s.jobs.d3.revision)&&!s.jobs.d3.work?.baselineCaptured)g=target('A','patient','Сначала запишите первичные показания таблички коридора A в карточку.');
  else if(Work?.route?.(s,id)){const stage=Work.route(s,id);g=target(stage.room,stage.mode,stage.text);}
  else if(jobs[id]){const j=jobs[id],p=s.jobs[id];if(!p?.active||ready(s,id))g=target(j.giver,'patient',p?.active?'Передайте предметы подтверждения и получите награду: '+rewardText(id):p?.count&&!j.repeat?'Разовое поручение уже завершено.':'Возьмите поручение «'+j.title+'».');else{const step=j.steps.find(x=>!p.done[x]);const targets={tag:['procedure','Сверьте контейнер и заберите бирку.'],copies:['procedure','Сопоставьте копии записей.'],linen:['linen',p.revision===2?'Соберите комплект белья по заявке для палаты 406.':'Возьмите помеченное белье.'],deliver:['ward406','Передайте бельё в 406.'],bell407:['ward407','Проверьте кнопку вызова 407.'],bell408:['ward408','Проверьте кнопку вызова 408.'],log:['doctor','Сопоставьте время в журнале.']};g=step==='difference'?s.mode==='trip'&&s.trip<=p.startTrip?target('ward404','patient','Выйдите из Трипа, затем войдите снова для нового наблюдения.'):target('A','trip','Нажмите «Записать отличие в Трипе» во время нового входа.'):target(targets[step][0],'patient',targets[step][1]);}}
@@ -313,7 +329,7 @@ function directions(s,target){if(s.room===target)return 'Вы уже на мес
 
 // Default map guidance is derived from durable progress, never from a stale log line.
 function mapHint(s){
- if(s.flags.exit)return 'Двери B/C и лестница уже открыты в Трипе. Рейды Клары и врача можно повторять. 9-й этаж ещё в разработке.';
+ if(s.flags.exit)return 'Двери B/C и лестница уже открыты в Трипе. С площадки можно спуститься на 9-й этаж.';
  const id=s.flags.unlockC?'С4':s.flags.unlockB?'С3':s.flags.doorKnown&&s.flags.reserveKnown?'С2':'С1';
  const g=guide(s,id);return g.text+' '+directions(s,g.room);
 }

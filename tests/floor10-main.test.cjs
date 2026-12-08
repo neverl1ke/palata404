@@ -14,6 +14,11 @@ const {nextOperation}=require('./quest-workbench-solver.cjs');
 function game(saves={},options={}){
  const g=fixture.exports(saves);
  if(options.withSpecialization)g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
+ if(options.withFloor09){
+  for(const file of ['outfit-access.js','floor09-progress.js','floor09-combat.js'])g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
+  g.run('PalataOutfitAccess.setProfileReader(()=>stats.outfitAccess)');
+  g.run('globalThis.PalataFloor09UI={render(){},renderBattle(){},updateBattleClock(){}};globalThis.matchMedia=()=>({matches:false});document.documentElement={dataset:{}};');
+ }
  for(const file of ['quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js','quest-journal.js']){
   if(file==='quest-job-model.js'&&options.withoutModel)continue;
   g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
@@ -33,7 +38,7 @@ function game(saves={},options={}){
   return {detail:conditions.children[1].textContent,stages:plan?.children[1].children.map(row=>row.children[0].textContent)||[]};
  },`;
  g.run(fs.readFileSync(path.join(__dirname,'..','quest-prototype.js'),'utf8')
-  .replace('snapshot:()=>','dispatch, '+journalForTest+' snapshot:()=>'));
+  .replace('snapshot:()=>','dispatch, leaveFloor09, switchFloor09Mode, performFloor09Action, startFloor09Encounter, floor09BattleAction, '+journalForTest+' snapshot:()=>'));
  return g;
 }
 const state=g=>JSON.parse(g.run('JSON.stringify(window.PalataQuestPrototype.snapshot())'));
@@ -53,6 +58,87 @@ function interaction(g,id){
  for(const step of E.interactions[id].steps)a.equal(act(g,{type:'interact',id,choice:step.answer}),true);
 }
 function move(g,room){if(state(g).room===room)return;a.equal(act(g,{type:'move',room}),true);}
+test('earned version 11 stairs carry ninth-floor progress across return and reload',()=>{
+ const options={withFloor09:true}, start=game({},options), key=progressKey(start);
+ const legacy={...state(start),room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,route:true,doctorWon:true}};
+ const saves=Object.fromEntries(start.storage);
+ saves[key]=JSON.stringify(legacy);
+ let g=game(saves,options);
+ a.equal(act(g,{type:'action',id:'descend'}),false);
+ a.equal(state(g).version,11);
+ saves[key]=JSON.stringify({...legacy,flags:{...legacy.flags,exit:true}});
+ g=game(saves,options);
+ a.equal(act(g,{type:'action',id:'descend'}),true);
+ a.equal(state(g).version,12);
+ a.equal(state(g).floor09.room,'901');
+ a.equal(g.run('currentRoom.id'),'floor09-901');
+ a.equal(act(g,{type:'move',room:'ward404'}),false);
+ a.equal(g.run('window.PalataQuestPrototype.switchFloor09Mode()'),true);
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('move:902')"),true);
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('read-plan')"),true);
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(state(g).floor09.notes.plan,true);
+ a.equal(state(g).floor09.room,'902');
+ a.equal(state(g).mode,'patient');
+ a.equal(g.run('window.PalataQuestPrototype.leaveFloor09()'),false);
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('move:901')"),true);
+ a.equal(g.run('window.PalataQuestPrototype.leaveFloor09()'),true);
+ a.equal(g.run('currentRoom.id'),'stairs');
+ a.equal(act(g,{type:'action',id:'descend'}),false);
+ a.equal(act(g,{type:'switch'}),true);
+ a.equal(act(g,{type:'action',id:'descend'}),true);
+ a.equal(state(g).floor09.notes.plan,true);
+});
+test('floor nine support reward and its completion recover together after an interrupted profile write',()=>{
+ const options={withFloor09:true}, start=game({},options), key=progressKey(start);
+ const saves=Object.fromEntries(start.storage);
+ saves[key]=JSON.stringify({...state(start),room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,route:true,doctorWon:true,exit:true}});
+ const profile=JSON.parse(saves.palata404_stats||'{}');
+ saves.palata404_stats=JSON.stringify({...profile,outfitAccess:{version:1,unlocked:[]}});
+ let g=game(saves,options);
+ a.equal(act(g,{type:'action',id:'descend'}),true);
+ a.equal(g.run('window.PalataQuestPrototype.switchFloor09Mode()'),true);
+ const action=(id)=>g.run('window.PalataQuestPrototype.performFloor09Action('+JSON.stringify(id)+')');
+ for(const id of ['move:909','inspect-support','fit-support','move:906'])a.equal(action(id),true);
+ const transaction=state(g).transaction;
+ g.failedKeys.add('palata404_stats');
+ a.equal(action('test-walk'),true);
+ a.equal(state(g).floor09.preparation.support.completed,true);
+ a.equal(g.storage.has(journalKey(g)),true);
+ a.equal(JSON.parse(g.storage.get(key)).floor09.preparation.support.completed,false);
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(state(g).floor09.preparation.support.completed,true);
+ a.equal(g.run("PalataOutfitAccess.item('gear-olive-sneakers').available"),true);
+ a.equal(g.run("PalataOutfitAccess.item('gear-burgundy-shirt').available"),false);
+ a.equal(state(g).transaction,transaction+1);
+ a.equal(g.storage.has(journalKey(g)),false);
+ a.equal(action('test-walk'),false);
+ a.equal(state(g).transaction,transaction+1);
+});
+test('an unsaved floor nine archive entry is retried before a later fight can replace it',()=>{
+ const options={withFloor09:true}, start=game({},options), key=progressKey(start);
+ const floor=JSON.parse(start.run(`JSON.stringify({...PalataFloor09Progress.initial(),active:true,room:'903',
+  notes:{...PalataFloor09Progress.initial().notes,plan:true,examination:true}})`));
+ const saves=Object.fromEntries(start.storage);
+ saves[key]=JSON.stringify({...state(start),version:12,room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,exit:true},floor09:floor});
+ let g=game(saves,options);
+ g.run('stats.baseDamage=1000');
+ const begin=()=>g.run("window.PalataQuestPrototype.startFloor09Encounter('fixator')");
+ a.equal(begin(),true);
+ const battleId=state(g).floor09Battle.id;
+ const storageSet=g.storage.set.bind(g.storage);
+ g.storage.set=(name,value)=>{
+  if(name.startsWith('palata404_raid_archive:'))throw new Error('Simulated archive write failure');
+  return storageSet(name,value);
+ };
+ a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'fixator'})"),true);
+ a.equal(state(g).floor09Report.battleId,battleId);
+ a.equal(state(g).floor09Report.participants[0].turns,1);
+ a.equal(begin(),false);
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(g.run(`readRaidArchive().some(report=>report.battleId===${JSON.stringify(battleId)})`),true);
+ a.equal(begin(),true);
+});
 function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
 function finishCallCycle(g){
  if(state(g).jobs.d1.revision<4)return;

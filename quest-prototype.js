@@ -1,11 +1,39 @@
-/* Floor 10 adapter for the current game profile. Does not import sandbox saves. */
+/* Hospital progression adapter for the current game profile. */
 (function(){
 'use strict';
 
 const E=PalataQuestEngine,key='palata404_floor10_progress:'+encodeURIComponent(raidArchiveOwnerId),byId=id=>document.getElementById(id);
+const F9=globalThis.PalataFloor09Progress, floor09View=globalThis.PalataFloor09UI, floor09Combat=globalThis.PalataFloor09Combat;
 const navigation=window.PalataQuestNavigation,modelReady=typeof pendingBossCounters==='function'&&typeof restoreBossCounter==='function'&&typeof queueBossCounter==='function'&&typeof E.cargoName==='function'&&typeof E.bedPresentation==='function'&&E.initial().version===11&&typeof PalataQuestJobModel==='object'&&!!PalataQuestJobModel&&['make','restore','board','operate','supportsRevision','captureObservation'].every(name=>typeof PalataQuestJobModel[name]==='function')&&PalataQuestJobModel.supportsRevision('k3',3)&&PalataQuestJobModel.supportsRevision('k2',5)&&PalataQuestJobModel.supportsRevision('d1',5)&&PalataQuestJobModel.supportsRevision('d2',4)&&PalataQuestJobModel.supportsRevision('d3',4);
 const guideFor=id=>navigation?navigation.guide(E,state,id):E.guide(state,id);
-let raw,protectedSave=false;const stored=safeStorageGet(key);try{raw=JSON.parse(stored);protectedSave=!modelReady||(!!raw&&!E.supportsSave?.(raw));}catch(_){protectedSave=stored!==null;}let state=E.restore(raw);if(!stored)state.mode=stats.madness>=100?'trip':'patient';let tab='story',taskMode=null,focusQuest=null,focusRoom=null,notice='',workNotice='',locationView=false,interaction=null,travelling=false,saveFailed=false;
+function supportsProgress(raw){
+ if(!E.supportsSave?.(raw))return false;
+ if(raw.version!==12)return true;
+ if(!F9||!floor09View||!floor09Combat)return false;
+ const floor=F9.restore(raw.floor09);
+ if(raw.floor09Battle){
+  const battle=floor09Combat.restore(raw.floor09Battle);
+  if(!battle.ok||!floor.active||raw.mode!=='trip'||floor.room!==battle.state.encounter)return false;
+ }
+ return !raw.floor09Report||!!(normalizeBattleResult(raw.floor09Report)&&ownsBattleResult(raw.floor09Report)
+  &&raw.floor09Report.battleId.startsWith('floor09-'));
+}
+function restoreProgress(raw){
+ const next=E.restore(raw);
+ if(next.floor09){
+  next.floor09=F9.switchMode(next.floor09,next.mode).state;
+  if(raw.floor09Battle)next.floor09Battle=floor09Combat?.restore(raw.floor09Battle).state||null;
+  if(raw.floor09Report)next.floor09Report=normalizeBattleResult(raw.floor09Report);
+ }
+ return next;
+}
+let raw,protectedSave=false;
+const stored=safeStorageGet(key);
+try{raw=JSON.parse(stored);protectedSave=!modelReady||(!!raw&&!supportsProgress(raw));}
+catch(_){protectedSave=stored!==null;}
+let state=restoreProgress(protectedSave&&raw?.version===12?null:raw);
+if(!stored)state.mode=stats.madness>=100?'trip':'patient';
+let tab='story',taskMode=null,focusQuest=null,focusRoom=null,notice='',workNotice='',locationView=false,interaction=null,travelling=false,saveFailed=false;
 // Keep the existing collector and the approved first-test side-job payouts.
 const collectorPayout=Object.freeze({silver:15,pills:1}),rewardKey='palata404_floor10_reward:'+encodeURIComponent(raidArchiveOwnerId);
 const questKeyNotes=Object.freeze({'Ключ від блоку боса':'Служебный ключ Клары. К замку перехода B/C не подходит.','Ключ від ізолятора':'Ключ из кабинета врача. Лестничный выход требует отдельной проверки маршрута и замка.'});
@@ -16,8 +44,8 @@ try{
   const collector=journal.receipt?.kind==='collector'&&Number.isSafeInteger(journal.progress?.collectorCount)&&journal.progress.collectorCount>0&&journal.receipt.id==='collector:'+journal.progress.collectorCount;
   const quest=journal.receipt?.kind==='quest'&&Number.isSafeInteger(journal.progress?.transaction)&&journal.progress.transaction>0&&journal.receipt.id==='transaction:'+journal.progress.transaction;
   const validInventory=Array.isArray(journal.inventory)&&journal.inventory.every(x=>x&&typeof x.name==='string'&&Number.isSafeInteger(x.count)&&x.count>0);
-  if(!protectedSave&&[1,2].includes(journal.version)&&journal.owner===raidArchiveOwnerId&&(collector||journal.version===2&&quest)&&[3,4,5,6,7,8,9,10,11].includes(journal.progress?.version)&&modelReady&&!!E.supportsSave?.(journal.progress)&&journal.stats&&['silver','pills','exp','level'].every(k=>Number.isSafeInteger(journal.stats[k])&&journal.stats[k]>=0)&&(journal.version===1||validInventory)){
-   raw=journal.progress;state=E.restore(raw);Object.assign(stats,normalizeStats(journal.stats));if(journal.version===2)inventory=normalizeInventory(journal.inventory);pendingQuestReward=journal.receipt;
+  if(!protectedSave&&[1,2].includes(journal.version)&&journal.owner===raidArchiveOwnerId&&(collector||journal.version===2&&quest)&&[3,4,5,6,7,8,9,10,11,12].includes(journal.progress?.version)&&modelReady&&supportsProgress(journal.progress)&&journal.stats&&['silver','pills','exp','level'].every(k=>Number.isSafeInteger(journal.stats[k])&&journal.stats[k]>=0)&&(journal.version===1||validInventory)){
+   raw=journal.progress;state=restoreProgress(raw);Object.assign(stats,normalizeStats(journal.stats));if(journal.version===2)inventory=normalizeInventory(journal.inventory);pendingQuestReward=journal.receipt;
   }else rewardRecoveryError=true;
  }
 }catch(_){rewardRecoveryError=true;}
@@ -50,6 +78,227 @@ const journal=window.PalataQuestJournal.mount(tasks);
 const journalParts=[...tasks.children],dossier=document.createElement('section');dossier.className='quest-dossier hidden';tasks.append(dossier);let dossierId=null,dossierSelected=null,journalReturn=null;
 const map=byId('map-floors-view');map.classList.add('quest-floor');byId('map-modal').querySelector('.map-clipboard-body').classList.add('quest-map-sheet');
 const mapHome=byId('map-modal').querySelector('.map-clipboard-body');const locationScreen=document.createElement('main');locationScreen.id='quest-location-screen';locationScreen.classList.add('hidden');locationScreen.setAttribute('aria-label','Локация');document.body.append(locationScreen);
+const floor09Screen=document.createElement('main');
+floor09Screen.id='floor09-screen';
+floor09Screen.className='floor09-screen hidden';
+floor09Screen.tabIndex=-1;
+document.body.append(floor09Screen);
+let floor09Message='',floor09ShowingReport=false,floor09Timer=null;
+
+const floor09Active=()=>state.floor09?.active===true;
+const floor09Ready=()=>!!(F9&&floor09View&&floor09Combat);
+
+function commitFloor09(changes,reward=null){
+ if(protectedSave||rewardRecoveryError||!modelReady||!floor09Ready()||!profileWritesAllowed())return false;
+ if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
+ const previous=state, priorAccess=stats.outfitAccess;
+ const grant=reward==='olive-footwear'?PalataOutfitAccess.grant(priorAccess,'olive','floor09-support')
+  :reward==='burgundy'?PalataOutfitAccess.grant(priorAccess,'burgundy','floor09-duo'):null;
+ const next={...state,...changes,version:12};
+ if(!grant){
+  if(!safeStorageSet(key,JSON.stringify(next)))return false;
+  state=next;
+  return true;
+ }
+ next.transaction++;
+ const receipt={kind:'quest',id:'transaction:'+next.transaction};
+ state=next;stats.outfitAccess=grant;
+ if(!safeStorageSet(rewardKey,JSON.stringify({version:2,owner:raidArchiveOwnerId,receipt,stats,inventory,progress:state}))){
+  state=previous;stats.outfitAccess=priorAccess;
+  return false;
+ }
+ pendingQuestReward=receipt;
+ saveGameProgress();
+ return true;
+}
+
+function floor09Feedback(message){
+ floor09Message=message;
+ if(floor09Active())renderFloor09();
+ else showCustomToast(message);
+ return false;
+}
+
+function enterFloor09(event){
+ if(protectedSave||rewardRecoveryError||wardrobeSession||!floor09Ready())return floor09Feedback('Не вдалося завантажити дев’ятий поверх або зберегти перехід.');
+ const check=E.apply({...state},event);
+ if(!check.ok)return floor09Feedback(check.message);
+ const result=F9.enter(state.floor09||F9.initial(),state.mode);
+ if(!result.ok)return floor09Feedback(result.message);
+ if(!commitFloor09({floor09:result.state}))return floor09Feedback('Не вдалося зберегти спуск. Ви залишилися на десятому поверсі.');
+ closeOtherModals([]);
+ locationView=false;interaction=null;focusQuest=null;focusRoom=null;
+ floor09Message=result.message;floor09ShowingReport=false;
+ refresh();
+ return true;
+}
+
+function leaveFloor09(){
+ if(!floor09Active()||state.floor09Battle)return false;
+ const result=F9.leave(state.floor09,state.mode);
+ if(!result.ok)return floor09Feedback(result.message);
+ if(!commitFloor09({floor09:result.state}))return floor09Feedback('Не вдалося зберегти повернення.');
+ floor09Screen.classList.add('hidden');
+ locationView=true;interaction=null;notice=result.message;
+ floor09Message='';floor09ShowingReport=false;
+ refresh();
+ return true;
+}
+
+function switchFloor09Mode(){
+ if(!floor09Active())return false;
+ if(state.floor09Battle)return floor09Feedback('Завершіть бій перед зміною режиму.');
+ const mode=state.mode==='trip'?'patient':'trip';
+ const result=F9.switchMode(state.floor09,mode);
+ if(!result.ok)return floor09Feedback(result.message);
+ if(!commitFloor09({floor09:result.state,mode,trip:state.trip+(mode==='trip'?1:0)}))return floor09Feedback('Не вдалося зберегти режим.');
+ floor09Message=result.message;
+ refresh();
+ return true;
+}
+
+function performFloor09Action(action){
+ if(!floor09Active()||state.floor09Battle)return false;
+ const result=F9.apply(state.floor09,state.mode,action);
+ if(!result.ok)return floor09Feedback(result.message);
+ if(!commitFloor09({floor09:result.state},result.reward))return floor09Feedback('Не вдалося зберегти дію. Спробуйте ще раз.');
+ floor09Message=result.message;
+ refresh();
+ if(result.reward)renderWardrobe();
+ return true;
+}
+
+const floor09Encounters=Object.freeze({fixator:'903',metronome:'906',duo:'912'});
+const floor09Names=Object.freeze({fixator:'Фіксатор',metronome:'Метроном'});
+
+function floor09EncounterId(room){
+ return Object.keys(floor09Encounters).find(id=>floor09Encounters[id]===room);
+}
+
+function startFloor09Encounter(id){
+ if(!floor09Active()||state.floor09Battle||!Object.hasOwn(floor09Encounters,id))return false;
+ const availability=F9.encounterAvailable(state.floor09,state.mode,id);
+ if(!availability.available)return floor09Feedback(availability.reason);
+ const lastReport=state.floor09Report;
+ if(lastReport&&pendingArchiveResults.has(lastReport.battleId)&&!saveRaidArchiveResult(lastReport))
+  return floor09Feedback('Попередній звіт ще не записано до архіву. Спробуйте розпочати зустріч ще раз.');
+ const now=Date.now(),unique=window.crypto?.randomUUID?.()||now.toString(36)+'-'+Math.random().toString(36).slice(2);
+ const result=floor09Combat.start(floor09Encounters[id],{
+  id:'floor09-'+unique,hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats(),now
+ });
+ if(!result.ok)return floor09Feedback(result.message);
+ if(!commitFloor09({floor09Battle:result.state}))return floor09Feedback('Не вдалося зберегти початок бою.');
+ floor09ShowingReport=false;floor09Message='';
+ renderFloor09();
+ return true;
+}
+
+function makeFloor09Report(battle,outcome,reward){
+ const view=floor09Combat.view(battle,Date.now());
+ const id=floor09EncounterId(battle.encounter);
+ const totalDamage=view.enemies.reduce((sum,enemy)=>sum+enemy.maxHp-enemy.hp,0);
+ const granted=reward==='burgundy'&&PalataOutfitAccess.item('gear-burgundy-shirt')?.available===false;
+ const isDuo=id==='duo';
+ return {
+  schemaVersion:1,ownerId:raidArchiveOwnerId,battleId:battle.id,outcome,
+  startedAt:battle.startedAt,endedAt:battle.result?.at||Math.max(battle.now,Date.now()),totalDamage,
+  mvpId:totalDamage?'player':null,
+  boss:{id:'floor09-'+id,name:isDuo?'Фіксатор і Метроном':floor09Names[id],registrationNumber:battle.encounter,
+   dossierImage:'assets/floor09/trip/'+(isDuo?'duo':id==='fixator'?'fixator-solo':'metronome-solo')+'.png',
+   caseCode:'09-'+battle.encounter,status:outcome==='victory'?'Рейд завершено':'Рейд перервано',
+   conclusion:isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):''},
+  payout:{baseExp:0,baseSilver:0,bonusExp:0,bonusSilver:0,exp:0,silver:0},
+  participants:[{id:'player',name:playerName,isPlayer:true,isMvp:totalDamage>0,damage:totalDamage,
+   damageTaken:view.player.maxHp-view.player.hp,healing:0,turns:battle.player.turns??0,madnessStart:100,madnessEnd:100,madnessDelta:0,
+   damageShare:totalDamage?100:0,rewards:{exp:0,silver:0}}],
+  extraRewards:reward==='burgundy'?[{type:'item',name:'Комплект «Бордо»',icon:'shield',granted}]:[],
+  floor09Enemies:view.enemies.map(({name,hp,maxHp,alive})=>({name,hp,maxHp,alive})),
+  floor09FirstReward:reward==='burgundy'?granted?'granted':'already-owned':null
+ };
+}
+
+function finishFloor09Battle(battle,outcome){
+ const win=outcome==='victory'?F9.recordWin(state.floor09,state.mode,floor09EncounterId(battle.encounter)):null;
+ if(win&&!win.ok)return floor09Feedback(win.message);
+ const report=makeFloor09Report(battle,outcome,win?.reward);
+ if(!normalizeBattleResult(report)||!commitFloor09({
+  floor09:win?.state||state.floor09,floor09Battle:null,floor09Report:report
+ },win?.reward))return floor09Feedback('Не вдалося зберегти результат дев’ятого поверху.');
+ saveRaidArchiveResult(report);
+ floor09ShowingReport=true;floor09Message=win?.message||'Результат бою збережено.';
+ if(report.floor09FirstReward==='already-owned')floor09Message='Перша перемога збережена. Комплект «Бордо» вже є у гардеробі.';
+ renderFloor09();
+ if(win?.reward)renderWardrobe();
+ return true;
+}
+
+function commitFloor09Battle(result){
+ if(!result.ok)return false;
+ const battle=result.state,outcome=floor09Combat.view(battle,Date.now()).outcome;
+ if(outcome)return finishFloor09Battle(battle,outcome);
+ if(!commitFloor09({floor09Battle:battle}))return floor09Feedback('Стан бою не збережено. Спробуйте ще раз.');
+ floor09Message=result.message||'';
+ renderFloor09();
+ return true;
+}
+
+function floor09BattleAction(action){
+ if(!floor09Active())return false;
+ if(action?.type==='continue'&&!state.floor09Battle){
+  floor09ShowingReport=false;floor09Message='';renderFloor09();return true;
+ }
+ const battle=state.floor09Battle;
+ if(!battle)return false;
+ if(action?.type==='retreat')return finishFloor09Battle(battle,'fled');
+ const now=Math.max(Date.now(),battle.now);
+ if(action?.type==='reload'&&floor09Combat.reload)
+  return commitFloor09Battle(floor09Combat.reload(battle,now));
+ if(action?.type!=='attack')return false;
+ const result=floor09Combat.attack(battle,action.target,now,{hitRoll:Math.random(),criticalRoll:Math.random()});
+ return result.ok?commitFloor09Battle(result):floor09Feedback(result.message);
+}
+
+function tickFloor09Battle(){
+ floor09Timer=null;
+ const battle=state.floor09Battle;
+ if(!floor09Active()||!battle||protectedSave)return;
+ const now=Math.max(Date.now(),battle.now),projection=floor09Combat.view(battle,now);
+ if(projection.needsAdvance){
+  commitFloor09Battle(floor09Combat.advance(battle,now));
+ }else{
+  floor09View.updateBattleClock?.(floor09Screen,projection);
+ }
+ if(state.floor09Battle&&floor09Timer===null)floor09Timer=setTimeout(tickFloor09Battle,100);
+}
+
+function renderFloor09(){
+ if(!floor09Active())return;
+ const entering=floor09Screen.classList.contains('hidden');
+ locationScreen.classList.add('hidden');
+ mapHome.append(map);
+ byId('map-modal').classList.add('hidden');
+ floor09Screen.classList.remove('hidden');
+ if(entering)floor09Screen.focus?.({preventScroll:true});
+ const battle=state.floor09Battle,report=state.floor09Report;
+ if(battle){
+  floor09View.renderBattle(floor09Screen,{...floor09Combat.view(battle,Date.now()),message:floor09Message},{battleAction:floor09BattleAction});
+  if(floor09Timer===null)floor09Timer=setTimeout(tickFloor09Battle,100);
+  return;
+ }
+ if(floor09Timer!==null){clearTimeout(floor09Timer);floor09Timer=null;}
+ const reward=report?.floor09FirstReward==='granted'?'Комплект «Бордо» відкрито'
+  :report?.floor09FirstReward==='already-owned'?'Комплект «Бордо» вже доступний':'';
+ const summary=report?{title:report.boss.name,outcome:report.outcome,enemies:report.floor09Enemies,reward,message:report.boss.conclusion}:null;
+ if(floor09ShowingReport&&summary){
+  floor09View.renderBattle(floor09Screen,{encounter:report.boss.registrationNumber,outcome:report.outcome,report:summary,message:floor09Message},{battleAction:floor09BattleAction});
+  return;
+ }
+ floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),encounterPackageReady:true,artPackageReady:true,
+  lastReport:summary,message:floor09Message},{
+  act:performFloor09Action,switchMode:switchFloor09Mode,returnTo10:leaveFloor09,startEncounter:startFloor09Encounter,
+  showReport(){floor09ShowingReport=true;renderFloor09();}
+ });
+}
 const quartermasterStock = [
  {id:'small-medkit', medicine:MEDICAL_ITEMS.hp_10},
  {id:'large-medkit', medicine:MEDICAL_ITEMS.hp_full}
@@ -252,7 +501,16 @@ window.addEventListener('pagehide',save);
 window.addEventListener('raid-weapon-state',save);
 window.addEventListener('raid-counter-state',save);
 function save(){if(restoringRaid)return false;if(protectedSave||!modelReady){saveFailed=true;return false;}state.raid=checkpoint();saveFailed=rewardRecoveryError||(pendingQuestReward?!saveGameProgress():!safeStorageSet(key,JSON.stringify(state)));return !saveFailed;}
-function sync(){stats.madness=state.mode==='trip'?100:0;if(!wardrobeSession)paperDollState.activeViewMode=state.mode==='trip'?'combat':'patient';currentRoom={id:state.room==='ward404'?'room_404':state.room,name:E.rooms[state.room][1],desc:'10-й этаж · секция '+E.rooms[state.room][0]};}
+function sync(){
+ stats.madness=state.mode==='trip'?100:0;
+ if(!wardrobeSession)paperDollState.activeViewMode=state.mode==='trip'?'combat':'patient';
+ if(floor09Active()){
+  const floor=F9.view(state.floor09,state.mode),room=floor.rooms.find(entry=>entry.current);
+  currentRoom={id:'floor09-'+floor.room,name:floor.roomName,desc:'9-й поверх · секція '+room.section};
+  return;
+ }
+ currentRoom={id:state.room==='ward404'?'room_404':state.room,name:E.rooms[state.room][1],desc:'10-й этаж · секция '+E.rooms[state.room][0]};
+}
 function renderTasks(){
  const list=journal.list,mode=taskMode||state.mode,openNotes=new Set([...list.querySelectorAll('details[data-quest-notes][open]')].map(note=>note.dataset.questNotes));list.replaceChildren();
  const rows=tab==='story'?(navigation?navigation.story(E,state):E.story(state)).filter(r=>r.mode===mode):Object.entries(E.jobs).filter(([,j])=>j.giver===tab).filter(([id])=>mode==='patient'||id==='d3').map(([id,j])=>{
@@ -792,7 +1050,7 @@ function renderWorkLocation(){
  target?.focus({preventScroll:true});const nextScroll=current.querySelector('.workbench-scroll');if(nextScroll)nextScroll.scrollTop=view.top;
 }
 
-function renderMap(){if(travelling)return;if(locationView){renderWorkLocation();return;}const previousPlan=map.querySelector('.quest-blueprint-viewport'),planFocused=document.activeElement===previousPlan,mapTop=map.scrollTop;if(previousPlan?.getClientRects().length){planScrollLeft=previousPlan.scrollLeft;planScrollTop=previousPlan.scrollTop;}const planLeft=planScrollLeft,planTop=planScrollTop;if(!locationScreen.classList.contains('hidden')){mapHome.append(map);locationScreen.classList.add('hidden');byId('map-modal').classList.remove('hidden');window.PalataCompactUI?.setMapView('plan');}map.classList.remove('quest-location');byId('map-title-text').textContent='10-Й ЭТАЖ';byId('map-floors-view').classList.remove('hidden');byId('map-single-floor-view').classList.add('hidden');map.replaceChildren();const status=document.createElement('h3');status.textContent=`${state.mode==='trip'?'Трип':'Пациент'} · ${E.rooms[state.room][1]}`;map.append(status);const note=document.createElement('p');note.textContent=(state.allSectionsUnlocked?'Все секции открыты отдельной кнопкой. ':'')+(state.mode==='patient'?'Пациент: штриховки нет, все секции доступны. ':'Трип: B '+(E.accessible(state,'B')?'открыта':'закрыта: требуется осмотреть переход A/B')+'; C '+(E.accessible(state,'C')?'открыта':'закрыта: требуется проверить замок B/C')+'. ')+'Пациент: A–B–C, без спуска. Трип: '+['A','B','C'].filter(x=>E.accessible({...state,mode:'trip'},x)).join('–')+'. Режим меняется красным переключателем. Серебро: '+stats.silver+' · Таблетки: '+stats.pills+(state.materials?' · Архив старых тестовых материалов: '+state.materials:'')+'.';map.append(note);const figure=document.createElement('figure');figure.className='quest-blueprint';figure.setAttribute('aria-label','План десятого этажа редакции 04 с интерактивными точками');
+function renderMap(){if(travelling)return;if(floor09Active()){renderFloor09();return;}if(locationView){renderWorkLocation();return;}const previousPlan=map.querySelector('.quest-blueprint-viewport'),planFocused=document.activeElement===previousPlan,mapTop=map.scrollTop;if(previousPlan?.getClientRects().length){planScrollLeft=previousPlan.scrollLeft;planScrollTop=previousPlan.scrollTop;}const planLeft=planScrollLeft,planTop=planScrollTop;if(!locationScreen.classList.contains('hidden')){mapHome.append(map);locationScreen.classList.add('hidden');byId('map-modal').classList.remove('hidden');window.PalataCompactUI?.setMapView('plan');}map.classList.remove('quest-location');byId('map-title-text').textContent='10-Й ЭТАЖ';byId('map-floors-view').classList.remove('hidden');byId('map-single-floor-view').classList.add('hidden');map.replaceChildren();const status=document.createElement('h3');status.textContent=`${state.mode==='trip'?'Трип':'Пациент'} · ${E.rooms[state.room][1]}`;map.append(status);const note=document.createElement('p');note.textContent=(state.allSectionsUnlocked?'Все секции открыты отдельной кнопкой. ':'')+(state.mode==='patient'?'Пациент: штриховки нет, все секции доступны. ':'Трип: B '+(E.accessible(state,'B')?'открыта':'закрыта: требуется осмотреть переход A/B')+'; C '+(E.accessible(state,'C')?'открыта':'закрыта: требуется проверить замок B/C')+'. ')+'Пациент: A–B–C, без спуска. Трип: '+['A','B','C'].filter(x=>E.accessible({...state,mode:'trip'},x)).join('–')+'. Режим меняется красным переключателем. Серебро: '+stats.silver+' · Таблетки: '+stats.pills+(state.materials?' · Архив старых тестовых материалов: '+state.materials:'')+'.';map.append(note);const figure=document.createElement('figure');figure.className='quest-blueprint';figure.setAttribute('aria-label','План десятого этажа редакции 04 с интерактивными точками');
 const img=document.createElement('img');img.src='quest-plan.svg';img.alt='Общий план Пациента и Трипа: секции A, B, C; палаты 404–408, медпункт, процедурная, кабинет врача и лестница.';img.className='quest-blueprint-image';figure.append(img);renderQuartermasterPlan(figure);
 for(const [id,spec] of Object.entries(E.mapLabels)){const [l,t,r,b]=spec.box;const label=document.createElement('span');label.className='quest-plan-label';label.dataset.labelRoom=id;label.lang='ru';label.textContent=spec.text;label.title=spec.full;label.setAttribute('aria-label',spec.full);label.style.left=((l-70)/1610*100)+'%';label.style.top=((t-280)/850*100)+'%';label.style.width=((r-l)/1610*100)+'%';label.style.height=((b-t)/850*100)+'%';figure.append(label);}const origin=document.createElement('span');origin.className='quest-plan-origin-mask';origin.setAttribute('aria-hidden','true');figure.append(origin);
 for(const sec of ['B','C'])if(!E.accessible(state,sec)){const shade=document.createElement('div');shade.className='quest-locked-zone';shade.dataset.section=sec;shade.style.clipPath='polygon('+E.sectionPolygons[sec].map(p=>((p[0]-70)/1610*100)+'% '+((p[1]-280)/850*100)+'%').join(',')+')';shade.setAttribute('aria-label','Секция '+sec+' закрыта');figure.append(shade);}
@@ -815,14 +1073,27 @@ const heading=document.createElement('h4');heading.textContent='Действия
  locationView=true;renderMap();
 }));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Открыть задания',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map);}
 function scheduleCollector(){clearTimeout(collectorWake);const remaining=state.collectorAt+60000-Date.now();if(remaining>0)collectorWake=setTimeout(()=>{if(state.room==='collector'&&!interaction&&!travelling&&!isBattleActive)renderMap();},remaining);}
-function refresh(){sync();originalUpdate();save();byId('current-location-name').textContent=E.rooms[state.room][1];byId('current-location-desc').textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const b=document.querySelector('.room-trip-switch');b.disabled=false;b.setAttribute('aria-pressed',String(state.mode==='trip'));b.setAttribute('aria-label',state.mode==='trip'?'Выйти из Трипа':'Войти в Трип');b.querySelector('.room-action-label').textContent=state.mode==='trip'?'Выйти из Трипа':'Войти в Трип';b.title='Переключить режим';b.dataset.mode=state.mode;document.querySelector('.hospital-hud').dataset.roomMode=state.mode;renderTasks();renderMap();scheduleCollector();}
+function refresh(){
+ sync();originalUpdate();save();
+ byId('current-location-name').textContent=currentRoom.name;
+ byId('current-location-desc').textContent=floor09Active()?currentRoom.desc:(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];
+ const b=document.querySelector('.room-trip-switch'), trip=state.mode==='trip', label=trip?'Выйти из Трипа':'Войти в Трип';
+ b.disabled=false;b.setAttribute('aria-pressed',String(trip));b.setAttribute('aria-label',label);
+ b.querySelector('.room-action-label').textContent=label;b.title='Переключить режим';b.dataset.mode=state.mode;
+ document.querySelector('.hospital-hud').dataset.roomMode=state.mode;
+ if(floor09Active()){clearTimeout(collectorWake);renderFloor09();return;}
+ floor09Screen.classList.add('hidden');
+ renderTasks();renderMap();scheduleCollector();
+}
 function dispatch(event){
  const workHasSurface=()=>event.type==='work'&&!!locationScreen.querySelector('.quest-workbench');
  const deny=message=>{if(event.type==='work')workNotice=message;if(!workHasSurface())showCustomToast(message);return false;};
  if(typeof profileWritesAllowed==='function'&&!profileWritesAllowed())return deny('Загрузите актуальную игровую сессию; сохранение не изменено.');
  if(travelling)return deny('Дождитесь прибытия.');
+ if(floor09Active())return event.type==='switch'?switchFloor09Mode():deny('Зараз ви на дев’ятому поверсі.');
  if(!modelReady&&event.type==='action'&&event.id?.startsWith('boss:'))return deny('Не удалось загрузить актуальные файлы боя. Обновите страницу.');
  if(isBattleActive&&event.type!=='battleEnd')return deny('Завершите рейд.');
+ if(event.type==='action'&&event.id==='descend')return enterFloor09(event);
  const economic=(event.type==='action'||event.type==='interact'||event.type==='work')&&(event.id==='collect'||/^(accept:|claim:|job:)/.test(event.id));
  if(economic&&(protectedSave||rewardRecoveryError||pendingQuestReward&&!saveGameProgress()))return deny('Действие приостановлено: сначала восстановите сохранение предметов и награды.');
  // Consumers require the actual inventory item as well as quest progress.
@@ -858,8 +1129,8 @@ function dispatch(event){
 }
 
 updateUI=refresh;
-openTasks=function(){if(travelling)return false;if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);taskMode=state.mode;renderTasks();byId('tasks-modal').classList.remove('hidden');return true;};
-toggleMapModal=function(show){if(travelling){showCustomToast('Дождитесь прибытия.');return;}if(show){interaction=null;locationView=false;if(isBattleActive){reopenNurseBattle();return;}if(closeOtherModals(['map-modal'])===false)return;renderMap();window.PalataCompactUI?.setMapView('plan');}byId('map-modal').classList.toggle('hidden',!show);if(show)centerC1Target();};
+openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor09();return true;}if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);taskMode=state.mode;renderTasks();byId('tasks-modal').classList.remove('hidden');return true;};
+toggleMapModal=function(show){if(floor09Active()){if(show)renderFloor09();return;}if(travelling){showCustomToast('Дождитесь прибытия.');return;}if(show){interaction=null;locationView=false;if(isBattleActive){reopenNurseBattle();return;}if(closeOtherModals(['map-modal'])===false)return;renderMap();window.PalataCompactUI?.setMapView('plan');}byId('map-modal').classList.toggle('hidden',!show);if(show)centerC1Target();};
 showFloorsList=renderMap;openFloorMap=()=>toggleMapModal(true);handleLocationClick=()=>toggleMapModal(true);openMedicalHub=()=>toggleMapModal(true);handleNodeClick=()=>toggleMapModal(true);
 // Legacy medical navigation cannot teleport the prototype's authoritative position.
 selectRoom=()=>toggleMapModal(true);
@@ -888,6 +1159,7 @@ unlockAllButton.addEventListener('click',()=>{if(isBattleActive||travelling||war
 updateUnlockAll();
 const oldButton=document.querySelector('.room-trip-switch'),newButton=oldButton.cloneNode(true);oldButton.replaceWith(newButton);newButton.addEventListener('click',()=>switchMode(true));
 function switchMode(fromRoom=false){
+ if(floor09Active())return switchFloor09Mode();
  if(isBattleActive){showCustomToast('Сначала завершите рейд.');return;}
  if(travelling){showCustomToast('Дождитесь прибытия.');return;}
  if(wardrobeSession){showCustomToast('Сначала примените или отмените примерку.');return;}
@@ -907,6 +1179,7 @@ document.querySelectorAll('[data-nav-modal="tasks-modal"]').forEach(b=>{b.setAtt
 
 // Restore durable progress, not a transient room or arena overlay. The saved
 // location still belongs to the quest; a live raid continues minimized.
+if(!protectedSave&&state.floor09Report)saveRaidArchiveResult(state.floor09Report);
 resumeRaid(raw?.raid);if(isBattleActive)minimizeNurseBattle();save();refresh();
 window.PalataQuestPrototype=Object.freeze({
  snapshot:()=>JSON.parse(JSON.stringify(state)),

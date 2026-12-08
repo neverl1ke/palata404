@@ -130,7 +130,10 @@
 
  function guide(E,s,id){
   const f=s.flags||{};
-  if(id==='С5')return {room:null,mode:'trip',text:'Продолжение ниже десятого этажа пока недоступно.',needsModeChange:false,pending:true};
+  if(id==='С5'){
+   if(globalThis.PalataFloor09Progress)return f.exit?target(E,s,'stairs','trip','На відкритих сходах виберіть спуск на дев’ятий поверх.'):exitRoute(E,s);
+   return {room:null,mode:'trip',text:'Не удалось загрузить данные девятого этажа.',needsModeChange:false,pending:true};
+  }
   if(Object.hasOwn(E.jobs,id))return jobGuide(E,s,id);
   if(id==='С1')return f.unlockB||f.doorKnown&&f.reserveKnown?
    target(E,s,'A','patient','Осмотр механизма и запись о резерве уже получены.',null,{complete:true}):preparationB(E,s);
@@ -164,7 +167,9 @@
    'С2':{title:'Заевший привод A/B',detail:'Переход A/B: '+(f.unlockB?'створка свободна.':'причина заедания ещё не устранена.')},
    'С3':{detail:'Переход B/C: '+(f.unlockC?'замок открыт.':'сверьте найденные сведения с устройством замка.')},
    'С4':{detail:'Первая успешная запись рейда врача: '+(f.doctorWon?'есть':'не получена')+'. Маршрут лестницы: '+(f.route?'собран':'не завершён')+'.'},
-   'С5':{title:'Ниже десятого · продолжение',detail:'Следующий этаж пока недоступен. Это продолжение, а не активное поручение.',pending:true,available:false}
+   'С5':globalThis.PalataFloor09Progress
+    ?{title:'Дев’ятий поверх',detail:f.exit?'Спустіться відкритими сходами в режимі «Трип».':'Спочатку відкрийте сходи.',available:!!f.exit}
+    :{title:'Ниже десятого',detail:'Не удалось загрузить данные девятого этажа.',pending:true,available:false}
   };
   return E.story(s).map(row=>Object.assign({},row,patches[row.id]||{}));
  }
