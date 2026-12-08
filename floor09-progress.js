@@ -75,12 +75,12 @@
         if (!state.notes.plan) am.push('Прочитати план у 902');
         if (!state.notes.examination) am.push('Зафіксувати огляд у 903');
         if (!state.notes.anchor) am.push('Знайти орієнтир повернення у 905');
-        if (!a.cleared) am.push('Звільнити дугу дверей A/B');
-        if (!a.tested) am.push('Перевірити хід дверей A/B');
+        if (!a.cleared) am.push('Звільнити дугу дверей A/B у коридорі A');
+        if (!a.tested) am.push('Перевірити хід дверей A/B у коридорі A');
         if (!state.notes.coordination) bm.push('Прочитати запис у 907');
-        if (!b.inspected) bm.push('Оглянути вузол B/C');
-        if (!b.serviced) bm.push('Звірити заявку через зовнішнє вікно 913');
-        if (!b.tested) bm.push('Перевірити двері B/C після обслуговування');
+        if (!b.inspected) bm.push('Оглянути вузол B/C у коридорі B');
+        if (!b.serviced) bm.push('Звірити заявку через зовнішнє вікно 913 з коридору B');
+        if (!b.tested) bm.push('Перевірити двері B/C у коридорі B після обслуговування');
         const preparedA = am.length === 0, preparedB = bm.length === 0;
         if (!state.clears.fixator) am.push('Перемогти Фіксатора у 903 в Трипі');
         if (!state.clears.metronome) bm.push('Перемогти Метронома у 906 в Трипі');
@@ -194,13 +194,18 @@
         { id: 'fit-support', room: '909', label: 'Підібрати й перевірити опору для ходьби', part: 'support', flag: 'fitted' },
         { id: 'test-walk', room: '906', label: 'Пройти вправу з підготовленою опорою з 909', part: 'support', flag: 'completed' }
     ];
+    const supportNextStep = 'Опору підготовлено. Пройдіть вправу в залі 906.';
+
     function operationReason(state, operation) {
         if (operation.note) {
             if (state.notes[operation.note]) return 'Цей запис уже зроблено.';
             const missing = (noteDependencies[operation.note] || []).filter(id => !state.notes[id]);
             if (missing.length) return 'Спершу ' + missing.map(id => noteDirections[id]).join('; ') + '.';
         } else {
-            if (state.preparation[operation.part][operation.flag]) return 'Цю роботу вже завершено.';
+            if (state.preparation[operation.part][operation.flag]) {
+                return operation.id === 'fit-support' && !state.preparation.support.completed
+                    ? supportNextStep : 'Цю роботу вже завершено.';
+            }
             const a = state.preparation.AB, b = state.preparation.BC, s = state.preparation.support;
             if (operation.id === 'clear-ab' && (!state.notes.plan || !state.notes.examination || !state.notes.anchor)) return 'Потрібні план 902, огляд 903 та орієнтир 905.';
             if (operation.id === 'test-ab' && !a.cleared) return 'Спершу звільніть дугу дверей A/B.';
@@ -256,6 +261,7 @@
             return response(true, next, noteText[operation.note]);
         }
         next.preparation[operation.part][operation.flag] = true;
+        if (operation.id === 'fit-support') return response(true, next, supportNextStep);
         if (operation.id === 'test-walk') return response(true, next,
             'Вправу у 906 завершено з опорою, підготовленою у 909. Відкрито оливкові кросівки.', 'olive-footwear');
         return response(true, next, operation.label + ': виконано. Підготовка збережена.');
@@ -265,7 +271,14 @@
         const next = checked(state, mode), encounter = typeof id === 'string' && own(encounters, id) ? encounters[id] : null;
         const deny = reason => ({ available: false, reason });
         if (!next || !encounter) return deny('Невідомий бій або некоректний стан поверху.');
-        if (!next.active || mode !== 'trip') return deny('Бої доступні лише на дев’ятому поверсі в Трипі.');
+        if (!next.active || mode !== 'trip') {
+            if (!next.active || id !== 'duo') return deny('Бої доступні лише на дев’ятому поверсі в Трипі.');
+            const missing = [];
+            if (!next.clears.fixator) missing.push('Фіксатора в 903');
+            if (!next.clears.metronome) missing.push('Метронома в 906');
+            const wins = missing.length ? ' Для цієї зустрічі переможіть ' + missing.join(' та ') + '.' : '';
+            return deny('Увійдіть у Трип тривожною кнопкою в 901.' + wins);
+        }
         if (next.room !== encounter.room) return deny('Потрібно бути у приміщенні ' + encounter.room + '.');
         if (!sectionAvailable(next, mode, rooms[encounter.room].section)) return deny('Секція ще закрита.');
         if (id === 'fixator' && !next.notes.examination) return deny('Спершу зафіксуйте огляд у 903 в режимі Пацієнт.');

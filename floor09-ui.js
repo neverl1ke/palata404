@@ -72,8 +72,12 @@
         gate.dataset.floor09GateReason=id;
         const label=gateSides[id].join('/');
         const open=gateOpen(view,id);
-        gate.append(reason('Двері '+label+(open?' відчинені.':' зачинені.')));
-        const missing=view.gates?.[id]?.missing;
+        const entry = view.gates?.[id];
+        let status = 'Двері ' + label + (open ? ' відчинені.' : ' зачинені.');
+        if (!open && id === 'BC' && !gateOpen(view, 'AB')) status += ' У Трипі спершу відкрийте A/B.';
+        else if (!open && entry?.prepared === false) status += ' Підготовка в «Пацієнті». Тривожна кнопка в 901.';
+        gate.append(reason(status));
+        const missing = entry?.missing;
         if(!open&&missing?.length){
             const list=node('ul','floor09-gate-missing');
             for(const item of missing)list.append(node('li','',item));
