@@ -32,7 +32,7 @@
         const heading = element('div', 'quartermaster-heading');
         const title = element('h2', '', 'Степан «Комірник»');
         title.id = 'quartermaster-title';
-        heading.append(element('p', 'quartermaster-location', 'Комора · Секція А · Трип'), title);
+        heading.append(element('p', 'quartermaster-location', 'Комора · Трип'), title);
         const wallet = element('div', 'quartermaster-wallet');
         const silver = element('strong', 'quartermaster-silver');
         wallet.append(icon('coin'), element('span', '', 'Срібло'), silver);
@@ -40,6 +40,7 @@
         closeButton.type = 'button';
         closeButton.setAttribute('aria-label', 'Закрити торгівлю');
         closeButton.addEventListener('click', close);
+        heading.append(wallet);
         header.append(heading, closeButton);
 
         const ledger = element('div', 'quartermaster-ledger');
@@ -145,7 +146,7 @@
         }
 
         ledger.append(listView, feedback);
-        sheet.append(header, wallet, tabs, ledger);
+        sheet.append(header, tabs, ledger);
         modal.append(sheet);
         document.body.append(modal);
         let opener = null;
