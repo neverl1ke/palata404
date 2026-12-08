@@ -38,7 +38,7 @@ function game(saves={},options={}){
   return {detail:conditions.children[1].textContent,stages:plan?.children[1].children.map(row=>row.children[0].textContent)||[]};
  },`;
  g.run(fs.readFileSync(path.join(__dirname,'..','quest-prototype.js'),'utf8')
-  .replace('snapshot:()=>','dispatch, leaveFloor09, switchFloor09Mode, performFloor09Action, startFloor09Encounter, floor09BattleAction, '+journalForTest+' snapshot:()=>'));
+  .replace('snapshot:()=>','dispatch, leaveFloor09, performFloor09Action, startFloor09Encounter, floor09BattleAction, '+journalForTest+' snapshot:()=>'));
  return g;
 }
 const state=g=>JSON.parse(g.run('JSON.stringify(window.PalataQuestPrototype.snapshot())'));
@@ -73,13 +73,19 @@ test('earned version 11 stairs carry ninth-floor progress across return and relo
  a.equal(state(g).floor09.room,'901');
  a.equal(g.run('currentRoom.id'),'floor09-901');
  a.equal(act(g,{type:'move',room:'ward404'}),false);
- a.equal(g.run('window.PalataQuestPrototype.switchFloor09Mode()'),true);
+ a.equal(act(g,{type:'switch'}),false);
+ a.equal(state(g).mode,'trip');
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('alarm')"),true);
  a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('move:902')"),true);
  a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('read-plan')"),true);
  g=game(Object.fromEntries(g.storage),options);
  a.equal(state(g).floor09.notes.plan,true);
  a.equal(state(g).floor09.room,'902');
  a.equal(state(g).mode,'patient');
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('alarm')"),false);
+ a.equal(act(g,{type:'switch'}),false);
+ a.equal(state(g).mode,'patient');
+ a.equal(state(g).floor09.room,'902');
  a.equal(g.run('window.PalataQuestPrototype.leaveFloor09()'),false);
  a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('move:901')"),true);
  a.equal(g.run('window.PalataQuestPrototype.leaveFloor09()'),true);
@@ -97,7 +103,7 @@ test('floor nine support reward and its completion recover together after an int
  saves.palata404_stats=JSON.stringify({...profile,outfitAccess:{version:1,unlocked:[]}});
  let g=game(saves,options);
  a.equal(act(g,{type:'action',id:'descend'}),true);
- a.equal(g.run('window.PalataQuestPrototype.switchFloor09Mode()'),true);
+ a.equal(g.run("window.PalataQuestPrototype.performFloor09Action('alarm')"),true);
  const action=(id)=>g.run('window.PalataQuestPrototype.performFloor09Action('+JSON.stringify(id)+')');
  for(const id of ['move:909','inspect-support','fit-support','move:906'])a.equal(action(id),true);
  const transaction=state(g).transaction;

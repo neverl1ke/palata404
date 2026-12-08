@@ -52,6 +52,7 @@
     function appendActions(state,host,actions){
         for(const action of actions){
             const row=node('div','floor09-action-row'),b=button(action.label,()=>act(state,action.id),{floor09Action:text(action.id)});
+            if(action.id==='alarm')b.classList.add('floor09-alarm');
             b.disabled=action.enabled!==true||typeof state.handlers.act!=='function';row.append(b);
             if(action.reason){const p=reason(action.reason);p.id=state.prefix+'-reason-'+state.reasonSerial++;b.setAttribute('aria-describedby',p.id);row.append(p);}host.append(row);
         }
@@ -69,7 +70,8 @@
             sheet.append(button('До поточної кімнати '+text(view.room),()=>selectRoom(state,view.room),{floor09Current:''}));
         }
         const tasks=node('section','floor09-current-actions');tasks.append(node('h3','','Дії · '+text(view.room)));
-        const actions=(Array.isArray(view.actions)?view.actions:[]).filter(action=>!String(action.id).startsWith('move:'));
+        const actions=(Array.isArray(view.actions)?view.actions:[]).filter(action=>
+            !String(action.id).startsWith('move:')&&(action.id!=='alarm'||String(selected?.id)==='901'));
         if(actions.length)appendActions(state,tasks,actions);else tasks.append(reason('У цій кімнаті немає нових дій.'));
         sheet.append(tasks);
         const moves=(Array.isArray(view.actions)?view.actions:[]).filter(action=>String(action.id).startsWith('move:'));
@@ -102,14 +104,13 @@
             const root=node('section','floor09-ui');root.setAttribute('aria-label','Дев’ятий поверх');root.dataset.floor09Ui='';
             state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:'plan',reasonSerial:0};states.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · план відділення'),node('h1','','9-й поверх'));state.location=node('p','floor09-location');identity.append(state.location);header.append(identity);
-            const controls=node('nav','floor09-controls');controls.setAttribute('aria-label','Керування поверхом');state.mode=button('',()=>state.handlers.switchMode?.(),{floor09SwitchMode:''});controls.append(state.mode);header.append(controls);root.append(header);
+            root.append(header);
             const tabs=node('nav','floor09-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','План і кімната');for(const [id,label]of [['plan','План'],['room','Кімната й дії']]){const tab=button(label,()=>setPanel(state,id),{floor09Panel:id});tab.id=state.prefix+'-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',state.prefix+'-'+id);tabs.append(tab);}tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const panel=event.key==='Home'?'plan':event.key==='End'?'room':state.panel==='plan'?'room':'plan';setPanel(state,panel);tabs.querySelector('[data-floor09-panel="'+panel+'"]').focus();});root.append(tabs,node('div','floor09-body'));state.message=reason('','floor09-message');state.message.setAttribute('role','status');state.message.setAttribute('aria-live','polite');root.append(state.message);host.replaceChildren(root);
         }
         const changed=String(state.view.room)!==String(view.room);state.view=view;state.handlers=handlers;
         if(changed||!roomFor(view,state.selected)){state.selected=String(view.room||'901');state.resetScroll=true;}
         state.root.dataset.mode=view.mode==='trip'?'trip':'patient';state.root.dataset.active=String(view.active!==false);
         const current=roomFor(view,view.room);state.location.textContent=(view.mode==='trip'?'Трип':'Пацієнт')+' · '+text(view.room)+(current?.name?' · '+current.name:'');
-        state.mode.textContent=view.mode==='trip'?'Вийти з Трипу':'Увійти в Трип';state.mode.disabled=typeof handlers.switchMode!=='function'||view.canSwitchMode===false;state.mode.setAttribute('aria-pressed',String(view.mode==='trip'));state.mode.title=text(view.modeReason);
         state.message.textContent=text(view.message);state.message.hidden=!view.message;draw(state);return state.root;
     }
     const battleArt={fixator:'assets/floor09/trip/fixator-solo.png',metronome:'assets/floor09/trip/metronome-solo.png',duo:'assets/floor09/trip/duo.png','903':'assets/floor09/trip/fixator-solo.png','906':'assets/floor09/trip/metronome-solo.png','912':'assets/floor09/trip/duo.png'};

@@ -66,15 +66,37 @@ test('Trip cannot cross either gate with preparation alone or a first solo alone
     assert.equal(F.apply(b, 'trip', 'move:910').ok, false);
     assert.equal(F.apply(openB(), 'trip', 'move:910').ok, true);
 });
-test('mode switching returns inaccessible Patient B/C to901 without erasing records or prepared gates', () => {
+test('save reconciliation returns an inaccessible Trip room to 901 without erasing preparation', () => {
     for (const room of ['906', '912']) {
-        const s = at(prepareA(), room), before = clone(s), r = F.switchMode(s, 'trip');
+        const s = at(prepareA(), room), before = clone(s), r = F.reconcileMode(s, 'trip');
         assert.equal(r.ok, true); assert.equal(r.state.room, '901'); assert.deepEqual(s, before);
         assert.deepEqual(r.state.notes, s.notes); assert.deepEqual(r.state.preparation, s.preparation);
     }
-    const b = at(openA(), '906'); assert.equal(F.switchMode(b, 'trip').state.room, '906');
-    const c = at(openB(), '912'); assert.equal(F.switchMode(c, 'trip').state.room, '912');
-    assert.equal(F.switchMode(c, 'unknown').ok, false);
+    const b = at(openA(), '906'); assert.equal(F.reconcileMode(b, 'trip').state.room, '906');
+    const c = at(openB(), '912'); assert.equal(F.reconcileMode(c, 'trip').state.room, '912');
+    assert.equal(F.reconcileMode(c, 'unknown').ok, false);
+});
+test('the alarm changes mode only in the actual stairwell and preserves prepared gates', () => {
+    const initial = F.initial(), s = at(prepareB(), '901');
+    assert.equal(F.view(initial, 'trip').actions.some(action => action.id === 'alarm'), false);
+    assert.equal(F.apply(initial, 'trip', 'alarm').ok, false);
+    for (const room of ['902', '906', '912', 'A']) {
+        for (const mode of ['trip', 'patient']) {
+            const away = at(s, room);
+            assert.equal(F.view(away, mode).actions.some(action => action.id === 'alarm'), false);
+            const denied = F.apply(away, mode, 'alarm');
+            assert.equal(denied.ok, false);
+            assert.deepEqual(denied.state, away);
+        }
+    }
+    assert.equal(F.view(s, 'trip').actions.find(action => action.id === 'alarm').enabled, true);
+    const patient = F.apply(s, 'trip', 'alarm');
+    assert.equal(patient.ok, true);
+    assert.equal(patient.mode, 'patient');
+    const trip = F.apply(patient.state, 'patient', 'alarm');
+    assert.equal(trip.ok, true);
+    assert.equal(trip.mode, 'trip');
+    assert.deepEqual(trip.state, s);
 });
 test('gate work is ordered, local and Patient-only; the service window never grants a C shortcut', () => {
     let s = at(entered(), 'A'); const before = clone(s);
@@ -113,7 +135,7 @@ test('distinct solo victories are validated against mode, exact room and access 
 test('the first valid duo victory awards burgundy exactly once across visits, mode changes and reload', () => {
     const first = win(openB(), 'duo', '912'); assert.equal(first.reward, 'burgundy');
     assert.deepEqual(first.state.clears, { fixator: true, metronome: true, duo: true });
-    let s = F.restore(clone(first.state)); s = F.switchMode(s, 'patient').state;
+    let s = F.restore(clone(first.state)); s = F.reconcileMode(s, 'patient').state;
     s = at(s, '901'); s = F.leave(s, 'patient').state; s = F.enter(s, 'trip').state;
     assert.equal(win(s, 'duo', '912').reward, undefined);
 });

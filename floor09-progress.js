@@ -143,7 +143,7 @@
         next.active = false; next.room = '901';
         return response(true, next, 'Ви повертаєтеся на десятий поверх. Записи й завершена робота збережені.');
     }
-    function switchMode(state, nextMode) {
+    function reconcileMode(state, nextMode) {
         const next = checked(state, nextMode);
         if (!next) return response(false, null, 'Невідомий режим або некоректний стан поверху.');
         const returned = next.active && !sectionAvailable(next, nextMode, rooms[next.room].section);
@@ -195,6 +195,11 @@
         const next = checked(state, mode);
         if (!next) return response(false, null, 'Не вдалося прочитати стан дев’ятого поверху.');
         if (!next.active) return response(false, next, 'Спершу спустіться на дев’ятий поверх.');
+        if (action === 'alarm') {
+            if (next.room !== '901') return response(false, next, 'Тривожна кнопка розташована на сходовому майданчику 901.');
+            const nextMode = mode === 'trip' ? 'patient' : 'trip';
+            return { ...reconcileMode(next, nextMode), mode: nextMode };
+        }
         if (!sectionAvailable(next, mode, rooms[next.room].section)) next.room = '901';
         if (typeof action !== 'string') return response(false, next, 'Невідома дія.');
         if (action.startsWith('move:')) {
@@ -246,6 +251,7 @@
     function view(state, mode) {
         const next = checked(state, mode);
         if (!next) return null;
+        const hasAlarm = next.active && next.room === '901';
         if (next.active && !sectionAvailable(next, mode, rooms[next.room].section)) next.room = '901';
         const result = {
             active: next.active, mode, room: next.room, roomName: rooms[next.room].name,
@@ -265,7 +271,10 @@
             message: mode === 'patient' ? 'Публічні секції відкриті. Оглядайте приміщення, звіряйте записи та готуйте проходи.'
                 : 'Для кожного проходу потрібні підготовка та окрема перемога. 913 не має проходу до C.'
         };
+        if (hasAlarm) result.actions.unshift({
+            id: 'alarm', label: 'Тривожна кнопка · ' + (mode === 'trip' ? 'Вийти з Трипу' : 'Увійти в Трип'), enabled: true
+        });
         return result;
     }
-    return Object.freeze({ initial, restore, enter, leave, switchMode, apply, view, encounterAvailable, recordWin });
+    return Object.freeze({ initial, restore, enter, leave, reconcileMode, apply, view, encounterAvailable, recordWin });
 });

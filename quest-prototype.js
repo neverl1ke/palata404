@@ -21,7 +21,7 @@ function supportsProgress(raw){
 function restoreProgress(raw){
  const next=E.restore(raw);
  if(next.floor09){
-  next.floor09=F9.switchMode(next.floor09,next.mode).state;
+  next.floor09=F9.reconcileMode(next.floor09,next.mode).state;
   if(raw.floor09Battle)next.floor09Battle=floor09Combat?.restore(raw.floor09Battle).state||null;
   if(raw.floor09Report)next.floor09Report=normalizeBattleResult(raw.floor09Report);
  }
@@ -145,23 +145,16 @@ function leaveFloor09(){
  return true;
 }
 
-function switchFloor09Mode(){
- if(!floor09Active())return false;
- if(state.floor09Battle)return floor09Feedback('Завершіть бій перед зміною режиму.');
- const mode=state.mode==='trip'?'patient':'trip';
- const result=F9.switchMode(state.floor09,mode);
- if(!result.ok)return floor09Feedback(result.message);
- if(!commitFloor09({floor09:result.state,mode,trip:state.trip+(mode==='trip'?1:0)}))return floor09Feedback('Не вдалося зберегти режим.');
- floor09Message=result.message;
- refresh();
- return true;
-}
-
 function performFloor09Action(action){
  if(!floor09Active()||state.floor09Battle)return false;
  const result=F9.apply(state.floor09,state.mode,action);
  if(!result.ok)return floor09Feedback(result.message);
- if(!commitFloor09({floor09:result.state},result.reward))return floor09Feedback('Не вдалося зберегти дію. Спробуйте ще раз.');
+ const changes={floor09:result.state};
+ if(result.mode){
+  changes.mode=result.mode;
+  changes.trip=state.trip+(result.mode==='trip'?1:0);
+ }
+ if(!commitFloor09(changes,result.reward))return floor09Feedback('Не вдалося зберегти дію. Спробуйте ще раз.');
  floor09Message=result.message;
  refresh();
  if(result.reward)renderWardrobe();
@@ -295,7 +288,7 @@ function renderFloor09(){
  }
  floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),encounterPackageReady:true,artPackageReady:true,
   lastReport:summary,message:floor09Message},{
-  act:performFloor09Action,switchMode:switchFloor09Mode,returnTo10:leaveFloor09,startEncounter:startFloor09Encounter,
+  act:performFloor09Action,returnTo10:leaveFloor09,startEncounter:startFloor09Encounter,
   showReport(){floor09ShowingReport=true;renderFloor09();}
  });
 }
@@ -1090,7 +1083,7 @@ function dispatch(event){
  const deny=message=>{if(event.type==='work')workNotice=message;if(!workHasSurface())showCustomToast(message);return false;};
  if(typeof profileWritesAllowed==='function'&&!profileWritesAllowed())return deny('Загрузите актуальную игровую сессию; сохранение не изменено.');
  if(travelling)return deny('Дождитесь прибытия.');
- if(floor09Active())return event.type==='switch'?switchFloor09Mode():deny('Зараз ви на дев’ятому поверсі.');
+ if(floor09Active())return deny('Зараз ви на дев’ятому поверсі.');
  if(!modelReady&&event.type==='action'&&event.id?.startsWith('boss:'))return deny('Не удалось загрузить актуальные файлы боя. Обновите страницу.');
  if(isBattleActive&&event.type!=='battleEnd')return deny('Завершите рейд.');
  if(event.type==='action'&&event.id==='descend')return enterFloor09(event);
@@ -1159,7 +1152,7 @@ unlockAllButton.addEventListener('click',()=>{if(isBattleActive||travelling||war
 updateUnlockAll();
 const oldButton=document.querySelector('.room-trip-switch'),newButton=oldButton.cloneNode(true);oldButton.replaceWith(newButton);newButton.addEventListener('click',()=>switchMode(true));
 function switchMode(fromRoom=false){
- if(floor09Active())return switchFloor09Mode();
+ if(floor09Active())return false;
  if(isBattleActive){showCustomToast('Сначала завершите рейд.');return;}
  if(travelling){showCustomToast('Дождитесь прибытия.');return;}
  if(wardrobeSession){showCustomToast('Сначала примените или отмените примерку.');return;}
