@@ -240,6 +240,8 @@ exclude:
   - "review/female-two-approved-20261104/braids-approval.json"
   - "review/female-two-approved-20261104/curls-approval.json"
   - "review/female-two-approved-20261104/integration.json"
+  - "review/floor09-duo-protocol/boosted.png"
+  - "review/floor09-duo-protocol/interrupted.png"
   - "review/floor09-duo-signals/boosted.png"
   - "review/floor09-duo-signals/interrupted.png"
   - "review/floor09-duo-signals/warning.png"

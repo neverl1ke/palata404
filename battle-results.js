@@ -233,6 +233,37 @@ function renderBattleSummary(result) {
     updateBattleResultSaveNotice();
 }
 
+function buildFloor09KeyEvents(events) {
+    if (!Array.isArray(events) || events.length > 3 || events[0]?.kind !== 'signal') return null;
+    const lines = ['Метроном почала сигнал.'];
+    if (events.length > 1) {
+        if (events[1]?.kind === 'interrupted') lines.push('Влучання перервало сигнал.');
+        else if (events[1]?.kind === 'supported') lines.push('Фіксатора посилено.');
+        else return null;
+    }
+    if (events.length === 3) {
+        const hit = events[2];
+        if (events[1].kind !== 'supported' || hit?.kind !== 'boosted-hit'
+            || !Number.isSafeInteger(hit.damage) || hit.damage <= 0) return null;
+        lines.push(`Посилений удар завдав ${hit.damage} шкоди.`);
+    }
+
+    const section = document.createElement('section');
+    section.className = 'floor09-key-events';
+    section.lang = 'uk';
+    section.dataset.floor09KeyEvents = '';
+    const title = document.createElement('h3');
+    title.textContent = 'Ключові події';
+    const list = document.createElement('ol');
+    for (const line of lines) {
+        const row = document.createElement('li');
+        row.textContent = line;
+        list.appendChild(row);
+    }
+    section.append(title, list);
+    return section;
+}
+
 // Render a supplied snapshot without completing a fight or changing rewards/saves.
 // This document can also be used for stored raid records in a future archive.
 function renderBattleResult(result) {
@@ -246,6 +277,13 @@ function renderBattleResult(result) {
     if (quarantineSeal && quarantineUI) {
         quarantineSeal.replaceChildren();
         if (result.quarantineStamp === true) quarantineSeal.append(quarantineUI.makeSeal());
+    }
+    const keyEventsHost = document.getElementById('victory-floor09-key-events');
+    const keyEvents = result.boss.id === 'floor09-duo' ? buildFloor09KeyEvents(result.floor09KeyEvents) : null;
+    if (keyEventsHost) {
+        keyEventsHost.hidden = !keyEvents;
+        if (keyEvents) keyEventsHost.replaceChildren(keyEvents);
+        else if (keyEventsHost.firstChild) keyEventsHost.replaceChildren();
     }
     setBattleReportText('victory-conclusion', result.boss.conclusion);
     setBattleReportText('victory-report-id', result.battleId);

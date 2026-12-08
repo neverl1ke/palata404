@@ -217,6 +217,7 @@ function makeFloor09Report(battle,outcome,reward,archiveNote){
  const totalDamage=view.enemies.reduce((sum,enemy)=>sum+enemy.maxHp-enemy.hp,0);
  const granted=reward==='burgundy'&&PalataOutfitAccess.item('gear-burgundy-shirt')?.available===false;
  const isDuo=id==='duo';
+ const keyEvents=isDuo?globalThis.PalataFloor09ReportEvents?.summarize(view.events,view.enemies):null;
  const conclusion=isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):'';
  const note=archiveNote?' На звороті картки 912 стоять два підписи. Рядок третього удару лишився порожнім.':'';
  return {
@@ -232,6 +233,7 @@ function makeFloor09Report(battle,outcome,reward,archiveNote){
    damageTaken:view.player.maxHp-view.player.hp,healing:0,turns:battle.player.turns??0,madnessStart:100,madnessEnd:100,madnessDelta:0,
    damageShare:totalDamage?100:0,rewards:{exp:0,silver:0}}],
   extraRewards:reward==='burgundy'?[{type:'item',name:'Комплект «Бордо»',icon:'shield',granted}]:[],
+  ...(keyEvents?.length?{floor09KeyEvents:keyEvents}:{}),
   floor09Enemies:view.enemies.map(({name,hp,maxHp,alive})=>({name,hp,maxHp,alive})),
   floor09FirstReward:reward==='burgundy'?granted?'granted':'already-owned':null
  };
@@ -319,7 +321,10 @@ function renderFloor09(){
  }
  const reward=report?.floor09FirstReward==='granted'?'Комплект «Бордо» відкрито'
   :report?.floor09FirstReward==='already-owned'?'Комплект «Бордо» вже доступний':'';
- const summary=report?{title:report.boss.name,outcome:report.outcome,enemies:report.floor09Enemies,reward,message:report.boss.conclusion}:null;
+ const summary=report?{
+  title:report.boss.name,outcome:report.outcome,enemies:report.floor09Enemies,
+  reward,message:report.boss.conclusion,floor09KeyEvents:report.floor09KeyEvents
+ }:null;
  if(floor09ShowingReport&&summary){
   floor09View.renderBattle(floor09Screen,{encounter:report.boss.registrationNumber,outcome:report.outcome,report:summary,message:floor09Message},{battleAction:floor09BattleAction});
   return;

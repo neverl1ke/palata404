@@ -414,7 +414,22 @@
         put(state.readiness,ended?'':view.attackAvailable?'Атака готова':view.cooldownMs>0?'До наступної атаки: '+(Math.ceil(view.cooldownMs/100)/10).toFixed(1).replace('.',',')+' с.':'Атака зараз недоступна.');state.readiness.hidden=ended;state.readiness.dataset.ready=String(Boolean(view.attackAvailable));
         put(state.retreat,ended?'Повернутися до поверху':'Відступити');state.retreat.dataset.floor09BattleAction=ended?'continue':'retreat';state.retreat.disabled=typeof handlers.battleAction!=='function';state.attack.hidden=ended;
         state.result.hidden=!ended;
-        if(ended){const report=view.report||view.result||{},named=Array.isArray(report.enemies)?report.enemies:enemies;state.result.replaceChildren(node('h2','',report.title||(victory?'Перемога':'Бій завершено')),node('p','',named.map(enemy=>typeof enemy==='string'?enemy:text(enemy.name)+': '+(enemy.alive?'залишилася в бою':'подолано')).join(' · ')));const receipt=view.receipt||report.receipt;if(receipt)state.result.append(node('p','floor09-receipt','Відзнака: '+text(receipt)));if(report.reward)state.result.append(node('p','',report.reward));if(report.message)state.result.append(node('p','',report.message));}
+        if (ended) {
+            const report = view.report || view.result || {};
+            const named = Array.isArray(report.enemies) ? report.enemies : enemies;
+            const roster = named.map(enemy => typeof enemy === 'string' ? enemy
+                : text(enemy.name) + ': ' + (enemy.alive ? 'залишилася в бою' : 'подолано'));
+            state.result.replaceChildren(
+                node('h2', '', report.title || (victory ? 'Перемога' : 'Бій завершено')),
+                node('p', '', roster.join(' · '))
+            );
+            const keyEvents = duo ? globalThis.buildFloor09KeyEvents?.(report.floor09KeyEvents) : null;
+            if (keyEvents) state.result.append(keyEvents);
+            const receipt = view.receipt || report.receipt;
+            if (receipt) state.result.append(node('p', 'floor09-receipt', 'Відзнака: ' + text(receipt)));
+            if (report.reward) state.result.append(node('p', '', report.reward));
+            if (report.message) state.result.append(node('p', '', report.message));
+        }
         updateBattleClock(host,view);
         return state.root;
     }

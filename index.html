@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="scene-loading.css?v=9c9bf32b3eaf">
     <link rel="stylesheet" href="hud-card.css?v=d64aced52614">
 <link rel="stylesheet" href="quest-prototype.css?v=1c0e80fe2f50">
-<link rel="stylesheet" href="floor09.css?v=78e0e64a1cd1">
+<link rel="stylesheet" href="floor09.css?v=5ebdff4619d6">
 <link rel="stylesheet" href="floor09-map.css?v=600a46f0a723">
 <link rel="stylesheet" href="floor09-story.css?v=8abc04a99648">
 <link rel="stylesheet" href="quest-bed-view.css?v=a93e93b4b062">
@@ -408,7 +408,7 @@
     <script src="document-system.js?v=cea1d2279df9" defer></script>
     <script src="icons.js?v=f93e77809f1a" defer></script>
     <script src="staff-archive-data.js?v=cd6869218ff9" defer></script>
-    <script src="battle-results.js?v=1aaac3aaf139" defer></script>
+    <script src="battle-results.js?v=0adca83e7d81" defer></script>
     <script src="quarantine-archive-ui.js?v=efbeb2c433a5" defer></script>
     <script src="raid-archive.js?v=33ef09a46451" defer></script>
     <script src="staff-archive.js?v=d68146a370fb" defer></script>
@@ -646,6 +646,7 @@
             <div class="report-name-field"><dt>Обстежений об'єкт</dt><dd id="victory-boss-name"></dd></div>
             <div><dt>Статус</dt><dd id="victory-status"></dd></div>
         </dl>
+        <div id="victory-floor09-key-events" hidden></div>
         <section class="report-conclusion" aria-labelledby="victory-conclusion-heading">
             <h3 id="victory-conclusion-heading">Медичний висновок</h3>
             <p id="victory-conclusion"></p>
@@ -769,9 +770,10 @@
 <script src="quest-job-model.js?v=b58428465860" defer></script>
 <script src="floor09-progress.js?v=7cd9bee3434b" defer></script>
 <script src="floor09-combat.js?v=a0624d49dc1f" defer></script>
+<script src="floor09-report-events.js?v=a5748b141acb" defer></script>
 <script src="floor09-story-ui.js?v=34ea7eb2e6cb" defer></script>
 <script src="floor09-map.js?v=e4511cb21c74" defer></script>
-<script src="floor09-ui.js?v=151feeefc006" defer></script>
+<script src="floor09-ui.js?v=15f985976410" defer></script>
 <script src="quest-engine.js?v=4ac0081aaa04" defer></script>
 <script src="quest-art.js?v=e78b6ada8a7c" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
@@ -796,7 +798,7 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=478b93a3b25c" defer></script>
 <script src="quartermaster.js?v=f75a34014480" defer></script>
-<script src="quest-prototype.js?v=e4c9124ebf37" defer></script>
+<script src="quest-prototype.js?v=0a9ad7359218" defer></script>
 <script src="raid-hud.js?v=5bd9b60044f2" defer></script>
 <script src="combat-specialization-ui.js?v=d7f5493a59f6" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
