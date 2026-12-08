@@ -127,6 +127,6 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
-window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,sync});
+window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync});
 sync();renderLog();frame=requestAnimationFrame(animate);document.fonts?.ready.then(fitLabels);
 })();

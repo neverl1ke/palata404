@@ -215,6 +215,10 @@ function resumeRaid(r){
  if(!modelReady){notice='Не удалось загрузить актуальные файлы боя. Обновите страницу; сохранение не заменено.';return;}
  const completed=r?.session?.id&&(lastBattleResult?.battleId===r.session.id?lastBattleResult:readRaidArchive().find(x=>x.battleId===r.session.id));
  if(completed){if(completed.outcome==='victory'&&state.battle==='doctor')state.flags.doctorWon=true;if(completed.outcome!=='victory')state.room='ward404';state.battle=null;return;}
+ if(r?.session?.specialization&&!globalThis.PalataCombatSpecialization){
+  protectedSave=true;notice='Не вдалося завантажити бойову спеціалізацію. Оновіть сторінку, щоб продовжити рейд.';
+  return;
+ }
  const finite=n=>Number.isFinite(n)&&n>=0;
  const savedInventory=raidInventorySnapshot(r?.inventory);
  if(!r||r.version!==1||r.owner!==raidArchiveOwnerId||r.boss!==state.battle||r.session?.bossKey!==r.boss||typeof r.session?.id!=='string'||r.session.finished||!Array.isArray(r.session.events)||!Array.isArray(r.members)||!savedInventory||![r.hp,r.maxHp,r.playerHp,r.endsAt,r.cooldown,r.ammo,r.reloadAt].every(finite)||!r.profile||!finite(r.profile.cooldown)||!finite(r.profile.capacity)||!Number.isSafeInteger(r.session.serial)||r.session.serial<0||!r.session.events.every(x=>typeof x==='string'&&x.startsWith(r.session.id+':'))||!Array.isArray(r.counters)||!r.counters.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].startsWith(r.session.id+':')&&finite(x[1]))||!r.members.every(x=>x&&raidMembers.some(m=>m.id===x.id)&&finite(x.damage)&&x.metrics&&['damageTaken','healing','turns','madnessStart'].every(k=>x.metrics[k]===null||finite(x.metrics[k])))||r.hp>r.maxHp||r.maxHp<=0||!['damage','reload','critical','miss','criticalMultiplier'].every(k=>finite(r.profile[k]))){
@@ -226,13 +230,18 @@ function resumeRaid(r){
  restoringRaid=true;originalFight(r.boss);stopBattleTimers();isBattleActive=true;
  currentBossKey=r.boss;bossCurrentHp=r.hp;bossMaxHp=r.maxHp;stats.hp=Math.min(stats.maxHp,r.playerHp);
  inventory=savedInventory;currentBattleSession={...r.session,events:new Set(r.session.events)};
+ const pendingCounters=r.counters.filter(([id])=>!currentBattleSession.events.has(id+':counter'));
+ const specialization=globalThis.PalataCombatSpecialization?.restore(r.session.specialization,pendingCounters);
+ if(specialization)currentBattleSession.specialization=specialization;
+ else delete currentBattleSession.specialization;
  for(const member of raidMembers){const prior=r.members.find(x=>x.id===member.id);if(prior)Object.assign(member,prior);}
  battleWeaponProfile=r.profile;battleWeaponAmmo=r.ammo;raidEndsAt=r.endsAt;attackCooldownEndsAt=r.cooldown;
  playerAttackCooldown=Date.now()<r.cooldown;
  weaponReloadEndsAt=r.reloadAt;
  if(typeof restoreBattleWeapons==='function')restoreBattleWeapons(r.weapons,r);
  else if(r.reloadAt){const generation=battleGeneration;const finish=()=>{if(!isBattleActive||generation!==battleGeneration)return;battleWeaponAmmo=r.profile.capacity;weaponReloadEndsAt=0;renderWeaponBattleState();save();};if(r.reloadAt<=Date.now())finish();else weaponReloadTimer=setTimeout(finish,r.reloadAt-Date.now());}
- for(const [id,at] of r.counters||[]){if(typeof id!=='string'||!finite(at)||currentBattleSession.events.has(id+':counter'))continue;restoreBossCounter(id,at);}
+ for(const [id,at] of pendingCounters)restoreBossCounter(id,at);
+ if(bossCurrentHp===0){restoringRaid=false;handleVictory();return;}
  raidTimerInterval=setInterval(updateRaidTimerTick,1000);friendAttackInterval=setInterval(friendsAutoAttackTick,3500);
  restoringRaid=false;updateRaidTimerTick();if(isBattleActive){updateBattleUI();updateRaidListUI();reopenNurseBattle();}
 }
@@ -898,5 +907,17 @@ document.querySelectorAll('[data-nav-modal="tasks-modal"]').forEach(b=>{b.setAtt
 
 // Restore durable progress, not a transient room or arena overlay. The saved
 // location still belongs to the quest; a live raid continues minimized.
-resumeRaid(raw?.raid);if(isBattleActive)minimizeNurseBattle();save();refresh();window.PalataQuestPrototype=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(state))});
+resumeRaid(raw?.raid);if(isBattleActive)minimizeNurseBattle();save();refresh();
+window.PalataQuestPrototype=Object.freeze({
+ snapshot:()=>JSON.parse(JSON.stringify(state)),
+ canChooseSpecialization:()=>modelReady&&!protectedSave&&!rewardRecoveryError&&!travelling&&!isBattleActive&&state.room==='ward404',
+ saveSpecializationRaid(){
+  if(!isBattleActive||state.battle!==currentBossKey||protectedSave||rewardRecoveryError)return false;
+  if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
+  const previous=state.raid;
+  if(save())return true;
+  state.raid=previous;
+  return false;
+ }
+});
 })();

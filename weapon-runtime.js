@@ -62,11 +62,15 @@ function selectBattleWeapon(kind) {
     finishReadyWeaponReloads();battleWeaponSlot=kind;loadBattleWeaponSlot();renderWeaponBattleState();
     window.dispatchEvent?.(new Event('raid-weapon-state'));return true;
 }
+function armBattleWeaponReload(profile) {
+    weaponReloadEndsAt=Date.now()+profile.reload*1000;
+    stashBattleWeapon();
+}
 function startWeaponReload() {
     finishReadyWeaponReloads();
     const profile=getBattleAttackProfile();
     if(!isBattleActive||!profile.capacity||weaponReloadEndsAt||battleWeaponAmmo>=profile.capacity)return false;
-    weaponReloadEndsAt=Date.now()+profile.reload*1000;stashBattleWeapon();scheduleWeaponReloads();renderWeaponBattleState();return true;
+    armBattleWeaponReload(profile);scheduleWeaponReloads();renderWeaponBattleState();return true;
 }
 function battleWeaponSnapshot() { stashBattleWeapon();return battleWeaponSlots?{active:battleWeaponSlot,slots:JSON.parse(JSON.stringify(battleWeaponSlots))}:null; }
 function restoreBattleWeapons(saved, legacy) {

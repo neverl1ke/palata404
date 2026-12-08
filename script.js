@@ -1442,6 +1442,8 @@ lastBattleResult = normalizeBattleResult(pendingBattleReward?.result || loadSave
 if (!ownsBattleResult(lastBattleResult)) lastBattleResult = null;
 battleResultPersisted = Boolean(lastBattleResult && !pendingBattleReward);
 restoreStaffEncountersFromHistory();
+const hasArchivedClaraVictory = bossKillsCount.nurse === 0 && readRaidArchive().some(result =>
+    result.boss.id === 'nurse' && (result.outcome || 'victory') === 'victory');
 
 function openProcedureRoomBattle() {
     if (stats.madness < 100) {
@@ -1471,6 +1473,116 @@ function closeDoctorDossier() {
         modal.classList.add('hidden');
     }
 }
+
+function combatSpecializationKey() {
+    return 'palata404_combat_specialization:' + encodeURIComponent(raidArchiveOwnerId);
+}
+
+function hasClaraVictory() {
+    return bossKillsCount.nurse > 0 || staffArchiveState?.cases?.nurse?.victories > 0
+        || (lastBattleResult?.boss.id === 'nurse' && (lastBattleResult.outcome || 'victory') === 'victory')
+        || hasArchivedClaraVictory;
+}
+
+function chosenCombatSpecialization() {
+    if (!hasClaraVictory()) return null;
+    const id = safeStorageGet(combatSpecializationKey());
+    const definitions = globalThis.PalataCombatSpecialization?.definitions;
+    return definitions && Object.hasOwn(definitions, id) ? id : null;
+}
+
+function combatSpecializationWard() {
+    const inWard = currentRoom?.id === 'room_404';
+    const unlocked = hasClaraVictory();
+    let reason = '';
+    if (!unlocked) reason = 'Переможіть Клару вперше.';
+    else if (isBattleActive) reason = 'Завершіть поточний бій.';
+    else if (!inWard) reason = 'Поверніться до палати 404.';
+    else if (!profileWritesAllowed() || !window.PalataQuestPrototype?.canChooseSpecialization?.()) {
+        reason = 'Вибір доступний у палаті, коли збереження готове.';
+    }
+    return { inWard, unlocked, selected: chosenCombatSpecialization(), canChoose: !reason, reason };
+}
+
+function chooseCombatSpecialization(id) {
+    const ward = combatSpecializationWard();
+    if (!ward.canChoose) return { ok: false, reason: ward.reason };
+    const definitions = globalThis.PalataCombatSpecialization?.definitions;
+    if (!definitions || id !== null && !Object.hasOwn(definitions, id)) {
+        return { ok: false, reason: 'Невідома спеціалізація.' };
+    }
+    if (pendingBattleReward && !saveGameProgress()) {
+        return { ok: false, reason: 'Дочекайтеся збереження перемоги.' };
+    }
+    const key = combatSpecializationKey();
+    const ok = id === null ? safeStorageRemove(key) : safeStorageSet(key, id);
+    return ok ? { ok } : { ok, reason: 'Не вдалося зберегти вибір. Спробуйте ще раз.' };
+}
+
+function isCombatArenaVisible() {
+    return !document.hidden && document.getElementById('nurse-battle-modal')?.classList.contains('hidden') === false;
+}
+
+function combatSpecializationBattle() {
+    const rules = globalThis.PalataCombatSpecialization;
+    const state = currentBattleSession?.specialization;
+    if (!rules || !isBattleActive || currentBattleSession.finished || !state) return null;
+    const now = Date.now();
+    const warning = state.warning;
+    const warningAt = warning?.dueAt > now && bossCounterQueue.get(warning.triggerId)?.dueAt === warning.dueAt
+        ? warning.dueAt : 0;
+    const status = rules.status(state, {
+        now, bossKey: currentBossKey, activeWeapon: battleWeaponSlot, rangedReloadAt: weaponReloadEndsAt,
+        hasMelee: Boolean(battleWeaponSlots?.melee?.profile), ammo: battleWeaponAmmo,
+        cooldownUntil: attackCooldownEndsAt, battleVisible: isCombatArenaVisible(),
+        warningVisible: Boolean(warningAt && window.PalataCombatSpecializationUI?.warningVisible?.(warningAt))
+    });
+    if (status.available && !profileWritesAllowed()) {
+        status.available = false;
+        status.reason = 'Збереження бою недоступне.';
+    }
+    return { ...rules.definitions[state.id], ...status, phase: state.phase, warningAt };
+}
+
+function saveCombatSpecializationRaid() {
+    return window.PalataQuestPrototype?.saveSpecializationRaid?.() === true;
+}
+
+function useCombatSpecialization() {
+    const status = combatSpecializationBattle();
+    if (!status?.available) return { ok: false, reason: status?.reason || 'Навичка зараз недоступна.' };
+    updateRaidTimerTick();
+    if (!isBattleActive) return { ok: false, reason: 'Бій завершено.' };
+
+    const rules = PalataCombatSpecialization;
+    const previous = currentBattleSession.specialization;
+    if (previous.id === 'assault') {
+        return performCombatAttack(null, battleWeaponSlots.melee.profile) ? { ok: true }
+            : { ok: false, reason: 'Не вдалося зберегти удар. Заряд залишився.' };
+    }
+    const pastCooldown = attackCooldownEndsAt;
+    const pastDuration = currentBattleSession.attackCooldownMs;
+    currentBattleSession.specialization = rules.use(previous);
+    attackCooldownEndsAt = Math.max(Date.now(), pastCooldown) + getBattleAttackProfile().cooldown * 1000;
+    currentBattleSession.attackCooldownMs = Math.max(1, attackCooldownEndsAt - Date.now());
+    if (!saveCombatSpecializationRaid()) {
+        currentBattleSession.specialization = previous;
+        attackCooldownEndsAt = pastCooldown;
+        if (pastDuration === undefined) delete currentBattleSession.attackCooldownMs;
+        else currentBattleSession.attackCooldownMs = pastDuration;
+        return { ok: false, reason: 'Не вдалося зберегти дію. Заряд залишився.' };
+    }
+    startCombatActionTimer();
+    updateBattleUI();
+    return { ok: true };
+}
+
+window.PalataCombatSpecializationGame = Object.freeze({
+    ward: combatSpecializationWard,
+    choose: chooseCombatSpecialization,
+    battle: combatSpecializationBattle,
+    use: useCombatSpecialization
+});
 
 // === УНІВЕРСАЛЬНИЙ ЗАПУСК БОЮ ===
 function stopBattleTimers() {
@@ -1554,6 +1666,8 @@ function startBossFight(bossKey) {
         }
     });
     beginBattleMetrics(bossKey);
+    const specialization = globalThis.PalataCombatSpecialization?.create(chosenCombatSpecialization());
+    if (specialization) currentBattleSession.specialization = specialization;
     initializeWeaponBattle();
     encounterStaffBoss(bossKey);
 
@@ -1794,19 +1908,26 @@ function pendingBossCounters() {
     ).map(([id, entry]) => [id, entry.dueAt]);
 }
 
-function queueBossCounter(triggerId, dueAt = Date.now() + 500) {
+function queueBossCounter(triggerId, dueAt, notify = true) {
     const session = currentBattleSession;
+    const rules = globalThis.PalataCombatSpecialization;
+    const warn = dueAt === undefined && rules?.mayWarn(session?.specialization, currentBossKey)
+        && window.PalataCombatSpecializationUI && isCombatArenaVisible();
+    if (dueAt === undefined) dueAt = Date.now() + (warn ? rules.warningMs : 500);
     if (!isBattleActive || !session || session.finished || bossCurrentHp <= 0
         || typeof triggerId !== 'string' || !triggerId.startsWith(`${session.id}:`)
         || !/:(?:attack|helper-attack)$/.test(triggerId) || !session.events.has(triggerId)
         || session.events.has(`${triggerId}:counter`) || bossCounterQueue.has(triggerId)
         || !Number.isFinite(dueAt) || dueAt < 0) return false;
+    if (warn) {
+        session.specialization = { ...session.specialization, warning: { triggerId, dueAt } };
+    }
     const entry = { dueAt, sessionId: session.id, generation: battleGeneration, handle: null };
     bossCounterQueue.set(triggerId, entry);
     entry.handle = setTimeout(() => resolveBossCounter(triggerId, entry), Math.max(0, dueAt - Date.now()));
     // Retain the old last-handle alias; stopBattleTimers owns the whole queue.
     bossCounterTimeout = entry.handle;
-    notifyBossCounterState();
+    if (notify) notifyBossCounterState();
     return true;
 }
 
@@ -1829,13 +1950,21 @@ function resolveBossCounter(triggerId, entry) {
         if (!isBattleActive) return false;
         const activeBoss = bossesDatabase[currentBossKey];
         const player = raidMembers.find(member => member.isPlayer);
-        // Preserve the existing armor formula and the existing per-response damage.
-        const counter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
+        const specialization = session.specialization;
+        const warned = specialization?.id === 'bulwark' && specialization.warning?.triggerId === triggerId;
+        const guarded = warned && specialization.warning.dueAt === entry.dueAt
+            && specialization.phase === 'armed' && currentBossKey === 'nurse';
+        const baseCounter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
+        const counter = guarded ? PalataCombatSpecialization.guardDamage(baseCounter) : baseCounter;
         const actualDamage = Math.min(stats.hp, counter);
         if (!recordBattleEvent(`${triggerId}:counter`, player, { damageTaken: actualDamage })) return false;
+        if (warned) {
+            session.specialization = guarded ? PalataCombatSpecialization.spend(specialization)
+                : { ...specialization, warning: null };
+        }
         triggerBossAttackAnimation();
         stats.hp = Math.max(0, stats.hp - counter);
-        showFloatingDamage(`-${actualDamage} HP`, true);
+        showFloatingDamage(guarded ? `Упор · -${actualDamage} HP` : `-${actualDamage} HP`, true);
         if (stats.hp <= 0) {
             recordUnrewardedRaid('defeat');
             isBattleActive = false;
@@ -1856,38 +1985,106 @@ function resolveBossCounter(triggerId, entry) {
 }
 
 function performPlayerAttack(event) {
+    return performCombatAttack(event);
+}
+
+function startCombatActionTimer() {
+    const generation = battleGeneration;
+    const remaining = Math.max(0, attackCooldownEndsAt - Date.now());
+    currentBattleSession.attackCooldownMs = Math.max(1, remaining);
+    playerAttackCooldown = remaining > 0;
+    clearTimeout(attackCooldownTimeout);
+    attackCooldownTimeout = setTimeout(() => {
+        if (generation === battleGeneration) playerAttackCooldown = false;
+    }, remaining);
+}
+
+function snapshotSpecializedStrike(player) {
+    const session = currentBattleSession;
+    return {
+        session: { ...session, events: new Set(session.events), log: session.log?.slice() },
+        playerDamage: player.damage, playerTurns: player.metrics.turns,
+        bossHp: bossCurrentHp, ammo: battleWeaponAmmo, reloadAt: weaponReloadEndsAt,
+        cooldown: attackCooldownEndsAt, counterTimeout: bossCounterTimeout
+    };
+}
+
+function commitSpecializedStrike(before, player, attackId, profile, intercepting) {
+    currentBattleSession.specialization = PalataCombatSpecialization.spend(before.session.specialization);
+    if (bossCurrentHp > 0) {
+        const now = Date.now();
+        const actionAt = intercepting ? Math.max(now, attackCooldownEndsAt) : now;
+        attackCooldownEndsAt = actionAt + profile.cooldown * 1000;
+        currentBattleSession.attackCooldownMs = Math.max(1, attackCooldownEndsAt - now);
+        if (profile.capacity && battleWeaponAmmo === 0) armBattleWeaponReload(profile);
+        queueBossCounter(attackId, now + 500, false);
+    }
+    // Save the charge and the entire strike in the same recoverable checkpoint.
+    if (saveCombatSpecializationRaid()) {
+        if (weaponReloadEndsAt !== before.reloadAt) scheduleWeaponReloads();
+        return true;
+    }
+    const pending = bossCounterQueue.get(attackId);
+    if (pending) {
+        clearTimeout(pending.handle);
+        bossCounterQueue.delete(attackId);
+    }
+    bossCounterTimeout = before.counterTimeout;
+    currentBattleSession = before.session;
+    player.damage = before.playerDamage;
+    player.metrics.turns = before.playerTurns;
+    bossCurrentHp = before.bossHp;
+    battleWeaponAmmo = before.ammo;
+    weaponReloadEndsAt = before.reloadAt;
+    attackCooldownEndsAt = before.cooldown;
+    stashBattleWeapon();
+    window.PalataRaidHUD?.renderLog?.();
+    return false;
+}
+
+function performCombatAttack(event, interceptProfile = null) {
     if (!isBattleActive) return;
     updateRaidTimerTick();
-    if (!isBattleActive || Date.now() < attackCooldownEndsAt || bossCurrentHp <= 0) return;
-    finishReadyWeaponReloads();
-    const attackProfile = getBattleAttackProfile();
-    if (Date.now() < weaponReloadEndsAt) { renderWeaponBattleState(); return; }
+    if (!isBattleActive || (!interceptProfile && Date.now() < attackCooldownEndsAt) || bossCurrentHp <= 0) return;
+    if (!interceptProfile) {
+        finishReadyWeaponReloads();
+        if (Date.now() < weaponReloadEndsAt) { renderWeaponBattleState(); return; }
+    }
+    const attackProfile = interceptProfile || getBattleAttackProfile();
     if (attackProfile.capacity && battleWeaponAmmo <= 0) { startWeaponReload(); return; }
-    const generation = battleGeneration;
-    const hit = Math.random() >= attackProfile.miss;
+    const specialization = currentBattleSession.specialization;
+    const aimed = battleWeaponSlot === 'ranged' && attackProfile.capacity
+        && specialization?.id === 'sniper' && specialization.phase === 'armed';
+    const miss = aimed ? PalataCombatSpecialization.aimedMiss(attackProfile.miss) : attackProfile.miss;
+    const hit = Math.random() >= miss;
     const critical = hit && Math.random() < attackProfile.critical;
     const dmg = hit ? Math.min(bossCurrentHp, Math.round(attackProfile.damage * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
     const player = raidMembers.find(member => member.isPlayer);
+    const before = aimed || interceptProfile ? snapshotSpecializedStrike(player) : null;
     const attackId = nextBattleEventId('attack');
     if (!recordBattleEvent(attackId, player, { damage: dmg, turns: 1 })) return;
     if (attackProfile.capacity) battleWeaponAmmo--;
     bossCurrentHp = Math.max(0, bossCurrentHp - dmg);
-    showFloatingDamage(hit ? `${critical ? 'КРИТ ' : ''}-${dmg}` : 'ПРОМАХ', false, event?.clientX, event?.clientY);
+    if (before && !commitSpecializedStrike(before, player, attackId, attackProfile, Boolean(interceptProfile))) {
+        if (aimed) showCustomToast('Не вдалося зберегти постріл. Приціл залишився.');
+        return false;
+    }
+    const label = interceptProfile ? 'Перехоплення · ' : aimed ? 'Вивірений удар · ' : '';
+    showFloatingDamage(label + (hit ? `${critical ? 'КРИТ ' : ''}-${dmg}` : 'ПРОМАХ'), false, event?.clientX, event?.clientY);
     updateRaidListUI();
     updateBattleUI();
     if (bossCurrentHp <= 0) {
         handleVictory();
-        return;
+        return true;
     }
-    playerAttackCooldown = true;
-    attackCooldownEndsAt = Date.now() + attackProfile.cooldown * 1000;
-    if (attackProfile.capacity && battleWeaponAmmo === 0) startWeaponReload();
+    if (!before) {
+        attackCooldownEndsAt = Date.now() + attackProfile.cooldown * 1000;
+        if (attackProfile.capacity && battleWeaponAmmo === 0) startWeaponReload();
+    }
     renderWeaponBattleState();
-    clearTimeout(attackCooldownTimeout);
-    attackCooldownTimeout = setTimeout(() => {
-        if (generation === battleGeneration) playerAttackCooldown = false;
-    }, attackProfile.cooldown * 1000);
-    queueBossCounter(attackId);
+    startCombatActionTimer();
+    if (!before) queueBossCounter(attackId);
+    return true;
 }
 
 function friendsAutoAttackTick() {

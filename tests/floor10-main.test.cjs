@@ -13,6 +13,7 @@ const W=require('../quest-job-model.js');
 const {nextOperation}=require('./quest-workbench-solver.cjs');
 function game(saves={},options={}){
  const g=fixture.exports(saves);
+ if(options.withSpecialization)g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
  for(const file of ['quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js','quest-journal.js']){
   if(file==='quest-job-model.js'&&options.withoutModel)continue;
   g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
@@ -283,6 +284,96 @@ for(const boss of ['nurse','doctor'])test('Live '+boss+' raid resumes and awards
   g.run('bossCurrentHp=0;handleVictory()');a.equal(g.run('bossKillsCount.'+boss),pass+1);const silver=g.run('stats.silver');g.run('handleVictory()');a.equal(g.run('stats.silver'),silver);
   g=game(Object.fromEntries(g.storage));a.equal(g.run('bossKillsCount.'+boss),pass+1);a.equal(g.run('stats.silver'),silver);a.equal(state(g).battle,null);a.deepEqual(state(g).world,world);
  }
+});
+
+function specializationRaid(kind) {
+ const initial=game();
+ const key=progressKey(initial);
+ const saves=Object.fromEntries(initial.storage);
+ const owner=initial.run('raidArchiveOwnerId');
+ saves[key]=JSON.stringify({...state(initial),mode:'trip',room:'nurse',flags:{...state(initial).flags,unlockB:true}});
+ saves.palata404_boss_kills=JSON.stringify({nurse:1});
+ saves['palata404_combat_specialization:'+encodeURIComponent(owner)]=kind;
+ const g=game(saves,{withSpecialization:true});
+ a.equal(act(g,{type:'action',id:'boss:nurse'}),true);
+ g.run('selectBattleWeapon("ranged"); Math.random=()=>0.5');
+ return g;
+}
+
+const strikeFacts=g=>JSON.parse(g.run('JSON.stringify({hp:bossCurrentHp,ammo:battleWeaponAmmo,phase:currentBattleSession.specialization.phase,cooldown:attackCooldownEndsAt,turns:raidMembers[0].metrics.turns,counters:pendingBossCounters()})'));
+
+for(const kind of ['assault','sniper'])test(kind+' charge and strike share one durable checkpoint',()=>{
+ const g=specializationRaid(kind);
+ if(kind==='assault')g.run('performPlayerAttack();startWeaponReload()');
+ else {
+  a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+  g.advance(g.run('getBattleAttackProfile().cooldown')*1000);
+ }
+ const strike=()=>g.run(kind==='assault'?'window.PalataCombatSpecializationGame.use().ok':'performPlayerAttack()');
+ const before=strikeFacts(g),key=progressKey(g);
+ g.failedKeys.add(key);
+ a.equal(strike(),false);
+ a.deepEqual(strikeFacts(g),before);
+ g.failedKeys.delete(key);
+ let successfulWrites=0;
+ const set=g.storage.set.bind(g.storage);
+ g.storage.set=(name,value)=>{
+  if(name===key&&successfulWrites++>0)throw new Error('Only the strike checkpoint can be written');
+  return set(name,value);
+ };
+ a.equal(strike(),true);
+ const after=strikeFacts(g);
+ a.equal(after.phase,'spent');
+ a.equal(after.turns,before.turns+1);
+ a.ok(after.hp<before.hp);
+ a.deepEqual(strikeFacts(game(Object.fromEntries(g.storage),{withSpecialization:true})),after);
+});
+
+test('a lethal specialized strike recovers one normal payout even if only its checkpoint was written',()=>{
+ let g=specializationRaid('sniper');
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+ g.advance(g.run('getBattleAttackProfile().cooldown')*1000);
+ const key=progressKey(g),set=g.storage.set.bind(g.storage),silver=g.run('stats.silver');
+ let checkpointWritten=false;
+ g.storage.set=(name,value)=>{
+  if(name!==key||checkpointWritten)throw new Error('Reward storage is unavailable until reload');
+  checkpointWritten=true;
+  return set(name,value);
+ };
+ a.equal(g.run('bossCurrentHp=1;performPlayerAttack()'),true);
+ a.equal(JSON.parse(g.storage.get(key)).raid.hp,0);
+ g=game(Object.fromEntries(g.storage),{withSpecialization:true});
+ a.equal(g.run('bossKillsCount.nurse'),2);
+ a.equal(g.run('stats.silver'),silver+g.run('lastBattleResult.payout.silver'));
+ const paid=g.run('stats.silver');
+ g=game(Object.fromEntries(g.storage),{withSpecialization:true});
+ a.equal(g.run('stats.silver'),paid);
+ a.equal(g.run('bossKillsCount.nurse'),2);
+ a.equal(state(g).battle,null);
+});
+
+test('an armed Guard survives a minimized reload and weakens exactly its original hit',()=>{
+ let g=specializationRaid('bulwark');
+ g.run('window.PalataCombatSpecializationUI={warningVisible:()=>true};performPlayerAttack()');
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+ g.run('minimizeNurseBattle()');
+ const {triggerId,dueAt}=JSON.parse(g.run('JSON.stringify(currentBattleSession.specialization.warning)'));
+ const health=g.run('stats.hp'),damage=g.run('Math.ceil(bossesDatabase.nurse.damage * 100 / (100 + stats.armor))');
+ g=game(Object.fromEntries(g.storage),{withSpecialization:true});
+ a.equal(g.run('currentBattleSession.specialization.phase'),'armed');
+ a.deepEqual(JSON.parse(g.run('JSON.stringify(pendingBossCounters())')),[[triggerId,dueAt]]);
+ g.advance(dueAt-g.run('Date.now()')-1);
+ a.equal(g.run('stats.hp'),health);
+ g.advance(1);
+ const remaining=health-Math.ceil(damage/2);
+ a.equal(g.run('stats.hp'),remaining);
+ a.equal(g.run('currentBattleSession.specialization.phase'),'spent');
+ g=game(Object.fromEntries(g.storage),{withSpecialization:true});
+ g.advance(1000);
+ a.equal(g.run('stats.hp'),remaining);
+ a.equal(g.run('currentBattleSession.specialization.phase'),'spent');
+ a.equal(g.run('pendingBossCounters().length'),0);
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),false);
 });
 
 

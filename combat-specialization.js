@@ -1,0 +1,115 @@
+/* Pure raid specialization rules. The game owns actions, counters and persistence. */
+(function (root, factory) {
+    const api = factory();
+    root.PalataCombatSpecialization = api;
+    if (typeof module === 'object' && module.exports) module.exports = api;
+})(globalThis, function () {
+    'use strict';
+
+    const definitions = Object.freeze({
+        assault: Object.freeze({
+            id: 'assault', name: 'Штурмовик', ability: 'Перехоплення', cost: '1 дія · 1 заряд',
+            description: 'Один удар наявною зброєю ближнього бою, поки вибрана дальня зброя перезаряджається. Витрачає звичайну дію; якщо її відлік уже триває, додає до нього час дії. Один заряд на рейд.'
+        }),
+        sniper: Object.freeze({
+            id: 'sniper', name: 'Снайпер', ability: 'Вивірений удар', cost: '1 дія · 1 заряд',
+            description: 'Витрачає звичайну дію. Наступна коректна дальня атака має на 20 відсоткових пунктів менший шанс промаху, щонайменше 0. Шкода й шанс критичного удару не змінюються. Один заряд на рейд.'
+        }),
+        bulwark: Object.freeze({
+            id: 'bulwark', name: 'Броненосець', ability: 'Упор', cost: '1 дія · 1 заряд',
+            description: 'За видимим попередженням Клари вдвічі зменшує шкоду лише зазначеної контратаки, з округленням угору. Витрачає звичайну дію; якщо її відлік уже триває, додає до нього час дії. Один заряд на рейд; проти інших босів недоступний.'
+        })
+    });
+    const phases = new Set(['ready', 'armed', 'spent']);
+    const warningMs = 2500;
+    const known = id => typeof id === 'string' && Object.hasOwn(definitions, id);
+    const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+    const validState = state => record(state) && known(state.id) && phases.has(state.phase)
+        && !(state.id === 'assault' && state.phase === 'armed');
+
+    function warningCopy(warning) {
+        if (!record(warning) || typeof warning.triggerId !== 'string' || !warning.triggerId
+            || !Number.isFinite(warning.dueAt) || warning.dueAt < 0) return null;
+        return { triggerId: warning.triggerId, dueAt: warning.dueAt };
+    }
+
+    function create(id) {
+        return known(id) ? { id, phase: 'ready', warning: null } : null;
+    }
+
+    function restore(saved, counters) {
+        if (!validState(saved)) return null;
+        const state = { id: saved.id, phase: saved.phase, warning: null };
+        if (state.id !== 'bulwark' || state.phase === 'spent') return state;
+        const warning = warningCopy(saved.warning);
+        const matches = warning && Array.isArray(counters) && counters.some(row =>
+            Array.isArray(row) && row.length === 2
+            && row[0] === warning.triggerId && row[1] === warning.dueAt);
+        if (matches) state.warning = warning;
+        // An armed guard has already spent its charge. A lost target cannot refund it.
+        else if (state.phase === 'armed') state.phase = 'spent';
+        return state;
+    }
+
+    function mayWarn(state, bossKey) {
+        return validState(state) && state.id === 'bulwark' && state.phase === 'ready'
+            && state.warning == null && bossKey === 'nurse';
+    }
+
+    function status(state, context = {}) {
+        const denied = reason => ({ available: false, reason });
+        if (!validState(state)) return denied('Спеціалізацію не вибрано.');
+        if (state.phase === 'spent') return denied('Заряд цього рейду вже витрачено.');
+        if (state.phase === 'armed') return denied(state.id === 'sniper'
+            ? 'Вивірений удар підготовлено для наступної коректної дальньої атаки.'
+            : 'Упор підготовлено для зазначеної контратаки Клари.');
+        if (!record(context) || !Number.isFinite(context.now)) return denied('Стан бою недоступний.');
+        if (context.battleVisible !== true) return denied('Відкрийте бій, щоб застосувати здібність.');
+        if (state.id === 'assault') {
+            if (context.activeWeapon !== 'ranged') return denied('Виберіть дальню зброю.');
+            if (!Number.isFinite(context.rangedReloadAt) || context.rangedReloadAt <= context.now)
+                return denied('Перехоплення доступне під час перезарядки дальньої зброї.');
+            if (context.hasMelee !== true) return denied('Потрібна наявна зброя ближнього бою.');
+        } else if (state.id === 'sniper') {
+            if (context.activeWeapon !== 'ranged') return denied('Виберіть дальню зброю.');
+            if (!Number.isFinite(context.rangedReloadAt)) return denied('Стан перезарядки недоступний.');
+            if (context.rangedReloadAt > context.now) return denied('Дочекайтеся завершення перезарядки.');
+            if (!Number.isFinite(context.ammo) || context.ammo <= 0) return denied('Потрібна заряджена дальня зброя.');
+            if (!Number.isFinite(context.cooldownUntil)) return denied('Стан дії недоступний.');
+            if (context.cooldownUntil > context.now) return denied('Дочекайтеся завершення поточної дії.');
+        } else {
+            if (context.bossKey !== 'nurse') return denied('Упор доступний лише проти Клари.');
+            const warning = warningCopy(state.warning);
+            if (!warning) return denied('Дочекайтеся попередження Клари.');
+            if (warning.dueAt <= context.now) return denied('Час зазначеної контратаки вже настав.');
+            if (context.warningVisible !== true) return denied('Потрібне видиме попередження Клари.');
+        }
+        return { available: true, reason: null };
+    }
+
+    function use(state) {
+        if (!validState(state)) return null;
+        if (state.phase !== 'ready') return {
+            id: state.id, phase: state.phase,
+            warning: state.id === 'bulwark' && state.phase === 'armed' ? warningCopy(state.warning) : null
+        };
+        return {
+            id: state.id, phase: state.id === 'assault' ? 'spent' : 'armed',
+            warning: state.id === 'bulwark' ? warningCopy(state.warning) : null
+        };
+    }
+
+    function spend(state) {
+        return validState(state) ? { id: state.id, phase: 'spent', warning: null } : null;
+    }
+
+    function aimedMiss(miss) {
+        return Number.isFinite(miss) ? Math.max(0, miss - 0.20) : 0;
+    }
+
+    function guardDamage(damage) {
+        return Number.isFinite(damage) ? Math.ceil(Math.max(0, damage) / 2) : 0;
+    }
+
+    return Object.freeze({ definitions, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage });
+});

@@ -109,3 +109,76 @@ test('queue changes emit the optional checkpoint event and remain safe without D
  volley(g);a.equal(g.run('signals'),1);g.advance(500);a.equal(g.run('signals'),2);volley(g);a.equal(g.run('signals'),3);g.run('stopBattleTimers()');a.equal(g.run('signals'),4);
  const plain=game();volley(plain);plain.advance(500);a.equal(plain.run('stats.hp'),82);
 });
+
+function specializedGame(id) {
+ const g=host.makeGame();
+ g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
+ g.run(`
+  var specializationSaveAllowed = true;
+  window.PalataQuestPrototype = {
+   canChooseSpecialization: () => true,
+   saveSpecializationRaid: () => specializationSaveAllowed
+  };
+  window.PalataCombatSpecializationUI = {warningVisible: () => true};
+  currentRoom = {id: 'room_404'};
+  bossKillsCount.nurse = 1;
+  window.PalataCombatSpecializationGame.choose(${JSON.stringify(id)});
+  stats.baseArmor = 28;
+  recalculateEquipmentStats();
+  startBossFight('nurse');
+  selectBattleWeapon('ranged');
+  Math.random = () => 0.5;
+ `);
+ return g;
+}
+
+test('interception records one melee hit without replacing gun ammo or its reload deadline', () => {
+ const g=specializedGame('assault');
+ g.run('performPlayerAttack(); startWeaponReload()');
+ const before=g.run('JSON.stringify([battleWeaponSlot,battleWeaponAmmo,weaponReloadEndsAt])');
+ const hp=g.run('bossCurrentHp');
+ const meleeDamage=g.run('battleWeaponSlots.melee.profile.damage');
+ const afterShot=g.run('attackCooldownEndsAt');
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+ a.equal(g.run('bossCurrentHp'),hp-meleeDamage);
+ a.equal(g.run('JSON.stringify([battleWeaponSlot,battleWeaponAmmo,weaponReloadEndsAt])'),before);
+ a.equal(g.run('attackCooldownEndsAt'),afterShot+g.run('battleWeaponSlots.melee.profile.cooldown')*1000);
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),false);
+ a.equal(g.run('raidMembers[0].metrics.turns'),2);
+});
+
+test('an unavailable checkpoint keeps aim unspent and the action deadline unchanged', () => {
+ const g=specializedGame('sniper');
+ g.run('specializationSaveAllowed = false');
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),false);
+ a.equal(g.run('currentBattleSession.specialization.phase'),'ready');
+ a.equal(g.run('attackCooldownEndsAt'),0);
+
+ g.run('specializationSaveAllowed = true');
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+ a.equal(g.run('currentBattleSession.specialization.phase'),'armed');
+ a.equal(g.run('raidMembers[0].metrics.turns'),0);
+ g.advance(g.run('getBattleAttackProfile().cooldown')*1000);
+ g.run('specializationSaveAllowed = false; performPlayerAttack()');
+ a.equal(g.run('currentBattleSession.specialization.phase'),'armed');
+ a.equal(g.run('raidMembers[0].metrics.turns'),0);
+ a.equal(g.run('battleWeaponAmmo'),g.run('getBattleAttackProfile().capacity'));
+});
+
+test('guard matches only the warned Clara counter when a normal reply is also pending', () => {
+ const g=specializedGame('bulwark');
+ g.run('performPlayerAttack()');
+ const warning=g.run('currentBattleSession.specialization.warning.dueAt');
+ a.equal(warning-g.run('Date.now()'),2500);
+ a.equal(g.run('window.PalataCombatSpecializationGame.use().ok'),true);
+ g.advance(100);
+ volley(g,1);
+ g.advance(500);
+ const damage=g.run('Math.ceil(bossesDatabase.nurse.damage * 100 / (100 + stats.armor))');
+ a.equal(g.run('stats.hp'),100-damage);
+ a.equal(g.run('currentBattleSession.specialization.phase'),'armed');
+ g.advance(1900);
+ a.equal(g.run('stats.hp'),100-damage-Math.ceil(damage/2));
+ a.equal(g.run('currentBattleSession.specialization.phase'),'spent');
+ a.equal(counters(g),2);
+});

@@ -1,0 +1,47 @@
+/* Existing paper, ink and typewriter materials; no new game artwork. */
+.hospital-hud .hud-tabs .combat-specialization-entry{flex-direction:column;gap:2px}
+.hospital-hud .hud-tabs .combat-specialization-entry[hidden]{display:none!important}
+.hospital-hud .hud-tabs .combat-specialization-entry-current{font-size:.72em;line-height:1.1}
+.combat-specialization-dialog{width:min(940px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:3px double #6e5038;border-radius:2px;color:#33261d;background:#ddc8a2 url('assets/ui/wardrobe/paper-material.jpg') center/cover;box-shadow:0 15px 70px #000b;overflow:auto;font:16px/1.4 var(--document-font,monospace);overscroll-behavior:contain}
+.combat-specialization-dialog::backdrop{background:#100c08b8}
+.combat-specialization-sheet{padding:22px;box-sizing:border-box}
+.combat-specialization-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:12px;border-bottom:3px double #8b6b4b}
+.combat-specialization-kicker{margin:0 0 5px;font-size:13px;color:#66513c}
+.combat-specialization-header h2{margin:0;font:normal 26px/1.2 var(--document-font,monospace)}
+.combat-specialization-close{flex:none;width:44px;height:44px;padding:0;border:1px solid #806146;background:#d0b48c;color:#4c2f23;font:26px/1 var(--document-font,monospace);cursor:pointer}
+.combat-specialization-ward-reason{margin:14px 0;font-size:15px;line-height:1.4}
+.combat-specialization-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.combat-specialization-card{min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:15px;border:1px solid #927450;box-shadow:inset 0 0 0 3px #eedcbb66;background:#f0dec080;box-sizing:border-box}
+.combat-specialization-card[data-selected=true]{border:3px double #744034;padding:13px;background:#e5cca7;box-shadow:2px 3px 0 #6e51322b}
+.combat-specialization-icon{width:27px;height:27px;object-fit:contain;flex:none}
+.combat-specialization-card>.combat-specialization-icon{width:38px;height:38px;margin-bottom:8px;filter:sepia(.45)}
+.combat-specialization-card h3{margin:0 0 10px;font:normal 21px/1.2 var(--document-font,monospace)}
+.combat-specialization-passive,.combat-specialization-description{margin:0 0 12px;font-size:14px;line-height:1.45}
+.combat-specialization-ability{display:block;padding-top:9px;border-top:1px solid #90745377;font-size:16px;font-weight:normal}
+.combat-specialization-description{margin-top:6px;flex:1}.combat-specialization-cost{margin:6px 0 12px;font-size:13px;color:#67503b}
+.combat-specialization-choice,.combat-specialization-none{min-height:44px;padding:9px 12px;border:1px solid #76513a;background:#734236;color:#f7e4bf;font:15px/1.2 var(--document-font,monospace);cursor:pointer}
+.combat-specialization-choice[aria-pressed=true]{color:#4d3021;background:#d4b581}.combat-specialization-choice:disabled,.combat-specialization-none:disabled{cursor:default;opacity:.7}
+.combat-specialization-none{margin-top:16px;background:#d7bd96;color:#463122}.combat-specialization-result{margin:8px 0 0;font-size:14px;line-height:1.35;color:#6c2e25}.combat-specialization-result:empty{display:none}
+.combat-specialization-action{position:absolute;left:26.6%;top:70%;width:46.3%;z-index:5;box-sizing:border-box;pointer-events:auto;color:#f2dfb7;font:14px/1.25 var(--document-font,monospace)}
+.combat-specialization-use{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:2px solid #aa8659;border-radius:1px;color:#2c2018;background:#dac199 url('assets/ui/wardrobe/clipboard-v2/action-plaque.webp') center/100% 100% no-repeat;box-shadow:1px 3px 5px #0009;font:14px/1.2 var(--document-font,monospace);text-align:left;cursor:pointer}
+.combat-specialization-action-copy{min-width:0}.combat-specialization-action-copy strong{display:block;font-size:15px;font-weight:normal}.combat-specialization-action-copy small{display:block;margin-top:3px;font-size:13px}
+.combat-specialization-action-state{max-width:100px;padding:4px 6px;border:1px solid #795337;font-size:12px;text-align:center}
+.combat-specialization-use:disabled{cursor:default;background-color:#b8aa91;color:#41392c;box-shadow:none}.combat-specialization-use:disabled .combat-specialization-action-state{border-style:dashed}
+.combat-specialization-action-reason{margin:4px 0 0;padding:2px 5px;color:#f7e5c2;background:#19110be8;font-size:13px;line-height:1.3}.combat-specialization-action-reason:empty{display:none}
+.combat-specialization-warning{position:absolute;left:26.6%;top:57%;width:46.3%;min-height:58px;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border:3px solid #7a3025;color:#24180f;background:#f4dfb5;box-shadow:0 0 0 2px #f1c770,2px 4px 9px #000b;box-sizing:border-box;font:14px/1.3 var(--document-font,monospace);pointer-events:auto}
+.combat-specialization-warning strong{display:block;font-size:18px;font-weight:normal}.combat-specialization-warning p{margin:4px 0 0}.combat-specialization-countdown{min-width:64px;font-size:25px;font-variant-numeric:tabular-nums;text-align:right}
+.combat-specialization-action[hidden],.combat-specialization-warning[hidden]{display:none}
+.combat-specialization-announcer{position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.combat-specialization-dialog button:focus-visible,.combat-specialization-use:focus-visible{outline:3px solid #6d2e24;outline-offset:2px}
+@media(max-width:700px),(max-height:500px){.combat-specialization-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.combat-specialization-sheet{padding:14px}.combat-specialization-header h2{font-size:22px}.combat-specialization-cards{gap:8px}.combat-specialization-card{padding:12px}.combat-specialization-card[data-selected=true]{padding:10px}.combat-specialization-card h3{font-size:19px}}
+@media(max-width:600px){.combat-specialization-cards{grid-template-columns:1fr}.combat-specialization-card>.combat-specialization-icon{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){.combat-specialization-dialog *,.combat-specialization-action *,.combat-specialization-warning *{animation:none!important;transition:none!important}}
+
+/* Match physical document controls to the existing scaled touch shell. */
+html[data-touch-ui=true] .combat-specialization-dialog{width:min(680px,calc(var(--touch-ui-width) - 20px));max-height:calc(var(--touch-ui-height) - 20px);position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) scale(var(--touch-ui-scale));transform-origin:center;box-sizing:border-box}
+html[data-touch-ui=true] .combat-specialization-sheet{padding:14px}
+html[data-touch-ui=true] .combat-specialization-header h2{font-size:22px}
+html[data-touch-ui=true] .combat-specialization-cards{grid-template-columns:1fr;gap:10px}
+html[data-touch-ui=true] .combat-specialization-card{padding:12px}
+html[data-touch-ui=true] .combat-specialization-card[data-selected=true]{padding:10px}
+.raid-arena .combat-specialization-use:disabled{opacity:1}
