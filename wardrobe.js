@@ -3,6 +3,66 @@ let wardrobeSlot = 'baseBody';
 // Inspection is transient UI state; only the existing equip operation saves.
 let wardrobeSelectedItemId = null;
 
+// Outfit access is read from the profile API; inspection never writes entitlements.
+let wardrobeOutfitSourcesOpen = false;
+function wardrobeOutfitAccess(item) {
+    return item && typeof globalThis.PalataOutfitAccess?.item === 'function'
+        ? globalThis.PalataOutfitAccess.item(item.id) : null;
+}
+function wardrobeOutfitStateLabel(access) {
+    return ({legacy:'Доступно',owned:'Відкрито',starter:'Стартовий комплект',locked:'Комплект не відкрито',future:'Поки недоступно',missing:'Ще не додано'})[access?.state] || 'Недоступно';
+}
+function wardrobeOutfitSourceMarkup(item) {
+    const access=wardrobeOutfitAccess(item);
+    return access?.sourceText ? `<p class="wardrobe-outfit-source" data-outfit-source="${escapeHTML(access.setId)}"><strong>Де отримати:</strong> ${escapeHTML(access.sourceText)}</p>` : '';
+}
+function wardrobeOutfitSets() {
+    const sets=typeof globalThis.PalataOutfitAccess?.sets === 'function' ? globalThis.PalataOutfitAccess.sets() : [];
+    return Array.isArray(sets) ? sets.filter(set=>['pajamas','underarmor'].includes(set.family)) : [];
+}
+function wardrobeOutfitContext() { return ['upperBody','pants','footwear'].includes(wardrobeSlot); }
+function renderWardrobeOutfitSourcesControl() {
+    const heading=document.getElementById('wardrobe-items-title')?.parentElement;
+    if(!heading)return;
+    const visible=wardrobeOutfitContext()&&wardrobeOutfitSets().length>0;
+    if(!visible)wardrobeOutfitSourcesOpen=false;
+    let button=document.getElementById('wardrobe-outfit-sources');
+    if(!button&&visible){
+        button=document.createElement('button');button.id='wardrobe-outfit-sources';button.type='button';
+        button.className='wardrobe-outfit-sources-toggle';button.textContent='Джерела';
+        button.setAttribute('aria-label','Комплекти одягу та джерела отримання');button.setAttribute('aria-controls','wardrobe-item-detail');
+        button.addEventListener('click',()=>{
+            wardrobeOutfitSourcesOpen=!wardrobeOutfitSourcesOpen;
+            const archive=document.querySelector('.archive-wardrobe');
+            if(wardrobeOutfitSourcesOpen)archive?.setAttribute('data-inspecting','true');
+            else archive?.removeAttribute('data-inspecting');
+            renderWardrobe();
+            if(wardrobeOutfitSourcesOpen)document.querySelector('[data-outfit-sources-close]')?.focus();
+        });heading.appendChild(button);
+    }
+    if(button){button.hidden=!visible;button.setAttribute('aria-expanded',String(wardrobeOutfitSourcesOpen));}
+}
+function closeWardrobeOutfitSources() {
+    wardrobeOutfitSourcesOpen=false;document.querySelector('.archive-wardrobe')?.removeAttribute('data-inspecting');renderWardrobe();
+    document.getElementById('wardrobe-outfit-sources')?.focus();
+}
+function renderWardrobeOutfitSourcesDetail(panel) {
+    const sets=wardrobeOutfitSets();
+    if(!wardrobeOutfitSourcesOpen||!wardrobeOutfitContext()||!sets.length){
+        if(panel.dataset.outfitSourcesView){delete panel.dataset.outfitSourcesView;panel.removeAttribute('aria-label');}
+        return false;
+    }
+    panel.classList.remove('hidden');panel.dataset.outfitSourcesView='true';panel.dataset.slot=wardrobeSlot;
+    panel.removeAttribute('aria-labelledby');panel.setAttribute('aria-label','Комплекти одягу та джерела отримання');
+    panel.innerHTML=`<section class="wardrobe-outfit-sources"><button type="button" class="archive-detail-close wardrobe-outfit-sources-close" data-outfit-sources-close>← Назад</button><h4>Комплекти одягу</h4><p>Сорочку, штани та взуття відкритого комплекту можна надягати й знімати окремо.</p><ul>${sets.map(set=>`<li data-outfit-set="${escapeHTML(set.setId)}" data-outfit-state="${escapeHTML(set.state)}"><div><strong>${escapeHTML(set.label)}</strong><span>${escapeHTML(wardrobeOutfitStateLabel(set))}</span></div><p>${escapeHTML(set.sourceText||'')}</p>${set.note&&set.note!==set.sourceText?`<small>${escapeHTML(set.note)}</small>`:''}</li>`).join('')}</ul></section>`;
+    panel.querySelector('[data-outfit-sources-close]').addEventListener('click',closeWardrobeOutfitSources);
+    panel.querySelector('.wardrobe-outfit-sources').addEventListener('keydown',event=>{
+        if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeWardrobeOutfitSources();}
+    });
+    return true;
+}
+
+
 function renderWardrobeRegistration() {
     document.getElementById('custom-modal')?.setAttribute('data-wardrobe-theme', paperDollState.activeViewMode === 'combat' ? 'trip' : 'patient');
     const panel = document.getElementById('wardrobe-registration');
@@ -55,6 +115,7 @@ function selectWardrobeSlot(slot) {
 function selectWardrobeItem(id) {
     if (!wardrobeVisibleItems().some(item => item.id === id)) return false;
     wardrobeSelectedItemId = id;
+    wardrobeOutfitSourcesOpen = false;
     renderWardrobe();
     return true;
 }
@@ -76,6 +137,8 @@ function wardrobeItemImage(item) {
 }
 
 function wardrobeItemStatus(item) {
+    const access=wardrobeOutfitAccess(item);
+    if(access&&!isPaperDollItemOwned(item))return wardrobeOutfitStateLabel(access);
     return selectedPaperDollItem(item.slot)?.id === item.id ? item.slot === 'hair' ? 'ВИБРАНО' : 'ЕКІПІРОВАНО' : isPaperDollItemOwned(item) ? 'Доступно' : 'Недоступно';
 }
 
@@ -134,6 +197,7 @@ function wardrobeItemCard(item) {
 function renderWardrobeItemDetail(item) {
     const panel = document.getElementById('wardrobe-item-detail');
     if (!panel) return;
+    if(renderWardrobeOutfitSourcesDetail(panel))return;
     panel.classList.toggle('hidden', !item);
     if (!item) { panel.innerHTML = ''; return; }
     panel.setAttribute('data-slot', item.slot);
@@ -159,7 +223,7 @@ function renderWardrobeItemDetail(item) {
         || DEFAULT_INVENTORY.find(entry => entry.name === item.inventoryName && entry.category === item.inventoryCategory);
     const description = reference?.desc || item.description || PAPER_DOLL_SLOTS[item.slot].label;
     panel.innerHTML = `<header><span class="wardrobe-record-label">ІНВЕНТАРНИЙ ЗАПИС</span><h4 id="wardrobe-detail-title">${escapeHTML(item.name)}</h4><span class="wardrobe-detail-slot">${escapeHTML(PAPER_DOLL_SLOTS[item.slot].label)}</span></header>
-        <p class="wardrobe-detail-description">${escapeHTML(description)}</p>
+        <p class="wardrobe-detail-description">${escapeHTML(description)}</p>${wardrobeOutfitSourceMarkup(item)}
         <span class="wardrobe-item-state" role="status">${wardrobeItemStatus(item)}</span>
         <p class="wardrobe-image-note${wardrobeItemImage(item) ? ' hidden' : ''}" data-paper-image-item="${escapeHTML(item.id)}" data-paper-image-detail role="status"></p>
         <button type="button" class="report-button" data-wardrobe-action="${escapeHTML(item.id)}" data-wardrobe-focus="action-${escapeHTML(item.id)}"${!owned || item.slot === 'hair' && equipped ? ' disabled' : ''}>${item.slot === 'hair' ? equipped ? 'Обрано' : 'Обрати' : equipped ? 'Зняти' : item.slot === 'face' ? 'Обрати' : 'Надягнути'}</button>`;
@@ -197,6 +261,7 @@ function renderWardrobeUI() {
         const unavailable = items.length > 0 && !items.some(isPaperDollItemOwned) && wardrobeSlot !== 'face';
         container.innerHTML = nativeFace + (unavailable ? wardrobeEmptyState(true) : '') + (items.length ? items.map(wardrobeItemCard).join('') : wardrobeSlot === 'face' ? '' : wardrobeEmptyState());
     }
+    renderWardrobeOutfitSourcesControl();
     renderWardrobeItemDetail(items.find(item => item.id === wardrobeSelectedItemId));
     categoryList?.querySelectorAll('[data-wardrobe-category]').forEach(button => button.addEventListener('click', () => selectWardrobeCategory(button.dataset.wardrobeCategory)));
     slots?.querySelectorAll('[data-wardrobe-slot]').forEach(button => button.addEventListener('click', () => selectWardrobeSlot(button.dataset.wardrobeSlot)));

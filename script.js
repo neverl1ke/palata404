@@ -51,7 +51,7 @@ function safeStorageRemove(key) {
 function profileWritesAllowed() {
     // Direct isolated unit/browser fixtures do not use the production shell.
     if (window.__PALATA_TEST_DIRECT__ || typeof window.parent === 'undefined') return true;
-    if (window.__PALATA_PROFILE_STALE__) return false;
+    if (window.__PALATA_PROFILE_STALE__ || !globalThis.PalataOutfitAccess) return false;
     try { return window.parent !== window && window.parent.PalataProfileSession?.canWrite(window) === true; }
     catch (_) { return false; }
 }
@@ -235,7 +235,8 @@ const DEFAULT_STATS = {
     gymRounds: 0
 };
 
-let stats = normalizeStats(loadSaveData('palata404_stats', DEFAULT_STATS));
+const savedStats = loadSaveData('palata404_stats', DEFAULT_STATS);
+let stats = normalizeStats(savedStats);
 let lastKnownEnergy = stats.energy;
 let lastKnownMaxEnergy = stats.maxEnergy;
 let lastKnownMadness = stats.madness;
@@ -288,6 +289,17 @@ stats.baseArmor = Number.isSafeInteger(stats.baseArmor) && stats.baseArmor >= 0
     ? stats.baseArmor
     : Math.max(DEFAULT_STATS.armor, stats.armor - equippedArmorBonus);
 recalculateEquipmentStats();
+
+if (globalThis.PalataOutfitAccess) {
+    const previousProfile = savedStats !== DEFAULT_STATS || [
+        'palata404_stats', 'palata404_inventory', 'palata404_equipped', 'palata404_paper_doll',
+        'palata404_progress', 'palata404_gender', 'palata404_clothes',
+        'palata404_floor10_progress:' + encodeURIComponent(raidArchiveOwnerId),
+        'palata404_floor10_reward:' + encodeURIComponent(raidArchiveOwnerId)
+    ].some(key => safeStorageGet(key) !== null);
+    if (!previousProfile) stats.outfitAccess = PalataOutfitAccess.normalize();
+    PalataOutfitAccess.setProfileReader(() => stats.outfitAccess);
+}
 
 initializeWeaponCatalog();
 let paperDollState = loadPaperDollState({ gender, face: currentFace, hair: currentHair });
@@ -431,6 +443,10 @@ function normalizeStats(savedStats) {
         if (Number.isSafeInteger(value) && value >= 0) normalized[key] = value;
     });
     if (savedStats?.rehabTraining && typeof savedStats.rehabTraining === "object") normalized.rehabTraining = globalThis.PalataRehabRules?.normalize(savedStats.rehabTraining) || savedStats.rehabTraining;
+    if (savedStats && Object.hasOwn(savedStats, 'outfitAccess')) {
+        normalized.outfitAccess = globalThis.PalataOutfitAccess
+            ? PalataOutfitAccess.normalize(savedStats.outfitAccess) : savedStats.outfitAccess;
+    }
     return normalized;
 }
 

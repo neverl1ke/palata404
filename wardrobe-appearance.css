@@ -38,3 +38,23 @@
  .archive-wardrobe .wardrobe-inspection .archive-cosmetic-action button{width:auto;max-width:none;min-height:36px;font-size:12px;padding:5px 8px}
  .archive-wardrobe #wardrobe-inspection .hair-color-swatches{grid-template-columns:repeat(auto-fit,minmax(32px,1fr))}
 }
+
+/* Outfit discovery uses the existing inspector; no extra wearable items. */
+.wardrobe-outfit-sources-toggle{min-width:44px;min-height:44px;margin-left:auto;padding:6px 9px;border:1px solid #806344;background:#cfb384;color:#39291d;font:14px/1.2 var(--document-font,monospace);cursor:pointer}
+.wardrobe-outfit-sources-toggle[hidden]{display:none}
+.wardrobe-outfit-sources{padding:16px;color:#392b1e;background:var(--archive-paper,#deca9f);font:14px/1.45 var(--document-font,monospace);min-height:100%;box-sizing:border-box}
+.wardrobe-outfit-sources h4{font-size:20px;font-weight:normal;margin:12px 0 8px}
+.wardrobe-outfit-sources>p{margin:0 0 14px}.wardrobe-outfit-sources ul{list-style:none;padding:0;margin:0}
+.wardrobe-outfit-sources li{padding:12px 0;border-top:1px solid #856c4b}
+.wardrobe-outfit-sources li>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.wardrobe-outfit-sources li strong{font-weight:normal;font-size:16px}
+.wardrobe-outfit-sources li span,.wardrobe-outfit-sources li small{font-size:13px}.wardrobe-outfit-sources li p{margin:5px 0;overflow-wrap:anywhere}
+.wardrobe-outfit-sources [data-outfit-state=locked]>div>span,.wardrobe-outfit-sources [data-outfit-state=future]>div>span,.wardrobe-outfit-sources [data-outfit-state=missing]>div>span{color:#774233}
+.wardrobe-outfit-source{padding-top:7px;border-top:1px solid #856c4b77;font-size:14px;line-height:1.4}.wardrobe-outfit-source strong{font-weight:normal}
+.archive-wardrobe .wardrobe-item-card[data-outfit-state] .wardrobe-item-state{max-width:95%;font-size:12px}
+@media(max-width:700px){.archive-wardrobe .wardrobe-item-card[data-outfit-state] .wardrobe-item-state{display:block;position:static;max-width:none;text-align:left;font-size:12px;line-height:1.15}.wardrobe-outfit-sources{padding:12px}}
+
+.archive-wardrobe .wardrobe-outfit-sources .wardrobe-outfit-sources-close{display:inline-flex;position:static;align-items:center;justify-content:center;width:auto;min-width:88px;min-height:44px;margin:0;padding:8px 14px;border:1px solid #806344;background:#cfb384;color:#39291d;font:14px/1.2 var(--document-font,monospace);cursor:pointer}
+
+/* Bound only the outfit-source inspector, including programmatic focus scroll. */
+.archive-wardrobe #wardrobe-item-detail[data-outfit-sources-view=true]{min-height:0;max-height:100%;overflow:auto!important;overscroll-behavior:contain;contain:layout size;box-sizing:border-box}
+@media(min-width:1101px) and (min-height:651px){.archive-wardrobe #wardrobe-item-detail[data-outfit-sources-view=true]{height:100%;margin:0;padding:0!important;align-self:stretch}}

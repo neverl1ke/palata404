@@ -83,12 +83,15 @@ for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOff
  });
 }
 
-for(const id of ['gear-slate-shirt','gear-sand-pants','gear-burgundy-sneakers']){
- const visual=PAPER_DOLL_ITEMS.find(item=>item.id===id&&item.availableByDefault);
- if(!visual)continue;
+const sandShirt=PAPER_DOLL_ITEMS.find(item=>item.id==='gear-sand-shirt');
+const pendingOutfitRewardMessage='Спершу відновіть збереження попередньої нагороди.';
+if(sandShirt&&window.PalataOutfitAccess){
  quartermasterStock.push({
-  id, name:visual.name, icon:visual.icon, image:visual.thumbnailByGender?.male,
-  description:visual.description, category:'clothing', wardrobe:true
+  id:'colorway-sand', name:'Комплект «Пісок»', icon:sandShirt.icon, image:sandShirt.thumbnailByGender?.male,
+  description:'Розмальовка для сорочки, штанів і кросівок. Колір без бонусів.',
+  category:'clothing', cost:60, colorway:'sand',
+  owned:()=>PalataOutfitAccess.item(sandShirt.id).available,
+  ownedLabel:()=>PalataOutfitAccess.item(sandShirt.id).state==='legacy'?'У гардеробі':'Придбано'
  });
 }
 
@@ -108,19 +111,43 @@ function purchaseQuartermasterItem(id){
  }
  const item=quartermasterStock.find(entry=>entry.id===id);
  if(!item)return {ok:false,message:'Цього товару немає.'};
- if(item.wardrobe)return {ok:false,message:'Цей одяг уже доступний у гардеробі.'};
+ if(item.colorway&&pendingQuestReward&&!saveGameProgress())return {ok:false,message:pendingOutfitRewardMessage};
  const result=weaponTransaction(()=>{
-  if(item.owned?.())return {ok:false,error:'Цей предмет уже є в інвентарі.'};
+  if(item.owned?.())return {ok:false,error:item.colorway?'Ця розмальовка вже доступна в гардеробі.':'Цей предмет уже є в інвентарі.'};
   if(!canAffordWeaponCost({silver:item.cost}))return {ok:false,error:'Бракує срібла.'};
-  stats.silver-=item.cost;
-  if(item.medicine)addMedicalItemToInventory(item.medicine);
+  if(item.colorway){
+   const access=PalataOutfitAccess.grant(stats.outfitAccess,item.colorway,'stepan');
+   if(!access)return {ok:false,error:'Ця розмальовка недоступна для покупки.'};
+   stats.outfitAccess=access;
+  }else if(item.medicine)addMedicalItemToInventory(item.medicine);
   else if(item.equipment)inventory.push({...item.equipment});
   else stats.equipmentParts+=1;
+  stats.silver-=item.cost;
   return {ok:true};
  });
  if(!result.ok)return {ok:false,message:result.error};
  if(item.medicine||item.equipment)renderMinecraftStash();
  return {ok:true,message:`Придбано: ${item.name}.`};
+}
+
+function canIssueFirstOutfit(){
+ return state.room==='collector'&&state.mode==='patient'&&locationView&&!interaction&&!travelling&&!isBattleActive
+  &&!protectedSave&&!rewardRecoveryError&&window.PalataOutfitAccess?.item('gear-slate-shirt')?.state==='locked';
+}
+
+function issueFirstOutfit(){
+ if(!canIssueFirstOutfit())return;
+ if(pendingQuestReward&&!saveGameProgress()){
+  showCustomToast(pendingOutfitRewardMessage);
+  return;
+ }
+ const result=weaponTransaction(()=>{
+  const access=PalataOutfitAccess.grant(stats.outfitAccess,'slate','first-equipment-issue');
+  if(!access)return {ok:false,error:'Комплект уже видано.'};
+  stats.outfitAccess=access;
+  return {ok:true};
+ });
+ showCustomToast(result.ok?'Комплект «Сланець» доступний у гардеробі.':result.error);
 }
 
 const quartermaster = window.PalataQuartermaster?.mount({
@@ -632,7 +659,14 @@ function renderRoomContinuation(host){
  control.className='scene-paper-action';
  section.append(title,text,control);switchHint(section,next);host.append(section);return true;
 }
-function roomActions(host){if(interaction){renderInteraction(host);return;}for(const a of E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;if(window.PalataQuestScenes)PalataQuestScenes.decorate(b,a.id);host.append(b);}if(state.room==='ward404')host.append(button(state.mode==='trip'?'Выйти из Трипа':'Войти в Трип',switchMode));if(state.mode==='patient'&&state.room==='procedure'){const shop=button('Медицинский шкаф · купить препараты',openProcedureRoom);shop.className='scene-paper-action';shop.dataset.medicalShop='true';host.append(shop);}if(state.room==='collector'){const p=document.createElement('p');p.textContent='Сборщик: 15 серебра и 1 таблетка в ваш профиль. Следующая выдача через '+Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000))+' с. Частота выдачи пока тестовая; запас за время отсутствия не накапливается.';host.append(p);}const continued=renderRoomContinuation(host);if(!host.children.length&&!continued)host.textContent='Сейчас тут нет новых действий. Открытые записи и поручения доступны в журнале.';}
+function roomActions(host){if(interaction){renderInteraction(host);return;}for(const a of E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;if(window.PalataQuestScenes)PalataQuestScenes.decorate(b,a.id);host.append(b);}if(state.room==='ward404')host.append(button(state.mode==='trip'?'Выйти из Трипа':'Войти в Трип',switchMode));if(state.mode==='patient'&&state.room==='procedure'){const shop=button('Медицинский шкаф · купить препараты',openProcedureRoom);shop.className='scene-paper-action';shop.dataset.medicalShop='true';host.append(shop);}
+ if(canIssueFirstOutfit()){
+  const issue=button('Отримати спорядження · «Сланець»',issueFirstOutfit);
+  issue.className='scene-paper-action';
+  issue.dataset.action='issue:outfit';
+  host.append(issue);
+ }
+ if(state.room==='collector'){const p=document.createElement('p');p.textContent='Сборщик: 15 серебра и 1 таблетка в ваш профиль. Следующая выдача через '+Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000))+' с. Частота выдачи пока тестовая; запас за время отсутствия не накапливается.';host.append(p);}const continued=renderRoomContinuation(host);if(!host.children.length&&!continued)host.textContent='Сейчас тут нет новых действий. Открытые записи и поручения доступны в журнале.';}
 // Choose the less obstructive side using actual rendered hit regions. The
 // remembered side belongs to this room/interaction only and never enters saves.
 function positionRoomPaper(scene,info){

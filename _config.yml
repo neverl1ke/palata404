@@ -416,6 +416,8 @@ exclude:
   - "review/project-general-audit/geometry-after.json"
   - "review/project-general-audit/geometry-before.json"
   - "review/project-general-audit/source-diagnostics.json"
+  - "review/quartermaster/colorways-shop.jpg"
+  - "review/quartermaster/colorways-wardrobe.jpg"
   - "review/quartermaster/trade.jpg"
   - "review/rarity-cards-20261106/before/index.html"
   - "review/rarity-cards-20261106/geometry-final.json"

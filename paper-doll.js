@@ -64,7 +64,9 @@ function paperDollItemSupportsGender(item, selectedGender = paperDollState.selec
 }
 
 function isPaperDollItemOwned(item) {
-    return Boolean(item && !PAPER_DOLL_RETIRED_FACES.has(item.id) && (item.availableByDefault === true ||
+    const access = item && typeof globalThis.PalataOutfitAccess?.item === 'function'
+        ? globalThis.PalataOutfitAccess.item(item.id) : null;
+    return Boolean(item && !PAPER_DOLL_RETIRED_FACES.has(item.id) && (access ? access.available === true : item.availableByDefault === true ||
         (item.inventoryInstanceId ? inventory.some(entry => entry.instanceId === item.inventoryInstanceId && entry.count > 0) : item.inventoryName && inventory.some(entry => entry.name === item.inventoryName && entry.category === item.inventoryCategory && entry.count > 0))));
 }
 

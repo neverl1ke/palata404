@@ -111,11 +111,6 @@
             itemFrame.append(preview);
             row.append(itemFrame, description);
             catalog.list.append(row);
-            if (offer.wardrobe) {
-                row.dataset.quartermasterState = 'wardrobe';
-                description.insertBefore(element('small', 'quartermaster-wardrobe-state', 'У гардеробі'), details);
-                continue;
-            }
             const buy = element('button', 'quartermaster-buy');
             buy.type = 'button';
             buy.dataset.quartermasterBuy = offer.id;
@@ -194,7 +189,7 @@
             for (const {row, offer, buy, buyLabel, price} of offers) {
                 const owned = offer.owned?.() === true;
                 const state = owned ? 'owned' : !trading ? 'closed' : amount < offer.cost ? 'unaffordable' : 'available';
-                const label = {owned: 'Придбано', closed: 'Закрито', unaffordable: 'Бракує', available: 'Купити'}[state];
+                const label = {owned: offer.ownedLabel?.() || 'Придбано', closed: 'Закрито', unaffordable: 'Бракує', available: 'Купити'}[state];
                 row.dataset.quartermasterState = state;
                 buyLabel.textContent = label;
                 price.hidden = owned;

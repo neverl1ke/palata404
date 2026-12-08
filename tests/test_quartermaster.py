@@ -364,7 +364,91 @@ class QuartermasterTests(unittest.TestCase):
         self.game = self.ready()
         self.assertEqual(state(), equipped)
 
-    def test_helmet_section_preserves_free_fits_and_wardrobe_clothes(self):
+    def test_sand_purchase_rolls_back_when_the_journal_cannot_be_written(self):
+        self.switch_mode('trip')
+        self.enter_room('quartermaster')
+        self.game.locator('[data-quartermaster-open]').tap()
+        modal = self.game.locator('#quartermaster-modal')
+        modal.get_by_role('tab', name='Одяг').tap()
+        buy = modal.locator('[data-quartermaster-buy="colorway-sand"]')
+        self.game.evaluate("""() => {
+            const original = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (key === WEAPON_TRANSACTION_KEY) throw new Error('Journal unavailable');
+                return original.call(this, key, value);
+            };
+            window.restoreJournalWrites = () => { Storage.prototype.setItem = original; };
+        }""")
+        before = self.game.evaluate('stats.silver')
+        buy.tap()
+        expect(modal.locator('#quartermaster-feedback')).to_contain_text('Не удалось сохранить')
+        self.assertEqual(self.game.evaluate('stats.silver'), before)
+        self.assertFalse(self.game.evaluate('PalataOutfitAccess.item("gear-sand-shirt").available'))
+        self.game.evaluate('restoreJournalWrites()')
+
+        buy.tap()
+        expect(buy).to_have_attribute('aria-disabled', 'true')
+        buy.press('Enter')
+        expect(modal.locator('#quartermaster-feedback')).to_contain_text('вже доступна')
+        self.page.reload()
+        self.game = self.ready()
+        self.assertEqual(self.game.evaluate('stats.silver'), before - 60)
+        self.assertEqual(self.game.evaluate('stats.outfitAccess.unlocked'), ['sand'])
+
+        # A failed script request must not turn a progression profile into a legacy one.
+        self.page.route('**/outfit-access.js?*', lambda route: route.abort())
+        self.page.reload()
+        self.game = self.ready()
+        self.assertFalse(self.game.evaluate('profileWritesAllowed()'))
+        self.assertFalse(self.game.evaluate('saveGameProgress()'))
+        self.page.unroute('**/outfit-access.js?*')
+        self.page.reload()
+        self.game = self.ready()
+        self.assertEqual(self.game.evaluate('stats.outfitAccess.unlocked'), ['sand'])
+        self.assertFalse(self.game.evaluate('PalataOutfitAccess.item("gear-burgundy-shirt").available'))
+
+    def test_pending_collector_reward_cannot_overwrite_clothing_access(self):
+        self.enter_room('collector')
+        description = self.game.locator('[data-room-info-toggle]')
+        if description.get_attribute('aria-expanded') == 'false':
+            description.tap()
+        before = self.game.evaluate("""() => {
+            const original = Storage.prototype.setItem;
+            const reward = 'palata404_floor10_reward:' + encodeURIComponent(raidArchiveOwnerId);
+            window.blockedKey = 'palata404_stats';
+            Storage.prototype.setItem = function (key, value) {
+                if (key === window.blockedKey) throw new Error('Save unavailable');
+                return original.call(this, key, value);
+            };
+            window.blockRewardWrites = () => { window.blockedKey = reward; };
+            window.collectorRewardJournal = () => localStorage.getItem(reward);
+            return stats.silver;
+        }""")
+        self.game.locator('.scene-paper [data-action="collect"]').tap()
+        self.assertTrue(self.game.evaluate('collectorRewardJournal()'))
+        self.assertEqual(self.game.evaluate('stats.silver'), before + 15)
+        self.game.evaluate('blockRewardWrites()')
+
+        self.game.locator('.scene-paper [data-action="issue:outfit"]').tap()
+        expect(self.game.locator('#toast-message')).to_contain_text('попередньої нагороди')
+        self.assertFalse(self.game.evaluate('PalataOutfitAccess.item("gear-slate-shirt").available'))
+        self.switch_mode('trip')
+        self.enter_room('quartermaster')
+        self.game.locator('[data-quartermaster-open]').tap()
+        modal = self.game.locator('#quartermaster-modal')
+        modal.get_by_role('tab', name='Одяг').tap()
+        modal.locator('[data-quartermaster-buy="colorway-sand"]').tap()
+        expect(modal.locator('#quartermaster-feedback')).to_contain_text('попередньої нагороди')
+        self.assertEqual(self.game.evaluate('stats.silver'), before + 15)
+        self.assertFalse(self.game.evaluate('PalataOutfitAccess.item("gear-sand-shirt").available'))
+        self.assertIsNone(self.game.evaluate('readWeaponTransaction()'))
+
+        self.page.reload()
+        self.game = self.ready()
+        self.assertEqual(self.game.evaluate('stats.silver'), before + 15)
+        self.assertEqual(self.game.evaluate('stats.outfitAccess.unlocked'), [])
+
+    def test_helmet_section_preserves_free_fits_and_lists_sand_without_charging(self):
         self.assertTrue(self.game.evaluate('equipPaperDollItem("headwear", "gear-helmet-br3")'))
         self.page.reload()
         self.game = self.ready()
@@ -399,8 +483,8 @@ class QuartermasterTests(unittest.TestCase):
         tabs.get_by_role('tab', name='Одяг').tap()
         clothes = modal.locator('#quartermaster-catalog-clothing')
         expect(clothes).to_be_visible()
-        expect(clothes.locator('.quartermaster-wardrobe-state')).to_have_text(['У гардеробі'] * 3)
-        expect(clothes.locator('[data-quartermaster-buy], .quartermaster-price')).to_have_count(0)
+        expect(clothes.locator('[data-quartermaster-buy]')).to_have_count(1)
+        expect(clothes.locator('[data-quartermaster-buy="colorway-sand"] .quartermaster-price')).to_have_text('60')
         self.assertEqual(equipment_state(), initial)
 
         tabs.get_by_role('tab', name='Шоломи').tap()
