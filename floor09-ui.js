@@ -8,7 +8,7 @@
     function node(tag,className,content){const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=text(content);return el;}
     function button(label,callback,data){const el=node('button','floor09-button',label);el.type='button';if(data)for(const [key,value]of Object.entries(data))el.dataset[key]=value;el.addEventListener('click',callback);return el;}
     function reason(content,className='floor09-reason'){return node('p',className,content);}
-    function act(state,id){if(typeof state.handlers.act==='function')state.handlers.act(id);}
+    function act(state,id,anchor){if(typeof state.handlers.act==='function')state.handlers.act(id,anchor);}
     function packageReady(view,encounter){return encounter.packageReady===true||view.encounterPackageReady===true;}
     function roomFor(view,id){return (Array.isArray(view.rooms)?view.rooms:[]).find(room=>String(room.id)===String(id));}
     function setPanel(state,panel){state.panel=panel;state.root.dataset.panel=panel;for(const tab of state.root.querySelectorAll('[data-floor09-panel]')){const active=tab.dataset.floor09Panel===panel;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;}}
@@ -74,9 +74,16 @@
             sheet.append(button('До поточної кімнати '+text(view.room),()=>selectRoom(state,view.room),{floor09Current:''}));
         }
         const tasks=node('section','floor09-current-actions');tasks.append(node('h3','','Дії · '+text(view.room)));
+        const canTalk=String(selected?.id)===String(view.room)&&view.canTalkFixator;
+        if(canTalk){
+            const row=node('div','floor09-action-row');
+            const talk=button('Поговорити з Фіксатором',()=>act(state,'talk:fixator',talk),{floor09TalkFixator:''});
+            talk.setAttribute('aria-haspopup','dialog');
+            row.append(talk);tasks.append(row);
+        }
         const actions=(Array.isArray(view.actions)?view.actions:[]).filter(action=>
             !String(action.id).startsWith('move:')&&(action.id!=='alarm'||String(selected?.id)==='901'));
-        if(actions.length)appendActions(state,tasks,actions);else tasks.append(reason('У цій кімнаті немає нових дій.'));
+        if(actions.length)appendActions(state,tasks,actions);else if(!canTalk)tasks.append(reason('У цій кімнаті немає нових дій.'));
         sheet.append(tasks);
         const moves=(Array.isArray(view.actions)?view.actions:[]).filter(action=>String(action.id).startsWith('move:'));
         if(moves.length){const travel=node('section','floor09-travel');travel.append(node('h3','','Двері та переходи'));appendActions(state,travel,moves);sheet.append(travel);}

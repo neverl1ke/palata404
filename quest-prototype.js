@@ -145,10 +145,23 @@ function leaveFloor09(){
  return true;
 }
 
-function performFloor09Action(action){
+function showFloor09Fixator(result,anchor){
+ const dialogues=window.PalataQuestDialogues;
+ if(!dialogues?.openFixator)return floor09Feedback('Не вдалося відкрити розмову. Оновіть сторінку й спробуйте ще раз.');
+ const line=result.reaction?'Ти цього разу не відпустив':'Сідай. Підберемо опору й перевіримо рівновагу.';
+ if(!dialogues.openFixator({line,anchor,quiet:result.reaction}))return false;
+ if(result.reaction&&!commitFloor09({floor09:result.state})){
+  dialogues.close();
+  return floor09Feedback('Не вдалося зберегти розмову. Спробуйте ще раз.');
+ }
+ return true;
+}
+
+function performFloor09Action(action,anchor){
  if(!floor09Active()||state.floor09Battle||floor09Prelude)return false;
  const result=F9.apply(state.floor09,state.mode,action);
  if(!result.ok)return floor09Feedback(result.message);
+ if(action==='talk:fixator')return showFloor09Fixator(result,anchor);
  const changes={floor09:result.state};
  if(result.mode){
   changes.mode=result.mode;

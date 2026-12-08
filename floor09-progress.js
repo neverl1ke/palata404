@@ -65,7 +65,7 @@
                 support: { inspected: false, fitted: false, completed: false }
             },
             clears: { fixator: false, metronome: false, duo: false },
-            story: { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false }
+            story: { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false, fixatorReactionHeard: false }
         };
     }
 
@@ -115,9 +115,14 @@
         if (!flags(raw.notes, result.notes) || !flags(raw.clears, result.clears)
             || !object(raw.preparation) || Object.keys(raw.preparation).some(key => !own(result.preparation, key))
             || Object.keys(result.preparation).some(key => !own(raw.preparation, key))) return null;
-        // This additive story member did not exist in earlier version 1 records.
-        // A present member is strict; deleting individual flags cannot reset it.
-        if (own(raw, 'story') && !flags(raw.story, result.story)) return null;
+        // Older version 1 records have no story, or the original four story flags.
+        // Only the new reaction flag is optional in a present story member.
+        if (own(raw, 'story')) {
+            if (!object(raw.story)) return null;
+            const story = { ...raw.story };
+            if (!own(raw.story, 'fixatorReactionHeard')) story.fixatorReactionHeard = false;
+            if (!flags(story, result.story)) return null;
+        }
         for (const key of Object.keys(result.preparation)) {
             if (!flags(raw.preparation[key], result.preparation[key])) return null;
         }
@@ -133,7 +138,8 @@
             || result.clears.metronome && (!gates(result).AB.open || !result.notes.coordination)
             || result.clears.duo && (!gates(result).AB.open || !gates(result).BC.open)
             || result.story.archiveRecorded && !result.clears.duo
-            || result.story.preludeSeen && (!gates(result).AB.open || !gates(result).BC.open)) return null;
+            || result.story.preludeSeen && (!gates(result).AB.open || !gates(result).BC.open)
+            || result.story.fixatorReactionHeard && !result.clears.fixator) return null;
         return result;
     }
 
@@ -215,6 +221,12 @@
             if (next.room !== '901') return response(false, next, 'Тривожна кнопка розташована на сходовому майданчику 901.');
             const nextMode = mode === 'trip' ? 'patient' : 'trip';
             return { ...reconcileMode(next, nextMode), mode: nextMode };
+        }
+        if (action === 'talk:fixator') {
+            if (mode !== 'patient' || next.room !== '903') return response(false, next, 'Поговорити з Фіксатором можна в кабінеті 903 у режимі Пацієнт.');
+            const reaction = next.clears.fixator && !next.story.fixatorReactionHeard;
+            if (reaction) next.story.fixatorReactionHeard = true;
+            return { ...response(true, next, reaction ? 'Реакцію Фіксатора збережено.' : 'Розмова з Фіксатором.'), reaction };
         }
         if (typeof action === 'string' && action.startsWith('story:')) {
             const inspection = own(storyInspections, action) ? storyInspections[action] : null;
@@ -302,6 +314,7 @@
             gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears), story: clone(next.story),
             notes: Object.entries(noteText).filter(([id]) => next.notes[id]).map(([id, text]) => ({ id, text })),
             canLeave: next.active && next.room === '901',
+            canTalkFixator: next.active && mode === 'patient' && next.room === '903',
             encounters: Object.values(encounters).map(encounter => ({ ...encounter, ...encounterAvailable(next, mode, encounter.id) })),
             message: mode === 'patient' ? 'Публічні секції відкриті. Оглядайте приміщення, звіряйте записи та готуйте проходи.'
                 : 'Для кожного проходу потрібні підготовка та окрема перемога. 913 не має проходу до C.'

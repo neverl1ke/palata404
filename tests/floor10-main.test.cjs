@@ -188,6 +188,41 @@ test('the duo prelude and archive note migrate an earlier win without repeating 
  a.doesNotMatch(state(g).floor09Report.boss.conclusion,/два підписи/);
  a.equal(g.run("readRaidArchive().filter(r=>r.boss.conclusion.includes('два підписи')).length"),1);
 });
+test('Fixator’s reaction is consumed only by a dialogue that can open and save',()=>{
+ const options={withFloor09:true}, initial=game({},options), key=progressKey(initial);
+ const floor=JSON.parse(initial.run(`JSON.stringify({...PalataFloor09Progress.initial(),active:true,room:'903',
+  notes:{...PalataFloor09Progress.initial().notes,plan:true,examination:true},
+  clears:{fixator:true,metronome:false,duo:false}})`));
+ delete floor.story.fixatorReactionHeard;
+ const saves=Object.fromEntries(initial.storage);
+ saves[key]=JSON.stringify({...state(initial),version:12,room:'stairs',mode:'patient',flags:{unlockB:true,unlockC:true,exit:true},floor09:floor});
+ let g=game(saves,options);
+ const talk=()=>g.run("window.PalataQuestPrototype.performFloor09Action('talk:fixator')");
+ const installDialogue=()=>g.run(`var line='',show=true;window.PalataQuestDialogues={
+  openFixator(options){if(!show)return false;line=options.line;return true;},close(){line='';}
+ };`);
+ installDialogue();
+ a.equal(g.run('line'),'');
+ a.equal(state(g).floor09.story.fixatorReactionHeard,false);
+ g.run('show=false');
+ a.equal(talk(),false);
+ a.equal(state(g).floor09.story.fixatorReactionHeard,false);
+ g.run('show=true');
+ g.failedKeys.add(key);
+ a.equal(talk(),false);
+ a.equal(g.run('line'),'');
+ a.equal(state(g).floor09.story.fixatorReactionHeard,false);
+ g.failedKeys.delete(key);
+ a.equal(talk(),true);
+ a.equal(g.run('line'),'Ти цього разу не відпустив');
+ a.equal(state(g).floor09.story.fixatorReactionHeard,true);
+ g=game(Object.fromEntries(g.storage),options);
+ installDialogue();
+ const before=g.storage.get(key);
+ a.equal(talk(),true);
+ a.equal(g.run('line'),'Сідай. Підберемо опору й перевіримо рівновагу.');
+ a.equal(g.storage.get(key),before);
+});
 function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
 function finishCallCycle(g){
  if(state(g).jobs.d1.revision<4)return;

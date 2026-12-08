@@ -201,17 +201,17 @@ test('version1 records without story migrate without losing partial work, wins o
         assert.ok(migrated); assert.equal(JSON.stringify(legacy), before);
         const { story, ...preserved } = migrated;
         assert.deepEqual(preserved, legacy);
-        assert.deepEqual(story, { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false });
+        assert.deepEqual(story, { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false, fixatorReactionHeard: false });
     }
 });
-test('a present story requires exactly four own booleans and rejects impossible narrative receipts', () => {
+test('a present story requires the original four own booleans and validates every present reaction flag', () => {
     const good = F.initial().story;
     for (const story of [null, undefined, false, [], {}, { ...good, fixator: 1 },
         { ...good, extra: false }, { fixator: false, metronome: false, preludeSeen: false },
         Object.create(good), { ...good, archiveRecorded: true }, { ...good, preludeSeen: true }]) {
         assert.equal(F.restore({ ...entered(), story }), null);
     }
-    for (const key of Object.keys(good)) {
+    for (const key of Object.keys(good).filter(key => key !== 'fixatorReactionHeard')) {
         const story = { ...good }; delete story[key];
         assert.equal(F.restore({ ...entered(), story }), null);
     }
@@ -296,4 +296,70 @@ test('generic clinical records do not reveal the optional cards or assert three 
     assert.equal(coordination.ok, true);
     assert.doesNotMatch(coordination.message, /Сестра|сестра|три удари|Три удари|Фіксатор/);
     assert.equal(coordination.state.story.fixator, false); assert.equal(coordination.state.story.metronome, false);
+});
+test('legacy missing story and original four-field story migrate a fresh reaction without losing progress', () => {
+    for (const state of [entered(), patientA(), win(patientA(), 'fixator', '903').state, openB()]) {
+        const old = clone(state); delete old.story.fixatorReactionHeard;
+        const before = clone(old), restored = F.restore(old);
+        assert.ok(restored); assert.deepEqual(old, before); assert.equal(restored.story.fixatorReactionHeard, false);
+        const withoutReaction = clone(restored); delete withoutReaction.story.fixatorReactionHeard;
+        assert.deepEqual(withoutReaction, old);
+        delete old.story;
+        assert.equal(F.restore(old).story.fixatorReactionHeard, false);
+    }
+});
+test('a present reaction flag must be boolean and heard requires an actual Fixator clear', () => {
+    for (const flag of [null, undefined, 0, 1, 'true', [], {}]) {
+        const bad = entered(); bad.story.fixatorReactionHeard = flag;
+        assert.equal(F.restore(bad), null);
+    }
+    const noWin = entered(); noWin.story.fixatorReactionHeard = true;
+    assert.equal(F.restore(noWin), null);
+    const won = win(patientA(), 'fixator', '903').state;
+    won.story.fixatorReactionHeard = true;
+    assert.deepEqual(F.restore(clone(won)), won);
+});
+test('Fixator dialogue requires actual Patient903 and cannot be triggered by a preview or another mode', () => {
+    const won = win(patientA(), 'fixator', '903').state;
+    for (const [state, mode] of [[F.initial(),'patient'],[at(won,'901'),'patient'],[at(won,'907'),'patient'],[won,'trip']]) {
+        const before = clone(state), result = F.apply(state, mode, 'talk:fixator');
+        assert.equal(result.ok, false); assert.deepEqual(state, before); assert.deepEqual(result.state, before);
+        assert.equal(F.view(state, mode).canTalkFixator, false);
+    }
+    assert.equal(F.view(won, 'patient').canTalkFixator, true);
+});
+test('normal dialogue and optional clue discovery do not consume a reaction before victory', () => {
+    let s = entered(); assert.equal(s.story.fixatorReactionHeard, false);
+    s = at(s, '907'); s = act(s, 'patient', 'story:rhythm-card');
+    s = at(s, '903'); s = act(s, 'patient', 'story:exam-couch');
+    const before = clone(s);
+    for (let n = 0; n < 3; n++) {
+        const result = F.apply(s, 'patient', 'talk:fixator');
+        assert.equal(result.ok, true); assert.equal(result.reaction, false);
+        assert.deepEqual(result.state, before); assert.deepEqual(s, before);
+        assert.equal(result.reward, undefined); assert.equal(result.archiveNote, undefined);
+    }
+    assert.equal(F.apply(s, 'patient', 'battle:defeat').ok, false);
+    assert.equal(s.story.fixatorReactionHeard, false);
+    const fixator = win(patientA(), 'fixator', '903').state;
+    assert.equal(fixator.story.fixatorReactionHeard, false, 'victory itself does not play the reaction');
+    const metronome = win(prepareB(prepareA(fixator)), 'metronome', '906').state;
+    assert.equal(metronome.story.fixatorReactionHeard, false, 'another encounter does not play the reaction');
+});
+test('first eligible talk marks only the durable reaction flag and repeats normally after reload', () => {
+    const oldWinner = win(patientA(), 'fixator', '903').state;
+    delete oldWinner.story.fixatorReactionHeard;
+    const migrated = F.restore(oldWinner), before = clone(migrated);
+    assert.equal(migrated.story.fixator, false, 'optional card is not a prerequisite');
+    Object.freeze(migrated.story); Object.freeze(migrated);
+    const first = F.apply(migrated, 'patient', 'talk:fixator');
+    assert.equal(first.ok, true); assert.equal(first.reaction, true); assert.deepEqual(migrated, before);
+    const expected = clone(before); expected.story.fixatorReactionHeard = true;
+    assert.deepEqual(first.state, expected); assert.equal(first.reward, undefined); assert.equal(first.archiveNote, undefined);
+    let loaded = F.restore(clone(first.state));
+    loaded = at(loaded, '901'); loaded = F.leave(loaded, 'patient').state;
+    loaded = F.enter(loaded, 'trip').state; loaded = at(loaded, '903');
+    const again = F.apply(loaded, 'patient', 'talk:fixator');
+    assert.equal(again.ok, true); assert.equal(again.reaction, false); assert.deepEqual(again.state, loaded);
+    assert.deepEqual(F.view(again.state, 'trip').gates, F.view(first.state, 'trip').gates);
 });

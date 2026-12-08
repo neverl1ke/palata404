@@ -1,4 +1,4 @@
-/* Floor-ten staff conversations. This view never writes saves or pays rewards.
+/* Shared staff conversations. This view never writes saves or pays rewards.
    The quest adapter supplies the only state-changing callback. */
 (function (root) {
     'use strict';
@@ -175,6 +175,36 @@
         document.body.append(dialog);
     }
 
+    function dialogueFrame(name, title, portraitPath) {
+        const paper = element('article', 'quest-dialogue-paper document-paper');
+        const head = element('header', 'quest-dialogue-head');
+        if (portraitPath) {
+            const portrait = element('img', 'quest-dialogue-portrait');
+            portrait.src = portraitPath;
+            portrait.alt = '';
+            portrait.draggable = false;
+            head.append(portrait);
+        }
+        const titles = element('div', 'quest-dialogue-titles');
+        const character = element('p', 'quest-dialogue-character', name);
+        character.id = 'quest-dialogue-character';
+        const heading = element('h2', '', title);
+        heading.id = 'quest-dialogue-title';
+        heading.tabIndex = -1;
+        titles.append(character, heading);
+        head.append(titles);
+        const body = element('div', 'quest-dialogue-body');
+        const footer = element('footer', 'quest-dialogue-actions');
+        paper.append(head, body, footer);
+        return {paper, body, footer, heading};
+    }
+
+    function showFrame(frame) {
+        dialog.replaceChildren(frame.paper);
+        if (!dialog.open) dialog.showModal();
+        frame.heading.focus({preventScroll: true});
+    }
+
     function confirm(conversation, primary, error) {
         if (current !== conversation || conversation.confirming) return;
         conversation.confirming = true;
@@ -209,26 +239,11 @@
 
         dialog.dataset.job = id;
         dialog.dataset.phase = phase;
-        const paper = element('article', 'quest-dialogue-paper document-paper');
-        const head = element('header', 'quest-dialogue-head');
+        delete dialog.dataset.character;
+        delete dialog.dataset.quiet;
         const portraitPath = root.PalataFloorArt?.resolve(script.giver, 'patient').portrait;
-        if (portraitPath) {
-            const portrait = element('img', 'quest-dialogue-portrait');
-            portrait.src = portraitPath;
-            portrait.alt = '';
-            portrait.draggable = false;
-            head.append(portrait);
-        }
-        const titles = element('div', 'quest-dialogue-titles');
-        const character = element('p', 'quest-dialogue-character', staff[script.giver]);
-        character.id = 'quest-dialogue-character';
-        const heading = element('h2', '', script.title);
-        heading.id = 'quest-dialogue-title';
-        heading.tabIndex = -1;
-        titles.append(character, heading);
-        head.append(titles);
-
-        const body = element('div', 'quest-dialogue-body');
+        const frame = dialogueFrame(staff[script.giver], script.title, portraitPath);
+        const {body, footer} = frame;
         let line = script[phase];
         if (phase === 'complete' && id === 'd2' && revision < 3) {
             line = 'Порядок принят. Листы снова на своих местах.';
@@ -275,7 +290,6 @@
         error.hidden = true;
         body.append(error);
 
-        const footer = element('footer', 'quest-dialogue-actions');
         if (phase === 'offer' || phase === 'ready') {
             const primary = control(phase === 'offer' ? script.accept : script.claim, () => confirm(conversation, primary, error));
             primary.dataset.dialogueConfirm = phase;
@@ -286,10 +300,7 @@
         const cancel = control(finish ? 'Закрыть' : 'Вернусь позже', () => close(finish ? 'done' : 'defer'));
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);
-        paper.append(head, body, footer);
-        dialog.replaceChildren(paper);
-        if (!dialog.open) dialog.showModal();
-        heading.focus({preventScroll: true});
+        showFrame(frame);
     }
 
     function open(options) {
@@ -300,5 +311,24 @@
         return true;
     }
 
-    root.PalataQuestDialogues = Object.freeze({open, close});
+    function openFixator(options) {
+        if (!options || typeof options.line !== 'string' || !options.line.trim()) return false;
+        ensureDialog();
+        current = {anchor: options.anchor || current?.anchor || document.activeElement};
+        delete dialog.dataset.job;
+        dialog.dataset.character = 'fixator';
+        dialog.dataset.phase = 'line';
+        dialog.dataset.quiet = String(options.quiet === true);
+        const frame = dialogueFrame('Фіксатор', 'Розмова', 'assets/floor09/patient/fixator.png');
+        frame.paper.lang = 'uk';
+        if (options.quiet === true) frame.body.append(element('small', 'quest-dialogue-character', 'Тихо'));
+        frame.body.append(element('p', 'quest-dialogue-line', options.line));
+        const finish = control('Закрити', () => close('done'));
+        finish.dataset.dialogueClose = '';
+        frame.footer.append(finish);
+        showFrame(frame);
+        return true;
+    }
+
+    root.PalataQuestDialogues = Object.freeze({open, openFixator, close});
 })(globalThis);
