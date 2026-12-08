@@ -163,10 +163,38 @@ function getDossierFrameClass(source) {
     return '';
 }
 
+let quarantineFolderOpen = false;
+
+function renderQuarantineFolder() {
+    const host = document.getElementById('raid-quarantine-folder');
+    const ui = globalThis.PalataQuarantineArchiveUI;
+    const quest = globalThis.PalataQuestPrototype;
+    if (!host || !ui || !quest) return;
+    if (!hasClaraVictory()) {
+        host.replaceChildren();
+        return;
+    }
+    const reason = quest.claraQuarantineBlock();
+    const folder = ui.render({
+        open: quarantineFolderOpen,
+        available: !reason,
+        reason,
+        completed: stats.quarantineCleared === true
+    }, {
+        toggle(open) {
+            quarantineFolderOpen = open;
+            renderQuarantineFolder();
+        },
+        start: quest.startClaraQuarantine
+    });
+    host.replaceChildren(folder);
+}
+
 function renderRaidArchive() {
     const list = document.getElementById('raid-archive-list');
     if (!list) return;
     const records = readRaidArchive();
+    renderQuarantineFolder();
     document.getElementById('raid-archive-count').textContent = `${records.length} / ${RAID_ARCHIVE_LIMIT}`;
     document.getElementById('raid-archive-empty')?.classList.toggle('hidden', records.length > 0);
     document.getElementById('raid-archive-clear').disabled = records.length === 0;
@@ -183,7 +211,7 @@ function renderRaidArchive() {
             <span class="raid-card-details">
             <span class="raid-card-heading"><strong>${escapeHTML(result.boss.name)} — №${escapeHTML(result.boss.registrationNumber)}</strong><time datetime="${new Date(result.endedAt).toISOString()}">${escapeHTML(new Date(result.endedAt).toLocaleString('uk-UA'))}</time></span>
             <span class="raid-card-case">Справа ${escapeHTML(result.boss.caseCode)}</span>
-            <span class="raid-card-result">${escapeHTML(RAID_OUTCOMES[result.outcome || 'victory'])}</span>
+            <span class="raid-card-result">${escapeHTML(RAID_OUTCOMES[result.outcome || 'victory'])}${result.quarantine === true ? ' · Карантин' : ''}</span>
             <span class="raid-card-rewards">+${result.payout.exp} EXP · +${result.payout.silver} срібла${(result.outcome || 'victory') === 'victory' && result.participants.some(member => member.isPlayer && member.isMvp) ? ' · особистий бонус MVP +5%' : ''}</span>
             ${mvp ? `<span class="raid-card-mvp">MVP: ${escapeHTML(mvp.name)}</span>` : ''}
             ${items.length ? `<span class="raid-card-items">Отримано: ${items.map(reward => escapeHTML(reward.name)).join(', ')}</span>` : ''}
@@ -218,7 +246,7 @@ function updateRaidArchiveNotice() {
 }
 
 function openRaidArchive() {
-    closeOtherModals(['raid-archive-modal']);
+    if (closeOtherModals(['raid-archive-modal']) === false) return;
     renderRaidArchive();
     document.getElementById('raid-archive-modal')?.classList.remove('hidden');
 }

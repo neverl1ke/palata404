@@ -501,13 +501,15 @@ function resumeRaid(r){
  }
  const finite=n=>Number.isFinite(n)&&n>=0;
  const savedInventory=raidInventorySnapshot(r?.inventory);
- if(!r||r.version!==1||r.owner!==raidArchiveOwnerId||r.boss!==state.battle||r.session?.bossKey!==r.boss||typeof r.session?.id!=='string'||r.session.finished||!Array.isArray(r.session.events)||!Array.isArray(r.members)||!savedInventory||![r.hp,r.maxHp,r.playerHp,r.endsAt,r.cooldown,r.ammo,r.reloadAt].every(finite)||!r.profile||!finite(r.profile.cooldown)||!finite(r.profile.capacity)||!Number.isSafeInteger(r.session.serial)||r.session.serial<0||!r.session.events.every(x=>typeof x==='string'&&x.startsWith(r.session.id+':'))||!Array.isArray(r.counters)||!r.counters.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].startsWith(r.session.id+':')&&finite(x[1]))||!r.members.every(x=>x&&raidMembers.some(m=>m.id===x.id)&&finite(x.damage)&&x.metrics&&['damageTaken','healing','turns','madnessStart'].every(k=>x.metrics[k]===null||finite(x.metrics[k])))||r.hp>r.maxHp||r.maxHp<=0||!['damage','reload','critical','miss','criticalMultiplier'].every(k=>finite(r.profile[k]))){
+ const invalidQuarantine=r?.session?.quarantine!==undefined
+  && (r.session.quarantine!==true||r.boss!=='nurse'||!hasClaraVictory());
+ if(!r||invalidQuarantine||r.version!==1||r.owner!==raidArchiveOwnerId||r.boss!==state.battle||r.session?.bossKey!==r.boss||typeof r.session?.id!=='string'||r.session.finished||!Array.isArray(r.session.events)||!Array.isArray(r.members)||!savedInventory||![r.hp,r.maxHp,r.playerHp,r.endsAt,r.cooldown,r.ammo,r.reloadAt].every(finite)||!r.profile||!finite(r.profile.cooldown)||!finite(r.profile.capacity)||!Number.isSafeInteger(r.session.serial)||r.session.serial<0||!r.session.events.every(x=>typeof x==='string'&&x.startsWith(r.session.id+':'))||!Array.isArray(r.counters)||!r.counters.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].startsWith(r.session.id+':')&&finite(x[1]))||!r.members.every(x=>x&&raidMembers.some(m=>m.id===x.id)&&finite(x.damage)&&x.metrics&&['damageTaken','healing','turns','madnessStart'].every(k=>x.metrics[k]===null||finite(x.metrics[k])))||r.hp>r.maxHp||r.maxHp<=0||!['damage','reload','critical','miss','criticalMultiplier'].every(k=>finite(r.profile[k]))){
   // Keep the original bytes available before migrating a legacy/incomplete battle.
   if(stored&&!safeStorageSet(key+':recovery',stored)){protectedSave=true;saveFailed=true;}
   state.battle=null;state.room='ward404';notice='Старый рейд не содержит контрольной точки. Копия сохранения оставлена для восстановления.';return;
  }
  // Starting restores only arena UI and timers; overwrite its new metrics before input.
- restoringRaid=true;originalFight(r.boss);stopBattleTimers();isBattleActive=true;
+ restoringRaid=true;originalFight(r.boss,r.session.quarantine===true);stopBattleTimers();isBattleActive=true;
  currentBossKey=r.boss;bossCurrentHp=r.hp;bossMaxHp=r.maxHp;stats.hp=Math.min(stats.maxHp,r.playerHp);
  inventory=savedInventory;currentBattleSession={...r.session,events:new Set(r.session.events)};
  const pendingCounters=r.counters.filter(([id])=>!currentBattleSession.events.has(id+':counter'));
@@ -1023,7 +1025,11 @@ if(interaction && info.querySelector('[data-choice],.scene-document-actions'))ro
 info.classList.toggle('is-collapsed',roomInfoCollapsed);
 const collapsedLabel=state.room==='gym'?'Карта восстановления':'Описание и задания';
 const toggle=button(roomInfoCollapsed?collapsedLabel:'Свернуть описание',()=>{const collapsed=info.classList.toggle('is-collapsed');roomInfoCollapsed=collapsed;toggle.textContent=collapsed?collapsedLabel:'Свернуть описание';toggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)positionRoomPaper(scene,info);});toggle.setAttribute('aria-expanded',String(!roomInfoCollapsed));toggle.dataset.roomInfoToggle='true';
-tools.append(back);renderQuartermasterScene(scene,tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
+tools.append(back);
+if(state.room==='nurse'&&state.mode==='trip'&&hasClaraVictory()){
+ const archive=button('Архів рейдів',openRaidArchive);archive.dataset.quarantineRoomArchive='';tools.append(archive);
+}
+renderQuartermasterScene(scene,tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
 
 
 function workbenchKeyboardContinuation(current,kind,{op,value},previousFocus){
@@ -1116,10 +1122,24 @@ function refresh(){
  floor09Screen.classList.add('hidden');
  renderTasks();renderMap();scheduleCollector();
 }
+function claraQuarantineBlock(){
+ if(!hasClaraVictory())return 'Спершу переможіть Клару у звичайному рейді.';
+ if(!modelReady||protectedSave||rewardRecoveryError||!profileWritesAllowed())return 'Спершу відновіть актуальне збереження.';
+ if(isBattleActive||state.battle)return 'Спершу завершіть поточний рейд.';
+ if(travelling||wardrobeSession)return 'Завершіть перехід або примірку.';
+ if(floor09Active()||!E.actions(state).some(action=>action.id==='boss:nurse'))
+  return 'Для початку випробування зайдіть до медпункту Клари в Трипі на 10-му поверсі.';
+ return '';
+}
 function dispatch(event){
  const workHasSurface=()=>event.type==='work'&&!!locationScreen.querySelector('.quest-workbench');
  const deny=message=>{if(event.type==='work')workNotice=message;if(!workHasSurface())showCustomToast(message);return false;};
  if(typeof profileWritesAllowed==='function'&&!profileWritesAllowed())return deny('Загрузите актуальную игровую сессию; сохранение не изменено.');
+ if(event.quarantine===true){
+  if(event.type!=='action'||event.id!=='boss:nurse')return false;
+  const reason=claraQuarantineBlock();
+  if(reason)return deny(reason);
+ }
  if(travelling)return deny('Дождитесь прибытия.');
  if(floor09Active())return deny('Зараз ви на дев’ятому поверсі.');
  if(!modelReady&&event.type==='action'&&event.id?.startsWith('boss:'))return deny('Не удалось загрузить актуальные файлы боя. Обновите страницу.');
@@ -1153,7 +1173,7 @@ function dispatch(event){
   }
   save();refresh();
   reachedLevels.forEach(showLevelNotice);
-  if(event.type==='action'&&event.id.startsWith('boss:')){originalFight(state.battle);save();if(!isBattleActive){state.battle=null;save();refresh();}}
+  if(event.type==='action'&&event.id.startsWith('boss:')){originalFight(state.battle,event.quarantine===true);save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
  if(result.ok&&event.type==='interact'&&isC1Inspection(event.id)&&state.interactions[event.id]<E.interactions[event.id].steps.length)return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
@@ -1214,6 +1234,8 @@ if(!protectedSave&&state.floor09Report)saveRaidArchiveResult(state.floor09Report
 resumeRaid(raw?.raid);if(isBattleActive)minimizeNurseBattle();save();refresh();
 window.PalataQuestPrototype=Object.freeze({
  snapshot:()=>JSON.parse(JSON.stringify(state)),
+ claraQuarantineBlock,
+ startClaraQuarantine:()=>dispatch({type:'action',id:'boss:nurse',quarantine:true}),
  canChooseSpecialization:()=>modelReady&&!protectedSave&&!rewardRecoveryError&&!travelling&&!isBattleActive&&state.room==='ward404',
  saveSpecializationRaid(){
   if(!isBattleActive||state.battle!==currentBossKey||protectedSave||rewardRecoveryError)return false;

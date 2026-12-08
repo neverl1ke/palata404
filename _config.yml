@@ -108,6 +108,8 @@ exclude:
   - "review/avatar-render-fixes-20261105/before/style.css"
   - "review/avatar-render-fixes-20261105/runtime-receipt.json"
   - "review/avatar-render-fixes-20261105/shoulder-coverage.json"
+  - "review/clara-quarantine/folder.png"
+  - "review/clara-quarantine/protocol.png"
   - "review/combat-specializations/aim.jpg"
   - "review/combat-specializations/brace.jpg"
   - "review/combat-specializations/interception.jpg"

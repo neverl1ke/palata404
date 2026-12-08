@@ -188,6 +188,58 @@ test('medkits have consistent effects in battle and no charge at full health', (
     assert.equal(g.run('inventory.some(i=>i.name==="Велика армійська аптечка")'), false);
 });
 
+test('Clara quarantine is opt-in and seals both medkits even in a minimized raid', () => {
+    const g = game({ palata404_stats: '{"silver":1000}' });
+    g.run('buyMedicalItem("hp_10"); buyMedicalItem("hp_full"); startBossFight("nurse", true);');
+    assert.equal(g.run('isQuarantineRaid()'), false);
+    g.run('openFleeConfirmModal(); stats.baseDamage=300; recalculateEquipmentStats(); startBossFight("nurse"); performPlayerAttack();');
+    g.run('startBossFight("doctor", true);');
+    assert.equal(g.run('isQuarantineRaid()'), false);
+    g.advance(1);
+    g.run('openFleeConfirmModal(); startBossFight("nurse", true); stats.hp=24;');
+    assert.equal(g.run('isQuarantineRaid()'), true);
+    g.run('useBattleMedkit("small"); useBattleMedkit("big"); minimizeNurseBattle();');
+    for (const type of ['hp_10', 'hp_full']) {
+        g.run(`openItemInfo(inventory.find(item=>item.effectType==='${type}'));`);
+        assert.equal(g.elements.get('item-action-btn').disabled, true);
+        assert.equal(g.run('consumeMedicalItem(selectedItemForAction)'), false);
+        assert.equal(g.run(`inventory.find(item=>item.effectType==='${type}').count`), 1);
+    }
+    assert.equal(g.run('stats.hp'), 24);
+    assert.equal(g.run('raidMembers[0].metrics.healing'), 0);
+    g.advance(1);
+    g.run('openFleeConfirmModal();');
+    assert.equal(g.run('readRaidArchive()[0].quarantineStamp'), false);
+    assert.equal(g.run('stats.quarantineCleared'), undefined);
+    g.run('startBossFight("nurse"); stats.hp=24; useBattleMedkit("small");');
+    assert.equal(g.run('stats.hp'), 34);
+    assert.equal(g.run('inventory.some(item=>item.effectType==="hp_10")'), false);
+});
+
+test('the first quarantine stamp recovers with the existing reward and stays unique', () => {
+    const g = game({ palata404_stats: '{"nextLvlExp":1000}' });
+    g.run('stats.baseDamage=300; recalculateEquipmentStats(); startBossFight("nurse"); performPlayerAttack();');
+    assert.equal(g.run('lastBattleResult.quarantineStamp'), undefined);
+    const payout = g.run('JSON.stringify(lastBattleResult.payout)');
+    const silver = g.run('stats.silver');
+    g.advance(1);
+    g.run('startBossFight("nurse", true);');
+    g.failedKeys.add('palata404_stats');
+    g.run('performPlayerAttack();');
+    assert.equal(g.run('lastBattleResult.quarantineStamp'), true);
+    assert.equal(g.run('JSON.stringify(lastBattleResult.payout)'), payout);
+    assert.equal(JSON.parse(g.storage.get('palata404_stats')).silver, silver);
+    const restored = game(Object.fromEntries(g.storage));
+    assert.equal(restored.run('stats.quarantineCleared'), true);
+    assert.equal(restored.run('stats.silver'), silver + JSON.parse(payout).silver);
+    assert.equal(restored.run('readRaidArchive().filter(report=>report.quarantineStamp).length'), 1);
+    restored.advance(2);
+    restored.run('startBossFight("nurse", true); performPlayerAttack();');
+    assert.equal(restored.run('lastBattleResult.quarantineStamp'), false);
+    assert.equal(restored.run('JSON.stringify(lastBattleResult.payout)'), payout);
+    assert.equal(restored.run('readRaidArchive().filter(report=>report.quarantineStamp).length'), 1);
+});
+
 test('armor reduces counterattacks; cooldown prevents duplicate taps', () => {
     const g = game();
     g.run('stats.baseArmor=40; recalculateEquipmentStats(); startBossFight("doctor"); performPlayerAttack(); performPlayerAttack();');

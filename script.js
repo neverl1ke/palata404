@@ -447,6 +447,7 @@ function normalizeStats(savedStats) {
         normalized.outfitAccess = globalThis.PalataOutfitAccess
             ? PalataOutfitAccess.normalize(savedStats.outfitAccess) : savedStats.outfitAccess;
     }
+    if (savedStats?.quarantineCleared === true) normalized.quarantineCleared = true;
     return normalized;
 }
 
@@ -862,6 +863,8 @@ function openItemInfo(item) {
     );
 
     const actionBtn = document.getElementById('item-action-btn');
+    const medkitSealed = isQuarantineRaid() && isMedkit(item);
+    if (actionBtn) actionBtn.disabled = medkitSealed;
 
     if (item.category === 'weapon') {
         bodyHtml += `<div style="color: #e74c3c; margin-top: 5px;"><strong>${iconHTML('swords')} Бонус до урону:</strong> +${escapeHTML(calculateWeaponStats(item).weaponDamage)}</div>`;
@@ -873,6 +876,7 @@ function openItemInfo(item) {
         const effectLabel = smallMedkit ? 'Эффект препарата' : 'Ефект препарату';
         const effectDescription = smallMedkit ? 'Восстанавливает 10% здоровья' : item.effectDesc || 'Відновлює стан';
         bodyHtml += `<div style="color: #2ecc71; margin-top: 5px;"><strong>${iconHTML('lightning')} ${effectLabel}:</strong> ${escapeHTML(effectDescription)}</div>`;
+        if (medkitSealed) bodyHtml += '<p>' + QUARANTINE_MEDKIT_NOTICE + '</p>';
         if (actionBtn) actionBtn.textContent = smallMedkit ? 'Использовать' : 'Використати';
     } else {
         if (actionBtn) actionBtn.textContent = item.questCargo ? 'Закрыть' : 'Закрити';
@@ -1218,8 +1222,23 @@ function addMedicalItemToInventory(medicine) {
     else inventory.push({ ...medicine, count: 1 });
 }
 
+const QUARANTINE_MEDKIT_NOTICE = 'Аптечки під час карантину опечатані.';
+
+function isMedkit(item) {
+    return item?.category === 'meds' && (item.effectType === 'hp_10' || item.effectType === 'hp_full');
+}
+
+function isQuarantineRaid() {
+    return isBattleActive && currentBattleSession?.bossKey === 'nurse'
+        && currentBattleSession.quarantine === true && !currentBattleSession.finished;
+}
+
 function consumeMedicalItem(item) {
     if (!item || !inventory.includes(item) || item.category !== 'meds' || item.count <= 0) return false;
+    if (isQuarantineRaid() && isMedkit(item)) {
+        showCustomToast(QUARANTINE_MEDKIT_NOTICE);
+        return false;
+    }
     const previousHp = stats.hp;
     let changed = false;
     switch (item.effectType) {
@@ -1607,7 +1626,7 @@ function stopBattleTimers() {
     if (hadCounters && isBattleActive && !currentBattleSession?.finished) notifyBossCounterState();
 }
 
-function startBossFight(bossKey) {
+function startBossFight(bossKey, quarantine = false) {
     if (wardrobeSession) { showCustomToast('Сначала примените или отмените примерку.'); return; }
     const boss = getBossDefinition(bossKey);
     if (!boss) return;
@@ -1666,6 +1685,7 @@ function startBossFight(bossKey) {
         }
     });
     beginBattleMetrics(bossKey);
+    if (quarantine === true && bossKey === 'nurse' && hasClaraVictory()) currentBattleSession.quarantine = true;
     const specialization = globalThis.PalataCombatSpecialization?.create(chosenCombatSpecialization());
     if (specialization) currentBattleSession.specialization = specialization;
     initializeWeaponBattle();
@@ -2133,6 +2153,7 @@ function handleVictory() {
     updateLobbyRaidWidget();
 
     stats.silver += result.payout.silver;
+    if (result.quarantineStamp === true) stats.quarantineCleared = true;
     const materials = result.weaponMaterials || {};
     stats.equipmentParts += materials.equipmentParts || 0;
     stats.experimentalComponents += materials.experimentalComponents || 0;

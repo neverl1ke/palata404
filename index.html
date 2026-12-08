@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="rehab-boxing.css?v=959b84ab3038">
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
+<link rel="stylesheet" href="quarantine-archive.css?v=9e22bafdc47e">
 <link rel="stylesheet" href="raid-hud.css?v=63c6ad485683">
 <link rel="stylesheet" href="combat-specialization.css?v=6abc18e451c9">
 <link rel="stylesheet" href="quartermaster.css?v=5f2ae9463d0d">
@@ -407,8 +408,9 @@
     <script src="document-system.js?v=cea1d2279df9" defer></script>
     <script src="icons.js?v=f93e77809f1a" defer></script>
     <script src="staff-archive-data.js?v=cd6869218ff9" defer></script>
-    <script src="battle-results.js?v=857dd4c22ffa" defer></script>
-    <script src="raid-archive.js?v=bd7f267def97" defer></script>
+    <script src="battle-results.js?v=1aaac3aaf139" defer></script>
+    <script src="quarantine-archive-ui.js?v=efbeb2c433a5" defer></script>
+    <script src="raid-archive.js?v=33ef09a46451" defer></script>
     <script src="staff-archive.js?v=d68146a370fb" defer></script>
     <script src="paper-doll-data.js?v=f1ac22411716" defer></script>
     <script src="pajama-data.js?v=81a42939798e" defer></script>
@@ -431,7 +433,7 @@
     <script src="wardrobe.js?v=a5d37eece591" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=bea168a4f509" defer></script>
-    <script src="script.js?v=e9a0bb061781" defer></script>
+    <script src="script.js?v=7da8ad2aaaf5" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -555,7 +557,7 @@
     </div>
     <button type="button" class="raid-invite" onclick="openFriendInviteModal()">Пригласить в рейд</button>
    </aside>
-   <section class="raid-player" onclick="event.stopPropagation()" aria-label="Планшетка пациента"><h2 id="b-player-name">Пациент №404</h2><div class="raid-player-health"><span>HP <b id="b-player-hp">100/100</b></span><div class="raid-health-track"><div id="b-player-hpbar"></div></div></div><div id="player-battle-avatar-box" class="raid-player-photo"><div id="raid-player-portrait" class="character-paperdoll"></div></div><div class="raid-medkits"><span>АПТЕЧКИ</span><button type="button" id="medkit-btn-small" onclick="useBattleMedkit('small')" title="Малая аптечка: +10% HP" aria-label="Малая аптечка: восстановить 10% HP"><img src="assets/icons/medkit.svg" alt=""> ×<span id="medkit-count-small">0</span></button><button type="button" id="medkit-btn-big" onclick="useBattleMedkit('big')" title="Большая аптечка: полное восстановление HP" aria-label="Большая аптечка: восстановить всё HP"><img src="assets/icons/surgery.svg" alt=""> ×<span id="medkit-count-big">0</span></button></div></section>
+   <section class="raid-player" onclick="event.stopPropagation()" aria-label="Планшетка пациента"><h2 id="b-player-name">Пациент №404</h2><div class="raid-player-health"><span>HP <b id="b-player-hp">100/100</b></span><div class="raid-health-track"><div id="b-player-hpbar"></div></div></div><div id="player-battle-avatar-box" class="raid-player-photo"><div id="raid-player-portrait" class="character-paperdoll"></div></div><div class="raid-medkits"><span id="raid-quarantine-rule">АПТЕЧКИ</span><button type="button" id="medkit-btn-small" onclick="useBattleMedkit('small')" title="Малая аптечка: +10% HP" aria-label="Малая аптечка: восстановить 10% HP"><img src="assets/icons/medkit.svg" alt=""> ×<span id="medkit-count-small">0</span></button><button type="button" id="medkit-btn-big" onclick="useBattleMedkit('big')" title="Большая аптечка: полное восстановление HP" aria-label="Большая аптечка: восстановить всё HP"><img src="assets/icons/surgery.svg" alt=""> ×<span id="medkit-count-big">0</span></button></div></section>
    <section id="raid-weapon-cards" aria-label="Оружие рейда" onclick="event.stopPropagation()"></section>
    <div id="weapon-battle-state" class="weapon-battle-state" aria-live="polite" onclick="event.stopPropagation()"></div>
   </div>
@@ -636,6 +638,7 @@
         <div class="report-classification"><span data-i18n="documents.restricted">ДЛЯ СЛУЖБОВОГО КОРИСТУВАННЯ</span><span class="report-stamp" data-i18n="documents.notNeutralized">НЕ Є АКТОМ ОСТАТОЧНОЇ НЕЙТРАЛІЗАЦІЇ</span></div>
         <h2 id="victory-detail-title">ДЕТАЛЬНИЙ ПРОТОКОЛ РЕЙДУ</h2>
         <p class="report-subtitle">ПРОТОКОЛ ПІСЛЯБОЙОВОГО ОБСТЕЖЕННЯ</p>
+        <div id="victory-quarantine-seal"></div>
         <dl class="report-identification">
             <div><dt>Реєстраційний номер</dt><dd id="victory-boss-number"></dd></div>
             <div><dt>Код особової справи</dt><dd id="victory-case-code"></dd></div>
@@ -704,6 +707,7 @@
         <p class="report-caption">Особиста картотека цього браузера. Зберігаються останні 50 рейдів; синхронізації між пристроями немає.</p>
         <div id="raid-archive-save-note" class="report-save-note hidden" role="status"></div>
         <button id="raid-archive-save-retry" class="report-button report-save-retry hidden" type="button" onclick="retryRaidArchiveSave()">Повторити збереження історії</button>
+        <div id="raid-quarantine-folder"></div>
         <div id="raid-archive-empty" class="raid-archive-empty">
             <span class="report-stamp">СПРАВИ ВІДСУТНІ</span>
             <h3>АРХІВ ПОРОЖНІЙ</h3>
@@ -792,8 +796,8 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=478b93a3b25c" defer></script>
 <script src="quartermaster.js?v=f75a34014480" defer></script>
-<script src="quest-prototype.js?v=2d8b14ffae21" defer></script>
-<script src="raid-hud.js?v=119346bbf82e" defer></script>
+<script src="quest-prototype.js?v=e4c9124ebf37" defer></script>
+<script src="raid-hud.js?v=5bd9b60044f2" defer></script>
 <script src="combat-specialization-ui.js?v=d7f5493a59f6" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>

@@ -73,9 +73,11 @@ function portrait(){
 }
 function sync(){
  $('battle-boss-name').textContent=russianBoss();portrait();renderMembers();renderWeapons();
+ const quarantine=isQuarantineRaid();
+ $('raid-quarantine-rule').textContent=quarantine?'АПТЕЧКИ ОПЕЧАТАНІ':'АПТЕЧКИ';
  for(const [kind,name] of [['small',MEDICAL_ITEMS.hp_10.name],['big',MEDICAL_ITEMS.hp_full.name]]){
   const n=inventory.find(i=>i.name===name&&i.category==='meds')?.count||0;
-  $('medkit-count-'+kind).textContent=String(n);$('medkit-btn-'+kind).disabled=!isBattleActive||!n||stats.hp>=stats.maxHp;
+  $('medkit-count-'+kind).textContent=String(n);$('medkit-btn-'+kind).disabled=quarantine||!isBattleActive||!n||stats.hp>=stats.maxHp;
  }
 }
 const begin=beginBattleMetrics;beginBattleMetrics=function(){const result=begin.apply(this,arguments);currentBattleSession.log=[];currentSection=null;toggle(null);pointer=null;weaponSignature='';log('Рейд начат. '+russianBoss()+'.');return result;};

@@ -102,6 +102,8 @@ function buildBattleResult(boss, outcome = 'victory') {
         schemaVersion: 1,
         ownerId: raidArchiveOwnerId,
         outcome,
+        ...(battle.bossKey === 'nurse' && battle.quarantine === true
+            ? { quarantine: true, quarantineStamp: won && !stats.quarantineCleared } : {}),
         battleId: battle.id,
         startedAt: battle.startedAt,
         endedAt: Date.now(),
@@ -156,6 +158,10 @@ function normalizeBattleResult(value) {
         || !Number.isFinite(new Date(value.endedAt).getTime())
         || (value.ownerId !== undefined && typeof value.ownerId !== 'string')
         || (value.outcome !== undefined && !Object.hasOwn(RAID_OUTCOMES, value.outcome))) return null;
+    if (value.quarantine !== undefined
+        && (value.quarantine !== true || value.boss.id !== 'nurse' || typeof value.quarantineStamp !== 'boolean'
+            || (value.quarantineStamp && value.outcome !== 'victory'))) return null;
+    if (value.quarantine === undefined && value.quarantineStamp !== undefined) return null;
     if (!['id', 'name', 'registrationNumber', 'caseCode', 'status', 'conclusion']
         .every(field => typeof value.boss[field] === 'string')) return null;
     if (value.boss.dossierImage !== undefined && value.boss.dossierImage !== null
@@ -235,6 +241,12 @@ function renderBattleResult(result) {
     setBattleReportText('victory-boss-name', result.boss.name);
     setBattleReportText('victory-case-code', result.boss.caseCode);
     setBattleReportText('victory-status', result.boss.status);
+    const quarantineSeal = document.getElementById('victory-quarantine-seal');
+    const quarantineUI = globalThis.PalataQuarantineArchiveUI;
+    if (quarantineSeal && quarantineUI) {
+        quarantineSeal.replaceChildren();
+        if (result.quarantineStamp === true) quarantineSeal.append(quarantineUI.makeSeal());
+    }
     setBattleReportText('victory-conclusion', result.boss.conclusion);
     setBattleReportText('victory-report-id', result.battleId);
     setBattleReportText('victory-report-date', new Date(result.endedAt).toLocaleString('uk-UA'));
