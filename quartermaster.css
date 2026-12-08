@@ -216,7 +216,6 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 #quartermaster-modal button {
     min-height: 44px;
     min-width: 44px;
-    border-radius: 2px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
@@ -258,28 +257,46 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     padding-inline: 1px;
 }
 
-#quartermaster-modal .quartermaster-tab {
-    --tab-shade: #272b20d9;
+.quartermaster-tab {
+    --tab-shade: #292b20de;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     padding: 4px;
-    border: 1px solid #a79062a8;
-    border-bottom-color: #63513a;
-    border-radius: 6px 6px 2px 2px;
-    background: linear-gradient(160deg, #4a4b34ab, var(--tab-shade)), var(--archive-steel) center / cover;
-    box-shadow: inset 0 1px #e7cd984d, 0 2px 2px #110d098c;
+    border: 1px solid #9e845d;
+    border-top-color: #c0a67a;
+    border-bottom-color: #57422e;
+    border-radius: 5px 5px 2px 2px;
+    background: #2c3025 linear-gradient(155deg, #5d583de0, var(--tab-shade));
+    box-shadow: inset 0 0 0 2px #221b153f, inset 0 1px #f6d6a43d, 0 2px 2px #110d099e;
     color: #f3e0b6;
     font: 700 14px/1.12 var(--document-font, 'Courier New', monospace);
+    white-space: nowrap;
 }
 
-#quartermaster-modal .quartermaster-tab:not([aria-selected='true']):hover {
-    --tab-shade: #53442bb0;
+.quartermaster-tab .quartermaster-icon {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    filter: drop-shadow(0 1px 1px #17140db0);
+}
+
+.quartermaster-tab:not([aria-selected='true']):hover {
+    --tab-shade: #4a412f;
     border-color: #d1b582;
 }
 
-#quartermaster-modal .quartermaster-tab[aria-selected='true'] {
-    border-color: #dfc497;
-    background: #dac59d var(--paper-material-strip) 50% 28% / cover no-repeat;
-    box-shadow: inset 0 -3px #8d4336, inset 0 1px #fff5d3ad, 1px 2px 2px #100b079c;
-    color: #4b2f22;
+.quartermaster-tab[aria-selected='true'] {
+    border-color: #d6b585;
+    background: radial-gradient(ellipse at 22% 7%, #fff4cf70, transparent 75%),
+        #d8b98b var(--paper-material-strip) 50% 28% / cover no-repeat;
+    box-shadow: inset 0 -3px #8d4336, inset 0 0 0 2px #ebd2a3b3, 0 2px 3px #100b07b0;
+    color: #40291e;
+}
+
+.quartermaster-tab[aria-selected='true'] .quartermaster-icon {
+    filter: sepia(.45) saturate(1.2) brightness(.67) contrast(1.15);
 }
 
 .quartermaster-ledger {
@@ -291,8 +308,8 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     margin: 5px 2px 1px;
     border: 1px solid #a38961;
     border-radius: 2px 5px 4px 2px;
-    background: linear-gradient(90deg, #77604146, transparent 11px, #ffefc26e 48%, #9d6e3f33),
-        #d8bf94 var(--paper-material-portrait) center / cover no-repeat;
+    background: linear-gradient(95deg, #73563778, #8b694554 45%, #7f5b3f66),
+        #b39770 var(--paper-material-portrait) center / cover no-repeat;
     box-shadow: 0 2px #ab8f66, 1px 4px #6f5c44, 2px 5px 5px #120e09c2;
     color: #3c2a21;
 }
@@ -321,15 +338,22 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 }
 
 .quartermaster-list-view[data-scroll-after]::after {
+    content: '\2304' / '';
     bottom: 0;
-    background: linear-gradient(transparent, #76543466);
+    height: 11px;
+    background: linear-gradient(transparent, #8b653fa8);
+    color: #392719;
+    padding-inline-end: 1px;
+    font: 700 16px/.65 sans-serif;
+    text-align: end;
+    text-shadow: 0 1px #f4d699;
 }
 
 .quartermaster-list-scroll {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
-    padding: 3px 6px;
+    padding: 4px 5px 6px;
     overflow: auto;
     overflow-anchor: none;
     overscroll-behavior: contain;
@@ -344,43 +368,52 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 
 .quartermaster-stock {
     display: grid;
+    gap: 3px;
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
 .quartermaster-offer {
-    --product-width: 34px;
+    --product-width: 39px;
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-columns: var(--product-width) minmax(0, 1fr) auto;
     align-items: center;
-    min-height: 59px;
-    gap: 8px;
-    padding: 5px 2px;
-    border-bottom: 1px dashed #85694c9e;
+    min-height: 57px;
+    gap: 7px;
+    padding: 5px 5px 6px;
     box-sizing: border-box;
 }
 
+.quartermaster-offer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: solid transparent;
+    border-width: 7px 9px;
+    border-image: url('assets/ui/wardrobe/clipboard-v2/slip-matched.webp') 90 115 fill stretch;
+    filter: drop-shadow(0 1px 1px #513b26b0);
+}
+
 .quartermaster-offer:not([data-quartermaster-category='supplies']) {
-    --product-width: 64px;
-    min-height: 76px;
+    --product-width: 66px;
+    min-height: 74px;
 }
 
 .quartermaster-offer[data-quartermaster-state='wardrobe'] {
     grid-template-columns: var(--product-width) minmax(0, 1fr);
 }
 
-.quartermaster-offer[data-quartermaster-state='owned'] {
-    background: linear-gradient(90deg, transparent, #5a773a1f 55%, #5a773a2f);
-}
-
 .quartermaster-wardrobe-state {
     display: inline-block;
-    margin-top: 5px;
+    margin-top: 4px;
     padding: 2px 5px;
-    border: 1px solid #677279;
-    background: #697a8116;
-    color: #344a53;
+    border: 1px dashed #65716f;
+    background: #6b7e701a;
+    color: #324941;
     font-size: 11px;
     line-height: 1.25;
 }
@@ -392,31 +425,48 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 }
 
 .quartermaster-product-frame {
+    --mat-color: #9b9076;
     position: relative;
     display: grid;
     place-items: center;
     width: 100%;
     aspect-ratio: 1;
     box-sizing: border-box;
-    overflow: hidden;
-    border: 1px solid #857451;
-    border-radius: 1px;
-    background: radial-gradient(ellipse at 42% 32%, #e7dcaa99, transparent 75%), #7a7b5a;
-    box-shadow: inset 0 0 0 2px #efddb076, 1px 1px 2px #44372670;
+    border: 1px solid #65563c;
+    border-radius: 2px;
+    padding: 3px;
+    background: radial-gradient(ellipse at 38% 25%, #f8e7bdcc, #d6c69c4d 55%, #544c354a), var(--mat-color);
+    box-shadow: inset 0 0 0 2px #e0c99d, inset 0 0 0 3px #9d855e9e, 0 1px 2px #49342192;
+}
+
+[data-quartermaster-category='supplies'] .quartermaster-product-frame { --mat-color: #ab9067; }
+[data-quartermaster-category='helmets'] .quartermaster-product-frame { --mat-color: #8c9081; }
+[data-quartermaster-category='clothing'] .quartermaster-product-frame { --mat-color: #929078; }
+
+.quartermaster-product-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #594732b0 41%, #d5bd8d70 51%, transparent 57%) top left / 8px 8px no-repeat,
+        linear-gradient(315deg, #584732c4 41%, #d7c29b75 51%, transparent 57%) bottom right / 8px 8px no-repeat;
+    pointer-events: none;
 }
 
 .quartermaster-product-frame > .quartermaster-icon {
-    width: 24px;
-    height: 24px;
+    width: 78%;
+    height: auto;
+    aspect-ratio: 1;
+    filter: drop-shadow(0 1px 1px #382c1c8c);
 }
 
 .quartermaster-item-art {
-    box-sizing: border-box;
+    display: block;
     width: 100%;
     height: 100%;
-    padding: 3px;
+    min-width: 0;
+    min-height: 0;
     object-fit: contain;
-    filter: drop-shadow(0 2px 2px #18160cb3);
+    filter: drop-shadow(0 2px 1px #28201991);
 }
 
 .quartermaster-item {
@@ -426,9 +476,9 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 
 .quartermaster-item-name {
     display: block;
-    color: #35271d;
+    color: #302117;
     font-size: 15px;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 
 .quartermaster-item-description {
@@ -449,30 +499,42 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 70px;
-    padding: 3px 6px;
-    border: 1px solid #532c22;
-    border-top-color: #994f3e;
-    background: linear-gradient(155deg, #813e30ed, #572d24f2), var(--archive-steel) center / cover;
-    box-shadow: inset 0 0 0 2px #f7c3912e, 1px 2px 2px #50332261;
-    color: #fff0cc;
-    font: 700 11px/1.12 var(--document-font, 'Courier New', monospace);
+    width: 75px;
+    padding: 3px 4px;
+    border: 1px solid #5e3024;
+    border-top-color: #a26d55;
+    border-radius: 5px 4px 5px 4px;
+    background: linear-gradient(160deg, #934d38c9, #582a26dd 73%),
+        #6b3831 url('assets/ui/wardrobe/aged-leather.webp') center / cover;
+    box-shadow: inset 0 1px #f1c29979, inset 0 0 0 2px #ddac7540, 0 2px 2px #583b25a6;
+    color: #fff0d5;
+    font: 700 12px/1 var(--document-font, 'Courier New', monospace);
     white-space: nowrap;
 }
 
-.quartermaster-buy:hover:not([aria-disabled='true']) { background: #8a4734; border-color: #6e382a; }
+.quartermaster-buy:hover:not([aria-disabled='true']) {
+    background-color: #9a563d;
+    border-color: #9c6448;
+    filter: brightness(1.12);
+}
+
+.quartermaster-buy:active:not([aria-disabled='true']) {
+    box-shadow: inset 0 1px 3px #3f211bba, inset 0 0 0 2px #d5a36c56;
+    filter: brightness(.94);
+}
 
 .quartermaster-buy[aria-disabled='true'] {
-    background: #976a3326;
-    color: #65432d;
-    border-color: #997753;
+    background: linear-gradient(#ad8a5533, #af89491f);
+    color: #5c3b28;
+    border-color: #8f6f4d;
+    border-style: dashed;
     box-shadow: none;
 }
 
 [data-quartermaster-state='owned'] .quartermaster-buy {
-    color: #3c5036;
-    border-color: #5f7158;
-    background: #56704322;
+    color: #2f4a36;
+    border-color: #5c7459;
+    background: #59794e26;
 }
 
 .quartermaster-price {
@@ -481,17 +543,21 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     align-items: center;
     align-self: stretch;
     gap: 4px;
-    padding-top: 2px;
-    border-top: 1px solid #f3d9a656;
-    color: #f4deae;
-    font-size: 13px;
+    min-height: 17px;
+    padding: 1px 2px;
+    border-radius: 2px;
+    background: #3d201c80;
+    box-shadow: inset 0 1px #31171383, 0 1px #d6a07947;
+    color: #fff0c6;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
 }
 
 .quartermaster-price[hidden] { display: none; }
 .quartermaster-buy[aria-disabled='true'] .quartermaster-price {
-    border-color: #7e563c54;
-    color: #65432d;
+    background: #986a3228;
+    box-shadow: inset 0 1px #83522b35;
+    color: #5c3b28;
 }
 .quartermaster-buy .quartermaster-icon { width: 13px; height: 13px; }
 
@@ -549,17 +615,17 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     .quartermaster-heading { padding-inline: 7px; }
     .quartermaster-heading h2 { font-size: 16px; }
     .quartermaster-location { font-size: 11px; }
-    #quartermaster-modal .quartermaster-tab { font-size: 13px; }
+    .quartermaster-tab { font-size: 13px; }
     .quartermaster-offer {
-        --product-width: 25px;
-        gap: 6px;
-        padding: 4px 3px;
+        --product-width: 31px;
+        gap: 5px;
+        padding: 4px 5px;
     }
-    .quartermaster-product-frame > .quartermaster-icon { width: 18px; height: 18px; }
     .quartermaster-offer:not([data-quartermaster-category='supplies']) {
-        --product-width: 48px;
-        min-height: 67px;
+        --product-width: 50px;
+        min-height: 64px;
     }
+    .quartermaster-buy { width: 69px; }
     .quartermaster-item-name { font-size: 13px; }
     .quartermaster-item-description { font-size: 12px; }
 }
@@ -567,17 +633,20 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 @container (max-width: 240px) {
     .quartermaster-heading { padding-inline: 6px 5px; }
     .quartermaster-heading h2 { font-size: 15px; }
+    .quartermaster-tab { flex-direction: column; gap: 0; }
+    .quartermaster-tab .quartermaster-icon { width: 15px; height: 15px; }
     .quartermaster-offer:not([data-quartermaster-category='supplies']) {
-        --product-width: 38px;
-        min-height: 57px;
-        gap: 5px;
+        --product-width: 40px;
+        min-height: 55px;
     }
-    .quartermaster-buy { width: 60px; }
+    .quartermaster-product-frame { padding: 2px; }
+    .quartermaster-buy { width: 61px; padding-inline: 3px; font-size: 11px; }
     .quartermaster-feedback { min-height: 25px; padding: 3px 5px; font-size: 11px; }
     .quartermaster-feedback:empty { min-height: 0; padding: 0; }
 }
 
 @container (min-width: 380px) {
     .quartermaster-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    #quartermaster-modal .quartermaster-tab { padding-inline: 2px; font-size: 13px; }
+    .quartermaster-tab { flex-direction: column; gap: 0; padding-inline: 2px; font-size: 13px; }
+    .quartermaster-tab .quartermaster-icon { width: 16px; height: 16px; }
 }

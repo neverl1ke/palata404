@@ -51,12 +51,13 @@
         tabs.setAttribute('role', 'tablist');
         tabs.setAttribute('aria-label', 'Товари комірника');
         const catalogs = [
-            {id: 'supplies', title: 'Припаси'},
-            {id: 'armor', title: 'Бронежилети'},
-            {id: 'helmets', title: 'Шоломи'},
-            {id: 'clothing', title: 'Одяг'}
-        ].map(({id, title}) => {
-            const tab = element('button', 'quartermaster-tab', title);
+            {id: 'supplies', title: 'Припаси', mark: 'box'},
+            {id: 'armor', title: 'Бронежилети', mark: 'shield'},
+            {id: 'helmets', title: 'Шоломи', mark: 'helmet'},
+            {id: 'clothing', title: 'Одяг', mark: 'shirt'}
+        ].map(({id, title, mark}) => {
+            const tab = element('button', 'quartermaster-tab');
+            tab.append(icon(mark), title);
             const panel = element('section', 'quartermaster-catalog');
             const list = element('ul', 'quartermaster-stock');
             tab.type = 'button';
