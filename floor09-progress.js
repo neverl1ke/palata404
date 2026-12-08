@@ -22,9 +22,9 @@
     const rooms = Object.fromEntries(roomList.map(room => [room.id, room]));
     const noteText = {
         plan: 'У журналі обхід обривається о 21:17. На полях записано «Знеструмлення». На плані дві стрілки ведуть до залу 906, кожна з іншим почерком.',
-        examination: 'На картці огляду — підпис реабілітологині, яка підбирала опори. Нижче її запис: «Сестра рахує кроки. Я тримаю, доки не ввімкнуть світло».',
+        examination: 'У картці функціонального огляду зафіксовано підбір опори та перевірку стійкості. Ви звірили призначення з результатом огляду.',
         anchor: 'На підвіконні тихої кімнати лежить запасний ліхтар із порожнім батарейним відсіком. Під ним клаптик: «Якщо загубимося, зустрінемось біля вікна. Почуєш три удари — іди на звук».',
-        coordination: 'У журналі інструкторки ходьби час той самий, 21:17. Вона записала: «Три удари. Двері ще стоять. Сестра просить продовжувати рахунок». Біля прізвища пацієнта порожня клітинка.',
+        coordination: 'У клінічному журналі кабінету координації записано план вправ і результат повторної перевірки. Ви звірили запис із карткою спостереження.',
         activity: 'У графі «Після відновлення світла» хтось занотував вправу для двох. Дату виправлено двічі. На звороті чиясь помітка олівцем: «Я чула рахунок і після того, як вони пішли».',
         workshop: 'У відомості видачі ключа від майстерні два підписи, такі самі, як на картці й у журналі. Поруч записано: «Ще один обхід. Підемо разом, якщо знову згасне».',
         household: 'На підносі дві чашки. Під однією клаптик із тихої кімнати, тільки останній рядок інший: «Почуєш три удари — зачекай на мене». Обидва записи зроблено тим самим почерком.',
@@ -44,6 +44,16 @@
         metronome: { id: 'metronome', room: '906', name: 'Метроном' },
         duo: { id: 'duo', room: '912', name: 'Фіксатор і Метроном' }
     };
+    const storyInspections = {
+        'story:exam-couch': {
+            room: '903', flag: 'fixator', label: 'Оглянути кушетку',
+            message: 'Картку Фіксатора збережено.'
+        },
+        'story:rhythm-card': {
+            room: '907', flag: 'metronome', label: 'Оглянути картку вправ',
+            message: 'Картку вправ збережено.'
+        }
+    };
 
     function initial() {
         return {
@@ -54,7 +64,8 @@
                 BC: { inspected: false, serviced: false, tested: false },
                 support: { inspected: false, fitted: false, completed: false }
             },
-            clears: { fixator: false, metronome: false, duo: false }
+            clears: { fixator: false, metronome: false, duo: false },
+            story: { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false }
         };
     }
 
@@ -87,7 +98,7 @@
 
     function restore(raw) {
         if (raw == null) return initial(); // Older floor 10 records have no floor 9 member.
-        if (!object(raw) || Object.keys(initial()).some(key => !own(raw, key)) || raw.version !== 1
+        if (!object(raw) || Object.keys(initial()).some(key => key !== 'story' && !own(raw, key)) || raw.version !== 1
             || Object.keys(raw).some(key => !own(initial(), key))
             || typeof raw.active !== 'boolean' || typeof raw.room !== 'string' || !own(rooms, raw.room)
             || rooms[raw.room].staffOnly) return null;
@@ -104,6 +115,9 @@
         if (!flags(raw.notes, result.notes) || !flags(raw.clears, result.clears)
             || !object(raw.preparation) || Object.keys(raw.preparation).some(key => !own(result.preparation, key))
             || Object.keys(result.preparation).some(key => !own(raw.preparation, key))) return null;
+        // This additive story member did not exist in earlier version 1 records.
+        // A present member is strict; deleting individual flags cannot reset it.
+        if (own(raw, 'story') && !flags(raw.story, result.story)) return null;
         for (const key of Object.keys(result.preparation)) {
             if (!flags(raw.preparation[key], result.preparation[key])) return null;
         }
@@ -117,7 +131,9 @@
             || s.fitted && !s.inspected || s.completed && !s.fitted
             || result.clears.fixator && !result.notes.examination
             || result.clears.metronome && (!gates(result).AB.open || !result.notes.coordination)
-            || result.clears.duo && (!gates(result).AB.open || !gates(result).BC.open)) return null;
+            || result.clears.duo && (!gates(result).AB.open || !gates(result).BC.open)
+            || result.story.archiveRecorded && !result.clears.duo
+            || result.story.preludeSeen && (!gates(result).AB.open || !gates(result).BC.open)) return null;
         return result;
     }
 
@@ -200,6 +216,15 @@
             const nextMode = mode === 'trip' ? 'patient' : 'trip';
             return { ...reconcileMode(next, nextMode), mode: nextMode };
         }
+        if (typeof action === 'string' && action.startsWith('story:')) {
+            const inspection = own(storyInspections, action) ? storyInspections[action] : null;
+            if (!inspection) return response(false, next, 'Невідомий об’єкт огляду.');
+            if (mode !== 'patient') return response(false, next, 'Цей огляд доступний у режимі Пацієнт.');
+            if (next.room !== inspection.room) return response(false, next, 'Оглянути цей об’єкт можна лише у приміщенні ' + inspection.room + '.');
+            if (next.story[inspection.flag]) return response(false, next, 'Цю картку вже збережено.');
+            next.story[inspection.flag] = true;
+            return response(true, next, inspection.message);
+        }
         if (!sectionAvailable(next, mode, rooms[next.room].section)) next.room = '901';
         if (typeof action !== 'string') return response(false, next, 'Невідома дія.');
         if (action.startsWith('move:')) {
@@ -240,12 +265,22 @@
         const next = checked(state, mode), allowed = encounterAvailable(state, mode, id);
         if (!next || !allowed.available) return response(false, next, allowed.reason);
         const first = !next.clears[id]; next.clears[id] = true;
+        const archiveNote = id === 'duo' && !next.story.archiveRecorded;
+        if (archiveNote) next.story.archiveRecorded = true;
         const message = first && id === 'duo' ? 'Перемогу зафіксовано. Відкрито комплект «Бордо».'
             : first ? 'Перемогу зафіксовано; підготовка й попередні перемоги збережені.'
                 : id === 'duo' ? 'Повторну перемогу зафіксовано. Одноразову відзнаку вже отримано.'
                     : 'Повторну перемогу зафіксовано; підготовка й попередні перемоги збережені.';
-        return response(true, next, message,
-            first && id === 'duo' ? 'burgundy' : undefined);
+        return { ...response(true, next, message,
+            first && id === 'duo' ? 'burgundy' : undefined), ...(archiveNote ? { archiveNote: true } : {}) };
+    }
+
+    function markPreludeSeen(state, mode) {
+        const next = checked(state, mode), allowed = encounterAvailable(state, mode, 'duo');
+        if (!next || !allowed.available) return response(false, next, allowed.reason);
+        if (next.story.preludeSeen) return { ...response(true, next, 'Вступ до зустрічі вже збережено.'), unchanged: true };
+        next.story.preludeSeen = true;
+        return response(true, next, 'Вступ до зустрічі збережено.');
     }
 
     function view(state, mode) {
@@ -264,7 +299,7 @@
                 const reason = mode !== 'patient' ? 'Доступно в режимі Пацієнт.' : operationReason(next, operation);
                 return { id: operation.id, label: operation.label, enabled: !reason, reason };
             }) : [],
-            gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears),
+            gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears), story: clone(next.story),
             notes: Object.entries(noteText).filter(([id]) => next.notes[id]).map(([id, text]) => ({ id, text })),
             canLeave: next.active && next.room === '901',
             encounters: Object.values(encounters).map(encounter => ({ ...encounter, ...encounterAvailable(next, mode, encounter.id) })),
@@ -274,7 +309,13 @@
         if (hasAlarm) result.actions.unshift({
             id: 'alarm', label: 'Тривожна кнопка · ' + (mode === 'trip' ? 'Вийти з Трипу' : 'Увійти в Трип'), enabled: true
         });
+        if (next.active) for (const [id, inspection] of Object.entries(storyInspections)) {
+            if (inspection.room !== next.room) continue;
+            const reason = mode !== 'patient' ? 'Доступно в режимі Пацієнт.'
+                : next.story[inspection.flag] ? 'Цю картку вже збережено.' : null;
+            result.actions.push({ id, label: inspection.label, enabled: !reason, reason });
+        }
         return result;
     }
-    return Object.freeze({ initial, restore, enter, leave, reconcileMode, apply, view, encounterAvailable, recordWin });
+    return Object.freeze({ initial, restore, enter, leave, reconcileMode, apply, view, encounterAvailable, recordWin, markPreludeSeen });
 });

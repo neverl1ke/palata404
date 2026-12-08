@@ -83,7 +83,7 @@ floor09Screen.id='floor09-screen';
 floor09Screen.className='floor09-screen hidden';
 floor09Screen.tabIndex=-1;
 document.body.append(floor09Screen);
-let floor09Message='',floor09ShowingReport=false,floor09Timer=null;
+let floor09Message='',floor09ShowingReport=false,floor09Prelude=false,floor09Timer=null;
 
 const floor09Active=()=>state.floor09?.active===true;
 const floor09Ready=()=>!!(F9&&floor09View&&floor09Combat);
@@ -146,7 +146,7 @@ function leaveFloor09(){
 }
 
 function performFloor09Action(action){
- if(!floor09Active()||state.floor09Battle)return false;
+ if(!floor09Active()||state.floor09Battle||floor09Prelude)return false;
  const result=F9.apply(state.floor09,state.mode,action);
  if(!result.ok)return floor09Feedback(result.message);
  const changes={floor09:result.state};
@@ -168,30 +168,44 @@ function floor09EncounterId(room){
  return Object.keys(floor09Encounters).find(id=>floor09Encounters[id]===room);
 }
 
-function startFloor09Encounter(id){
- if(!floor09Active()||state.floor09Battle||!Object.hasOwn(floor09Encounters,id))return false;
+function startFloor09Encounter(id,fromPrelude=false){
+ if(!floor09Active()||state.floor09Battle||!Object.hasOwn(floor09Encounters,id)||fromPrelude!==floor09Prelude)return false;
  const availability=F9.encounterAvailable(state.floor09,state.mode,id);
  if(!availability.available)return floor09Feedback(availability.reason);
  const lastReport=state.floor09Report;
  if(lastReport&&pendingArchiveResults.has(lastReport.battleId)&&!saveRaidArchiveResult(lastReport))
   return floor09Feedback('Попередній звіт ще не записано до архіву. Спробуйте розпочати зустріч ще раз.');
+ if(id==='duo'&&!state.floor09.story.preludeSeen&&!fromPrelude){
+  floor09Prelude=true;
+  floor09Message='';
+  renderFloor09();
+  return true;
+ }
  const now=Date.now(),unique=window.crypto?.randomUUID?.()||now.toString(36)+'-'+Math.random().toString(36).slice(2);
  const result=floor09Combat.start(floor09Encounters[id],{
   id:'floor09-'+unique,hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats(),now
  });
  if(!result.ok)return floor09Feedback(result.message);
- if(!commitFloor09({floor09Battle:result.state}))return floor09Feedback('Не вдалося зберегти початок бою.');
- floor09ShowingReport=false;floor09Message='';
+ const changes={floor09Battle:result.state};
+ if(fromPrelude){
+  const prelude=F9.markPreludeSeen(state.floor09,state.mode);
+  if(!prelude.ok)return floor09Feedback(prelude.message);
+  changes.floor09=prelude.state;
+ }
+ if(!commitFloor09(changes))return floor09Feedback('Не вдалося зберегти початок бою.');
+ floor09ShowingReport=false;floor09Prelude=false;floor09Message='';
  renderFloor09();
  return true;
 }
 
-function makeFloor09Report(battle,outcome,reward){
+function makeFloor09Report(battle,outcome,reward,archiveNote){
  const view=floor09Combat.view(battle,Date.now());
  const id=floor09EncounterId(battle.encounter);
  const totalDamage=view.enemies.reduce((sum,enemy)=>sum+enemy.maxHp-enemy.hp,0);
  const granted=reward==='burgundy'&&PalataOutfitAccess.item('gear-burgundy-shirt')?.available===false;
  const isDuo=id==='duo';
+ const conclusion=isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):'';
+ const note=archiveNote?' На звороті картки 912 стоять два підписи. Рядок третього удару лишився порожнім.':'';
  return {
   schemaVersion:1,ownerId:raidArchiveOwnerId,battleId:battle.id,outcome,
   startedAt:battle.startedAt,endedAt:battle.result?.at||Math.max(battle.now,Date.now()),totalDamage,
@@ -199,7 +213,7 @@ function makeFloor09Report(battle,outcome,reward){
   boss:{id:'floor09-'+id,name:isDuo?'Фіксатор і Метроном':floor09Names[id],registrationNumber:battle.encounter,
    dossierImage:'assets/floor09/trip/'+(isDuo?'duo':id==='fixator'?'fixator-solo':'metronome-solo')+'.png',
    caseCode:'09-'+battle.encounter,status:outcome==='victory'?'Рейд завершено':'Рейд перервано',
-   conclusion:isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):''},
+   conclusion:conclusion+note},
   payout:{baseExp:0,baseSilver:0,bonusExp:0,bonusSilver:0,exp:0,silver:0},
   participants:[{id:'player',name:playerName,isPlayer:true,isMvp:totalDamage>0,damage:totalDamage,
    damageTaken:view.player.maxHp-view.player.hp,healing:0,turns:battle.player.turns??0,madnessStart:100,madnessEnd:100,madnessDelta:0,
@@ -213,7 +227,7 @@ function makeFloor09Report(battle,outcome,reward){
 function finishFloor09Battle(battle,outcome){
  const win=outcome==='victory'?F9.recordWin(state.floor09,state.mode,floor09EncounterId(battle.encounter)):null;
  if(win&&!win.ok)return floor09Feedback(win.message);
- const report=makeFloor09Report(battle,outcome,win?.reward);
+ const report=makeFloor09Report(battle,outcome,win?.reward,win?.archiveNote);
  if(!normalizeBattleResult(report)||!commitFloor09({
   floor09:win?.state||state.floor09,floor09Battle:null,floor09Report:report
  },win?.reward))return floor09Feedback('Не вдалося зберегти результат дев’ятого поверху.');
@@ -279,6 +293,17 @@ function renderFloor09(){
   return;
  }
  if(floor09Timer!==null){clearTimeout(floor09Timer);floor09Timer=null;}
+ if(floor09Prelude){
+  floor09View.renderDuoPrelude(floor09Screen,{
+   message:floor09Message,
+   begin:()=>startFloor09Encounter('duo',true),
+   back(){
+    floor09Prelude=false;floor09Message='';renderFloor09();
+    floor09Screen.querySelector('[data-floor09-start-encounter="duo"]')?.focus({preventScroll:true});
+   }
+  });
+  return;
+ }
  const reward=report?.floor09FirstReward==='granted'?'Комплект «Бордо» відкрито'
   :report?.floor09FirstReward==='already-owned'?'Комплект «Бордо» вже доступний':'';
  const summary=report?{title:report.boss.name,outcome:report.outcome,enemies:report.floor09Enemies,reward,message:report.boss.conclusion}:null;

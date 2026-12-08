@@ -62,6 +62,10 @@
         const sheet=node('section','floor09-paper');sheet.id=state.prefix+'-room';sheet.setAttribute('role','tabpanel');sheet.setAttribute('aria-labelledby',state.prefix+'-tab-room');sheet.tabIndex=0;
         const heading=node('header','floor09-section-heading');heading.append(node('p','floor09-kicker',String(selected?.id)===String(view.room)?'Ви тут':'Огляд кімнати'));
         const title=node('h2','floor09-room-title',(selected?selected.id+' · '+text(selected.name):'Кімната '+text(view.room)));title.tabIndex=-1;heading.append(title);sheet.append(heading);
+        if(String(selected?.id)===String(view.room)){
+            const scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id)});
+            if(scene)sheet.append(scene);
+        }
         if(view.lastReport){const summary=node('section','floor09-last-report');summary.append(node('h3','',view.lastReport.title||'Остання зустріч'),reason(view.lastReport.outcome==='victory'?'Перемогу збережено.':'Результат зустрічі збережено.'));if(view.lastReport.reward)summary.append(reason(view.lastReport.reward));if(typeof state.handlers.showReport==='function')summary.append(button('Переглянути звіт',()=>state.handlers.showReport(),{floor09ShowReport:''}));sheet.append(summary);}
         if(selected?.reason)sheet.append(reason(selected.reason));
         if(selected&&String(selected.id)!==String(view.room)){
@@ -93,9 +97,17 @@
         return sheet;
     }
     function draw(state){
-        const old=state.root.querySelector('.floor09-paper'),scrollTop=state.resetScroll?0:old?.scrollTop||0,focusedAction=state.root.contains(document.activeElement)?document.activeElement?.dataset.floor09Action:null;state.reasonSerial=0;state.resetScroll=false;
+        const old=state.root.querySelector('.floor09-paper'),scrollTop=state.resetScroll?0:old?.scrollTop||0;
+        const focused=state.root.contains(document.activeElement)?document.activeElement.dataset:{};
+        const focusedAction=focused.floor09Action,focusedStoryObject=focused.floor09StoryObject;
+        state.reasonSerial=0;state.resetScroll=false;
         const body=state.root.querySelector('.floor09-body');body.replaceChildren(drawPlan(state),drawRoom(state));state.root.querySelector('.floor09-paper').scrollTop=scrollTop;setPanel(state,state.panel);
         if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
+        if(focusedStoryObject){
+            const finding=focusedStoryObject==='exam-couch'?'fixator':'metronome';
+            const target=body.querySelector('[data-floor09-story-finding="'+finding+'"]');
+            if(target){target.tabIndex=-1;target.focus({preventScroll:true});}
+        }
     }
     function render(host,view={},handlers={}){
         if(!host?.replaceChildren)throw new TypeError('Floor09 UI requires a host element.');
@@ -115,6 +127,45 @@
     }
     const battleArt={fixator:'assets/floor09/trip/fixator-solo.png',metronome:'assets/floor09/trip/metronome-solo.png',duo:'assets/floor09/trip/duo.png','903':'assets/floor09/trip/fixator-solo.png','906':'assets/floor09/trip/metronome-solo.png','912':'assets/floor09/trip/duo.png'};
     const encounterNames={fixator:'Фіксатор',metronome:'Метроном',duo:'Фіксатор і Метроном','903':'Фіксатор','906':'Метроном','912':'Фіксатор і Метроном'};
+    function renderDuoPrelude(host,{message,begin,back}){
+        const root=node('section','floor09-ui floor09-duo-prelude');
+        root.dataset.floor09DuoPrelude='';
+        root.setAttribute('aria-label','Перед зустріччю в залі 912');
+        const header=node('header','floor09-header');
+        const identity=node('div','floor09-identity');
+        const title=node('h1','','Фіксатор і Метроном');
+        title.tabIndex=-1;
+        identity.append(node('p','floor09-kicker','Зала 912 · Трип'),title);
+        header.append(identity);
+
+        const body=node('div','floor09-duo-prelude-body');
+        const scene=node('figure','floor09-duo-prelude-scene');
+        const sisters=node('img');
+        sisters.src=battleArt.duo;
+        sisters.alt='Фіксатор і Метроном простягають руки одне до одного';
+        sisters.draggable=false;
+        scene.append(sisters);
+
+        const moment=node('div','floor09-duo-prelude-moment');
+        const hands=node('figure','floor09-duo-prelude-hands');
+        const detail=node('img');
+        detail.src=battleArt.duo;
+        detail.alt='Зчеплені руки сестер';
+        detail.draggable=false;
+        hands.append(detail);
+        moment.append(hands,node('p','floor09-duo-prelude-line','Вони знаходять руки одна одної. Пальці змикаються.'));
+        if(message){const status=reason(message);status.setAttribute('role','status');moment.append(status);}
+        const actions=node('div','floor09-duo-prelude-actions');
+        actions.append(button('Почати бій',begin,{floor09DuoStart:''}),
+            button('Повернутися до зали',back,{floor09DuoBack:''}));
+        moment.append(actions);
+        body.append(scene,moment);
+        root.append(header,body);
+        root.addEventListener('keydown',event=>{if(event.key==='Escape')back();});
+        host.replaceChildren(root);
+        title.focus({preventScroll:true});
+        return root;
+    }
     function put(el,value){const next=text(value);if(el.textContent!==next)el.textContent=next;}
     function meter(label){const box=node('div','floor09-health'),caption=node('span'),bar=document.createElement('meter');bar.min=0;bar.setAttribute('aria-label',label);box.append(caption,bar);return{box,caption,bar};}
     function health(target,hp,maxHp){const current=Math.max(0,Number(hp)||0),max=Math.max(1,Number(maxHp)||1);put(target.caption,current+' / '+max+' HP');target.bar.max=max;target.bar.value=Math.min(current,max);}
@@ -179,5 +230,5 @@
         if(view.cue&&!state.ended){const remaining=Math.max(0,(Number(view.cue.dueAt)-now)/1000);put(state.countdown,remaining.toFixed(1).replace('.',',')+' с');}
         return true;
     }
-    globalThis.PalataFloor09UI=Object.freeze({render,renderBattle,updateBattleClock});
+    globalThis.PalataFloor09UI=Object.freeze({render,renderDuoPrelude,renderBattle,updateBattleClock});
 })();

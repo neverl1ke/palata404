@@ -194,3 +194,106 @@ test('queries and unsupported actions never mutate the caller or expose mutable 
     assert.equal(F.view({ version: 99 }, 'patient'), null);
     assert.equal(F.recordWin(s, 'trip', '__proto__').ok, false);
 });
+test('version1 records without story migrate without losing partial work, wins or one-time rewards', () => {
+    for (const state of [entered(), patientA(), prepareA(), openA(), prepareB(), openB(), win(openB(), 'duo', '912').state]) {
+        const legacy = clone(state); delete legacy.story; const before = JSON.stringify(legacy);
+        const migrated = F.restore(legacy);
+        assert.ok(migrated); assert.equal(JSON.stringify(legacy), before);
+        const { story, ...preserved } = migrated;
+        assert.deepEqual(preserved, legacy);
+        assert.deepEqual(story, { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false });
+    }
+});
+test('a present story requires exactly four own booleans and rejects impossible narrative receipts', () => {
+    const good = F.initial().story;
+    for (const story of [null, undefined, false, [], {}, { ...good, fixator: 1 },
+        { ...good, extra: false }, { fixator: false, metronome: false, preludeSeen: false },
+        Object.create(good), { ...good, archiveRecorded: true }, { ...good, preludeSeen: true }]) {
+        assert.equal(F.restore({ ...entered(), story }), null);
+    }
+    for (const key of Object.keys(good)) {
+        const story = { ...good }; delete story[key];
+        assert.equal(F.restore({ ...entered(), story }), null);
+    }
+});
+test('optional story objects require their actual Patient room and accept either discovery order', () => {
+    const discoveries = [['903', 'story:exam-couch', 'fixator', 'Картку Фіксатора збережено.'],
+        ['907', 'story:rhythm-card', 'metronome', 'Картку вправ збережено.']];
+    for (const order of [discoveries, [...discoveries].reverse()]) {
+        let s = entered();
+        for (const [room, action, flag, message] of order) {
+            assert.equal(F.apply(s, 'patient', action).ok, false);
+            s = at(s, room);
+            assert.equal(F.apply(s, 'trip', action).ok, false);
+            const before = clone(s), result = F.apply(s, 'patient', action);
+            assert.equal(result.ok, true); assert.equal(result.message, message); assert.deepEqual(s, before);
+            assert.equal(result.state.story[flag], true); assert.equal(result.reward, undefined);
+            assert.deepEqual(result.state.notes, s.notes); assert.deepEqual(result.state.preparation, s.preparation);
+            s = result.state;
+        }
+        assert.equal(s.story.fixator, true); assert.equal(s.story.metronome, true);
+        assert.equal(s.notes.plan, false, 'discoveries do not require or silently complete clinical records');
+    }
+});
+test('duplicate discoveries remain denied after reload and view story is detached', () => {
+    for (const [room, action, flag] of [['903','story:exam-couch','fixator'],['907','story:rhythm-card','metronome']]) {
+        const discovered = F.apply(at(entered(), room), 'patient', action).state;
+        const loaded = F.restore(clone(discovered)), before = clone(loaded);
+        const result = F.apply(loaded, 'patient', action);
+        assert.equal(result.ok, false); assert.equal(result.reward, undefined);
+        assert.deepEqual(result.state, before); assert.deepEqual(loaded, before);
+        const view = F.view(loaded, 'patient');
+        assert.equal(view.actions.find(a => a.id === action).enabled, false);
+        view.story[flag] = false; assert.equal(loaded.story[flag], true);
+    }
+    assert.equal(F.apply(entered(), 'patient', 'story:constructor').ok, false);
+});
+test('optional discoveries do not alter gates, encounter requirements, preparation or existing rewards', () => {
+    const base = openB(); let withStory = at(base, '903');
+    withStory = act(withStory, 'patient', 'story:exam-couch');
+    withStory = at(withStory, '907'); withStory = act(withStory, 'patient', 'story:rhythm-card');
+    assert.deepEqual(F.view(withStory, 'trip').gates, F.view(base, 'trip').gates);
+    assert.deepEqual(withStory.preparation, base.preparation); assert.deepEqual(withStory.clears, base.clears);
+    for (const [id, room] of [['fixator','903'],['metronome','906'],['duo','912']]) {
+        assert.deepEqual(F.encounterAvailable(at(withStory, room), 'trip', id), F.encounterAvailable(at(base, room), 'trip', id));
+    }
+    assert.equal(win(base, 'duo', '912').reward, 'burgundy');
+    assert.equal(win(withStory, 'duo', '912').reward, 'burgundy');
+});
+test('prelude is persisted only at an eligible actual duo start, independent of both findings', () => {
+    for (const [state, mode] of [[entered(),'trip'],[at(entered(),'912'),'patient'],[at(entered(),'912'),'trip'],[openB(),'trip']]) {
+        const before = clone(state), r = F.markPreludeSeen(state, mode);
+        assert.equal(r.ok, false); assert.deepEqual(state, before); assert.equal(r.state.story.preludeSeen, false);
+    }
+    const s = at(openB(), '912', 'trip'), before = clone(s), first = F.markPreludeSeen(s, 'trip');
+    assert.equal(first.ok, true); assert.deepEqual(s, before); assert.equal(first.state.story.preludeSeen, true);
+    assert.equal(first.state.story.fixator, false); assert.equal(first.state.story.metronome, false);
+    assert.equal(first.reward, undefined); assert.equal(first.archiveNote, undefined);
+    const loaded = F.restore(clone(first.state)), repeat = F.markPreludeSeen(loaded, 'trip');
+    assert.equal(repeat.ok, true); assert.equal(repeat.unchanged, true); assert.deepEqual(repeat.state, loaded);
+});
+test('duo archive marker is awarded independently once, including an older already-cleared profile', () => {
+    const fresh = win(openB(), 'duo', '912');
+    assert.equal(fresh.archiveNote, true); assert.equal(fresh.reward, 'burgundy');
+    assert.equal(fresh.state.story.archiveRecorded, true); assert.equal(fresh.state.story.preludeSeen, false);
+    const repeat = F.recordWin(F.restore(clone(fresh.state)), 'trip', 'duo');
+    assert.equal(repeat.archiveNote, undefined); assert.equal(repeat.reward, undefined);
+    const legacy = clone(fresh.state); delete legacy.story;
+    const oldWinner = F.restore(legacy);
+    assert.equal(F.markPreludeSeen(oldWinner, 'trip').state.story.preludeSeen, true);
+    const revisit = F.recordWin(oldWinner, 'trip', 'duo');
+    assert.equal(revisit.ok, true); assert.equal(revisit.archiveNote, true); assert.equal(revisit.reward, undefined);
+    assert.equal(F.recordWin(revisit.state, 'trip', 'duo').archiveNote, undefined);
+    assert.equal(win(patientA(), 'fixator', '903').archiveNote, undefined);
+    assert.equal(win(prepareB(), 'metronome', '906').archiveNote, undefined);
+});
+test('generic clinical records do not reveal the optional cards or assert three sounds were heard', () => {
+    const state = at(entered(), '902');
+    let s = act(state, 'patient', 'read-plan'); s = at(s, '903');
+    const exam = F.apply(s, 'patient', 'record-exam');
+    assert.doesNotMatch(exam.message, /Сестра|сестра|три удари|Три удари|Фіксатор/);
+    s = at(exam.state, '907'); const coordination = F.apply(s, 'patient', 'read-coordination');
+    assert.equal(coordination.ok, true);
+    assert.doesNotMatch(coordination.message, /Сестра|сестра|три удари|Три удари|Фіксатор/);
+    assert.equal(coordination.state.story.fixator, false); assert.equal(coordination.state.story.metronome, false);
+});

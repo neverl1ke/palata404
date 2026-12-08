@@ -145,6 +145,49 @@ test('an unsaved floor nine archive entry is retried before a later fight can re
  a.equal(g.run(`readRaidArchive().some(report=>report.battleId===${JSON.stringify(battleId)})`),true);
  a.equal(begin(),true);
 });
+test('the duo prelude and archive note migrate an earlier win without repeating its reward',()=>{
+ const options={withFloor09:true}, start=game({},options), key=progressKey(start);
+ const floor=JSON.parse(start.run(`JSON.stringify({...PalataFloor09Progress.initial(),active:true,room:'912',
+  notes:{...PalataFloor09Progress.initial().notes,plan:true,examination:true,anchor:true,coordination:true},
+  preparation:{...PalataFloor09Progress.initial().preparation,AB:{cleared:true,tested:true},BC:{inspected:true,serviced:true,tested:true}},
+  clears:{fixator:true,metronome:true,duo:true}})`));
+ delete floor.story;
+ const saves=Object.fromEntries(start.storage);
+ saves[key]=JSON.stringify({...state(start),version:12,room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,exit:true},floor09:floor});
+ let g=game(saves,options);
+ g.run('var prelude;PalataFloor09UI.renderDuoPrelude=(_host,actions)=>{prelude=actions;};stats.baseDamage=1000;');
+ const begin=()=>g.run("window.PalataQuestPrototype.startFloor09Encounter('duo')");
+ a.equal(begin(),true);
+ a.equal(state(g).floor09Battle??null,null);
+ a.equal(state(g).floor09.story.preludeSeen,false);
+ g.failedKeys.add(key);
+ a.equal(g.run('prelude.begin()'),false);
+ a.equal(state(g).floor09.story.preludeSeen,false);
+ a.equal(state(g).floor09Battle??null,null);
+ g.failedKeys.delete(key);
+ a.equal(g.run('prelude.begin()'),true);
+ a.equal(state(g).floor09.story.preludeSeen,true);
+ a.equal(state(g).floor09Battle.encounter,'912');
+
+ const win=()=>{
+  a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'metronome'})"),true);
+  g.advance(4100);
+  a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'fixator'})"),true);
+ };
+ win();
+ a.equal(state(g).floor09.story.archiveRecorded,true);
+ a.match(state(g).floor09Report.boss.conclusion,/два підписи/);
+ a.deepEqual(state(g).floor09Report.extraRewards,[]);
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(state(g).floor09.story.archiveRecorded,true);
+ a.equal(g.run("readRaidArchive().filter(r=>r.boss.conclusion.includes('два підписи')).length"),1);
+ g.run('stats.baseDamage=1000');
+ a.equal(begin(),true);
+ a.equal(state(g).floor09Battle.encounter,'912');
+ win();
+ a.doesNotMatch(state(g).floor09Report.boss.conclusion,/два підписи/);
+ a.equal(g.run("readRaidArchive().filter(r=>r.boss.conclusion.includes('два підписи')).length"),1);
+});
 function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
 function finishCallCycle(g){
  if(state(g).jobs.d1.revision<4)return;
