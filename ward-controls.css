@@ -82,7 +82,7 @@
 }
 
 /* The metal signal key marks a chosen observation or combat response. */
-:is(.floor09-cue [data-floor09-battle-action="brace"],
+:is(#floor09-screen .floor09-cue [data-floor09-battle-action="brace"],
     .commission-beat-grid .commission-key[aria-pressed="true"],
     .floor09-ui .floor09-button[data-floor09-target][aria-pressed="true"],
     .quest-workbench .workbench-mark[aria-pressed="true"],
@@ -151,6 +151,7 @@ html[data-touch-ui="true"] :is(#settings-modal, #friends-modal) .modal-header {
     grid-template-columns: var(--ward-touch-target) minmax(0, 1fr) var(--ward-touch-target);
 }
 html[data-touch-ui="true"] :is(#settings-modal, #friends-modal) .modal-header > .btn-close-mini {
+    font-size: calc(18px * var(--touch-ui-scale));
     width: var(--ward-touch-target);
     height: var(--ward-touch-target);
     min-width: var(--ward-touch-target);
@@ -178,7 +179,7 @@ html[data-touch-ui="true"] #friends-modal .btn-outfit { padding-inline: calc(10p
 
 /* In Patient mode the encounter is a filed entry; its red action tag appears
    only when the player can actually start it in Trip. */
-.floor09-ui .floor09-encounter .floor09-button:disabled {
+#floor09-screen .floor09-ui .floor09-encounter .floor09-button:disabled {
     border-image: var(--ward-enamel) !important;
     color: #514e46 !important;
     text-shadow: none;
