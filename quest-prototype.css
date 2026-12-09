@@ -322,7 +322,7 @@ html[data-touch-ui=true] #quest-location-screen .painted-target[data-c1-direct] 
     background: linear-gradient(#a48859,#79603e 24%,#b9a17b 44%,#705939 74%,#483a2b);
     transform: translateX(var(--tongue-travel, var(--tongue-rest,0%)));
 }
-[data-latch-inspection]:not([data-c1-stage="0"]) { --lever-rest: 27deg; --tongue-rest: -92%; }
+[data-latch-inspection="patient"]:not([data-c1-stage="0"]) { --lever-rest: 27deg; --tongue-rest: -92%; }
 @media (prefers-reduced-motion: no-preference) {
     [data-latch-moved="handle"] .latch-lever {animation: latch-press 200ms ease-out;}
     [data-latch-moved="handle"] .latch-tongue {animation: latch-retract 200ms ease-out;}
@@ -374,11 +374,12 @@ html[data-touch-ui=true] #quest-location-screen .painted-target[data-c1-direct] 
     cursor: grab;
 }
 #quest-location-screen button.latch-part:active {cursor: grabbing;}
-#quest-location-screen button.latch-part:is(:hover,:focus-visible) {
+#quest-location-screen button.latch-part:focus-visible {
     outline: 2px solid #f7e1a5;
     outline-offset: 2px;
     background: #d1bd7c17;
 }
+#quest-location-screen button.latch-part:hover .latch-part-label {border-color: #ffe6a2; background: #493523;}
 .latch-part-label {
     display: inline-flex;
     align-items: center;
@@ -435,6 +436,65 @@ html[data-touch-ui=true] .latch-footer {
     padding: calc(4px * var(--c1-ui-scale)) calc(9px * var(--c1-ui-scale));
 }
 html[data-touch-ui=true] .latch-feedback {font-size: calc(13px * var(--c1-ui-scale));}
+
+/* The carried crank is cut from the same supply cupboard. Its socket meets
+   the upper bolt, while the lower brass lever remains the ordinary handle. */
+[data-latch-inspection="trip"] .latch-art {
+    filter: saturate(.63) contrast(1.08) brightness(.83);
+}
+[data-latch-inspection="trip"] {--lever-rest: 0deg; --tongue-rest: -92%;}
+.latch-tool-roll {
+    position: absolute;
+    left: 65.8%; top: 49%;
+    width: 30%; height: 36%;
+    box-sizing: border-box;
+    padding: 1.5% 3%;
+    transform: rotate(-2deg);
+    background: url('assets/ui/stepan/armor-linen-mount.webp') center / 100% 100% no-repeat;
+    color: #30251b;
+    font: bold calc(15px * var(--c1-ui-scale))/1.2 var(--c1-font);
+    filter: drop-shadow(3px 5px 3px #241a10b0);
+}
+[data-latch-inspection="trip"] .latch-crank {
+    position: absolute;
+    left: 69%; top: 60%;
+    width: 23%; aspect-ratio: 307/147;
+    background: url('assets/quest-scenes/first-latch-crank.webp') center / contain no-repeat;
+    transform: translate(var(--crank-x, 0px),var(--crank-y, 0px));
+    transform-origin: 2% 7%;
+    filter: drop-shadow(2px 4px 2px #20170ec7);
+}
+[data-latch-inspection="trip"][data-c1-stage="2"] .latch-crank {
+    left: 50.8%; top: 24.75%;
+    transform: rotate(18deg);
+}
+.latch-retracted-bolt {
+    position: absolute;
+    left: 60.227%; top: 29.224%;
+    width: 5.682%; height: 7.758%;
+    background: url('assets/quest-scenes/first-latch-open-bolt.webp') center / 100% 100% no-repeat;
+    clip-path: inset(0 0 0 100%);
+}
+[data-latch-inspection="trip"][data-c1-stage="2"] .latch-retracted-bolt {clip-path: inset(0);}
+[data-latch-inspection="trip"] .latch-part[data-latch-part="leaf"] {left: 12%; top: 47%; width: 41%; height: 25%;}
+[data-latch-inspection="trip"] .latch-part[data-latch-part="handle"] {left: 67%; top: 56%; width: 28%; height: 27%;}
+[data-latch-inspection="trip"][data-c1-stage="2"] .latch-part[data-latch-part="handle"] {
+    left: 62%; top: 33%; width: 16%; height: 20%;
+}
+[data-latch-inspection="trip"][data-c1-stage="2"] .latch-part[data-latch-part="bolt"] {width: 17%;}
+[data-latch-inspection="trip"][data-c1-stage="1"] .latch-plate {transform: translateX(var(--leaf-travel,4px));}
+[data-latch-inspection="trip"][data-c1-stage="3"] .latch-art {
+    background-image: url('assets/quest-scenes/first-latch-open.webp');
+    filter: none;
+}
+[data-latch-inspection="trip"][data-c1-stage="3"] .latch-art > * {display: none;}
+@media (prefers-reduced-motion: no-preference) {
+    [data-latch-inspection="trip"][data-latch-moved="handle"] :is(.latch-lever,.latch-tongue) {animation: none;}
+    [data-latch-inspection="trip"][data-latch-moved="handle"] .latch-retracted-bolt {animation: latch-draw-bolt 360ms ease-out;}
+    [data-latch-inspection="trip"][data-latch-moved="handle"] .latch-crank {animation: latch-turn-crank 360ms ease-out;}
+}
+@keyframes latch-draw-bolt {from {clip-path: inset(0 0 0 100%);} to {clip-path: inset(0);}}
+@keyframes latch-turn-crank {from {transform: rotate(-9deg);} to {transform: rotate(18deg);}}
 
 /* The masks use the native 1536×1024 Patient collector source. The existing
    towel and table stay as foreground cutouts while the two lower flaps swing. */

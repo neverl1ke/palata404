@@ -5,6 +5,7 @@ import unittest
 from playwright.sync_api import expect
 
 from tests import test_game
+from tests.quest_ui_support import action, room
 
 
 class FirstLatchTests(unittest.TestCase):
@@ -21,13 +22,18 @@ class FirstLatchTests(unittest.TestCase):
         errors = []
         self.page.on('pageerror', lambda error: errors.append(str(error)))
         self.addCleanup(self.assertEqual, errors, [], 'Unexpected browser runtime errors')
-        self.page.goto(self.url + 'play.html')
+        self.page.goto(self.url + 'play.html', wait_until='domcontentloaded')
         self.ready()
 
     def ready(self):
         self.page.wait_for_function("PalataProfileSession.state().status === 'owner'")
         self.game = self.page.locator('#game-canvas').element_handle().content_frame()
-        self.game.wait_for_function("document.querySelector('.hospital-hud')?.dataset.assetsReady === 'true'")
+        self.game.wait_for_function("""() => {
+            const state = document.querySelector('.hospital-hud')?.dataset;
+            return state?.assetsReady === 'true' || state?.loadError === 'true';
+        }""", timeout=70000)
+        self.assertEqual(self.game.locator('.hospital-hud').get_attribute('data-assets-ready'), 'true',
+                         self.game.evaluate('PalataSceneLoading.failedAssets'))
         self.board = self.game.locator('[data-c1-inspection="inspectDoor"]')
 
     def enter_inspection(self, activate):
@@ -83,7 +89,7 @@ class FirstLatchTests(unittest.TestCase):
         self.touch_part('handle')
         expect(self.board).to_have_attribute('data-c1-stage', '1')
         self.assertEqual(self.progress(), {**before, 'step': 1})
-        self.page.reload()
+        self.page.reload(wait_until='domcontentloaded')
         self.ready()
         self.enter_inspection(lambda target: target.tap())
         expect(self.board).to_have_attribute('data-c1-stage', '1')
@@ -170,6 +176,82 @@ class FirstLatchTests(unittest.TestCase):
             self.page.mouse.up()
             expect(self.board).to_have_attribute('data-c1-stage', stage)
         self.assertTrue(self.progress()['known'])
+
+    def follow_crank_to_passage(self, touch):
+        self.open_game(touch)
+        activate = (lambda target: target.tap()) if touch else (lambda target: target.click())
+        self.enter_inspection(activate)
+        activate(self.part('handle'))
+        activate(self.part('leaf'))
+        activate(self.board.locator('[data-latch-next]'))
+        activate(self.game.locator('[data-c1-direct="supplyNote"]'))
+        shelf = self.game.locator('[data-c1-inspection="supplyNote"]')
+        activate(shelf.locator('[data-compartment="cloth"]'))
+        self.assertFalse(self.progress()['reserve'])
+        activate(shelf.locator('[data-compartment="crank"]'))
+        self.assertTrue(self.progress()['reserve'])
+        activate(shelf.locator('[data-reserve-next]'))
+        activate(self.game.locator('.room-trip-switch'))
+        self.game.wait_for_function('PalataQuestPrototype.snapshot().mode === "trip"')
+        room(self.game, 'collector')
+        action(self.game, 'takeHandle')
+        pickup = self.game.locator('[data-c1-inspection="takeHandle"]')
+        # Release the binding first. The crank only becomes available after
+        # the second action, when the player actually removes it from the shelf.
+        activate(pickup.locator('[data-compartment="crank"]'))
+        self.assertFalse(self.game.evaluate('Boolean(PalataQuestPrototype.snapshot().flags.tripHandle)'))
+        activate(pickup.locator('[data-compartment="crank"]'))
+        self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().flags.tripHandle'))
+        activate(pickup.locator('[data-reserve-next]'))
+        board = self.game.locator('[data-c1-inspection="unlockB"]')
+        initial = self.progress()
+        for index, (wrong, right) in enumerate([('handle', 'leaf'), ('leaf', 'handle'), ('bolt', 'leaf')]):
+            if touch and index == 1:
+                self.page.reload(wait_until='domcontentloaded')
+                self.ready()
+                room(self.game, 'A')
+                action(self.game, 'unlockB')
+                board = self.game.locator('[data-c1-inspection="unlockB"]')
+            expect(board).to_have_attribute('data-c1-stage', str(index))
+            feedback = board.locator('[data-latch-feedback]')
+            message = feedback.inner_text()
+            activate(board.locator(f'[data-latch-part="{wrong}"]'))
+            expect(feedback).not_to_have_text(message)
+            expect(board).to_have_attribute('data-c1-stage', str(index))
+            self.assertFalse(self.progress()['unlocked'])
+            target = board.locator(f'[data-latch-part="{right}"]')
+            if touch:
+                activate(target)
+            else:
+                box = target.bounding_box()
+                x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                if right == 'handle':
+                    bolt = board.locator('[data-latch-part="bolt"]').bounding_box()
+                    end_x, end_y = bolt['x'] + bolt['width'] / 2, bolt['y'] + bolt['height'] / 2
+                else:
+                    end_x, end_y = x + (65 if index == 0 else -65), y
+                self.page.mouse.move(x, y)
+                self.page.mouse.down()
+                self.page.mouse.move(end_x, end_y, steps=14)
+                self.page.mouse.up()
+        expect(board).to_have_attribute('data-c1-stage', '3')
+        self.assertTrue(self.progress()['unlocked'])
+        activate(board.locator('[data-latch-next]'))
+        expect(self.game.locator('[data-scene-room="B"]')).to_be_visible()
+        self.page.reload(wait_until='domcontentloaded')
+        self.ready()
+        room(self.game, 'B')
+        expect(self.game.locator('[data-scene-room="B"]')).to_be_visible()
+        restored = self.progress()
+        self.assertTrue(restored['unlocked'])
+        self.assertEqual((restored['silver'], restored['experience']),
+                         (initial['silver'], initial['experience']))
+
+    def test_follow_the_crank_to_a_persistent_trip_passage_on_desktop(self):
+        self.follow_crank_to_passage(touch=False)
+
+    def test_follow_the_crank_to_a_persistent_trip_passage_on_touch(self):
+        self.follow_crank_to_passage(touch=True)
 
 
 if __name__ == '__main__':

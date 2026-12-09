@@ -49,8 +49,13 @@ function c1Element(tag,className,text){
  return element;
 }
 
-function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}){
- inspection.dataset.latchInspection='';
+function renderLatch(inspection,{id,stage,button,onChoice,onClose,onNext,nextLabel}){
+ const trip=id==='unlockB';
+ const sequence=trip?['leaf','handle','leaf']:['handle','leaf'];
+ const complete=stage===sequence.length;
+ const expected=sequence[stage];
+ const answer=trip&&expected==='handle'?'handle':'door';
+ inspection.dataset.latchInspection=trip?'trip':'patient';
  const art=c1Element('div','latch-art');
  art.setAttribute('aria-hidden','true');
  const plate=c1Element('div','latch-plate');
@@ -58,15 +63,25 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
  const seam=c1Element('div','latch-seam');
  seam.append(c1Element('i','latch-tongue'));
  plate.append(lever);art.append(plate,seam,c1Element('div','latch-bolt'));
+ const crank=trip?c1Element('div','latch-crank'):null;
+ if(trip){
+  if(stage<2)art.append(c1Element('div','latch-tool-roll','При себе'));
+  art.append(c1Element('div','latch-retracted-bolt'),crank);
+ }
  const head=c1Element('header','latch-head');
- head.append(c1Element('h4','latch-title','Дверь A/B'));
- const close=button('В коридор',onClose);
+ head.append(c1Element('h4','latch-title',trip&&!complete?'Заклинившая дверь A/B':trip?'Секция B':'Дверь A/B'));
+ const close=button(trip&&complete?'Назад в A':'В коридор',onClose);
  close.dataset.c1Close='';close.classList.add('c1-button','latch-close');
  const surface=c1Element('div','latch-parts');
  const footer=c1Element('div','latch-footer');
- const progress=c1Element('span','latch-progress',stage+' / 2');
- progress.setAttribute('aria-label','Проверено: '+stage+' из 2');
- const hints=[
+ const progress=c1Element('span','latch-progress',stage+' / '+sequence.length);
+ progress.setAttribute('aria-label','Выполнено: '+stage+' из '+sequence.length);
+ const hints=trip?[
+  'Дверь перекосило. Засов зажат краем створки.',
+  'Створка встала ровно. Примерьте рукоять к приводу засова.',
+  'Щёлкнуло. Конец засова вышел из скобы.',
+  'Проход открыт. Мокрые следы ведут к свету у процедурной.'
+ ]:[
   'Что удерживает дверь? Попробуйте детали механизма.',
   'Ручка опущена. Язычок ушёл; проверьте, свободна ли створка.',
   'Створку держит отдельный засов. Аварийная рукоять хранится в резервном шкафу.'
@@ -75,7 +90,7 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
  feedback.id='first-latch-feedback';
  feedback.dataset.latchFeedback='';feedback.setAttribute('role','status');
  footer.append(progress,feedback);
- if(stage===2){
+ if(complete){
   const next=button(nextLabel,onNext);
   next.dataset.latchNext='';next.classList.add('c1-button','latch-next');
   next.setAttribute('aria-describedby',feedback.id);
@@ -85,18 +100,22 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
   feedback.textContent=message;
   inspection.dataset.latchReaction=part;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const target=part==='leaf'?plate:part==='handle'?lever:art.querySelector('.latch-bolt');
+   const target=part==='leaf'?plate:part==='handle'?(crank||lever):art.querySelector('.latch-bolt');
    target?.animate([{translate:'0'},{translate:'-4px'},{translate:'3px'},{translate:'0'}],{duration:240});
   }
  }
  function operate(part,dragged=false){
-  if(part==='bolt'){
-   react(part,'Глухой стук. Засов сидит в скобе, пальцами его не сдвинуть.');
-  }else if(part==='leaf'&&stage===0){
-   react(part,'Створка не поддаётся. Язычок у ручки ещё в пазу.');
-  }else if(part==='handle'&&stage===1){
-   react(part,'Ручка уже опущена; язычок вышел из паза.');
-  }else onChoice('door',part,dragged);
+  if(part===expected){onChoice(answer,part,dragged);return;}
+  if(trip){
+   const errors=[
+    {handle:'Рукоять упёрлась. Сначала надо снять нагрузку со створки.',bolt:'Засов намертво зажат перекошенной створкой.'},
+    {leaf:'Створка выровнена, но засов всё ещё в скобе.',bolt:'В приводе квадратное гнездо. Подойдёт рукоять из шкафа.'},
+    {handle:'Рукоять дошла до упора. Засов уже свободен.',bolt:'Скоба пуста. Теперь дверь можно потянуть на себя.'}
+   ];
+   react(part,errors[stage][part]);
+  }else if(part==='bolt')react(part,'Глухой стук. Засов сидит в скобе, пальцами его не сдвинуть.');
+  else if(part==='leaf')react(part,'Створка не поддаётся. Язычок у ручки ещё в пазу.');
+  else react(part,'Ручка уже опущена; язычок вышел из паза.');
  }
  function addPart(part,label,description){
   const control=c1Element('button','latch-part');
@@ -104,7 +123,9 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
   control.setAttribute('aria-label',description);
   control.setAttribute('aria-describedby',feedback.id);
   control.append(c1Element('span','latch-part-label',label));
-  if((part==='handle'&&stage===0)||(part==='leaf'&&stage===1))control.dataset.choice='door';
+  if(part===expected)control.dataset.choice=answer;
+  const tool=trip&&part==='handle';
+  const pulling=trip&&part==='leaf'&&stage===2;
   let start=null,handledDrag=false;
   const displacement=event=>part==='handle'?event.clientY-start.y:event.clientX-start.x;
   control.addEventListener('pointerdown',event=>{
@@ -115,16 +136,19 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
   control.addEventListener('pointermove',event=>{
    if(!start||event.pointerId!==start.id)return;
    const distance=displacement(event);
-   if(part==='handle'&&stage===0){
+   if(tool&&stage<2){
+    art.style.setProperty('--crank-x',event.clientX-start.x+'px');
+    art.style.setProperty('--crank-y',event.clientY-start.y+'px');
+   }else if(!trip&&part==='handle'&&stage===0){
     art.style.setProperty('--lever-travel',Math.min(29,Math.max(0,distance*.48))+'deg');
     art.style.setProperty('--tongue-travel',-Math.min(92,Math.max(0,distance*1.6))+'%');
    }else if(part==='leaf'){
-    art.style.setProperty('--leaf-travel',Math.min(7,Math.max(-3,distance*.14))+'px');
+    art.style.setProperty('--leaf-travel',Math.min(7,Math.max(pulling?-27:-3,distance*.18))+'px');
    }
   });
   function reset(){
    start=null;
-   for(const value of ['--lever-travel','--tongue-travel','--leaf-travel'])art.style.removeProperty(value);
+   for(const value of ['--lever-travel','--tongue-travel','--leaf-travel','--crank-x','--crank-y'])art.style.removeProperty(value);
   }
   control.addEventListener('pointercancel',reset);
   control.addEventListener('lostpointercapture',reset);
@@ -136,9 +160,15 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
    const threshold=Math.max(12,Math.min(22,control.getBoundingClientRect().height*.16));
    if(Math.max(Math.abs(distance),Math.abs(across))>deadZone){
     handledDrag=true;
-    if(part!=='bolt'&&(distance<=0||Math.abs(across)>Math.abs(distance)*1.4))
+    if(tool){
+     const drive=surface.querySelector('[data-latch-part="bolt"]').getBoundingClientRect();
+     if(stage!==1||(event.clientX>=drive.left&&event.clientX<=drive.right&&event.clientY>=drive.top&&event.clientY<=drive.bottom))operate(part,true);
+     else react(part,'Мимо привода. Подведите рукоять к гнезду на засове.');
+    }else if(pulling&&(distance>=-threshold||Math.abs(across)>Math.abs(distance)*1.4))
+     react(part,'В раму створка уже не идёт. Потяните её влево, на себя.');
+    else if(!pulling&&part!=='bolt'&&(distance<=0||Math.abs(across)>Math.abs(distance)*1.4))
      react(part,part==='handle'?'Выше ручка не идёт. Рычаг поворачивается вниз.':'Створка упёрлась в раму. Попробуйте нажать вправо, к косяку.');
-    else if(part!=='bolt'&&distance<threshold)
+    else if(!pulling&&part!=='bolt'&&distance<threshold)
      react(part,part==='handle'?'Ручка подалась. Опустите её чуть ниже.':'Створка подалась. Прижмите её ещё немного.');
     else operate(part,true);
    }
@@ -150,10 +180,11 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
   });
   surface.append(control);
  }
- if(stage<2){
-  addPart('handle','Ручка','Ручка: нажать или опустить вниз');
+ if(!complete){
+  if(trip)addPart('handle',stage<2?'Рукоять из шкафа':'Рукоять','Аварийная рукоять: применить к приводу или перетащить на засов');
+  else addPart('handle','Ручка','Ручка: нажать или опустить вниз');
   addPart('bolt','Засов','Засов: попробовать сдвинуть');
-  addPart('leaf','Створка','Створка: нажать или подать вправо');
+  addPart('leaf','Створка',trip&&stage===2?'Створка: потянуть влево':'Створка: нажать или подать вправо');
  }
  inspection.append(art,head,close,surface,footer);
  inspection.setAttribute('role','dialog');
