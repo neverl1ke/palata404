@@ -143,3 +143,16 @@
 .tasks-placeholder-body img{width:62px;height:62px;opacity:.8;filter:sepia(.6)}
 .tasks-placeholder-body p{font-size:22px;margin:0}
 .tasks-placeholder-body span{font-size:14px;color:#b6a083;max-width:300px;line-height:1.5}
+
+/* Reach the painted switch from its sides or below, away from the task card. */
+html[data-touch-ui=true] .hospital-hud .room-trip-switch::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    min-width: 100%;
+    min-height: 100%;
+    width: calc(40px * var(--touch-ui-scale));
+    height: calc(40px * var(--touch-ui-scale));
+}

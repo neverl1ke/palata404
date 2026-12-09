@@ -58,3 +58,138 @@
 #quest-location-screen .scene-paper:has(.rehab-training) { background: none !important; }
 .rehab-training,
 .rehab-training > section { background: transparent; }
+
+/* The active case tab carries a cloth marker inside the existing brass rim. */
+#staff-archive-modal .staff-tabs button[aria-pressed="true"] {
+    color: #fff4d8;
+    background: #612b30 url("assets/ui/clinical-tab.webp") center / cover no-repeat;
+    text-shadow: 0 1px 2px #342022;
+}
+
+html[data-touch-ui=true] #staff-archive-modal {
+    inset: 0 auto auto 0;
+    width: var(--touch-ui-width) !important;
+    height: var(--touch-ui-height) !important;
+    padding: 4px !important;
+    box-sizing: border-box;
+    transform: scale(var(--touch-ui-scale));
+    transform-origin: top left;
+}
+
+html[data-touch-ui=true] .staff-archive-document {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+html[data-touch-ui=true] .staff-archive-document .battle-report-header {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+}
+
+html[data-touch-ui=true] .staff-archive-document .report-institution {
+    display: none;
+}
+
+html[data-touch-ui=true] .staff-archive-document .report-close {
+    width: 44px;
+    height: 44px;
+}
+
+html[data-touch-ui=true] .staff-archive-document .staff-archive-toolbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    min-height: 44px;
+    margin: 0 50px 6px 0;
+    gap: 6px;
+}
+
+html[data-touch-ui=true] .staff-archive-document .staff-archive-toolbar h2 {
+    flex: 1;
+    font-size: 17px;
+    text-align: left;
+}
+
+html[data-touch-ui=true] .staff-archive-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(98px, 25%) minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+}
+
+html[data-touch-ui=true] .staff-archive-document .staff-index {
+    max-height: none;
+    margin: 0;
+    padding: 0 5px 0 0;
+    border: 0;
+    border-right: 1px solid #947556;
+}
+
+html[data-touch-ui=true] .staff-case-button {
+    min-height: 62px;
+    gap: 5px;
+    padding: 5px;
+}
+
+html[data-touch-ui=true] .staff-case-button :is(.staff-case-photo, .staff-silhouette) {
+    width: 28px;
+}
+
+html[data-touch-ui=true] .staff-case-button .staff-silhouette {
+    height: 35px;
+}
+
+html[data-touch-ui=true] .staff-case-button .game-icon {
+    width: 23px;
+    height: 23px;
+}
+
+html[data-touch-ui=true] .staff-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    margin-bottom: 5px;
+}
+
+html[data-touch-ui=true] .staff-tabs button {
+    min-height: 44px;
+    padding: 5px 9px;
+    font-size: 14px;
+    line-height: 1.15;
+}
+
+html[data-touch-ui=true] .staff-case-sheet {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 8px;
+    overscroll-behavior: contain;
+}
+
+html[data-touch-ui=true] .staff-case-sheet .staff-silhouette-large {
+    float: left;
+    width: 52px;
+    height: 58px;
+    margin: 0 9px 4px 0;
+}
+
+html[data-touch-ui=true] .staff-case-sheet .staff-silhouette-large .game-icon {
+    width: 40px;
+    height: 40px;
+}
+
+html[data-touch-ui=true] .staff-case-sheet :is(.staff-identity, .staff-rewards-layout) {
+    grid-template-columns: 1fr;
+}
+
+html[data-touch-ui=true] .staff-case-sheet .staff-dossier-image {
+    max-height: 135px;
+}

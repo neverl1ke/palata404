@@ -47,6 +47,20 @@
         const listView = element('div', 'quartermaster-list-view');
         const listScroll = element('div', 'quartermaster-list-scroll');
         listView.append(listScroll);
+        listScroll.id = 'quartermaster-offers';
+        const more = element('button', 'quartermaster-more', 'Наступні товари ↓');
+        more.type = 'button';
+        more.hidden = true;
+        more.setAttribute('aria-controls', listScroll.id);
+        more.addEventListener('click', () => {
+            const rows = [...listScroll.querySelectorAll('.quartermaster-catalog:not([hidden]) li')];
+            const bottom = listScroll.getBoundingClientRect().bottom;
+            const next = rows.find(row => row.getBoundingClientRect().bottom > bottom + 1);
+            listScroll.scrollBy({top: listScroll.clientHeight * 0.85, behavior: 'instant'});
+            const restoreFocus = document.activeElement === more;
+            updateScrollEdges();
+            if (restoreFocus && more.style.visibility === 'hidden') next?.querySelector('button')?.focus({preventScroll: true});
+        });
         const tabs = element('div', 'quartermaster-tabs');
         tabs.setAttribute('role', 'tablist');
         tabs.setAttribute('aria-label', 'Товари комірника');
@@ -143,16 +157,19 @@
             if (!list.querySelector('button')) panel.tabIndex = 0;
         }
 
-        ledger.append(listView, feedback);
+        ledger.append(listView, more, feedback);
         sheet.append(header, tabs, ledger);
         modal.append(sheet);
         document.body.append(modal);
         let opener = null;
 
         function updateScrollEdges() {
+            // Measure the available height without the footer. Keep its space at
+            // the end of a long catalog so the last row stays in place.
+            more.hidden = listScroll.scrollHeight <= listScroll.clientHeight + more.offsetHeight + 1;
             const {scrollTop, clientHeight, scrollHeight} = listScroll;
+            more.style.visibility = scrollHeight - scrollTop > clientHeight + 1 ? 'visible' : 'hidden';
             listView.toggleAttribute('data-scroll-before', scrollTop > 1);
-            listView.toggleAttribute('data-scroll-after', scrollHeight - scrollTop > clientHeight + 1);
         }
         listScroll.addEventListener('scroll', updateScrollEdges, {passive: true});
         listScroll.addEventListener('keydown', event => {

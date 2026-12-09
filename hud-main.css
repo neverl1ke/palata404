@@ -104,3 +104,24 @@ body .hospital-hud .hud-tabs .hud-menu-tab{position:relative!important;display:f
 @media(max-width:900px) and (orientation:landscape){
  body .hospital-hud.game-viewport{width:min(100vw,calc(100dvh * 16 / 9));height:min(100dvh,calc(100vw * 9 / 16));min-height:0;max-width:none;max-height:none;aspect-ratio:16/9!important}
 }
+
+/* Keep the live tools in the right-hand end of the picture rail. */
+html[data-touch-ui=true] .hospital-hud .hud-header-actions {
+    width: calc(123px * var(--touch-ui-scale));
+    align-self: flex-start;
+    height: calc(40px * var(--touch-ui-scale));
+    padding: 0;
+}
+html[data-touch-ui=true] .hospital-hud .hud-header-actions .nav-icon-btn {
+    flex: 1;
+    height: 100%;
+    background: #4b282a url('assets/ui/clinical-tab.webp') center / cover;
+}
+html[data-touch-ui=true] .hospital-hud .hud-header-actions img {
+    width: calc(18px * var(--touch-ui-scale));
+    height: calc(18px * var(--touch-ui-scale));
+    filter: none;
+}
+html[data-touch-ui=true] .hospital-hud .hud-location-area {
+    top: max(12.7%, calc(46px * var(--touch-ui-scale)));
+}

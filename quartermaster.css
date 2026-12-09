@@ -331,8 +331,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     min-height: 0;
 }
 
-.quartermaster-list-view[data-scroll-before]::before,
-.quartermaster-list-view[data-scroll-after]::after {
+.quartermaster-list-view[data-scroll-before]::before {
     content: '';
     position: absolute;
     z-index: 1;
@@ -347,17 +346,22 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     background: linear-gradient(#76543448, transparent);
 }
 
-.quartermaster-list-view[data-scroll-after]::after {
-    content: '\2304' / '';
-    bottom: 0;
-    height: 11px;
-    background: linear-gradient(transparent, #8b653fa8);
-    color: #392719;
-    padding-inline-end: 1px;
-    font: 700 16px/.65 sans-serif;
-    text-align: end;
-    text-shadow: 0 1px #f4d699;
+.quartermaster-more {
+    flex: none;
+    min-height: 28px;
+    padding: 3px 8px;
+    border: 1px solid #786044;
+    background: #edd4a7;
+    color: #38281b;
+    line-height: 1.15;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
 }
+.quartermaster-more[hidden] { display: none; }
+.quartermaster-more:focus-visible { outline: 2px solid #883f30; outline-offset: -3px; }
+.quartermaster-more:active { background: #daba86; }
 
 .quartermaster-list-scroll {
     flex: 1 1 auto;

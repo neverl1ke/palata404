@@ -142,3 +142,20 @@
 @media (prefers-reduced-motion: reduce) {
     #settings-modal .menu-btn { transition: none; }
 }
+
+/* Cloth index marks identify usable actions on the paper form. */
+#settings-modal .menu-btn:enabled {
+    position: relative;
+}
+#settings-modal .menu-btn:enabled::before {
+    content: '';
+    position: absolute;
+    inset: 6px auto 6px 1px;
+    width: 7px;
+    background: #662c34 url('assets/ui/clinical-tab.webp') left center / auto 100%;
+    pointer-events: none;
+}
+html[data-touch-ui=true] #settings-modal .modal-header .btn-close-mini {
+    min-width: calc(40px * var(--touch-ui-scale));
+    min-height: calc(40px * var(--touch-ui-scale));
+}
