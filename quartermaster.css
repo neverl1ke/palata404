@@ -138,13 +138,10 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     padding: clamp(9px, calc(var(--touch-ui-width, 850px) / 54), 14px)
         clamp(9px, calc(var(--touch-ui-width, 850px) / 65), 13px)
         clamp(10px, calc(var(--touch-ui-width, 850px) / 54), 14px)
-        clamp(17px, calc(var(--touch-ui-width, 850px) / 32), 24px);
+        clamp(22px, calc(var(--touch-ui-width, 850px) / 24), 42px);
     overflow: hidden;
-    background: #2c2d21 url('assets/ui/documents/quartermaster-ledger-cover.webp?v=4f2f60101884') center / 100% 100% no-repeat;
-    border: 1px solid #4f422c;
-    border-radius: 6px 9px 7px 4px;
-    box-shadow: 2px 3px #201c14, 4px 5px #18150e,
-        2px 14px 28px #0c0806b8, inset 0 1px #c6a1713b;
+    background: url('assets/ui/stepan/ledger-hide.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(2px 5px 5px #160e08b3);
 }
 
 .quartermaster-header {
@@ -160,7 +157,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     position: relative;
     padding: 5px 10px 3px;
     isolation: isolate;
-    filter: drop-shadow(1px 3px 2px #100c08ba);
+    filter: drop-shadow(0 2px 1px #180f0ba8);
 }
 
 .quartermaster-heading::before {
@@ -168,11 +165,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: radial-gradient(ellipse at 18% 8%, #fff6ce64, transparent 75%),
-        #d0b48b var(--paper-material-strip) 50% 44% / cover no-repeat;
-    border: 1px solid #b09368;
-    border-left: 3px solid #784a38;
-    clip-path: polygon(0 2%, 39% 0, 69% 2%, 100% 0, 99% 76%, 100% 94%, 82% 100%, 36% 98%, 1% 100%);
+    background: url('assets/ui/stepan/name-slip.webp') center / 100% 100% no-repeat;
 }
 
 .quartermaster-heading h2 {
@@ -318,11 +311,8 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     display: flex;
     flex-direction: column;
     margin: 5px 2px 1px;
-    border: 1px solid #a38961;
-    border-radius: 2px 5px 4px 2px;
-    background: linear-gradient(95deg, #73563778, #8b694554 45%, #7f5b3f66),
-        #b39770 var(--paper-material-portrait) center / cover no-repeat;
-    box-shadow: 0 2px #ab8f66, 1px 4px #6f5c44, 2px 5px 5px #120e09c2;
+    /* The book's leather is visible between the separate stock slips. */
+    background: transparent;
     color: #3c2a21;
 }
 
@@ -399,7 +389,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     align-items: center;
     min-height: 90px;
     gap: 10px;
-    padding: 9px 12px;
+    padding: 9px 14px 9px 30px;
     box-sizing: border-box;
 }
 
@@ -408,10 +398,25 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     position: absolute;
     inset: 0;
     z-index: -1;
-    border: solid transparent;
-    border-width: 7px 9px;
-    border-image: url('assets/ui/wardrobe/clipboard-v2/slip-matched.webp') 90 115 fill stretch;
-    filter: drop-shadow(0 1px 1px #513b26b0);
+    background: url('assets/ui/stepan/medical-slip.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 2px 1px #180f0ba8);
+}
+
+/* The ends pass through the first two punched holes of the illustrated
+   slip, at 2.4% across and 12.6% / 29.4% down, at either paper size. */
+.quartermaster-offer::after {
+    content: '';
+    position: absolute;
+    top: 12.6%;
+    left: -3px;
+    width: calc(2.4% + 3px);
+    height: 16.8%;
+    box-sizing: border-box;
+    border: 2px solid #a58951;
+    border-right: 0;
+    border-radius: 5px 0 0 5px;
+    filter: drop-shadow(0 1px 0 #473323);
+    pointer-events: none;
 }
 
 .quartermaster-offer:not([data-quartermaster-category='supplies']) {
@@ -437,35 +442,21 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 .quartermaster-empty {
     margin: 0;
     padding: 12px 6px;
+    color: #f4e3bd;
     font-size: 13px;
 }
 
 .quartermaster-product-frame {
-    --mat-color: #9b9076;
     position: relative;
     display: grid;
     place-items: center;
     width: 100%;
     aspect-ratio: 1;
     box-sizing: border-box;
-    border: 1px solid #65563c;
-    border-radius: 2px;
     padding: 3px;
-    background: radial-gradient(ellipse at 38% 25%, #f8e7bdcc, #d6c69c4d 55%, #544c354a), var(--mat-color);
-    box-shadow: inset 0 0 0 2px #e0c99d, inset 0 0 0 3px #9d855e9e, 0 1px 2px #49342192;
-}
-
-[data-quartermaster-category='supplies'] .quartermaster-product-frame { --mat-color: #ab9067; }
-[data-quartermaster-category='helmets'] .quartermaster-product-frame { --mat-color: #8c9081; }
-[data-quartermaster-category='clothing'] .quartermaster-product-frame { --mat-color: #929078; }
-
-.quartermaster-product-frame::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #594732b0 41%, #d5bd8d70 51%, transparent 57%) top left / 8px 8px no-repeat,
-        linear-gradient(315deg, #584732c4 41%, #d7c29b75 51%, transparent 57%) bottom right / 8px 8px no-repeat;
-    pointer-events: none;
+    border: 1px solid #82745d;
+    background: #cdc0a6;
+    box-shadow: 1px 2px 2px #392c2240;
 }
 
 .quartermaster-product-frame > .quartermaster-icon {
@@ -620,12 +611,12 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 
 .quartermaster-feedback[data-outcome='ok'] {
     color: #2e462d;
-    background: #63794524;
+    background: #ddd5b6;
 }
 
 .quartermaster-feedback[data-outcome='error'] {
     color: #792f22;
-    background: #98403020;
+    background: #eed4b8;
 }
 
 /* A stock-room nameplate: a printed title, a balance engraving and a
@@ -635,12 +626,12 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 8px;
-    padding: 8px 12px 9px 55px;
+    padding: 8px 26px 9px 62px;
 }
 .quartermaster-heading::after {
     content: '';
     position: absolute;
-    inset: 50% auto auto 9px;
+    inset: 50% auto auto 18px;
     width: 41px;
     height: 42px;
     transform: translateY(-50%);
@@ -677,8 +668,8 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 .quartermaster-tab[aria-selected='true'] .quartermaster-category-art { filter: none; }
 
 @container (max-width: 475px) {
-    .quartermaster-heading { padding: 5px 8px 5px 41px; gap: 0 4px; }
-    .quartermaster-heading::after { left: 5px; width: 32px; height: 40px; }
+    .quartermaster-heading { padding: 5px 19px 5px 47px; gap: 0 4px; }
+    .quartermaster-heading::after { left: 13px; width: 32px; height: 40px; }
     .quartermaster-heading h2 { grid-column: 1 / -1; font-size: 18px; }
     .quartermaster-wallet { grid-row: 1; flex-wrap: nowrap; max-width: none; min-height: 16px; padding: 0 0 0 5px; font-size: 11px; }
     .quartermaster-wallet .quartermaster-icon { width: 12px; height: 12px; }
@@ -708,7 +699,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
         align-content: center;
         column-gap: 7px;
         row-gap: 3px;
-        padding: 5px 6px;
+        padding: 5px 9px 5px 17px;
     }
     .quartermaster-offer .quartermaster-product-frame {
         grid-column: 1;
@@ -739,5 +730,5 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 html[data-touch-ui=true] #quartermaster-modal { padding: 6px; }
 html[data-touch-ui=true] .quartermaster-sheet {
     width: 66%;
-    padding: 7px 7px 8px 13px;
+    padding: 7px 7px 8px 23px;
 }
