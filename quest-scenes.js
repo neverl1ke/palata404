@@ -14,10 +14,13 @@ const detailLabels={tag17:'Б-17',tag71:'Б-71',missingSignature:'09:15 · 406 �
 const c1Targets={
  inspectDoor:{room:'A',kind:'door',label:'Дверь A/B'},
  supplyNote:{room:'collector',kind:'cabinet',label:'Шкаф'},
+ takeHandle:{room:'collector',kind:'cabinet',label:'Резервный шкаф',mode:'trip'},
+ unlockB:{room:'A',kind:'door',label:'Дверь A/B',mode:'trip'},
 };
 
 function c1Target(id){
- return currentMode==='patient'&&c1Targets[id]?.room===current?c1Targets[id]:null;
+ const target=c1Targets[id];
+ return target&&currentMode===(target.mode||'patient')&&target.room===current?target:null;
 }
 
 function decorateC1Action(button,id){
@@ -26,7 +29,7 @@ function decorateC1Action(button,id){
  button.textContent=target.label;
  button.setAttribute('aria-label',target.label);
  place(button,target.kind);
- if(id==='supplyNote'){
+ if(target.kind==='cabinet'){
   Object.assign(button.style,{left:'37%',top:'77%',width:'27%',height:'24%'});
  }else{
   Object.assign(button.style,{left:'74%',top:'46.5%',width:'21.5%',height:'42%'});
@@ -164,11 +167,11 @@ function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}
 }
 
 function renderC1(scene,options){
- const {id,stage,stepText,button,onChoice,onClose}=options;
+ const {id,stage}=options;
  const target=c1Target(id);
  if(!target||scene!==hostScene)return null;
  scene.querySelector(`.painted-prop[data-object-kind="${target.kind}"]`)?.setAttribute('hidden','');
- const isDoor=id==='inspectDoor';
+ const isDoor=target.kind==='door';
  const inspection=c1Element('section','c1-inspection');
  inspection.dataset.c1Inspection=id;
  inspection.dataset.c1Stage=String(stage);
@@ -180,34 +183,7 @@ function renderC1(scene,options){
   return inspection;
  }
  [...scene.children].forEach(child=>{child.inert=true;});
- const close=button('Закрыть осмотр',onClose);
- close.classList.add('c1-button','c1-close');
- close.dataset.c1Close='true';
- const choice=(label,key)=>{
-  const control=button(label,()=>onChoice(key,control));
-  control.classList.add('c1-button');
-  control.dataset.choice=key;
-  return control;
- };
- const panel=c1Element('div','c1-panel');
-  const opening=c1Element('div','c1-cabinet-opening');
-  opening.setAttribute('aria-hidden','true');
-  opening.append(
-   c1Element('div','c1-cabinet-interior'),
-   c1Element('div','c1-cabinet-flap c1-cabinet-left'),
-   c1Element('div','c1-cabinet-flap c1-cabinet-right')
-  );
-  inspection.append(opening);
-  if(stage<2){
-   const documentControl=choice('Опись резерва','cabinet');
-   documentControl.classList.add('c1-paper','c1-cabinet-document');
-   inspection.append(documentControl,close);
-  }else{
-   panel.classList.add('c1-paper','c1-cabinet-receipt');
-   if(stepText)panel.append(c1Element('p','c1-clue',stepText));
-   panel.append(close);
-   inspection.append(panel);
-  }
+ window.PalataReserveShelf.render(inspection,options);
  scene.append(inspection);
  return inspection;
 }

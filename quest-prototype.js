@@ -817,10 +817,11 @@ function renderDossier(){
 }
 tasks.addEventListener('keydown',event=>{if(event.key==='Escape'&&dossierId){event.preventDefault();event.stopPropagation();closeDossier();}});
 
+function showWardSwitch(){if(closeOtherModals([])===false)return;locationView=false;interaction=null;locationScreen.classList.add('hidden');mapHome.append(map);byId('map-modal').classList.add('hidden');requestAnimationFrame(()=>{const target=document.querySelector('.room-trip-switch');if(target?.getClientRects().length&&!document.body.classList.contains('modal-open'))target.focus({preventScroll:true});});}
 function switchHint(host,g){
  if(!g?.needsModeChange)return;
  const text=document.createElement('p');text.className='quest-mode-requirement';text.textContent='Следующий шаг доступен в состоянии «'+(g.mode==='trip'?'Трип':'Пациент')+'». ';
- const control=button('К переключателю состояния',()=>{if(closeOtherModals([])===false)return;locationView=false;interaction=null;locationScreen.classList.add('hidden');mapHome.append(map);byId('map-modal').classList.add('hidden');requestAnimationFrame(()=>{const target=document.querySelector('.room-trip-switch');if(target?.getClientRects().length&&!document.body.classList.contains('modal-open'))target.focus({preventScroll:true});});});host.append(text,control);
+ const control=button('К переключателю состояния',showWardSwitch);host.append(text,control);
 }
 
 function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);return b;}
@@ -912,7 +913,11 @@ function talkToStaff(action){
  });
 }
 function c1ActionInRoom(room=state.room){
- if(state.mode!=='patient')return null;
+ if(state.mode==='trip'){
+  if(room==='collector'&&state.flags.reserveKnown)return 'takeHandle';
+  if(room==='A'&&state.flags.doorKnown&&state.flags.reserveKnown&&(state.flags.tripHandle||state.flags.unlockB))return 'unlockB';
+  return null;
+ }
  if(room==='A')return 'inspectDoor';
  return room==='collector'?'supplyNote':null;
 }
@@ -929,10 +934,15 @@ function isC1Inspection(id){return !!id&&id===c1ActionInRoom();}
 function c1PaperSide(){
  const id=c1ActionInRoom();
  if(!id||(interaction&&interaction!==id)||(!interaction&&!E.actions(state).some(action=>action.id===id)))return null;
- return id==='inspectDoor'?'left':'right';
+ return id==='inspectDoor'||id==='unlockB'?'left':'right';
 }
 function focusC1Control(part){
  const inspection=locationScreen.querySelector('[data-c1-inspection]');
+ if(inspection?.classList.contains('reserve-search')){
+  const target=inspection.querySelector('[data-reserve-next]')||inspection.querySelector('.reserve-title');
+  if(target){if(target.tagName==='H3')target.tabIndex=-1;target.focus({preventScroll:true});}
+  return;
+ }
  const control=(part&&inspection?.querySelector('[data-latch-part="'+part+'"]'))||
   inspection?.querySelector('[data-latch-next], [data-choice]:not(:disabled)')||inspection?.querySelector('[data-c1-close]');
  control?.focus({preventScroll:true});
@@ -955,12 +965,18 @@ function renderC1Inspection(scene){
  if(!isC1Inspection(id)||!window.PalataQuestScenes?.renderC1)return;
  const stage=state.interactions[id]||0;
  const steps=E.interactions[id].steps;
- const nextRoom=state.flags.reserveKnown?'ward404':'collector';
+ const nextRoom=id==='unlockB'?'B':id==='takeHandle'||!state.flags.doorKnown?'A':state.flags.reserveKnown?'ward404':'collector';
  window.PalataQuestScenes.renderC1(scene,{
   id,stage,button,
   stepText:id==='supplyNote'&&stage===steps.length?steps[1].text:'',
-  nextLabel:nextRoom==='collector'?'К резервному шкафу →':'К переключателю в 404 →',
-  onNext(){leaveRoomForMap();travel(nextRoom);},
+  nextLabel:nextRoom==='B'?'Войти в секцию B →':nextRoom==='A'?'К двери A/B →':nextRoom==='collector'?'К резервному шкафу →':'К переключателю в 404 →',
+  async onNext(){
+   leaveRoomForMap();await travel(nextRoom);
+   if(id==='takeHandle'&&nextRoom===state.room&&isC1Inspection('unlockB')){beginC1Inspection('unlockB');}
+   if(nextRoom==='ward404'&&state.room===nextRoom&&!locationScreen.classList.contains('hidden')){
+    showWardSwitch();
+   }
+  },
   onChoice(choice,part,dragged){
    if(!dispatch({type:'interact',id,choice}))return;
    if(typeof part==='string'&&!dragged){
@@ -969,7 +985,7 @@ function renderC1Inspection(scene){
    }
    focusC1Control(typeof part==='string'?part:null);
   },
-  onClose(){interaction=null;renderMap();locationScreen.querySelector('.painted-target[data-action="'+id+'"], .painted-prop[data-object-kind="'+(id==='inspectDoor'?'door':'cabinet')+'"]:not([hidden])')?.focus({preventScroll:true});}
+  onClose(){interaction=null;renderMap();locationScreen.querySelector('.painted-target[data-action="'+id+'"], .painted-prop[data-object-kind="'+(['inspectDoor','unlockB'].includes(id)?'door':'cabinet')+'"]:not([hidden])')?.focus({preventScroll:true});}
  });
 }
 function beginAction(id){
@@ -1207,8 +1223,46 @@ const heading=document.createElement('h4');heading.textContent='Действия
  locationView=true;renderMap();
 }));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Открыть задания',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map);}
 function scheduleCollector(){clearTimeout(collectorWake);const remaining=state.collectorAt+60000-Date.now();if(remaining>0)collectorWake=setTimeout(()=>{if(state.room==='collector'&&!interaction&&!travelling&&!isBattleActive)renderMap();},remaining);}
+const trailInvite=byId('room-trail-invite');
+function trailDestination(){
+ if(protectedSave||rewardRecoveryError||floor09Active()||isBattleActive||state.bookmarkedJob
+   ||!['ward404','A','collector'].includes(state.room)||state.flags.unlockB)return null;
+ if(state.mode==='trip'){
+  if(!state.flags.doorKnown||!state.flags.reserveKnown)return null;
+  return state.flags.tripHandle?'A':'collector';
+ }
+ if(!state.flags.doorKnown)return 'A';
+ return state.flags.reserveKnown?null:'collector';
+}
+function updateTrailInvite(){
+ if(!trailInvite)return;
+ const destination=trailDestination();
+ trailInvite.hidden=!destination;
+ const hud=trailInvite.closest('.hospital-hud');
+ hud.dataset.firstTrail=String(destination==='A'&&state.mode==='patient');
+ hud.dataset.switchClue=String(!destination&&state.room==='ward404'&&state.mode==='patient'&&!floor09Active()
+  &&state.flags.doorKnown&&state.flags.reserveKnown&&!state.flags.unlockB&&!isBattleActive&&!state.bookmarkedJob);
+ if(!destination)return;
+ const cabinet=destination==='collector';
+ trailInvite.querySelector('.trail-place').textContent=cabinet?'ОРДИНАТОРСКАЯ':'КОРИДОР A';
+ trailInvite.querySelector('.trail-verb').textContent=state.mode==='trip'?(cabinet?'Забрать рукоять':'Открыть секцию B')
+  :cabinet?'Найти рукоять':state.room==='A'?'Проверить дверь':'Пойти по следам';
+}
+trailInvite?.addEventListener('click',async()=>{
+ const destination=trailDestination();
+ if(!destination||travelling||trailInvite.disabled)return;
+ trailInvite.disabled=true;
+ try{
+  toggleMapModal(true);
+  if(byId('map-modal').classList.contains('hidden'))return;
+  if(state.room!==destination)await travel(destination);
+  if(state.room===destination&&(!byId('map-modal').classList.contains('hidden')||!locationScreen.classList.contains('hidden')))
+   beginC1Inspection(c1ActionInRoom());
+ }finally{trailInvite.disabled=false;}
+});
 function refresh(){
  sync();originalUpdate();save();
+ updateTrailInvite();
  byId('current-location-name').textContent=currentRoom.name;
  byId('current-location-desc').textContent=floor09Active()?currentRoom.desc:(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];
  const b=document.querySelector('.room-trip-switch'), trip=state.mode==='trip', label=trip?'Выйти из Трипа':'Войти в Трип';
