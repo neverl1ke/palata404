@@ -9,7 +9,7 @@ import unittest
 
 from tests import test_compact_map as compact
 from tests import test_game
-from tests.quest_ui_support import action, complete, operate
+from tests.quest_ui_support import action, complete, inspect_passage_object, operate
 
 
 OUT = Path('/dev/shm/floor10-orientation-world-20261117/independent-tests')
@@ -360,9 +360,9 @@ class Floor10OrientationTests(unittest.TestCase):
             self.show_map()
             self.assertEqual(self.game.locator(f'.quest-map-pin[data-room="{destination}"] .quest-map-outcome').count(), 0)
         self.room('A')
-        self.story_action('inspectDoor', ['door', 'door'])
+        inspect_passage_object(self.game, 'inspectDoor')
         self.room('collector')
-        self.story_action('supplyNote', ['cabinet', 'cabinet'])
+        inspect_passage_object(self.game, 'supplyNote')
         self.room('procedure')
         self.story_action('record', ['record', 'copy'])
         self.room('doctor')
@@ -378,15 +378,18 @@ class Floor10OrientationTests(unittest.TestCase):
         self.assertTrue(locked.locator('[data-enter-room="B"]').is_disabled())
         self.assertEqual(self.progress(), clues)
         self.room('collector')
-        self.story_action('takeHandle', ['cabinet', 'cabinet'])
+        inspect_passage_object(self.game, 'takeHandle')
         self.map_outcome('collector', 'reserve:handle', 'collected', '↓')
         taken = self.preview_outcome('collector', 'reserve:handle', 'collected').inner_text()
         self.assertRegex(taken, 'взята.*резерва')
         self.assertNotIn('установлена', taken)
         self.room('A')
-        self.story_action('unlockB', ['door', 'handle', 'door'])
+        inspect_passage_object(self.game, 'unlockB')
         self.assertTrue(self.progress()['flags']['unlockB'])
         self.assertFalse(self.progress()['flags'].get('unlockC', False))
+        summary = self.game.locator('[data-room-info-toggle]')
+        if summary.get_attribute('aria-expanded') == 'false':
+            summary.tap()
         self.assertTrue(self.game.locator('.quest-world-effect[data-world-effect="passage:AB"]').is_visible())
         self.assertEqual(self.game.locator('[data-art-preview="passage-tags"]').count(), 0,
             'Unapproved physical tags must stay out of normal gameplay')

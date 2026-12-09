@@ -32,6 +32,22 @@ def action(game, id, *, confirm_dialogue=True):
         dialogue.locator('[data-dialogue-close]').click()
 
 
+def inspect_passage_object(game, identifier):
+    """Use the actual latch or reserve shelf and return to the room."""
+    control, steps = {
+        'inspectDoor': ('data-latch-part', ['handle', 'leaf']),
+        'supplyNote': ('data-compartment', ['crank']),
+        'takeHandle': ('data-compartment', ['crank', 'crank']),
+        'unlockB': ('data-latch-part', ['leaf', 'handle', 'leaf']),
+    }[identifier]
+    game.locator(f'[data-c1-direct="{identifier}"]').tap()
+    surface = game.locator(f'[data-c1-inspection="{identifier}"]')
+    for value in steps:
+        surface.locator(f'[{control}="{value}"]').tap()
+    surface.locator('[data-c1-close]').tap()
+    surface.wait_for(state='hidden')
+
+
 def board(game, id):
     return game.evaluate('id=>PalataQuestEngine.workbench(PalataQuestPrototype.snapshot(),id)', id)
 

@@ -5,7 +5,7 @@ No forced pointer actions, quest-state injection or collapsing-paper workaround.
 import unittest
 
 from tests import test_game
-from tests.quest_ui_support import action, complete, complete_call_cycle
+from tests.quest_ui_support import action, complete, inspect_passage_object, complete_call_cycle
 
 
 class QuestDocumentActionTests(unittest.TestCase):
@@ -55,9 +55,9 @@ class QuestDocumentActionTests(unittest.TestCase):
     def test_trip_key_chain_is_reachable_with_document_open(self):
         # Prerequisite supplied by playing the normal patient clue, not by flags.
         self.room('A')
-        self.action('inspectDoor', ['door', 'door'])
+        inspect_passage_object(self.game, 'inspectDoor')
         self.room('collector')
-        self.action('supplyNote', ['cabinet'])
+        inspect_passage_object(self.game, 'supplyNote')
         self.room('procedure')
         self.action('record', ['record', 'copy'])
         self.room('doctor')
@@ -66,9 +66,9 @@ class QuestDocumentActionTests(unittest.TestCase):
         self.game.locator('#map-modal .btn-close-map').click()
         self.game.locator('.room-trip-switch').click()
         self.room('collector')
-        self.action('takeHandle', ['cabinet', 'cabinet'])
+        inspect_passage_object(self.game, 'takeHandle')
         self.room('A')
-        self.action('unlockB', ['door', 'handle', 'door'])
+        inspect_passage_object(self.game, 'unlockB')
         self.room('B')
         self.action('unlockC')
         self.assertTrue(self.game.locator('.scene-paper:not(.is-collapsed)').is_visible())
