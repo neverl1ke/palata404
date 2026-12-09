@@ -65,13 +65,19 @@
         tabs.setAttribute('role', 'tablist');
         tabs.setAttribute('aria-label', 'Товари комірника');
         const catalogs = [
-            {id: 'supplies', title: 'Припаси', mark: 'box'},
-            {id: 'armor', title: 'Бронежилети', mark: 'shield'},
-            {id: 'helmets', title: 'Шоломи', mark: 'helmet'},
-            {id: 'clothing', title: 'Одяг', mark: 'shirt'}
-        ].map(({id, title, mark}) => {
+            {id: 'supplies', title: 'Припаси'},
+            {id: 'armor', title: 'Бронежилети'},
+            {id: 'helmets', title: 'Шоломи'},
+            {id: 'clothing', title: 'Одяг'}
+        ].map(({id, title}) => {
             const tab = element('button', 'quartermaster-tab');
-            tab.append(icon(mark), title);
+            const art = element('img', 'quartermaster-category-art');
+            art.src = `assets/ui/stepan/${id}.webp`;
+            art.alt = '';
+            art.draggable = false;
+            tab.append(art);
+            tab.title = title;
+            tab.setAttribute('aria-label', title);
             const panel = element('section', 'quartermaster-catalog');
             const list = element('ul', 'quartermaster-stock');
             tab.type = 'button';
@@ -117,6 +123,7 @@
             description.append(element('strong', 'quartermaster-item-name', offer.name), details);
             const comparison = element('small', 'quartermaster-comparison');
             if (offer.comparison) description.append(comparison);
+            if (offer.origin) description.append(element('p', 'quartermaster-item-origin', offer.origin));
             const preview = offer.image ? element('img', 'quartermaster-item-art') : icon(offer.icon);
             if (offer.image) {
                 preview.src = offer.image;
@@ -164,9 +171,10 @@
         let opener = null;
 
         function updateScrollEdges() {
-            // Measure the available height without the footer. Keep its space at
-            // the end of a long catalog so the last row stays in place.
-            more.hidden = listScroll.scrollHeight <= listScroll.clientHeight + more.offsetHeight + 1;
+            // The wide layout reserves space for the footer. The compact pager
+            // shares the category row and takes no height from the list.
+            const footerHeight = getComputedStyle(more).position === 'absolute' ? 0 : more.offsetHeight;
+            more.hidden = listScroll.scrollHeight <= listScroll.clientHeight + footerHeight + 1;
             const {scrollTop, clientHeight, scrollHeight} = listScroll;
             more.style.visibility = scrollHeight - scrollTop > clientHeight + 1 ? 'visible' : 'hidden';
             listView.toggleAttribute('data-scroll-before', scrollTop > 1);

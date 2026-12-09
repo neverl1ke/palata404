@@ -121,7 +121,8 @@ class QuartermasterTests(unittest.TestCase):
     def assert_docked_trade_layout(self, modal, painting, trigger):
         sheet = modal.locator('.quartermaster-sheet')
         original = self.page.viewport_size
-        for viewport in ({'width': 568, 'height': 320}, {'width': 736, 'height': 414}, original):
+        for viewport in ({'width': 568, 'height': 320}, {'width': 640, 'height': 320},
+                         {'width': 736, 'height': 414}, original):
             with self.subTest(viewport=viewport):
                 self.resize_game(viewport)
                 expect(painting).to_be_visible()
@@ -129,11 +130,41 @@ class QuartermasterTests(unittest.TestCase):
                 expect(trigger).to_be_visible()
                 expect(sheet).to_be_visible()
                 expect(modal.locator('.quartermaster-portrait, img[src*="quartermaster-portrait"]')).to_have_count(0)
-                room, actor, panel = (item.bounding_box() for item in (painting, trigger, sheet))
-                self.assertGreaterEqual(panel['x'], room['x'] + room['width'] / 2)
-                self.assertGreaterEqual(panel['x'], actor['x'] + actor['width'],
-                                        'The buying panel covers the seated merchant')
-                self.assertLessEqual(panel['x'] + panel['width'], room['x'] + room['width'] + 1)
+                room, panel = (item.bounding_box() for item in (painting, sheet))
+                # In the approved painting the merchant's face occupies x=26–33%, y=14–31%.
+                self.assertGreater(panel['x'], room['x'] + room['width'] * .33)
+                for axis, size in (('x', 'width'), ('y', 'height')):
+                    self.assertGreaterEqual(panel[axis], room[axis] - 1)
+                    self.assertLessEqual(panel[axis] + panel[size], room[axis] + room[size] + 1)
+
+                tabs = modal.get_by_role('tab')
+                expect(tabs).to_have_count(4)
+                previous = None
+                for name in ('Припаси', 'Бронежилети', 'Шоломи', 'Одяг'):
+                    tab = modal.get_by_role('tab', name=name, exact=True)
+                    expect(tab).to_have_attribute('title', name)
+                    art = tab.locator('img')
+                    art.evaluate('image => image.decode()')
+                    expect(art).to_be_visible()
+                    bounds = tab.bounding_box()
+                    if previous:
+                        self.assertAlmostEqual(previous['y'], bounds['y'], delta=1)
+                        self.assertLessEqual(previous['x'] + previous['width'], bounds['x'] + 1)
+                    previous = bounds
+
+                modal.get_by_role('tab', name='Бронежилети').tap()
+                rows = modal.locator('#quartermaster-catalog-armor .quartermaster-offer')
+                expect(rows).to_have_count(2)
+                for row in rows.all():
+                    art = row.locator('.quartermaster-item-art')
+                    art.evaluate('image => image.decode()')
+                    for detail in (art, row.locator('.quartermaster-item-description'),
+                                   row.locator('.quartermaster-item-origin')):
+                        detail.scroll_into_view_if_needed()
+                        expect(detail).to_be_in_viewport(ratio=.5)
+                    expect(row.locator('.quartermaster-item-description')).to_contain_text('до броні')
+                    self.assertTrue(row.locator('.quartermaster-item-origin').inner_text().strip())
+                modal.get_by_role('tab', name='Припаси').tap()
 
     def test_trip_storeroom_trade_persists_and_keeps_patient_supplies(self):
         store_pin = '.quest-map-pin[data-room="quartermaster"]'
@@ -479,7 +510,8 @@ class QuartermasterTests(unittest.TestCase):
         self.game.locator('[data-quartermaster-open]').tap()
         modal = self.game.locator('#quartermaster-modal')
         tabs = modal.get_by_role('tablist')
-        expect(tabs.get_by_role('tab')).to_have_text(['Припаси', 'Бронежилети', 'Шоломи', 'Одяг'])
+        for index, label in enumerate(('Припаси', 'Бронежилети', 'Шоломи', 'Одяг')):
+            expect(tabs.get_by_role('tab').nth(index)).to_have_accessible_name(label)
         tabs.get_by_role('tab', name='Одяг').tap()
         clothes = modal.locator('#quartermaster-catalog-clothing')
         expect(clothes).to_be_visible()

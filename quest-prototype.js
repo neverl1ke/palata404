@@ -345,14 +345,14 @@ quartermasterStock.push({
 
 // Section A trades only the listed class I–III vests. Existing inventory has its own equipment rules.
 const quartermasterVestOffers = Object.freeze({
- 'armor-br2':{visualId:'gear-br2',cost:100,armorBonus:36},
- 'armor-br3':{visualId:'gear-br3',cost:160,armorBonus:46}
+ 'armor-br2':{visualId:'gear-br2',cost:100,armorBonus:36,origin:'З поста біля ліфта. На бирці — «Нічна зміна».'},
+ 'armor-br3':{visualId:'gear-br3',cost:160,armorBonus:46,origin:'«З приймальні. Ремінь я сам перешив». — Степан'}
 });
 const quartermasterGearOffers = {
  ...quartermasterVestOffers,
  'helmet-br3':{visualId:'gear-helmet-br3',cost:65,armorBonus:16}
 };
-for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOffers)){
+for(const [id,{visualId,cost,armorBonus,origin}] of Object.entries(quartermasterGearOffers)){
  const visual=PAPER_DOLL_ITEMS.find(item=>item.id===visualId);
  if(!visual?.inventoryName||!['armor','helmet'].includes(visual.inventoryCategory))continue;
  const equipment={
@@ -362,11 +362,11 @@ for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOff
  quartermasterStock.push({
   id, name:equipment.name, icon:equipment.icon, image:visual.thumbnail,
   category:equipment.category==='helmet'?'helmets':'armor',
-  description:`+${armorBonus} до броні`, cost, equipment,
+  description:`+${armorBonus} до броні`, origin, cost, equipment,
   comparison:()=>{
    const worn=getEquippedItem(equipment.category);
    const delta=armorBonus-(worn?.armorBonus||0);
-   return worn?`Надягнуто: ${worn.name} · різниця ${delta>0?'+':''}${delta}`:`Слот вільний · різниця +${armorBonus}`;
+   return worn?`Надягнуто: ${worn.name} · різниця ${delta>0?'+':''}${delta}`:`Слот вільний · +${armorBonus}`;
   },
   owned:()=>inventory.some(item=>item.category===equipment.category&&item.name===equipment.name&&item.count>0)
  });
