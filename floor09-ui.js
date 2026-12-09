@@ -3,6 +3,7 @@
     'use strict';
     const gateSides={AB:['A','B'],BC:['B','C']};
     const states=new WeakMap(),battles=new WeakMap();
+    const objectRoom = id => id === '905' || id === '911';
     let serial=0;
     const text=value=>typeof value==='string'||typeof value==='number'?String(value):'';
     function node(tag,className,content){const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=text(content);return el;}
@@ -177,7 +178,7 @@
         }
         let scene;
         if(here){
-            scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id),act:id=>act(state,id)});
+            scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id),act:id=>act(state,id),visit:state.sceneVisit});
             if(scene)sheet.append(scene);
         }
         if(selected&&!here){
@@ -207,6 +208,9 @@
             row.append(talk);tasks.append(row);
         }
         const sceneActions=new Set(Array.from(scene?.querySelectorAll('[data-floor09-action]')||[],el=>el.dataset.floor09Action));
+        // Previewing a locked door from the map must not expose the current room's hidden clue.
+        const clueAction = globalThis.PalataFloor09StoryUI?.clueAction(view.room);
+        if(clueAction)sceneActions.add(clueAction);
         const actions=(Array.isArray(view.actions)?view.actions:[]).filter(action=>
             !sceneActions.has(action.id)&&!String(action.id).startsWith('move:')&&(action.id!=='alarm'||String(selected?.id)==='901'));
         if(actions.length)appendActions(state,tasks,actions);else if(!canTalk&&!sceneActions.size)tasks.append(reason('У цій кімнаті немає нових дій.'));
@@ -225,9 +229,16 @@
             const back=button('↑ Повернутися на 10-й поверх',()=>state.handlers.returnTo10?.(),{floor09Return:''});back.classList.add('floor09-return');back.disabled=view.canLeave!==true||typeof state.handlers.returnTo10!=='function';sheet.append(back);
             if(!view.canLeave&&view.leaveReason)sheet.append(reason(view.leaveReason));
         }
-        if(here)sheet.append(drawLocationArt(view));
+        if(here&&!scene?.dataset.handledFloor09Action)sheet.append(drawLocationArt(view));
         const notes=Array.isArray(view.notes)?view.notes:[];
-        if(notes.length){const section=node('section','floor09-notes');section.append(node('h3','','Записи'));const list=node('ul');for(const entry of notes){const li=node('li','',typeof entry==='string'?entry:entry.text);if(entry?.id)li.dataset.floor09Note=entry.id;list.append(li);}section.append(list);sheet.append(section);}
+        if(notes.length){
+            const secondary=Boolean(scene?.dataset.handledFloor09Action);
+            const section=node(secondary?'details':'section','floor09-notes');
+            section.append(node(secondary?'summary':'h3','',secondary?'Записи поверху ('+notes.length+')':'Записи'));
+            const list=node('ul');
+            for(const entry of notes){const li=node('li','',typeof entry==='string'?entry:entry.text);if(entry?.id)li.dataset.floor09Note=entry.id;list.append(li);}
+            section.append(list);sheet.append(section);
+        }
         return sheet;
     }
     function draw(state){
@@ -239,11 +250,14 @@
         removeGateScroll(state);
         const body = state.root.querySelector('.floor09-body');
         const paper = drawRoom(state);
+        state.root.toggleAttribute('data-object-room', Boolean(paper.querySelector('.floor09-knocks')));
         body.replaceChildren(drawPlan(state), paper);
         paper.scrollTop = scrollTop;
         attachGateScroll(state, paper);
         setPanel(state, state.panel);
-        if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
+        if(focusedAction && body.querySelector('.floor09-note-in-hand')) {
+            body.querySelector('.floor09-note-in-hand').focus({preventScroll:true});
+        } else if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
         if(focusedStoryObject){
             const finding=focusedStoryObject==='exam-couch'?'fixator':'metronome';
             if(focusedStoryObject==='knocks-sound'||focusedStoryObject==='knocks-window'){
@@ -261,16 +275,20 @@
         if(!state||!host.contains(state.root)){
             removeGateScroll(state);
             const root=node('section','floor09-ui');root.setAttribute('aria-label','Дев’ятий поверх');root.dataset.floor09Ui='';
-            state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:'plan',reasonSerial:0};states.set(host,state);
+            state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:objectRoom(String(view.room))?'room':'plan',sceneVisit:{},reasonSerial:0};states.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · план відділення'),node('h1','','9-й поверх'));state.location=node('p','floor09-location');identity.append(state.location);header.append(identity);
             root.append(header);
             const tabs=node('nav','floor09-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','План і кімната');for(const [id,label]of [['plan','План'],['room','Кімната й дії']]){const tab=button(label,()=>selectPanel(state,id),{floor09Panel:id});tab.id=state.prefix+'-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',state.prefix+'-'+id);tabs.append(tab);}tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const panel=event.key==='Home'?'plan':event.key==='End'?'room':state.panel==='plan'?'room':'plan';selectPanel(state,panel);tabs.querySelector('[data-floor09-panel="'+panel+'"]').focus();});root.append(tabs,node('div','floor09-body'));state.message=reason('','floor09-message');state.message.setAttribute('role','status');state.message.setAttribute('aria-live','polite');root.append(state.message);host.replaceChildren(root);
         }
         const changed=String(state.view.room)!==String(view.room);state.view=view;state.handlers=handlers;
+        if(changed){state.sceneVisit={};if(objectRoom(String(view.room)))state.panel='room';}
         if(changed||!roomFor(view,state.selected)){state.selected=String(view.room||'901');state.selectedGate=null;state.resetScroll=true;}
         state.root.dataset.mode=view.mode==='trip'?'trip':'patient';state.root.dataset.active=String(view.active!==false);
         const current=roomFor(view,view.room);state.location.textContent=(view.mode==='trip'?'Трип':'Пацієнт')+' · '+text(view.room)+(current?.name?' · '+current.name:'');
-        state.message.textContent=text(view.message);state.message.hidden=!view.message;draw(state);return state.root;
+        const message=text(view.message);
+        const locationOnly=objectRoom(String(view.room)) && message===text(current?.name)+'.';
+        state.message.textContent=locationOnly?'':message;state.message.hidden=locationOnly||!message;
+        draw(state);return state.root;
     }
     const battleArt={fixator:'assets/floor09/trip/fixator-solo.png',metronome:'assets/floor09/trip/metronome-solo.png',duo:'assets/floor09/trip/duo.png','903':'assets/floor09/trip/fixator-solo.png','906':'assets/floor09/trip/metronome-solo.png','912':'assets/floor09/trip/duo.png'};
     const encounterNames={fixator:'Фіксатор',metronome:'Метроном',duo:'Фіксатор і Метроном','903':'Фіксатор','906':'Метроном','912':'Фіксатор і Метроном'};

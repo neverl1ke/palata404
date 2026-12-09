@@ -3,16 +3,30 @@
     'use strict';
     const supported=new Set(['903','907','912']);
     const knockRooms = {
-        '905': { note: 'anchor', action: 'record-anchor', name: 'Записка під ліхтарем',
-            image: 'assets/floor09/three-knocks/lantern.webp', alt: 'Ліхтар лежить на підвіконні. З-під нього виступає клаптик паперу.' },
-        '911': { note: 'household', action: 'record-household', name: 'Записка під чашкою',
-            image: 'assets/floor09/three-knocks/cups.webp', alt: 'На підносі дві емальовані чашки. З-під однієї визирає край записки.' }
+        '905': {
+            note: 'anchor', action: 'record-anchor', name: 'Записка під ліхтарем', prop: 'lantern',
+            image: 'assets/floor09/three-knocks/lantern.webp', alt: 'На підвіконні лежить ліхтар, ліворуч стоїть вазон.',
+            movedImage: 'assets/floor09/three-knocks/lantern-moved.webp', movedAlt: 'Ліхтар відсунуто, на підвіконні відкрився складений папір.',
+            move: 'Відсунути ліхтар', moveAt: [56, 53, 40, 41], noteAt: [64, 71, 25, 22],
+            wrong: 'Оглянути вазон', wrongAt: [6, 48, 12, 37],
+            clue: 'З-під ліхтаря виступає білий край.', wrongHint: 'У вазоні лише суха земля. Спробуйте відсунути ліхтар.',
+            response: 'Метал шкребе по дереву. Під ліхтарем лежав складений клаптик.'
+        },
+        '911': {
+            note: 'household', action: 'record-household', name: 'Записка під чашкою', prop: 'cup',
+            image: 'assets/floor09/three-knocks/cups.webp', alt: 'На підносі стоять дві емальовані чашки. Під правою видніє папір.',
+            movedImage: 'assets/floor09/three-knocks/cups-moved.webp', movedAlt: 'Праву чашку зсунуто на край підноса, папір відкритий.',
+            move: 'Посунути чашку', moveAt: [68, 48, 23, 36], noteAt: [61, 63, 25, 25],
+            wrong: 'Зазирнути в ліву чашку', wrongAt: [36, 48, 22, 36],
+            clue: 'Під однією з чашок затиснуто папір.', wrongHint: 'Ліва чашка порожня. Край паперу видно під правою.',
+            response: 'Чашка дзенькнула об піднос. Там, де вона стояла, видно згин паперу.'
+        }
     };
     const knockEndings = {
-        sound: { label: 'Піти на звук', title: 'Два різні сліди',
+        sound: { title: 'Два різні сліди',
             image: 'assets/floor09/three-knocks/footprints.webp', alt: 'На мокрій підлозі два різних ланцюжки слідів.',
             caption: 'Ви пішли на звук. На мокрій підлозі один слід ширший за другий. Біля дверей вони розходяться.' },
-        window: { label: 'Зачекати біля вікна', title: 'Долоня на склі',
+        window: { title: 'Долоня на склі',
             image: 'assets/floor09/three-knocks/handprint.webp', alt: 'На запітнілому віконному склі залишився відбиток однієї долоні.',
             caption: 'Ви залишилися біля вікна. На запітнілому склі проступила долоня. За склом нікого не видно.' }
     };
@@ -51,31 +65,88 @@
         return image;
     }
 
-    function knockNote(info, note, action, handlers, expanded) {
-        if (note) {
-            const details = node('details', 'floor09-knocks-note');
-            details.dataset.knocksNote = info.note;
-            details.open = expanded;
-            const summary = node('summary', '', info.name);
-            summary.dataset.floor09Action = info.action;
-            details.append(summary, node('p', '', note.text));
-            return details;
+    function hotspot(label, position, callback) {
+        const hit = node('button', 'floor09-scene-hit');
+        hit.type = 'button';
+        const [x, y, width, height] = position;
+        for (const [name, value] of Object.entries({ x, y, width, height })) {
+            hit.style.setProperty('--hit-' + name, value + '%');
         }
-        const body = node('div', 'floor09-knocks-note');
-        const open = node('button', 'floor09-knocks-read', 'Прочитати записку');
-        open.type = 'button';
-        open.dataset.floor09Action = info.action;
-        open.setAttribute('aria-label', 'Прочитати: ' + info.name);
-        open.disabled = !action?.enabled || typeof handlers.act !== 'function';
-        open.addEventListener('click', () => handlers.act(info.action));
-        body.append(node('h3', '', info.name), open);
-        if (action?.reason) {
-            const reason = node('p', 'floor09-knocks-reason', action.reason);
-            reason.id = 'floor09-knocks-reason-' + (++serial);
-            open.setAttribute('aria-describedby', reason.id);
-            body.append(reason);
+        const pin = node('span', 'floor09-scene-pin');
+        pin.setAttribute('aria-hidden', 'true');
+        hit.append(pin, node('span', 'floor09-scene-label', label));
+        hit.addEventListener('click', callback);
+        return hit;
+    }
+
+    function noteInHand(note, info, close) {
+        const card = node('section', 'floor09-note-in-hand');
+        card.dataset.knocksNote = info.note;
+        card.tabIndex = -1;
+        card.setAttribute('aria-label', info.name);
+        const words = note.text.match(/«([^»]+)»/u)?.[1] || note.text;
+        const fold = node('button', 'floor09-note-fold', 'Згорнути');
+        fold.type = 'button';
+        fold.addEventListener('click', close);
+        card.append(node('h3', '', info.name), node('blockquote', '', words), fold);
+        return card;
+    }
+
+    function evidenceScene(root, info, note, operation, handlers, visit) {
+        const frame = node('div', 'floor09-object-stage');
+        const feedback = node('p', 'floor09-scene-feedback');
+        feedback.dataset.sceneFeedback = '';
+        feedback.setAttribute('role', 'status');
+        root.append(frame, feedback);
+
+        function draw(focus) {
+            const moved = Boolean(note || visit.moved);
+            const open = Boolean(note && visit.read);
+            frame.dataset.step = open ? 'reading' : note ? 'found' : moved ? 'uncovered' : 'search';
+            frame.replaceChildren(knockImage(moved ? { image: info.movedImage, alt: info.movedAlt } : info));
+            const blocked = !note && !operation?.enabled;
+            feedback.hidden = open;
+            feedback.textContent = blocked && moved ? operation?.reason || 'Запис зараз недоступний.'
+                : open ? 'Ви розгорнули клаптик.' : note ? 'Клаптик можна розгорнути знову.' : moved ? info.response : info.clue;
+            function react() {
+                feedback.textContent = blocked && moved ? operation?.reason || 'Запис зараз недоступний.'
+                    : note ? 'Розгорніть папір по лінії згину.' : moved ? 'Підніміть клаптик за край.' : info.wrongHint;
+            }
+            frame.firstChild.addEventListener('click', react);
+            if (open) {
+                const card = noteInHand(note, info, () => { visit.read = false; draw(true); });
+                frame.append(card);
+                if (focus) card.focus({preventScroll: true});
+                return;
+            }
+            const primary = hotspot(note ? 'Розгорнути клаптик' : moved ? 'Підняти клаптик' : info.move,
+                moved ? info.noteAt : info.moveAt, () => {
+                    if (!moved) { visit.moved = true; draw(true); }
+                    else if (note) { visit.read = true; draw(true); }
+                    else if (operation?.enabled && typeof handlers.act === 'function') {
+                        visit.read = true;
+                        handlers.act(info.action);
+                    }
+                });
+            if (moved) {
+                primary.dataset.floor09Action = info.action;
+                primary.dataset.roomNotePickup = '';
+                primary.disabled = !note && (blocked || typeof handlers.act !== 'function');
+            } else {
+                primary.dataset.roomProp = info.prop;
+            }
+            if (!moved) {
+                const other = hotspot(info.wrong, info.wrongAt, react);
+                other.dataset.roomWrong = '';
+                frame.append(other);
+            }
+            frame.append(primary);
+            if (focus) {
+                if (primary.disabled) { feedback.tabIndex = -1; feedback.focus({preventScroll: true}); }
+                else primary.focus({preventScroll: true});
+            }
         }
-        return body;
+        draw(false);
     }
 
     function knockComparison(notes) {
@@ -94,77 +165,74 @@
         return comparison;
     }
 
-    function knockSignal(handlers) {
-        const scene = node('section', 'floor09-knocks-signal');
-        scene.dataset.knocksSignal = '';
-        scene.setAttribute('aria-label', 'Три удари у вікно');
-        const title = node('h3', '', 'Три удари у скло');
-        const rhythm = node('span', 'floor09-knocks-rhythm');
-        rhythm.setAttribute('aria-hidden', 'true');
-        for (let i = 0; i < 3; i++) rhythm.append(node('i'));
-        const heading = node('div', 'floor09-knocks-heading');
-        heading.append(title, rhythm);
-        const listen = node('button', 'floor09-knocks-listen', 'Послухати три удари');
-        listen.type = 'button';
-        listen.dataset.knocksListen = '';
+    function knockSignal(root, handlers) {
+        const frame = node('div', 'floor09-object-stage floor09-listening-room');
+        frame.dataset.knocksSignal = '';
+        frame.setAttribute('aria-label', 'Двері й вікно тихої кімнати');
+        frame.append(knockImage({ image: 'assets/floor09/three-knocks/listening-room.webp',
+            alt: 'Тиха кімната. Ліворуч двері в коридор, праворуч велике запітніле вікно.' }));
+        const feedback = node('p', 'floor09-scene-feedback', 'Три удари у скло. За дверима чути кроки, біля вікна тихо.');
+        feedback.dataset.sceneFeedback = '';
+        feedback.setAttribute('role', 'status');
         const audio = node('audio');
         audio.preload = 'none';
         audio.src = 'assets/floor09/three-knocks/knocks.wav';
-        const status = node('span', 'floor09-story-sr-only');
-        status.setAttribute('role', 'status');
+        const listen = node('button', 'floor09-knocks-listen');
+        listen.type = 'button';
+        listen.dataset.knocksListen = '';
+        const rhythm = node('span', 'floor09-knocks-rhythm');
+        rhythm.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 3; i++) rhythm.append(node('i'));
+        listen.append(rhythm, node('span', '', 'Послухати три удари'));
         listen.addEventListener('click', () => {
-            // Restart the three visible marks even if audio is muted or unavailable.
-            const repeat = rhythm.cloneNode(true);
-            heading.lastElementChild.replaceWith(repeat);
+            listen.firstElementChild.replaceWith(rhythm.cloneNode(true));
+            feedback.textContent = 'Тук. Тук. Тук. За останнім ударом чути кроки біля дверей.';
             audio.currentTime = 0;
-            audio.play().catch(() => { status.textContent = 'Три короткі удари у скло.'; });
+            audio.play().catch(() => { feedback.textContent = 'Три короткі удари. За дверима чути кроки.'; });
         });
-        const choices = node('div', 'floor09-knocks-choices');
-        for (const [id, ending] of Object.entries(knockEndings)) {
-            const choose = node('button', '', ending.label);
-            choose.type = 'button';
-            choose.dataset.floor09StoryObject = 'knocks-' + id;
-            choose.disabled = typeof handlers.inspect !== 'function';
-            choose.addEventListener('click', () => {
-                audio.pause();
-                handlers.inspect('knocks-' + id);
-            });
-            choices.append(choose);
+        const choices = [
+            ['sound', 'Піти на звук', [24, 49, 24, 43]],
+            ['window', 'Залишитися біля вікна', [75, 39, 29, 44]]
+        ];
+        for (const [id, label, position] of choices) {
+            const choice = hotspot(label, position, () => { audio.pause(); handlers.inspect('knocks-' + id); });
+            choice.dataset.floor09StoryObject = 'knocks-' + id;
+            choice.disabled = typeof handlers.inspect !== 'function';
+            frame.append(choice);
         }
-        scene.append(heading, listen, audio, status, choices);
-        return scene;
+        frame.append(listen, audio);
+        root.append(frame, feedback);
     }
 
     function renderKnockRoom(view, handlers) {
         const info = knockRooms[view.room];
         const notes = new Map((view.notes || []).map(note => [note.id, note]));
-        const compare = notes.has('anchor') && notes.has('household');
-        const anchor = view.room === '905' && view.threeKnocks?.available;
-        const ending = anchor && knockEndings[view.threeKnocks.ending];
+        const signal = view.room === '905' && view.threeKnocks?.available;
+        const ending = signal && knockEndings[view.threeKnocks.ending];
         const root = node('section', 'floor09-story floor09-knocks');
         root.dataset.floor09StoryRoom = view.room;
-        root.setAttribute('aria-label', (anchor ? 'Три удари' : info.name) + ' · ' + view.room);
-        const card = node('figure', 'floor09-knocks-photo');
-        card.append(knockImage(ending || info));
+        root.dataset.handledFloor09Action = info.action;
+        root.setAttribute('aria-label', (signal ? 'Три удари' : info.name) + ' · ' + view.room);
         if (ending) {
-            const caption = node('figcaption', 'floor09-knocks-ending');
+            const figure = node('figure', 'floor09-ending-scene');
+            const frame = node('div', 'floor09-object-stage');
+            frame.append(knockImage(ending));
+            const caption = node('figcaption', 'floor09-ending-caption');
             caption.dataset.floor09Ending = view.threeKnocks.ending;
             caption.tabIndex = -1;
             caption.append(node('h3', '', ending.title), node('p', '', ending.caption));
-            card.append(caption);
-        }
-        const operation = (view.actions || []).find(action => action.id === info.action);
-        const note = knockNote(info, notes.get(info.note), operation, handlers, !compare);
-        const object = node('div', 'floor09-knocks-object');
-        object.append(card);
-        if (anchor && !ending) {
-            object.append(knockSignal(handlers));
-            root.append(object, note);
+            figure.append(frame, caption); root.append(figure);
+        } else if (signal) {
+            knockSignal(root, handlers);
         } else {
-            object.append(note);
-            root.append(object);
+            const operation = (view.actions || []).find(action => action.id === info.action);
+            evidenceScene(root, info, notes.get(info.note), operation, handlers, handlers.visit || {});
         }
-        if (compare) root.append(knockComparison(notes));
+        if (notes.has('anchor') && notes.has('household')) {
+            const drawer = node('details', 'floor09-evidence-drawer');
+            drawer.append(node('summary', '', 'Зіставити два клаптики'), knockComparison(notes));
+            root.append(drawer);
+        }
         return root;
     }
     function renderRoom(view={},handlers={}){
@@ -197,5 +265,7 @@
         }
         return root;
     }
-    globalThis.PalataFloor09StoryUI=Object.freeze({renderRoom});
+    globalThis.PalataFloor09StoryUI=Object.freeze({renderRoom,
+        clueAction: room => knockRooms[room]?.action
+    });
 })();

@@ -287,8 +287,12 @@
         if (reason) return response(false, next, reason);
         if (operation.note) {
             next.notes[operation.note] = true;
-            const invitation = operation.note === 'household' && knocksAvailable(next) ? knocksInvitation(next) : '';
-            return response(true, next, [noteText[operation.note], invitation].filter(Boolean).join(' '));
+            if (operation.note === 'anchor' || operation.note === 'household') {
+                const invitation = knocksAvailable(next) && !next.story.knocksEnding
+                    ? 'Три удари знову чути біля вікна у 905-й.' : 'Клаптик збережено у записах поверху.';
+                return response(true, next, invitation);
+            }
+            return response(true, next, noteText[operation.note]);
         }
         next.preparation[operation.part][operation.flag] = true;
         if (operation.id === 'locker-support') return response(true, next,
