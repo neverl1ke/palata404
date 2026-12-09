@@ -76,10 +76,10 @@
 .combat-specialization-dialog .combat-specialization-choice {
     display: flex;
     align-items: center;
-    gap: clamp(6px,1vw,14px);
+    gap: clamp(6px,.8cqi,9px);
     min-width: 0;
     min-height: 55px;
-    padding: 4px 12px;
+    padding: 4px 9px;
     border: 1px solid #997f5b;
     border-bottom: 3px solid #9a8060;
     border-radius: 8px 8px 1px 1px;
@@ -100,15 +100,17 @@
 }
 .training-choice-portrait {
     display: block;
-    width: 54px;
-    height: 54px;
+    width: clamp(58px,7cqi,72px);
+    height: auto;
+    aspect-ratio: 1;
     object-fit: contain;
     mix-blend-mode: multiply;
 }
 .training-choice-art {
     flex: none;
-    width: 34px;
-    height: 34px;
+    width: clamp(38px,5.3cqi,54px);
+    height: auto;
+    aspect-ratio: 1;
     margin-inline-start: auto;
     padding: 2px;
     object-fit: contain;
@@ -310,10 +312,21 @@
     .combat-specialization-header .combat-specialization-result:not(:empty) + .training-page-down { margin-left: 0; }
     .combat-specialization-kicker { display: none; }
     .combat-specialization-cards { gap: 5px; margin: 6px 0; }
-    .combat-specialization-dialog .combat-specialization-choice { position: relative; min-height: 47px; padding: 3px 7px; gap: 5px; }
-    .training-choice-copy strong { font-size: 16px; }
-    .training-choice-portrait { width: 39px; height: 39px; }
-    .training-choice-art { position: absolute; inset-inline-end: 7px; bottom: 3px; width: 16px; height: 16px; padding: 1px; }
+    .combat-specialization-dialog .combat-specialization-choice {
+        display: grid;
+        grid-template-columns: auto minmax(0,1fr) auto;
+        grid-template-rows: auto auto;
+        align-content: center;
+        min-height: 54px;
+        padding: 3px;
+        gap: 1px 3px;
+    }
+    .training-choice-print { grid-column: 1; grid-row: 1 / span 2; }
+    .training-choice-copy { display: contents; }
+    .training-choice-copy strong { grid-column: 2 / -1; grid-row: 1; align-self: end; font-size: 16px; }
+    .training-choice-copy small { grid-column: 2; grid-row: 2; }
+    .training-choice-portrait { width: clamp(48px,9.3cqi,58px); }
+    .training-choice-art { grid-column: 3; grid-row: 2; width: 30px; margin: 0; padding: 1px; }
     .training-spread { grid-template-columns: 1fr; gap: 8px; }
     .training-chart { grid-row: 2; }
     .training-chart h3 { font-size: 19px; }
@@ -351,8 +364,7 @@
     .training-node { min-height: 67px; grid-template-columns: 30px minmax(0,1fr); padding: 6px 11px 7px 15px; gap: 2px 5px; }
     .training-node-icon { width: 30px; height: 30px; }
 }
-@container ward-file (max-width: 450px) {
-    .training-study[data-expanded=true] .training-ability-description { grid-column: 1 / -1; grid-row: 4; }
+@container ward-file (max-width: 548px) {
     .combat-specialization-dialog .combat-specialization-choice {
         display: grid;
         grid-template-columns: auto auto;
@@ -360,8 +372,12 @@
         gap: 2px 4px;
     }
     .training-choice-print { grid-column: 1; grid-row: 1; }
-    .training-choice-art { position: static; grid-column: 2; grid-row: 1; margin: 0; }
-    .training-choice-copy { grid-column: 1 / -1; grid-row: 2; text-align: center; }
+    .training-choice-art { grid-column: 2; grid-row: 1; }
+    .training-choice-copy { display: grid; grid-column: 1 / -1; grid-row: 2; text-align: center; }
+    .training-choice-copy :is(strong,small) { grid-column: 1; grid-row: auto; }
+}
+@container ward-file (max-width: 450px) {
+    .training-study[data-expanded=true] .training-ability-description { grid-column: 1 / -1; grid-row: 4; }
     .training-node { display: flex; flex-direction: column; }
     .training-node-icon { align-self: flex-start; }
     .training-node-state { align-self: flex-start; }
