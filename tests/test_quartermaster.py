@@ -490,9 +490,10 @@ class QuartermasterTests(unittest.TestCase):
         tabs.get_by_role('tab', name='Шоломи').tap()
         helmets = modal.locator('#quartermaster-catalog-helmets')
         expect(helmets).to_be_visible()
-        expect(helmets.locator('.quartermaster-price')).to_have_text(['65', '140'])
-        expect(helmets.locator('.quartermaster-item-description')).to_have_text(['+16 до броні', '+24 до броні'])
-        expect(helmets.locator('img[src*="/helmets/br"]')).to_have_count(2)
+        expect(helmets.locator('.quartermaster-price')).to_have_text(['65'])
+        expect(helmets.locator('.quartermaster-item-description')).to_have_text(['+16 до броні'])
+        expect(helmets.locator('img[src*="/helmets/br"]')).to_have_count(1)
+        expect(helmets.locator('[data-quartermaster-buy="helmet-br6"]')).to_have_count(0)
         buy = helmets.locator('[data-quartermaster-buy="helmet-br3"]')
         buy.tap()
         purchased = 'Шолом БР-3'

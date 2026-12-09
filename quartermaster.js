@@ -101,6 +101,8 @@
             const description = element('div', 'quartermaster-item');
             const details = element('p', 'quartermaster-item-description', offer.description);
             description.append(element('strong', 'quartermaster-item-name', offer.name), details);
+            const comparison = element('small', 'quartermaster-comparison');
+            if (offer.comparison) description.append(comparison);
             const preview = offer.image ? element('img', 'quartermaster-item-art') : icon(offer.icon);
             if (offer.image) {
                 preview.src = offer.image;
@@ -134,7 +136,7 @@
                 updateScrollEdges();
             });
             row.append(buy);
-            offers.push({row, offer, buy, buyLabel, price});
+            offers.push({row, offer, buy, buyLabel, price, comparison});
         }
         for (const {panel, list} of catalogs) {
             if (list.children.length === 0) panel.append(element('p', 'quartermaster-empty', 'Немає товарів.'));
@@ -186,12 +188,13 @@
             const amount = balance();
             silver.textContent = amount;
             const trading = canTrade();
-            for (const {row, offer, buy, buyLabel, price} of offers) {
+            for (const {row, offer, buy, buyLabel, price, comparison} of offers) {
                 const owned = offer.owned?.() === true;
                 const state = owned ? 'owned' : !trading ? 'closed' : amount < offer.cost ? 'unaffordable' : 'available';
                 const label = {owned: offer.ownedLabel?.() || 'Придбано', closed: 'Закрито', unaffordable: 'Бракує', available: 'Купити'}[state];
                 row.dataset.quartermasterState = state;
-                buyLabel.textContent = label;
+                buyLabel.textContent = state === 'unaffordable' ? `Бракує ${offer.cost - amount}` : label;
+                if (offer.comparison) comparison.textContent = offer.comparison();
                 price.hidden = owned;
                 buy.setAttribute('aria-disabled', String(state !== 'available'));
                 buy.setAttribute('aria-label', state === 'unaffordable'

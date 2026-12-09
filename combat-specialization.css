@@ -45,3 +45,18 @@ html[data-touch-ui=true] .combat-specialization-cards{grid-template-columns:1fr;
 html[data-touch-ui=true] .combat-specialization-card{padding:12px}
 html[data-touch-ui=true] .combat-specialization-card[data-selected=true]{padding:10px}
 .raid-arena .combat-specialization-use:disabled{opacity:1}
+
+.training-chart {margin-top:14px;border-top:3px double #846a4a;padding:9px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.training-chart[hidden]{display:none}
+.training-chart h3,.training-chart p,.training-chart button:first-of-type{grid-column:1/-1;margin:0}
+.training-chart h3 {padding-left:40px;min-height:35px;background:url('assets/ui/clinical/nerve-study.webp') left center/34px auto no-repeat}
+.training-chart button {white-space:normal;text-align:left}
+.training-chart button:disabled {color:#38291d;background:#d5c4a4;opacity:1}
+.training-chart button:last-child {grid-column:1/-1}
+
+.combat-specialization-header {position:sticky;top:0;z-index:1;background:#e5d2ad}
+@media (max-height:420px) {
+    .combat-specialization-header {align-items:center;padding-block:2px}
+    .combat-specialization-header .combat-specialization-kicker {display:none}
+    .combat-specialization-header h2 {font-size:18px}
+}

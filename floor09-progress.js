@@ -190,6 +190,7 @@
         { id: 'inspect-bc', room: 'B', label: 'Оглянути вузол B/C', part: 'BC', flag: 'inspected' },
         { id: 'request-service', room: 'B', label: 'Звірити заявку через зовнішнє вікно 913', part: 'BC', flag: 'serviced' },
         { id: 'test-bc', room: 'B', label: 'Перевірити двері B/C після обслуговування', part: 'BC', flag: 'tested' },
+        { id: 'locker-support', room: '904', label: 'Відкрити шафку і звірити мірку на ремені опори', part: 'support', flag: 'inspected' },
         { id: 'inspect-support', room: '909', label: 'Оглянути стан і сумісність опори', part: 'support', flag: 'inspected' },
         { id: 'fit-support', room: '909', label: 'Підібрати й перевірити опору для ходьби', part: 'support', flag: 'fitted' },
         { id: 'test-walk', room: '906', label: 'Пройти вправу з підготовленою опорою з 909', part: 'support', flag: 'completed' }
@@ -261,6 +262,8 @@
             return response(true, next, noteText[operation.note]);
         }
         next.preparation[operation.part][operation.flag] = true;
+        if (operation.id === 'locker-support') return response(true, next,
+            'На внутрішній стінці шафки олівцем обведено пряжку. Ремінь збігається з контуром. Мірку звірено — у 909 одразу переходьте до підбору опори.');
         if (operation.id === 'fit-support') return response(true, next, supportNextStep);
         if (operation.id === 'test-walk') return response(true, next,
             'Вправу у 906 завершено з опорою, підготовленою у 909. Відкрито оливкові кросівки.', 'olive-footwear');

@@ -1523,6 +1523,32 @@ function combatSpecializationWard() {
     return { inWard, unlocked, selected: chosenCombatSpecialization(), canChoose: !reason, reason };
 }
 
+function trainingChart(id) {
+    const key = combatSpecializationKey() + ':training';
+    const raw = safeStorageGet(key);
+    let purchases = [];
+    if (raw !== null) {
+        try { purchases = JSON.parse(raw); } catch { return null; }
+        if (!Array.isArray(purchases)) return null;
+    }
+    return globalThis.PalataCombatSpecialization?.chart(purchases, stats.level, id);
+}
+
+function learnTrainingNode(path) {
+    const ward = combatSpecializationWard();
+    if (!ward.canChoose) return {ok:false, reason:ward.reason};
+    const chart = trainingChart(ward.selected);
+    const node = chart?.nodes.find(item => item.path === path);
+    if (!node?.available) return {ok:false, reason:'Вузол недоступний.'};
+    const saved = safeStorageSet(combatSpecializationKey() + ':training', JSON.stringify([...chart.purchases, path]));
+    return saved ? {ok:true} : {ok:false, reason:'Не вдалося зберегти підготовку.'};
+}
+
+function trainingBonus(id, field) {
+    if (!id) return 0;
+    return trainingChart(id)?.nodes.reduce((sum,node) => sum + (node.owned ? node[field] || 0 : 0), 0) || 0;
+}
+
 function chooseCombatSpecialization(id) {
     const ward = combatSpecializationWard();
     if (!ward.canChoose) return { ok: false, reason: ward.reason };
@@ -1598,6 +1624,8 @@ function useCombatSpecialization() {
 
 window.PalataCombatSpecializationGame = Object.freeze({
     ward: combatSpecializationWard,
+    chart: trainingChart,
+    learn: learnTrainingNode,
     choose: chooseCombatSpecialization,
     battle: combatSpecializationBattle,
     use: useCombatSpecialization
@@ -1976,14 +2004,14 @@ function resolveBossCounter(triggerId, entry) {
             && specialization.phase === 'armed' && currentBossKey === 'nurse';
         const baseCounter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
         const counter = guarded ? PalataCombatSpecialization.guardDamage(baseCounter) : baseCounter;
-        const actualDamage = Math.min(stats.hp, counter);
+        const actualDamage = Math.min(stats.hp, Math.max(1, counter - trainingBonus(specialization?.id, 'guard') - (guarded ? trainingBonus('bulwark', 'brace') : 0)));
         if (!recordBattleEvent(`${triggerId}:counter`, player, { damageTaken: actualDamage })) return false;
         if (warned) {
             session.specialization = guarded ? PalataCombatSpecialization.spend(specialization)
                 : { ...specialization, warning: null };
         }
         triggerBossAttackAnimation();
-        stats.hp = Math.max(0, stats.hp - counter);
+        stats.hp = Math.max(0, stats.hp - actualDamage);
         showFloatingDamage(guarded ? `Упор · -${actualDamage} HP` : `-${actualDamage} HP`, true);
         if (stats.hp <= 0) {
             recordUnrewardedRaid('defeat');
@@ -2075,10 +2103,11 @@ function performCombatAttack(event, interceptProfile = null) {
     const specialization = currentBattleSession.specialization;
     const aimed = battleWeaponSlot === 'ranged' && attackProfile.capacity
         && specialization?.id === 'sniper' && specialization.phase === 'armed';
-    const miss = aimed ? PalataCombatSpecialization.aimedMiss(attackProfile.miss) : attackProfile.miss;
+    const miss = aimed ? Math.max(0, PalataCombatSpecialization.aimedMiss(attackProfile.miss) - trainingBonus('sniper', 'aim')) : attackProfile.miss;
     const hit = Math.random() >= miss;
     const critical = hit && Math.random() < attackProfile.critical;
-    const dmg = hit ? Math.min(bossCurrentHp, Math.round(attackProfile.damage * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
+    const trainingDamage = trainingBonus(specialization?.id, 'damage') + (interceptProfile ? trainingBonus('assault', 'intercept') : 0);
+    const dmg = hit ? Math.min(bossCurrentHp, Math.round((attackProfile.damage + trainingDamage) * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
     const player = raidMembers.find(member => member.isPlayer);
     const before = aimed || interceptProfile ? snapshotSpecializedStrike(player) : null;
     const attackId = nextBattleEventId('attack');
@@ -2212,7 +2241,7 @@ function useBattleMedkit(type) {
 
 function handleRaidButtonAction() {
     if (isBattleActive) reopenNurseBattle();
-    else alert("Зараз немає активних рейдів.");
+    else showCustomToast("Активного рейду немає. Перейдіть у Трип і відкрийте на карті кімнату боса.");
 }
 
 function devSetMadness(val) {

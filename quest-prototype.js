@@ -350,8 +350,7 @@ const quartermasterVestOffers = Object.freeze({
 });
 const quartermasterGearOffers = {
  ...quartermasterVestOffers,
- 'helmet-br3':{visualId:'gear-helmet-br3',cost:65,armorBonus:16},
- 'helmet-br6':{visualId:'gear-helmet-br6',cost:140,armorBonus:24}
+ 'helmet-br3':{visualId:'gear-helmet-br3',cost:65,armorBonus:16}
 };
 for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOffers)){
  const visual=PAPER_DOLL_ITEMS.find(item=>item.id===visualId);
@@ -364,6 +363,11 @@ for(const [id,{visualId,cost,armorBonus}] of Object.entries(quartermasterGearOff
   id, name:equipment.name, icon:equipment.icon, image:visual.thumbnail,
   category:equipment.category==='helmet'?'helmets':'armor',
   description:`+${armorBonus} до броні`, cost, equipment,
+  comparison:()=>{
+   const worn=getEquippedItem(equipment.category);
+   const delta=armorBonus-(worn?.armorBonus||0);
+   return worn?`Надягнуто: ${worn.name} · різниця ${delta>0?'+':''}${delta}`:`Слот вільний · різниця +${armorBonus}`;
+  },
   owned:()=>inventory.some(item=>item.category===equipment.category&&item.name===equipment.name&&item.count>0)
  });
 }
@@ -977,11 +981,14 @@ function roomActions(host){if(interaction){renderInteraction(host);return;}for(c
 function positionRoomPaper(scene,info){
  const action=interaction,key=state.room+':'+state.mode+':'+action;
  if(c1PaperSide()){info.dataset.paperPosition='c1';return;}
- if(!action){info.dataset.paperPosition='room';return;}
+ if(typeof requestAnimationFrame!=='function')return;
  info.dataset.paperPosition='pending';
  requestAnimationFrame(()=>{
   if(action!==interaction||!scene.isConnected||!info.isConnected||info.inert||info.classList.contains('is-collapsed')){info.dataset.paperPosition='inactive';return;}
-  const targets=[...scene.querySelectorAll('.painted-target.choice-object,.scene-key-object.choice-object')]
+  const roomActions=scene.querySelector('.painted-target[data-action]:not([hidden])');
+  const selector=action?'.painted-target.choice-object,.scene-key-object.choice-object'
+   :roomActions?'.painted-target[data-action]':'.painted-target';
+  const targets=[...scene.querySelectorAll(selector)]
    .filter(target=>!target.hidden&&target.getClientRects().length).map(target=>target.getBoundingClientRect());
   if(!targets.length){info.dataset.paperPosition='no-targets';return;}
   const score=box=>targets.reduce((sum,target)=>{
@@ -1178,7 +1185,13 @@ function dispatch(event){
   }
   save();refresh();
   reachedLevels.forEach(showLevelNotice);
-  if(event.type==='action'&&event.id.startsWith('boss:')){originalFight(state.battle,event.quarantine===true);save();if(!isBattleActive){state.battle=null;save();refresh();}}
+  if(event.type==='action'&&event.id.startsWith('boss:')){originalFight(state.battle,event.quarantine===true);
+   if(isBattleActive && locationView){
+    locationView=false;
+    renderMap();
+    byId('map-modal').classList.add('hidden');
+   }
+   save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
  if(result.ok&&event.type==='interact'&&isC1Inspection(event.id)&&state.interactions[event.id]<E.interactions[event.id].steps.length)return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;

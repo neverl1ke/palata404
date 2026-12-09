@@ -660,3 +660,26 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     .quartermaster-tab { flex-direction: column; gap: 0; padding-inline: 2px; font-size: 13px; }
     .quartermaster-tab .quartermaster-icon { width: 16px; height: 16px; }
 }
+
+.quartermaster-heading::after {
+    content: '';
+    position: absolute;
+    inset: 3px 6px auto auto;
+    width: 36px;
+    height: 35px;
+    background: url('assets/ui/clinical/supply-balance.webp') center/contain no-repeat;
+    pointer-events: none;
+}
+.quartermaster-heading h2 {padding-inline-end: 36px}
+.quartermaster-comparison {display:block;color:#493526;font-size:.9em}
+@container (max-width:300px) {
+    .quartermaster-heading::after {width:24px;height:21px;top:1px}
+    .quartermaster-heading h2 {padding-inline-end:0}
+    .quartermaster-comparison {font-size:12px;line-height:1.25}
+    .quartermaster-item:has(.quartermaster-comparison) {display:contents}
+    .quartermaster-item:has(.quartermaster-comparison) .quartermaster-item-name {grid-column:2/4}
+    .quartermaster-item:has(.quartermaster-comparison) .quartermaster-item-description {grid-column:2;grid-row:2}
+    .quartermaster-item:has(.quartermaster-comparison) .quartermaster-comparison {grid-column:1/-1;grid-row:3}
+    .quartermaster-offer:has(.quartermaster-comparison) .quartermaster-product-frame {grid-row:1/3}
+    .quartermaster-offer:has(.quartermaster-comparison) .quartermaster-buy {grid-column:3;grid-row:2}
+}

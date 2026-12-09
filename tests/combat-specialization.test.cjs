@@ -196,3 +196,30 @@ test('one guarded counter rounds half damage up and never yields healing or inva
         assert.equal(S.guardDamage(invalid), 0);
     }
 });
+
+test('training points follow completed levels and are shared across persistent branches', () => {
+    const base = S.chart([], 4, 'assault');
+    assert.equal(base.points, 3);
+    assert.deepEqual(base.nodes.map(node => node.available), [true,false,false,false]);
+    const saved = ['assault/drill','assault/force','assault/drill'];
+    const chart = S.chart(saved, 4, 'assault');
+    assert.equal(chart.points, 0);
+    assert.deepEqual(chart.nodes.map(node=>node.owned), [true,true,false,false]);
+    assert.equal(S.chart(saved, 5, 'sniper').points, 1);
+    assert.equal(S.chart(saved, 5, 'sniper').nodes.some(node=>node.owned), false);
+    assert.equal(S.chart(['assault/force'],1,'assault').points,0);
+});
+
+test('advanced lessons enhance only their own ability and require the correct branch', () => {
+    for (const [id, parent, field, value] of [
+        ['sniper','force','aim',0.1], ['assault','force','intercept',3], ['bulwark','cover','brace',2]
+    ]) {
+        const ledger = [id+'/drill',id+'/'+parent];
+        const next = S.chart(ledger,6,id);
+        assert.equal(next.nodes.at(-1).available,true);
+        const done = S.chart([...ledger,id+'/mastery'],6,id);
+        assert.equal(done.points,0);
+        assert.equal(done.nodes.at(-1)[field],value);
+        assert.equal(S.chart([id+'/drill',id+'/mastery'],6,id).nodes.at(-1).owned,false);
+    }
+});

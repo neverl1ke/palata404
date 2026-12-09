@@ -111,5 +111,45 @@
         return Number.isFinite(damage) ? Math.ceil(Math.max(0, damage) / 2) : 0;
     }
 
-    return Object.freeze({ definitions, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage });
+    // A profile earns one point for every completed level, including levels before Clara.
+    // The ledger stores purchases only. Reopening the chart cannot grant currency.
+    const lessons = Object.freeze({
+        drill: {name:'Базова підготовка', cost:1, effect:'+1 шкоди за влучання', damage:1},
+        force: {name:'Силова техніка', cost:2, requires:'drill', effect:'+2 шкоди за влучання', damage:2},
+        cover: {name:'Робота з укриттям', cost:2, requires:'drill', effect:'−2 шкоди від контратаки (мінімум 1)', guard:2}
+    });
+
+    const masteries = Object.freeze({
+        assault:{name:'Зустрічний випад', requires:'force', effect:'+3 шкоди перехоплення', intercept:3},
+        sniper:{name:'Контроль подиху', requires:'force', effect:'−10 в.п. промаху підготовленого пострілу', aim:0.1},
+        bulwark:{name:'Стійка опора', requires:'cover', effect:'−2 шкоди під час «Упору» (мінімум 1)', brace:2}
+    });
+    function curriculum(id) {
+        return {...lessons, mastery:{...masteries[id], cost:2}};
+    }
+
+    function chart(raw, level, selected) {
+        const entries = Array.isArray(raw) ? new Set(raw) : new Set();
+        const earned = Number.isSafeInteger(level) ? Math.max(0, level - 1) : 0;
+        const purchases = [];
+        let spent = 0;
+        for (const id of Object.keys(definitions)) {
+            for (const [key, lesson] of Object.entries(curriculum(id))) {
+                const path = id + '/' + key;
+                if (!entries.has(path) || (lesson.requires && !purchases.includes(id + '/' + lesson.requires))) continue;
+                purchases.push(path);
+                spent += lesson.cost;
+            }
+        }
+        const points = Math.max(0, earned - spent);
+        const nodes = known(selected) ? Object.entries(curriculum(selected)).map(([key, lesson]) => {
+            const path = selected + '/' + key;
+            const owned = purchases.includes(path);
+            const ready = !lesson.requires || purchases.includes(selected + '/' + lesson.requires);
+            return {...lesson, key, path, owned, ready, available: !owned && ready && points >= lesson.cost};
+        }) : [];
+        return {earned, points, purchases, nodes};
+    }
+
+    return Object.freeze({ definitions, lessons, chart, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage });
 });

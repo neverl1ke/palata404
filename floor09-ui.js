@@ -424,7 +424,7 @@
             health(entry.hp, enemy.hp, enemy.maxHp);
             entry.button.disabled = !enemy.alive || ended;
             entry.button.setAttribute('aria-pressed', String(state.selected === enemy.id));
-            put(entry.status, !enemy.alive ? 'Подолано' : enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль');
+            put(entry.status, !enemy.alive ? 'Подолано' : (enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль') + ' · звичайне влучання: −' + enemy.normalHit + ' HP');
             entry.button.dataset.guarded = String(Boolean(enemy.guarded));
         }
         const cue = view.cue;

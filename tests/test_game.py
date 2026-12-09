@@ -690,7 +690,7 @@ class GameTests(unittest.TestCase):
             'patientLoadout':{'face':'face_1.png','armor':'sample-armor'},'combatLoadout':{'face':'face_5.png','weapon':'sample-weapon'}})})
         self.assertIsNone(self.page.evaluate('paperDollState.appearance.face'))
         self.assertEqual(self.page.evaluate('paperDollState.legacyFaces.patient'),'face_1.png')
-        self.page.evaluate('openCustomization(); selectWardrobeCategory("weapons");')
+        self.page.evaluate('openCustomization(); setPaperDollView("combat"); selectWardrobeCategory("weapons");')
         self.assertEqual(self.page.locator('[data-wardrobe-card][data-available="false"]').count(),3)
         self.assertTrue(self.page.locator('[data-wardrobe-action]').is_disabled())
         self.assertFalse(self.page.evaluate('equipPaperDollItem("weapon","gear-pm")'))
@@ -1896,10 +1896,16 @@ class GameTests(unittest.TestCase):
 
     def test_victory_protocol_identity_rewards_and_archive_reopen(self):
         self.load()
+        self.go_to_trip_boss()
         previous_id = None
         for key, code, number, exp, silver in [('nurse','404-KL','№001',52,31), ('doctor','404-IZ','№002',126,84)]:
             with self.subTest(boss=key):
+                if key == 'doctor':
+                    self.page.evaluate('closeDetailedBattleReport();toggleMapModal(true)')
+                    self.page.locator('.quest-map-pin[data-room="doctor"]').click()
+                    self.page.wait_for_selector('[data-scene-room="doctor"]')
                 before = self.state()['silver']
+                expected_wallet = before + silver + (100 if key == 'doctor' else 0)
                 self.page.evaluate('''key => {
                     stats.baseDamage=300; recalculateEquipmentStats();
                     startBossFight(key); performPlayerAttack();
@@ -1909,6 +1915,8 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(self.page.locator('#victory-summary-silver').inner_text(), f'+{silver}')
                 self.assertEqual(self.page.locator('#victory-summary-boss').inner_text(), self.page.evaluate('lastBattleResult.boss.name'))
                 self.assertTrue(self.page.locator('#victory-summary-mvp').is_visible())
+                if self.page.locator('#level-notice').is_visible():
+                    self.page.locator('#level-notice button').click()
                 self.page.get_by_role('button', name='Детальний звіт', exact=True).click()
                 self.assertFalse(self.page.locator('#nurse-victory-modal').is_visible())
                 self.assertTrue(self.page.locator('#battle-detail-modal').is_visible())
@@ -1917,17 +1925,17 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(self.page.locator('#victory-boss-number').inner_text(), number)
                 self.assertEqual(self.page.locator('#victory-total-exp').inner_text(), str(exp))
                 self.assertEqual(self.page.locator('#victory-total-silver').inner_text(), str(silver))
-                self.assertEqual(self.state()['silver'], before+silver)
+                self.assertEqual(self.state()['silver'], expected_wallet)
                 current_id = self.page.locator('#victory-report-id').inner_text()
                 self.assertNotEqual(current_id, previous_id)
                 previous_id = current_id
                 self.page.evaluate('handleVictory(); closeDetailedBattleReport(); openDetailedBattleReport();')
-                self.assertEqual(self.state()['silver'], before+silver)
+                self.assertEqual(self.state()['silver'], expected_wallet)
                 self.assertEqual(self.page.locator('#victory-statistics-body tr').count(), 1)
                 self.assertEqual(self.page.locator('#victory-rewards').count(), 1)
         after = self.state()
-        self.page.evaluate('typeof applyWardrobeSession === "function" && applyWardrobeSession()');self.page.reload(wait_until='networkidle')
-        self.page.evaluate('openSettings()')
+        self.page.reload(wait_until='networkidle')
+        self.page.locator('[onclick="openSettings()"]:visible').click()
         self.page.get_by_role('button', name='Останній протокол бою', exact=True).click()
         self.page.get_by_role('button', name='Детальний звіт', exact=True).click()
         self.assertEqual(self.page.locator('#victory-case-code').inner_text(), '404-IZ')
@@ -2370,7 +2378,10 @@ class GameTests(unittest.TestCase):
         self.page.keyboard.press('Escape')
         nav.get_by_role('button',name='Рейд',exact=True).click()
         self.assertEqual(self.page.evaluate('JSON.stringify({stats,inventory,staffArchiveState,storage:{...localStorage}})'),before)
-        self.page.evaluate('startBossFight("nurse"); closeNurseBattle();')
+        self.page.set_viewport_size({'width':1280,'height':720})
+        self.go_to_trip_boss()
+        self.page.evaluate('startBossFight("nurse")')
+        self.page.locator('.raid-minimize').click()
         nav.get_by_role('button',name='Рейд',exact=True).click()
         self.assertTrue(self.page.locator('#nurse-battle-modal').is_visible())
         self.assertTrue(self.page.locator('#lobby-raid-subtimer').is_visible())

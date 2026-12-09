@@ -301,3 +301,11 @@ test('bounded event history remains sequential/restorable across many interrupte
     assert.equal(C.restore(clone(s)).ok, true);
     assert.equal(s.player.hp, 100);
 });
+
+test('target forecast matches actual non-critical damage against open and guarded targets', () => {
+    for (const state of [start('903'),step(start('903'),1000)]) {
+        const target=C.view(state).enemies[0];
+        const next=attack(state,target.id,state.now);
+        assert.equal(target.normalHit,target.hp-next.enemies[0].hp);
+    }
+});

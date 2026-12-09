@@ -386,3 +386,26 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
     #tasks-modal .quest-card[data-open] .quest-journal-case-title { grid-row: 1 / span 2; }
     #tasks-modal .quest-card[data-open] .quest-journal-status { grid-column: 2; grid-row: 2; }
 }
+
+/* A generated brass chart holder. Nine-slice paints only the rim, leaving
+   each control's existing HTML label, state colors and center intact. */
+:is(button.menu-btn, button.btn-main-action, button.btn-outfit, button.filter-btn,
+    button.nav-icon-btn, button.report-button, button.hud-bank-button,
+    [data-staff-tab], [data-task-mode], [data-quartermaster-tab],
+    [data-quartermaster-buy], [data-quartermaster-open],
+    [data-combat-specialization-choice], [data-combat-specialization-open],
+    button[data-path], .quest-room-tools button, .scene-document-actions button,
+    button[data-floor09-panel], button[data-floor09-action],
+    button[data-floor09-battle-action], button[data-floor09-start-encounter],
+    button[data-floor09-return], button[data-floor09-duo-start],
+    #item-action-btn, .rehab-training button, .rehab-exercise button,
+    .wardrobe-view-switch button, .wardrobe-gender-switch button, .tablet-actions button,
+    .quest-journal-index button, .quest-journal-modes button, .quest-card button,
+    .raid-medkits button, .weapon-battle-state button, .room-tasks-action,
+    .room-trip-switch, .quest-dossier-launch, .wardrobe-tabs button) {
+    border-image: url("assets/ui/clinical-brass.webp") 22 25 / 5px 7px stretch !important;
+}
+:is([data-staff-tab], [data-task-mode], [data-quartermaster-tab],
+    button.filter-btn, button.nav-icon-btn, button[data-floor09-panel]) {
+    border-image-width: 3px 5px !important;
+}

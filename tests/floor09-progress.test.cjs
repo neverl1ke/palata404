@@ -363,3 +363,16 @@ test('first eligible talk marks only the durable reaction flag and repeats norma
     assert.equal(again.ok, true); assert.equal(again.reaction, false); assert.deepEqual(again.state, loaded);
     assert.deepEqual(F.view(again.state, 'trip').gates, F.view(first.state, 'trip').gates);
 });
+
+test('locker and equipment inspection share one support check and one finishing reward', () => {
+    let s=at(entered(),'904');
+    assert.equal(F.apply(s,'trip','locker-support').ok,false);
+    s=act(s,'patient','locker-support');
+    s=at(F.restore(clone(s)),'909');
+    assert.equal(F.apply(s,'patient','inspect-support').ok,false);
+    s=act(s,'patient','fit-support');
+    s=at(s,'906');
+    const done=F.apply(s,'patient','test-walk');
+    assert.equal(done.reward,'olive-footwear');
+    assert.equal(F.apply(done.state,'patient','test-walk').ok,false);
+});

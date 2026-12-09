@@ -21,7 +21,8 @@ class RehabTrainingTests(unittest.TestCase):
     def complete_rope(self):
         clock=self.page.clock
         clock.install()
-        clock.pause_at((self.page.evaluate('Date.now()')+100)/1000)
+        # Pause before starting the exercise, allowing time for the browser round trip.
+        clock.pause_at((self.page.evaluate('Date.now()')+5000)/1000)
         self.page.locator('[data-exercise-start]').click()
         clock.run_for(20)
         exercise=self.page.locator('.rehab-exercise')

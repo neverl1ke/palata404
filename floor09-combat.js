@@ -253,6 +253,11 @@
         const state = copy(raw), reloaded = completeReload(state, now), changed = tick(state, now) || reloaded;
         return result(true, state, changed ? state.events.at(-1).message : 'Стан бою не змінився.');
     }
+    function hitDamage(profile, hp, guarded, critical) {
+        const impact = Math.round(profile.damage * (critical ? profile.criticalMultiplier : 1));
+        return Math.min(hp, guarded ? Math.round(impact * balance.guardMultiplier) : impact);
+    }
+
     function attack(raw, target, now, rolls = {}) {
         const restored = restore(raw);
         if (!restored.ok) return restored;
@@ -275,9 +280,7 @@
         const hit = rolls.hitRoll >= profile.miss;
         const critical = hit && rolls.criticalRoll < profile.critical;
         const guarded = hit && target === 'fixator' && state.cue?.actor === target && state.cue.kind === 'press';
-        let damage = hit ? Math.round(profile.damage * (critical ? profile.criticalMultiplier : 1)) : 0;
-        if (guarded) damage = Math.round(damage * balance.guardMultiplier);
-        damage = Math.min(enemy.hp, damage);
+        const damage = hit ? hitDamage(profile, enemy.hp, guarded, critical) : 0;
         enemy.hp -= damage;
         state.player.turns = (state.player.turns ?? state.events.filter(event => event.type === 'attack').length) + 1;
         state.player.nextAttackAt = now + Math.round(profile.cooldown * 1000);
@@ -323,8 +326,11 @@
             id: raw.id, encounter: raw.encounter, phase: raw.phase, outcome: raw.outcome,
             player: { hp: raw.player.hp, maxHp: raw.player.maxHp, armor: raw.player.armor, nextAttackAt: raw.player.nextAttackAt,
                 ammo: raw.player.ammo, maxAmmo: raw.player.maxAmmo, reloadingUntil: raw.player.reloadingUntil },
-            enemies: raw.enemies.map(enemy => ({ ...enemy, alive: enemy.hp > 0,
-                guarded: enemy.id === 'fixator' && raw.cue?.actor === enemy.id && raw.cue.kind === 'press' && !needsAdvance })),
+            enemies: raw.enemies.map(enemy => {
+                const guarded = enemy.id === 'fixator' && raw.cue?.actor === enemy.id && raw.cue.kind === 'press' && !needsAdvance;
+                return {...enemy, alive:enemy.hp > 0, guarded,
+                    normalHit:hitDamage(raw.player.profile, enemy.hp, guarded, false)};
+            }),
             cue: raw.cue ? { ...raw.cue } : null, nextCueAt: raw.nextCueAt,
             attackAvailable: !raw.outcome && !needsAdvance && now >= raw.player.nextAttackAt && !raw.player.reloadingUntil,
             reloadAvailable: !raw.outcome && !needsAdvance && raw.player.maxAmmo > raw.player.ammo && !raw.player.reloadingUntil,

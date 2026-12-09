@@ -127,3 +127,21 @@
         height: 24px;
     }
 }
+
+/* Printed controls keep their existing primary/secondary colors and artwork. */
+:is(.menu-btn,.btn-main-action,.btn-outfit,.floor09-button,.quartermaster-buy,.quartermaster-tab,
+    .combat-specialization-choice,.combat-specialization-none,.quest-room-tools button,.scene-paper button) {
+    border-radius:2px;
+    border-bottom-width:2px;
+    font-family:var(--document-font,monospace);
+    touch-action:manipulation;
+}
+button:focus-visible, [role=button]:focus-visible {
+    outline:3px solid #fff2c9;
+    outline-offset:-4px;
+    box-shadow:inset 0 0 0 5px #594333;
+}
+:is(.menu-btn,.btn-main-action,.btn-outfit,.floor09-button,.quartermaster-buy,
+    .combat-specialization-choice,.quest-room-tools button,.scene-paper button):active:not(:disabled):not([aria-disabled=true]) {
+    box-shadow:inset 0 2px 3px #37271db0;
+}
