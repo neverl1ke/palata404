@@ -949,7 +949,7 @@ function focusC1Control(part){
 }
 function beginC1Inspection(id){
  if(!E.actions(state).some(action=>action.id===id))return;
- if(id==='inspectDoor'&&byId('toast-message')?.textContent.trim()===E.rooms[state.room][1])
+ if(byId('toast-message')?.textContent.trim()===E.rooms[state.room][1])
   byId('custom-toast-notification')?.classList.add('hidden');
  const step=state.interactions[id]||0;
  interaction=id;locationView=true;
@@ -1332,8 +1332,7 @@ function dispatch(event){
    }
    save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
- if(result.ok&&event.type==='interact'&&isC1Inspection(event.id)&&
-    (event.id==='inspectDoor'||state.interactions[event.id]<E.interactions[event.id].steps.length))return true;
+ if(result.ok&&event.type==='interact'&&isC1Inspection(event.id))return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
 }
 

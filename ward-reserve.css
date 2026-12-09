@@ -1,6 +1,6 @@
 /* A clue in the actual ward, near the shoe prints and the door to section A. */
 .hospital-hud .room-trail-invite {
-    position:absolute; z-index:6; right:1.5%; top:79%; display:grid;
+    position:absolute; z-index:6; right:1.5%; top:74.5%; display:grid;
     grid-template-columns:1fr auto; align-content:center; gap:1px 11px;
     min-width:14.7%; min-height:46px; max-width:26%; padding:6px 14px;
     border:1px solid #c3a477; border-left:4px solid #bb5e40; border-radius:2px;
@@ -13,7 +13,7 @@
 .room-trail-invite .trail-arrow {grid-column:2;grid-row:1/3;align-self:center;font:2.1cqw/1 Georgia,serif;color:#f0cf95}
 .hospital-hud .room-trail-invite:hover,.hospital-hud .room-trail-invite:focus-visible {background:#493222;outline:2px solid #edc17d;outline-offset:2px}
 .hospital-hud .room-trail-invite:active {transform:translateY(1px)}
-html[data-touch-ui=true] .hospital-hud .room-trail-invite {right:1.5%;top:77.5%;min-height:104px;padding:7px 16px;max-width:34%}
+html[data-touch-ui=true] .hospital-hud .room-trail-invite {right:1.5%;top:71%;min-height:104px;padding:7px 16px;max-width:34%}
 html[data-touch-ui=true] .room-trail-invite .trail-place {font-size:1.5cqw}
 html[data-touch-ui=true] .room-trail-invite .trail-verb {font-size:2.4cqw}
 html[data-touch-ui=true] .room-trail-invite .trail-arrow {font-size:3.1cqw}
