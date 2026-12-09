@@ -25,6 +25,7 @@ html[data-touch-ui=true] .room-trail-invite .trail-arrow {font-size:3.1cqw}
 }
 .reserve-head,.reserve-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:#302921}
 .reserve-head {border-bottom:1px solid #927b58}
+.reserve-foot {box-sizing:border-box;min-height:52px}
 .reserve-title,.reserve-feedback {margin:0;color:#fff0d4;text-shadow:0 1px 2px #211b16}
 .reserve-title {font:bold 21px/1.1 Georgia,serif}
 .reserve-feedback {font:16px/1.24 Georgia,serif}
@@ -52,6 +53,7 @@ html[data-touch-ui=true] .reserve-foot .reserve-next {
     min-height:calc(43px * var(--touch-ui-scale));max-width:43%;
     font-size:calc(13px * var(--touch-ui-scale));padding:2px calc(6px * var(--touch-ui-scale))
 }
+html[data-touch-ui=true] .reserve-foot {min-height:calc(49px * var(--touch-ui-scale))}
 html[data-touch-ui=true] .reserve-title {font-size:calc(17px * var(--touch-ui-scale))}
 html[data-touch-ui=true] .reserve-feedback {font-size:calc(13px * var(--touch-ui-scale))}
 
