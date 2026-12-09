@@ -125,3 +125,71 @@ html[data-touch-ui=true] #item-info-modal #item-info-body :is(p,div,strong,.rari
 }
 html[data-touch-ui=true] #item-info-modal #item-info-body button{min-height:44px}
 html[data-touch-ui=true] #item-info-modal #item-action-btn{flex:0 0 auto;min-height:44px}
+
+/* Pinned dispensary labels share their material with the ward's case files.
+   Keep the controls scoped to the shop; wardrobe cards use their own artwork. */
+#procedure-room-modal .outfit-card {
+    border-image: var(--ward-case);
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 14px 10px 24px;
+}
+#procedure-room-modal .outfit-card > div > :first-child { color: #32271d !important; }
+#procedure-room-modal .outfit-card > div > :last-child { color: #4e3e2d !important; }
+#procedure-room-modal .outfit-card .game-icon { vertical-align: middle; }
+
+html[data-touch-ui=true] #procedure-room-modal {
+    position: fixed;
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: var(--touch-ui-width) !important;
+    height: var(--touch-ui-height) !important;
+    transform: scale(var(--touch-ui-scale));
+    transform-origin: top left;
+    box-sizing: border-box;
+    padding: 4px;
+}
+html[data-touch-ui=true] #procedure-room-modal > .modal-content {
+    display: flex;
+    flex-direction: column;
+    width: min(540px,100%) !important;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    padding: 8px 12px;
+    box-sizing: border-box;
+}
+html[data-touch-ui=true] #procedure-room-modal .modal-header {
+    grid-template-columns: 44px minmax(0,1fr) 44px;
+    flex: 0 0 auto;
+    min-height: 44px;
+    margin: 0 0 4px;
+    padding: 0;
+}
+html[data-touch-ui=true] #procedure-room-modal .modal-header h3 { font-size: 18px; }
+html[data-touch-ui=true] #procedure-room-modal .modal-header button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 19px;
+}
+html[data-touch-ui=true] #procedure-room-modal .modal-content > div:last-child {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+html[data-touch-ui=true] #procedure-room-modal .outfit-card {
+    flex: 0 0 auto;
+    padding-block: 6px;
+    font-size: 15px;
+}
+html[data-touch-ui=true] #procedure-room-modal .outfit-card > div > :last-child { font-size: 13px !important; }
+html[data-touch-ui=true] #procedure-room-modal .outfit-card button {
+    min-height: 44px;
+    min-width: 52px;
+    font-size: 14px;
+}
