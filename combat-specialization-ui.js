@@ -4,6 +4,7 @@
     const ids=['assault','sniper','bulwark'];
     const labels={assault:['Штурмовик','Перехоплення','swords'],sniper:['Снайпер','Вивірений удар','eye'],bulwark:['Броненосець','Упор','shield']};
     let mounted=false,timer=0,choosing=false,using=false,wardKey='',renderedWarningAt=0,paintedWarningAt=0,announcedWarningAt=0,opener=null;
+    let previewId='assault';
     const nodes={};
     const game=()=>globalThis.PalataCombatSpecializationGame;
     const text=value=>typeof value==='string'||typeof value==='number'?String(value):'';
@@ -31,51 +32,185 @@
         if(!mounted||!game()?.ward||battleVisible())return false;
         const ward=game().ward();if(!ward?.inWard)return false;
         if(typeof closeOtherModals==='function'&&closeOtherModals([])===false)return false;
+        previewId=ward.selected||'assault';
         opener=trigger||document.activeElement;setText(nodes.selectionResult,'');refreshWard(true);
         if(!nodes.dialog.open)nodes.dialog.showModal();refreshWard(true);nodes.entry.setAttribute('aria-expanded','true');nodes.close.focus({preventScroll:true});return true;
     }
-    async function choose(id){
-        if(choosing||!game()?.choose)return;
-        choosing=true;setText(nodes.selectionResult,'');refreshWard(true);
-        try{
-            const result=await game().choose(id);
-            setText(nodes.selectionResult,result?.ok?(id?'Спеціалізацію обрано.':'Спеціалізацію знято.'):result?.reason||'Зараз вибір недоступний.');
-        }catch(_){setText(nodes.selectionResult,'Не вдалося зберегти вибір. Спробуйте ще раз.');}
-        finally{choosing=false;refreshWard(true);refreshBattle();}
+    function updateScrollControl() {
+        const dialog = nodes.dialog;
+        if (!dialog?.open) return;
+        const bottom = dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 2;
+        if (bottom && document.activeElement === nodes.more) nodes.close.focus({preventScroll:true});
+        setHidden(nodes.more, bottom);
     }
-    function refreshWard(force=false){
-        const ward=game()?.ward?.();
-        setHidden(nodes.entry,!ward?.inWard);nodes.entry.setAttribute('aria-expanded',String(nodes.dialog.open));
-        if(nodes.dialog.open&&(!ward?.inWard||battleVisible()))close();
-        if(!ward)return;
-        const defs=definitions(),selected=defs.find(definition=>definition.id===ward.selected);
-        setText(nodes.entryCurrent,selected?.name||'Не обрано');
-        const chart=ward.unlocked && nodes.dialog.open ? game().chart(ward.selected) : null;
-        const key=JSON.stringify([ward,defs,choosing,chart]);if(!force&&key===wardKey)return;wardKey=key;
-        setText(nodes.wardReason,ward.reason||(selected?'Обрано: '+selected.name:'Оберіть напрям підготовки. Активна здатність має один заряд на рейд.'));
-        for(const definition of defs){
-            const card=nodes.cards[definition.id],active=ward.selected===definition.id;
-            card.root.dataset.selected=String(active);setText(card.name,definition.name);
-            setText(card.ability,definition.ability);setText(card.description,definition.description);setHidden(card.description,!definition.description);
-            setText(card.cost,definition.cost||'Один заряд на рейд');setText(card.button,active?'Обрано':'Обрати');
-            card.button.disabled=choosing||!ward.canChoose||active;card.button.setAttribute('aria-pressed',String(active));
-            card.button.title=!ward.canChoose?text(ward.reason):'';
+
+    function classArt(id, className) {
+        const art = element('img', className);
+        art.src = 'assets/ui/training/' + id + '.webp';
+        art.alt = '';
+        art.draggable = false;
+        return art;
+    }
+
+    async function choose(id) {
+        if (choosing || !game()?.choose) return;
+        const fromKeyboard = document.activeElement?.matches(':focus-visible');
+        if (id) previewId = id;
+        choosing = true;
+        setText(nodes.selectionResult, '');
+        try {
+            const result = await game().choose(id);
+            setText(nodes.selectionResult, result?.ok
+                ? (id ? 'Обрано спеціалізацію «' + labels[id][0] + '».' : 'Спеціалізацію знято.')
+                : result?.reason || 'Зараз вибір недоступний.');
+            if (result?.ok && id && fromKeyboard) nodes.chartTitle.focus({preventScroll:true});
+        } catch (_) {
+            setText(nodes.selectionResult, 'Не вдалося зберегти вибір. Спробуйте ще раз.');
+        } finally {
+            choosing = false;
+            refreshWard(true);
+            refreshBattle();
         }
-        nodes.tree.hidden = !chart || !selected;
-        if (chart && selected) {
-            setText(nodes.balance, selected.name + ' · очок: ' + chart.points);
-            for (const node of chart.nodes) {
-                const button = nodes.lessons[node.key];
-                button.dataset.path = node.path;
-                button.disabled = !ward.canChoose || !node.available;
-                const prerequisite = chart.nodes.find(parent => parent.key === node.requires);
-                const status = node.owned ? 'Вивчено' : 'Ціна: ' + node.cost +
-                    (!node.ready ? ' · Спершу: ' + prerequisite.name : '');
-                setText(button, node.name + ' · ' + node.effect + ' · ' + status);
+    }
+
+    function purchaseLesson(button) {
+        const keyboard = button.matches(':focus-visible');
+        const result = game().learn(button.dataset.path);
+        setText(nodes.selectionResult, result.ok ? 'Вивчено: ' + button.dataset.name + '.' : result.reason);
+        refreshWard(true);
+        if (result.ok && keyboard) {
+            const next = nodes.map.querySelector('button:enabled');
+            (next || nodes.chartTitle).focus();
+        }
+    }
+
+    function lessonButton(lesson) {
+        const button = element('button', 'training-node');
+        button.type = 'button';
+        const art = element('img', 'training-node-icon');
+        art.src = 'assets/ui/training/node-' + lesson.key + '.svg';
+        art.alt = '';
+        art.draggable = false;
+        const name = element('strong', 'training-node-name');
+        const effect = element('span', 'training-node-effect');
+        const state = element('small', 'training-node-state');
+        button.append(art, name, effect, state);
+        button.addEventListener('click', () => purchaseLesson(button));
+        nodes.lessons[lesson.key] = {button, name, effect, state};
+        return button;
+    }
+
+    function renderChart(chart, ward, editable, definition) {
+        if (nodes.map.dataset.specialization !== definition.id) {
+            nodes.map.dataset.specialization = definition.id;
+            nodes.map.replaceChildren();
+            nodes.lessons = {};
+            const root = chart.nodes.find(node => !node.requires && !node.requiresAny?.length);
+            if (root) {
+                nodes.map.append(lessonButton(root));
+                const paths = element('div', 'training-paths');
+                for (const branch of chart.nodes.filter(node => node.requires === root.key)) {
+                    const lane = element('div', 'training-path');
+                    lane.append(lessonButton(branch));
+                    for (const tip of chart.nodes.filter(node => node.requires === branch.key)) {
+                        lane.append(lessonButton(tip));
+                    }
+                    paths.append(lane);
+                }
+                nodes.map.append(paths);
+                const signature = chart.nodes.find(node => node.requiresAny?.length);
+                if (signature) {
+                    const end = element('div', 'training-convergence');
+                    end.append(lessonButton(signature));
+                    nodes.map.append(end);
+                }
             }
         }
-        nodes.none.disabled=choosing||!ward.canChoose||!ward.selected;nodes.none.setAttribute('aria-pressed',String(!ward.selected));
+        for (const node of chart.nodes) {
+            const entry = nodes.lessons[node.key];
+            if (!entry) continue;
+            const button = entry.button;
+            button.dataset.path = node.path;
+            button.dataset.name = node.name;
+            button.disabled = !editable || !node.available;
+            const state = node.owned ? 'owned' : !node.ready ? 'locked'
+                : !editable || !node.available ? 'waiting' : 'available';
+            button.dataset.state = state;
+            const parent = chart.nodes.find(other => other.key === node.requires);
+            const routes = node.requiresAny?.map(key => chart.nodes.find(other => other.key === key)?.name).filter(Boolean);
+            const status = node.owned ? '✓ Вивчено' : !ward.unlocked ? 'Після перемоги над Кларою'
+                : !node.ready && routes?.length ? 'Спершу один із двох: ' + routes.join(' або ')
+                : !node.ready && parent ? 'Спершу: ' + parent.name
+                : !editable ? (ward.selected ? ward.reason : 'Оберіть спеціалізацію')
+                : !node.available ? 'Бракує очок: ' + Math.max(0, node.cost - chart.points)
+                : 'Вивчити';
+            setText(entry.name, node.name);
+            setText(entry.effect, node.effect);
+            setText(entry.state, (node.cost === 1 ? '1 очко' : node.cost + ' очки') + ' · ' + status);
+        }
     }
+
+    function refreshWard(force=false) {
+        const ward = game()?.ward?.();
+        setHidden(nodes.entry, !ward?.inWard);
+        nodes.entry.setAttribute('aria-expanded', String(nodes.dialog.open));
+        if (nodes.dialog.open && (!ward?.inWard || battleVisible())) close();
+        if (!ward) return;
+        const defs = definitions();
+        const selected = defs.find(definition => definition.id === ward.selected);
+        setText(nodes.entryCurrent, selected?.name || 'Не обрано');
+        if (!nodes.dialog.open) return;
+
+        const shown = (ward.canChoose && selected) || defs.find(definition => definition.id === previewId) || defs[0];
+        const chart = ward.unlocked ? game().chart(shown.id) : null;
+        setHidden(nodes.tree, !ward.unlocked);
+        const key = JSON.stringify([ward, defs, choosing, chart, shown.id]);
+        if (!force && key === wardKey) return;
+        wardKey = key;
+        for (const definition of defs) {
+            const card = nodes.cards[definition.id];
+            const active = definition.id === ward.selected;
+            const preview = !active && shown.id === definition.id;
+            card.button.dataset.selected = String(active);
+            card.button.dataset.preview = String(preview);
+            card.button.setAttribute('aria-pressed', String(active));
+            card.button.disabled = choosing || (active && shown.id === definition.id);
+            setText(card.name, definition.name);
+            setText(card.label, active ? '✓ Обрано' : ward.canChoose ? 'Обрати' : 'Переглянути');
+            card.button.title = ward.canChoose ? definition.ability : ward.reason;
+        }
+        const artSource = 'assets/ui/training/' + shown.id + '.webp';
+        if (nodes.studyArt.getAttribute('src') !== artSource) nodes.studyArt.src = artSource;
+        setText(nodes.ability, shown.ability);
+        setText(nodes.abilityCost, shown.cost);
+        setText(nodes.abilityDescription, shown.description);
+        setText(nodes.chartTitle, 'Дерево · ' + shown.name);
+        setText(nodes.balance, chart ? 'Спільні очки: ' + chart.points : 'Очки недоступні');
+        const reason = !ward.unlocked ? 'Дерево відкриється після першої перемоги над Кларою.'
+            : !ward.canChoose ? ward.reason
+            : !selected ? 'Оберіть спеціалізацію, щоб вивчати її вузли.' : '';
+        setText(nodes.wardReason, reason);
+        setHidden(nodes.wardReason, !reason);
+
+        setHidden(nodes.map, !chart);
+        setText(nodes.chartIssue, chart ? '' : 'Не вдалося прочитати запис підготовки цього профілю.');
+        if (chart) {
+            setText(nodes.sources, 'За рівні: ' + chart.levelPoints + ' · За тренування: ' + chart.trainingPoints + '/4' +
+                ' · Витрачено: ' + (chart.earned - chart.points));
+            nodes.tracks.replaceChildren(...(chart.trainingTracks || []).map(track => {
+                const item = element('li', '', track.name + (track.earned ? ' · зараховано' : ' · здобудьте I ранг'));
+                item.dataset.claimed = String(track.earned);
+                return item;
+            }));
+            renderChart(chart, ward, Boolean(selected && ward.canChoose), shown);
+        } else {
+            setText(nodes.sources, '');
+        }
+        nodes.none.disabled = choosing || !ward.canChoose || !selected;
+        nodes.none.setAttribute('aria-pressed', String(!selected));
+        updateScrollControl();
+    }
+
     function warningVisible(dueAt){
         const deadline=Number(dueAt),warning=nodes.warning;
         if(!mounted||!Number.isFinite(deadline)||deadline<=Date.now()||deadline!==renderedWarningAt||deadline!==paintedWarningAt||warning.hidden||!battleVisible())return false;
@@ -130,34 +265,96 @@
         const entry=element('button','hud-menu-tab nav-icon-btn combat-specialization-entry');entry.type='button';entry.hidden=true;entry.dataset.combatSpecializationOpen='';entry.setAttribute('aria-haspopup','dialog');entry.setAttribute('aria-controls','combat-specialization-dialog');entry.setAttribute('aria-expanded','false');
         nodes.entryCurrent=element('small','combat-specialization-entry-current');entry.append(element('span','','Спеціалізація'),nodes.entryCurrent);entry.addEventListener('click',()=>open(entry));tabs.append(entry);nodes.entry=entry;
         const dialog=element('dialog','combat-specialization-dialog');dialog.id='combat-specialization-dialog';dialog.lang='uk';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','combat-specialization-title');
-        const sheet=element('section','combat-specialization-sheet'),header=element('header','combat-specialization-header'),heading=element('div');heading.append(element('p','combat-specialization-kicker','Медична картка · Палата 404'));
-        const title=element('h2','','Бойова спеціалізація');title.id='combat-specialization-title';heading.append(title);
-        const closeButton=element('button','combat-specialization-close','×');closeButton.type='button';closeButton.setAttribute('aria-label','Закрити вибір спеціалізації');closeButton.addEventListener('click',close);header.append(heading,closeButton);sheet.append(header);nodes.close=closeButton;
-        nodes.wardReason=element('p','combat-specialization-ward-reason');sheet.append(nodes.wardReason);
-        const cards=element('div','combat-specialization-cards');nodes.cards={};
-        for(const id of ids){
-            const root=element('article','combat-specialization-card');root.dataset.specialization=id;
-            const name=element('h3'),ability=element('strong','combat-specialization-ability'),description=element('p','combat-specialization-description'),cost=element('p','combat-specialization-cost'),button=element('button','combat-specialization-choice','Обрати');button.type='button';button.dataset.combatSpecializationChoice=id;button.addEventListener('click',()=>choose(id));
-            root.append(icon(labels[id][2]),name,ability,description,cost,button);cards.append(root);nodes.cards[id]={root,name,ability,description,cost,button};
+        const sheet = element('section', 'combat-specialization-sheet');
+        const header = element('header', 'combat-specialization-header');
+        const heading = element('div');
+        heading.append(element('p', 'combat-specialization-kicker', 'Медична картка · Палата 404'));
+        const title = element('h2', '', 'Бойова спеціалізація');
+        title.id = 'combat-specialization-title';
+        heading.append(title);
+        nodes.close = element('button', 'combat-specialization-close', '×');
+        nodes.close.type = 'button';
+        nodes.close.setAttribute('aria-label', 'Закрити вибір спеціалізації');
+        nodes.close.addEventListener('click', close);
+        nodes.selectionResult = element('p', 'combat-specialization-result');
+        nodes.selectionResult.setAttribute('role', 'status');
+        nodes.more = element('button', 'training-page-down', '↓');
+        nodes.more.type = 'button';
+        nodes.more.setAttribute('aria-label', 'Прокрутити картку нижче');
+        nodes.more.title = 'Прокрутити картку нижче';
+        nodes.more.addEventListener('click', () => {
+            dialog.scrollBy({top: Math.max(44, dialog.clientHeight - header.offsetHeight - 12)});
+        });
+        header.append(heading, nodes.selectionResult, nodes.more, nodes.close);
+        sheet.append(header);
+
+        const cards = element('div', 'combat-specialization-cards');
+        cards.setAttribute('role', 'group');
+        cards.setAttribute('aria-label', 'Вибір спеціалізації');
+        nodes.cards = {};
+        for (const id of ids) {
+            const button = element('button', 'combat-specialization-choice');
+            button.type = 'button';
+            button.dataset.combatSpecializationChoice = id;
+            button.addEventListener('click', () => {
+                if (game().ward().canChoose) choose(id);
+                else {
+                    previewId = id;
+                    refreshWard(true);
+                }
+            });
+            const name = element('strong');
+            const label = element('small');
+            const copy = element('span', 'training-choice-copy');
+            copy.append(name, label);
+            button.append(classArt(id, 'training-choice-art'), copy);
+            cards.append(button);
+            nodes.cards[id] = {button, name, label};
         }
         sheet.append(cards);
-        nodes.tree=element('section','training-chart');
-        nodes.balance=element('h3');
-        nodes.tree.append(nodes.balance,element('p','','1 очко за кожен рівень після першого. Попередні рівні враховано. Вивчені вузли діють у рейдах обраної спеціалізації на 10-му поверсі.'));
-        nodes.lessons={};
-        for(const key of [...Object.keys(globalThis.PalataCombatSpecialization.lessons), 'mastery']){
-            const button=element('button','combat-specialization-choice');
-            button.type='button';
-            button.addEventListener('click',()=>{
-                const result=game().learn(button.dataset.path);
-                setText(nodes.selectionResult,result.ok?'Вузол вивчено.':result.reason);
-                refreshWard(true);
-            });
-            nodes.lessons[key]=button;
-            nodes.tree.append(button);
-        }
-        sheet.append(nodes.tree);nodes.none=element('button','combat-specialization-none','Без спеціалізації');nodes.none.type='button';nodes.none.dataset.combatSpecializationChoice='none';nodes.none.addEventListener('click',()=>choose(null));sheet.append(nodes.none);
-        nodes.selectionResult=element('p','combat-specialization-result');nodes.selectionResult.setAttribute('role','status');sheet.append(nodes.selectionResult);dialog.append(sheet);document.body.append(dialog);nodes.dialog=dialog;
+        nodes.wardReason = element('p', 'combat-specialization-ward-reason');
+        sheet.append(nodes.wardReason);
+
+        const spread = element('div', 'training-spread');
+        const study = element('aside', 'training-study');
+        nodes.studyArt = classArt('assault', 'training-study-art');
+        nodes.ability = element('h3');
+        nodes.abilityCost = element('p', 'training-ability-cost');
+        nodes.abilityDescription = element('p', 'training-ability-description');
+        study.append(nodes.studyArt, nodes.ability, nodes.abilityCost, nodes.abilityDescription);
+
+        const tree = element('section', 'training-chart');
+        nodes.tree = tree;
+        const chartHeader = element('div', 'training-chart-heading');
+        nodes.chartTitle = element('h3');
+        nodes.chartTitle.tabIndex = -1;
+        nodes.balance = element('strong', 'training-balance');
+        chartHeader.append(nodes.chartTitle, nodes.balance);
+        nodes.map = element('div', 'training-map');
+        nodes.chartIssue = element('p', 'combat-specialization-result');
+        const info = element('details', 'training-sources');
+        const summary = element('summary', '', 'Як отримати очки');
+        nodes.sources = element('p', 'training-sources-totals');
+        nodes.tracks = element('ul', 'training-tracks');
+        info.append(summary, nodes.sources,
+            element('p', '', 'За кожен рівень після першого — 1 очко. Ще по 1 очку дає перший ранг на кожному з чотирьох тренажерів. Попередні рівні й ранги враховано.'), nodes.tracks,
+            element('p', '', 'Очки спільні для трьох напрямів. Витрачені очки повернути неможливо. Після зміни спеціалізації покупки зберігаються за своїм класом. У рейдах 10-го поверху діють вузли обраного класу.'));
+        tree.append(chartHeader, nodes.map, nodes.chartIssue, info);
+        spread.append(study, tree);
+        sheet.append(spread);
+
+        const footer = element('footer', 'training-footer');
+        nodes.none = element('button', 'combat-specialization-none', 'Без спеціалізації');
+        nodes.none.type = 'button';
+        nodes.none.dataset.combatSpecializationChoice = 'none';
+        nodes.none.addEventListener('click', () => choose(null));
+        footer.append(nodes.none);
+        sheet.append(footer);
+        dialog.append(sheet);
+        document.body.append(dialog);
+        nodes.dialog = dialog;
+        dialog.addEventListener('scroll', updateScrollControl, {passive:true});
+        new ResizeObserver(updateScrollControl).observe(sheet);
         dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',()=>{entry.setAttribute('aria-expanded','false');if(!battleVisible()&&opener?.isConnected)opener.focus({preventScroll:true});opener=null;});
         dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
         const action=element('section','combat-specialization-action');action.hidden=true;action.setAttribute('aria-label','Активна здатність спеціалізації');action.addEventListener('click',event=>event.stopPropagation());action.addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key))event.stopPropagation();});

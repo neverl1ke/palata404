@@ -41,3 +41,60 @@ class TrainingChartTests(unittest.TestCase):
         page.evaluate("addExperience(stats.nextLvlExp - stats.exp, false)")
         self.assertEqual(page.evaluate("trainingChart('bulwark').points"), 1)
         self.assertFalse(page.evaluate("learnTrainingNode('bulwark/cover').ok"))
+
+    def test_old_mastery_and_new_training_rank_pay_for_certification_once(self):
+        key = 'palata404_combat_specialization:browser%3Achart-patient'
+        legacy_nodes = ['sniper/drill', 'sniper/force', 'sniper/mastery']
+        self.load({
+            'palata404_web_id': 'chart-patient',
+            'palata404_stats': json.dumps({
+                'level': 7,
+                'rehabTraining': {'pullup': {'completed': 10}, 'rope': {'completed': 9}}
+            }),
+            'palata404_boss_kills': json.dumps({'nurse': 1}),
+            key: 'sniper',
+            key + ':training': json.dumps(legacy_nodes)
+        })
+        page = self.page
+        def chart():
+            return page.evaluate("trainingChart('sniper')")
+
+        initial = chart()
+        self.assertEqual(initial['purchases'], legacy_nodes)
+        self.assertEqual((initial['levelPoints'], initial['trainingPoints'], initial['points']), (6, 1, 2))
+        self.assertEqual(page.evaluate("trainingBonus('sniper','aimedDamage')"), 2)
+
+        page.emulate_media(reduced_motion='reduce')
+        page.locator('#location-card-box').click()
+        page.locator('.quest-map-pin[data-room="gym"]').click()
+        page.locator('[data-rehab-equipment="rope"]').click()
+        self.assertIn('1 очко боевой специализации', page.locator('[data-next-bonus]').text_content())
+        page.locator('[data-exercise-start]').click()
+        # The exercise reports this callback on its final rep. Its input timing
+        # is covered by RehabTrainingTests; here we check the resulting point.
+        page.evaluate("PalataRehabUI.advanceExercise('rope', 1)")
+        page.wait_for_function("trainingChart('sniper').trainingPoints === 2")
+        self.assertEqual(chart()['points'], 3)
+        self.assertIn('+1 очко', page.locator('.rehab-training > [role="status"]').text_content())
+        page.locator('[data-exercise-back]').click()
+        back_to_map = page.locator('.quest-room-tools').get_by_role('button', name='К карте', exact=True)
+        back_to_map.click()
+        page.locator('.quest-map-pin[data-room="ward404"]').click()
+        back_to_map.click()
+        page.locator('#map-modal .btn-close-map').click()
+
+        page.locator('[data-combat-specialization-open]').click()
+        signature = page.locator('[data-path="sniper/signature"]')
+        signature.click()
+        self.assertTrue(signature.is_disabled())
+        self.assertEqual(chart()['points'], 0)
+        page.reload(wait_until='networkidle')
+        page.locator('.room-trip-switch').click()
+        restored = chart()
+        self.assertEqual(restored['purchases'], [*legacy_nodes, 'sniper/signature'])
+        self.assertEqual((restored['trainingPoints'], restored['points']), (2, 0))
+        self.assertFalse(page.evaluate("learnTrainingNode('sniper/signature').ok"))
+        page.evaluate("addExperience(stats.nextLvlExp - stats.exp)")
+        self.assertTrue(page.locator('#level-notice').is_visible())
+        self.assertIn('1 очко боевой специализации', page.locator('#level-notice').inner_text())
+        self.assertEqual(chart()['points'], 1)
