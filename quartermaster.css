@@ -227,20 +227,16 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     display: grid;
     place-items: center;
     width: 44px;
-    margin-top: 1px;
-    padding: 0 0 2px;
-    border: 1px solid #a28a64;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 23%, #634f32, #30291b 72%);
-    box-shadow: inset 0 0 0 3px #342a1e, 1px 3px 3px #100d08b3;
-    color: #f9e4ad;
-    font: 27px/1 Georgia, serif;
+    height: 44px;
+    padding: 6px 0 0;
+    border: 0;
+    background: url('assets/ui/stepan/close-tab.webp') center / contain no-repeat;
+    color: #ffefc9;
+    text-shadow: 0 1px 1px #302012;
+    font: bold 27px/1 Georgia, serif;
 }
 
-#quartermaster-modal .quartermaster-close:hover {
-    border-color: #dbc18c;
-    color: #fff2cd;
-}
+#quartermaster-modal .quartermaster-close:active { transform: translateY(1px); }
 
 #quartermaster-modal button:focus-visible {
     outline: 2px solid #f2cf80;
@@ -398,25 +394,35 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url('assets/ui/stepan/medical-slip.webp?v=46f0b5e1f7d8') center / 100% 100% no-repeat;
+    background: url('assets/ui/stepan/medical-slip.webp?v=372635cde6fa') center / 100% 100% no-repeat;
     filter: drop-shadow(0 2px 1px #180f0ba8);
 }
 
 /* The ends pass through the first two punched holes of the illustrated
-   slip, at 2.5% across and 12.3% / 29% down, at either paper size. */
+   slip, at 2.6% across and 11.7% / 27.8% down, at either paper size. */
 .quartermaster-offer::after {
     content: '';
     position: absolute;
-    top: 12.3%;
+    top: 11.7%;
     left: -3px;
-    width: calc(2.5% + 3px);
-    height: 16.7%;
+    width: calc(2.6% + 3px);
+    height: 16.1%;
     box-sizing: border-box;
     border: 2px solid #a58951;
     border-right: 0;
     border-radius: 5px 0 0 5px;
     filter: drop-shadow(0 1px 0 #473323);
     pointer-events: none;
+}
+
+.quartermaster-offer:nth-child(even)::before {
+    background-image: url('assets/ui/stepan/medical-slip-reinforced.webp');
+}
+
+.quartermaster-offer:nth-child(even)::after {
+    top: 11%;
+    width: calc(2.45% + 3px);
+    height: 15.9%;
 }
 
 .quartermaster-offer:not([data-quartermaster-category='supplies']) {
@@ -482,23 +488,10 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 }
 
 .quartermaster-item-name {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    display: block;
     color: #302117;
     font-size: 19px;
     line-height: 1.2;
-}
-
-/* The separate print keeps its proportions as the paper stretches and
-   occupies its own space beside even a wrapped item name. */
-.quartermaster-item-name::after {
-    content: '';
-    flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-    background: url('assets/ui/stepan/stores-seal.webp') center / contain no-repeat;
 }
 
 .quartermaster-item-description {
@@ -519,68 +512,45 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 100px;
-    padding: 3px 4px;
-    border: 1px solid #5e3024;
-    border-top-color: #a26d55;
-    border-radius: 5px 4px 5px 4px;
-    background: linear-gradient(160deg, #934d38c9, #582a26dd 73%),
-        #6b3831 url('assets/ui/wardrobe/aged-leather.webp') center / cover;
-    box-shadow: inset 0 1px #f1c29979, inset 0 0 0 2px #ddac7540, 0 2px 2px #583b25a6;
-    color: #fff0d5;
+    width: 104px;
+    min-height: 48px;
+    padding: 5px 9px;
+    border: 0;
+    background: url('assets/ui/stepan/buy-tag.webp') center / 100% 100% no-repeat;
+    color: #fff4dc;
+    text-shadow: 0 1px 1px #311710;
     font: 700 15px/1.15 var(--document-font, 'Courier New', monospace);
-    white-space: nowrap;
+    white-space: normal;
 }
 
-.quartermaster-buy:hover:not([aria-disabled='true']) {
-    background-color: #9a563d;
-    border-color: #9c6448;
-    filter: brightness(1.12);
+#quartermaster-modal .quartermaster-buy {
+    /* The rivets are painted into this tag. Do not add the shared brass rim. */
+    border-image: none !important;
 }
 
-.quartermaster-buy:active:not([aria-disabled='true']) {
-    box-shadow: inset 0 1px 3px #3f211bba, inset 0 0 0 2px #d5a36c56;
-    filter: brightness(.94);
-}
+.quartermaster-buy:active:not([aria-disabled='true']) { transform: translateY(1px); }
+.quartermaster-buy:hover:not([aria-disabled='true']) .quartermaster-buy-label { text-decoration: underline; }
 
 .quartermaster-buy[aria-disabled='true'] {
-    background: linear-gradient(#ad8a5533, #af89491f);
-    color: #5c3b28;
-    border-color: #8f6f4d;
-    border-style: dashed;
-    box-shadow: none;
+    background-image: url('assets/ui/stepan/short-tag.webp');
+    color: #563c29;
+    text-shadow: none;
 }
 
-[data-quartermaster-state='owned'] .quartermaster-buy {
-    color: #2f4a36;
-    border-color: #5c7459;
-    background: #59794e26;
-}
-
-.quartermaster-buy-label { padding: 2px 4px; }
+[data-quartermaster-state='owned'] .quartermaster-buy { color: #374535; }
+.quartermaster-buy-label { line-height: 1.12; }
 
 .quartermaster-price {
     display: flex;
-    justify-content: center;
     align-items: center;
-    align-self: stretch;
+    justify-content: center;
     gap: 4px;
-    min-height: 17px;
-    padding: 1px 2px;
-    border-radius: 2px;
-    background: #3d201c80;
-    box-shadow: inset 0 1px #31171383, 0 1px #d6a07947;
-    color: #fff0c6;
     font-size: 14px;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
 
 .quartermaster-price[hidden] { display: none; }
-.quartermaster-buy[aria-disabled='true'] .quartermaster-price {
-    background: #986a3228;
-    box-shadow: inset 0 1px #83522b35;
-    color: #5c3b28;
-}
 .quartermaster-buy .quartermaster-icon { width: 13px; height: 13px; }
 
 .quartermaster-feedback {
@@ -731,11 +701,10 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
         align-self: start;
         width: 100%;
         min-height: 44px;
-        padding: 3px 4px;
+        padding: 4px 8px;
         font-size: 13px;
     }
-    .quartermaster-item-name { font-size: 16px; }
-    .quartermaster-item-name::after { width: 27px; height: 27px; }
+    .quartermaster-item-name { padding-right: 5%; font-size: 16px; }
     .quartermaster-item-description, .quartermaster-comparison { font-size: 14px; }
     .quartermaster-item-origin { font-size: 13px; }
 }
