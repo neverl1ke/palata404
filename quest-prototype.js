@@ -1151,7 +1151,7 @@ for(const [id,point] of Object.entries(E.pins)){
  const label=locked?'×':id==='A'||id==='B'||id==='C'?id:id.startsWith('ward')?id.slice(4):id==='stairs'?'↓':'•';
  const pin=button('',()=>selectRoomDoor(id),false);pin.innerHTML=doorIcon;pin.dataset.room=id;
  pin.className='quest-map-pin'+(current?' is-current':locked?' is-locked':available?' is-reachable':' is-distant');
- if(id===target)pin.classList.add('is-target');pin.style.left=((point[0]-70)/1610*100)+'%';pin.style.top=((point[1]-280)/850*100)+'%';
+ if(id===target){pin.classList.add('is-target');pin.dataset.goalName=E.rooms[id][1];pin.setAttribute('aria-description','Цель задания');}pin.style.left=((point[0]-70)/1610*100)+'%';pin.style.top=((point[1]-280)/850*100)+'%';
  pin.title=E.rooms[id][1]+(current?' · вы тут':locked?' · секция закрыта в Трипе':available?' · перейти':' · сначала перейдите в коридор');
  const outcomes=window.PalataQuestStateView?.forRoom(E,state,id)||[];if(outcomes.length){const outcome=outcomes[0],mark=document.createElement('span');mark.className='quest-map-outcome';mark.dataset.roomOutcome=outcome.id;mark.dataset.outcomeStatus=outcome.status;mark.setAttribute('aria-hidden','true');mark.textContent=outcome.mark;pin.append(mark);pin.title+=' · '+outcomes.map(item=>item.label).join('; ');}
  pin.setAttribute('aria-label',pin.title);if(current)pin.setAttribute('aria-current','location');figure.append(pin);

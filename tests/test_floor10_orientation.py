@@ -250,6 +250,47 @@ class Floor10OrientationTests(unittest.TestCase):
                 msg='The actual door and minimap must share the same authored crop')
         return geometry
 
+    def test_compact_goal_names_the_visible_door_without_taking_its_tap(self):
+        self.open_game(640, 320)
+        self.open_map()
+        goal = self.game.locator('.floor-map-goal')
+        goal.wait_for(state='visible')
+        self.assertIn('Коридор A', goal.inner_text())
+        self.assertTrue(goal.evaluate("""ticket => {
+            const a=ticket.getBoundingClientRect(), view=ticket.closest('.quest-blueprint-viewport').getBoundingClientRect();
+            return a.left>=view.left && a.right<=view.right && a.top>=view.top && a.bottom<=view.bottom &&
+                getComputedStyle(ticket).pointerEvents==='none' && ticket.getAttribute('aria-hidden')==='true' &&
+                [...ticket.parentElement.querySelectorAll('.quest-map-pin')].every(pin=>{
+                    const b=pin.getBoundingClientRect();
+                    return a.left>=b.right || a.right<=b.left || a.top>=b.bottom || a.bottom<=b.top;
+                });
+        }"""))
+        before = self.progress()
+        self.native_pan()
+        self.assertEqual(self.progress(), before)
+        # The note disappears if its door leaves the viewport.
+        view = self.game.locator('.quest-blueprint-viewport')
+        view.evaluate("e=>e.scrollTo({left:e.scrollWidth,top:e.scrollHeight,behavior:'instant'})")
+        goal.wait_for(state='hidden')
+        self.room('A')
+        self.story_action('inspectDoor', ['door', 'door'])
+        self.show_map()
+        self.assertEqual(self.game.locator('.quest-map-pin.is-target').get_attribute('data-room'), 'collector')
+        goal.wait_for(state='visible')
+        self.assertIn('Ординаторская', goal.inner_text())
+        self.game.locator('[data-compact-map-view=details]').tap()
+        goal.wait_for(state='hidden')
+        self.plan()
+        self.room('collector')
+        self.assertEqual(self.progress()['room'], 'collector')
+
+        self.open_game(1280, 720, touch=False)
+        self.game.locator('#location-card-box').click()
+        self.game.locator('#map-modal').wait_for(state='visible')
+        self.assertTrue(self.game.locator('.floor-map-goal').is_hidden())
+        self.game.locator('.quest-map-pin.is-target').click()
+        self.assertEqual(self.progress()['room'], 'A')
+
     def test_overview_native_pan_recenter_preview_and_reload_are_view_only(self):
         for width, height in [(640, 320), (844, 390)]:
             with self.subTest(viewport=(width, height)):
