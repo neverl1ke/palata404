@@ -1,0 +1,210 @@
+/* Six original painted fittings for the ward. Nine-slicing keeps the pins,
+   selvage and folded corners in proportion as HTML labels wrap. */
+:root {
+    --ward-enamel: url("assets/ui/ward-controls/command-enamel.webp") 22 31 fill / 5px 8px stretch;
+    --ward-cloth: url("assets/ui/ward-controls/action-cloth.webp") 32 40 fill / 8px 10px stretch;
+    --ward-tab: url("assets/ui/ward-controls/index-paper.webp") 39 22 18 140 fill / 6px 5px 4px 22px stretch;
+    --ward-tab-selected: url("assets/ui/ward-controls/index-selected.webp") 39 22 18 140 fill / 6px 5px 4px 22px stretch;
+    --ward-case: url("assets/ui/ward-controls/case-card.webp") 34 39 40 73 fill / 10px 12px 12px 20px stretch;
+    --ward-key: url("assets/ui/ward-controls/signal-key.webp") 33 39 fill / 6px 8px stretch;
+}
+
+/* Buttons that operate a form, a room or a piece of equipment. Direct targets
+   on a drawing (latch, gym apparatus, light switch, map rooms) keep their art. */
+:is(.modal .btn-close-mini, .modal .report-close, .quest-map-sheet .btn-close-map,
+    .modal .btn-back-floors, .hospital-hud .hud-header-actions .nav-icon-btn,
+    #tasks-modal .quest-journal-head > button, #tasks-modal .quest-journal-end button,
+    .quest-room-tools button, .scene-paper-nav button, .scene-document-actions button,
+    .quest-staff-dialogue button, .quest-dossier-toolbar button,
+    .quest-dossier-footer button, .quest-workbench .workbench-button,
+    .floor09-ui [data-floor09-talk-fixator], .floor09-action-row > .floor09-button,
+    .floor09-duo-prelude-actions .floor09-button, .floor09-battle-actions .floor09-button,
+    .floor09-current-actions .floor09-button, .floor09-ui .floor09-return,
+    .reserve-head .reserve-back, .rehab-training header button,
+    .floor09-commission button.commission-control,
+    .rehab-boxing header button, .rehab-pullups header button, .rehab-exercise header button,
+    .rehab-training .rehab-session button, .rehab-training .rehab-mat button,
+    .raid-top-controls > button, .raid-medkits button, #weapon-battle-state button,
+    #friend-invite-modal > div > button:first-child, #settings-modal button.menu-btn,
+    .modal .report-button-secondary, #level-notice button, .scene-loading-paper button,
+    .training-page-down, .training-study-toggle) {
+    border-image: var(--ward-enamel) !important;
+    background: transparent !important;
+    color: #30251b !important;
+    text-shadow: none;
+}
+
+:is(.hospital-hud .hud-tabs .hud-menu-tab, #tasks-modal .quest-journal-index button,
+    #tasks-modal .quest-journal-modes button, .quest-dossier-sources button,
+    .staff-tabs button, .inventory-filters-column .filter-btn, .floor09-tabs button,
+    .rehab-training nav button) {
+    border-image: var(--ward-tab) !important;
+    background: transparent !important;
+    color: #32271c !important;
+    text-shadow: none;
+
+    &:is([aria-pressed="true"], [aria-selected="true"], .active) {
+        border-image: var(--ward-tab-selected) !important;
+        color: #fff3d3 !important;
+        text-shadow: 0 1px 1px #27291e;
+    }
+}
+.hospital-hud .hud-tabs .hud-menu-tab[aria-pressed="true"] span {
+    color: #fff3d3 !important;
+}
+
+/* Controls with a consequence share the cloth tag with four metal corners. */
+:is(#tasks-modal .quest-journal-fold .quest-journal-primary,
+    .quest-staff-dialogue .quest-dialogue-primary, .quest-workbench .workbench-submit,
+    .rehab-track > button, .modal .btn-main-action, #friends-modal .btn-outfit,
+    #friend-invite-modal .btn-outfit, #procedure-room-modal .btn-outfit,
+    #universal-dossier-start-btn, .report-actions .report-button:not(.report-button-secondary),
+    .staff-claim-button, .floor09-button[data-floor09-start-encounter],
+    .floor09-ui .commission-open, .reserve-foot .reserve-next,
+    .floor09-button[data-floor09-duo-start], .floor09-button[data-floor09-battle-action="attack"]) {
+    border-image: var(--ward-cloth) !important;
+    background: transparent !important;
+    color: #fff3d8 !important;
+    text-shadow: 0 1px 2px #3f1616;
+}
+
+/* Pinned case sheets carry choices or summaries. Their type, illustrations
+   and status stamps remain separate children, including late-game rewards. */
+:is(.staff-index .staff-case-button, .staff-case-sheet .staff-reward-card,
+    .staff-case-sheet .staff-document-item, .floor09-paper .floor09-encounter,
+    .quest-workbench .workbench-request, .quest-workbench .workbench-shortage,
+    .quest-workbench .workbench-test-observation, .quest-workbench .workbench-observation-card,
+    .quest-workbench .workbench-review-card, .quest-workbench .workbench-reserve-option,
+    .quest-workbench .workbench-bed-piece, #friends-modal .friends-body > div:first-child) {
+    border-image: var(--ward-case) !important;
+    background: transparent !important;
+    color: #372b20;
+}
+
+/* The metal signal key marks a chosen observation or combat response. */
+:is(.floor09-cue [data-floor09-battle-action="brace"],
+    .commission-beat-grid .commission-key[aria-pressed="true"],
+    .floor09-ui .floor09-button[data-floor09-target][aria-pressed="true"],
+    .quest-workbench .workbench-mark[aria-pressed="true"],
+    .quest-workbench .workbench-compare-row[aria-pressed="true"],
+    .quest-staff-dialogue button[aria-expanded="true"]) {
+    border-image: var(--ward-key) !important;
+    background: transparent !important;
+    color: #fff0cd !important;
+    text-shadow: 0 1px 1px #1c241c;
+}
+
+#friends-modal .friends-body > div:first-child > :is(span, strong) { color: #392a1c !important; }
+#friends-modal .friends-body > div:first-child { padding: 10px 20px !important; }
+.staff-index .staff-case-button.selected { outline: 2px solid #783d31; outline-offset: -3px; }
+#settings-modal .menu-btn .settings-action-label { color: #30251b; }
+
+:is(.staff-tabs, .staff-index, .floor09-tabs, .floor09-battle-actions,
+    .floor09-action-row, .quest-staff-dialogue, .quest-journal-fold, .quest-workbench,
+    .inventory-filters-column, .rehab-training, .report-actions, .hud-tabs,
+    .hud-header-actions, #settings-modal, #friends-modal) button:focus-visible {
+    outline: 2px solid #fff1cd !important;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 5px #3c3329;
+}
+:is(.staff-tabs, .floor09-tabs, .floor09-battle-actions, .floor09-action-row,
+    .quest-staff-dialogue, .quest-journal-actions, .inventory-filters-column,
+    .rehab-track, .report-actions, #settings-modal, #friends-modal) button:active:enabled {
+    filter: brightness(.85);
+}
+:is(.rehab-track, .floor09-battle-actions, .floor09-action-row, .report-actions,
+    #settings-modal, .quest-dialogue-actions, .inventory-filters-column,
+    .quest-workbench .workbench-footer, #bank-modal) button:disabled {
+    opacity: .8;
+    filter: grayscale(.9);
+    cursor: default;
+}
+
+/* Empty recesses and occupied mounts are distinct at a glance. Rarity rims
+   around weapons and the item pictures themselves use the catalogue art. */
+#stash-items .mc-slot:empty {
+    border-image: var(--ward-key);
+    background: transparent;
+    opacity: .52;
+    cursor: default;
+}
+#stash-items .mc-slot[role="button"]:not([data-rarity]) {
+    border-image: var(--ward-enamel);
+    background: transparent;
+}
+#stash-items .mc-slot[role="button"]:focus-visible {
+    outline: 3px solid #fff0c8;
+    outline-offset: 1px;
+}
+#stash-items .mc-slot:hover[role="button"] {
+    outline: 2px solid #cfa971;
+    outline-offset: -2px;
+}
+.floor09-ui .floor09-target[aria-pressed="true"] :is(.floor09-health, .floor09-target-state) {
+    color: #fff1d2;
+}
+
+/* The shell scales a 1280px canvas. Size the close-button column to the
+   physical tap target too, or its metal edge is clipped by the sheet. */
+html[data-touch-ui="true"] :is(#settings-modal, #friends-modal) .modal-header {
+    --ward-touch-target: calc(44px * var(--touch-ui-scale));
+    grid-template-columns: var(--ward-touch-target) minmax(0, 1fr) var(--ward-touch-target);
+}
+html[data-touch-ui="true"] :is(#settings-modal, #friends-modal) .modal-header > .btn-close-mini {
+    width: var(--ward-touch-target);
+    height: var(--ward-touch-target);
+    min-width: var(--ward-touch-target);
+    min-height: var(--ward-touch-target);
+}
+
+/* The neighbours form is also used to prepare raids. Keep its identifier and
+   edit field readable at the same physical size as the other touch documents. */
+html[data-touch-ui="true"] #friends-modal > .modal-content {
+    width: min(calc(365px * var(--touch-ui-scale)), 94vw) !important;
+    max-height: 94vh;
+    padding: calc(10px * var(--touch-ui-scale));
+    overflow-y: auto;
+}
+html[data-touch-ui="true"] #friends-modal .modal-header h3 {
+    font-size: calc(18px * var(--touch-ui-scale));
+}
+html[data-touch-ui="true"] #friends-modal :is(.friends-body, #friend-input, .btn-outfit, #my-unique-id) {
+    font-size: calc(14px * var(--touch-ui-scale)) !important;
+}
+html[data-touch-ui="true"] #friends-modal :is(#friend-input, .btn-outfit) {
+    min-height: calc(44px * var(--touch-ui-scale));
+}
+html[data-touch-ui="true"] #friends-modal .btn-outfit { padding-inline: calc(10px * var(--touch-ui-scale)); }
+
+/* In Patient mode the encounter is a filed entry; its red action tag appears
+   only when the player can actually start it in Trip. */
+.floor09-ui .floor09-encounter .floor09-button:disabled {
+    border-image: var(--ward-enamel) !important;
+    color: #514e46 !important;
+    text-shadow: none;
+    filter: grayscale(1);
+    opacity: .82;
+    cursor: default;
+}
+
+#friends-list > div:has(button) {
+    border-image: var(--ward-case) !important;
+    background: transparent !important;
+    color: #30271d;
+    padding-inline: 18px !important;
+}
+#friends-list > div:has(button) strong { color: #3a2b1f !important; }
+#friends-list > div:has(button) > div > div { color: #34442c !important; }
+#friends-list button {
+    border-image: var(--ward-enamel) !important;
+    color: #612c22 !important;
+    min-width: 32px;
+    min-height: 32px;
+}
+html[data-touch-ui="true"] #friends-list button {
+    min-width: calc(44px * var(--touch-ui-scale));
+    min-height: calc(44px * var(--touch-ui-scale));
+}
+html[data-touch-ui="true"] #friends-list > div:has(button) > div > div {
+    font-size: calc(12px * var(--touch-ui-scale)) !important;
+}
