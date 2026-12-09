@@ -1,7 +1,12 @@
 /* Presentation only. The game controller owns selections, actions and saves. */
 (() => {
     'use strict';
-    const ids=['assault','sniper','bulwark'];
+    const insigniaSources = {
+        assault: 'assets/ui/training/assault-insignia.webp',
+        sniper: 'assets/ui/training/sniper-insignia.webp',
+        bulwark: 'assets/ui/training/bulwark-insignia.webp'
+    };
+    const ids = Object.keys(insigniaSources);
     const labels={assault:['Штурмовик','Перехоплення'],sniper:['Снайпер','Вивірений удар'],bulwark:['Броненосець','Упор']};
     let mounted=false,timer=0,choosing=false,using=false,wardKey='',renderedWarningAt=0,paintedWarningAt=0,announcedWarningAt=0,opener=null;
     let previewId='assault';
@@ -50,10 +55,6 @@
         const bottom = dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 2;
         if (bottom && document.activeElement === nodes.more) nodes.close.focus({preventScroll:true});
         setHidden(nodes.more, bottom);
-    }
-
-    function insigniaSource(id) {
-        return 'assets/ui/training/' + id + '-insignia.webp';
     }
 
     function artwork(className, source) {
@@ -296,7 +297,7 @@
         setHidden(nodes.action, !shown);
         if(!shown){renderWarning(0);setText(nodes.battleResult,'');return;}
         nodes.action.dataset.specialization=text(battle.id);nodes.action.dataset.phase=text(battle.phase);
-        const iconSource = insigniaSource(battle.id);
+        const iconSource = insigniaSources[battle.id];
         if (nodes.actionIcon.getAttribute('src') !== iconSource) nodes.actionIcon.src = iconSource;
         setText(nodes.actionName,text(battle.name)+' · '+text(battle.ability));setText(nodes.actionCost,battle.cost);setText(nodes.actionReason,battle.reason);
         const phase=['armed','active'].includes(battle.phase)?'Активовано':['used','spent'].includes(battle.phase)?'Використано':battle.available?'Доступно':'Недоступно';
@@ -358,7 +359,7 @@
             const portrait = artwork('training-choice-portrait');
             const print = element('span', 'training-choice-print');
             print.append(portrait);
-            button.append(print, copy, artwork('training-choice-art', insigniaSource(id)));
+            button.append(print, copy, artwork('training-choice-art', insigniaSources[id]));
             cards.append(button);
             nodes.cards[id] = {button, name, label, portrait};
         }
@@ -418,7 +419,7 @@
         dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',()=>{entry.setAttribute('aria-expanded','false');if(!battleVisible()&&opener?.isConnected)opener.focus({preventScroll:true});opener=null;});
         dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
         const action=element('section','combat-specialization-action');action.hidden=true;action.setAttribute('aria-label','Активна здатність спеціалізації');action.addEventListener('click',event=>event.stopPropagation());action.addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key))event.stopPropagation();});
-        const button=element('button','combat-specialization-use');button.type='button';button.dataset.combatSpecializationUse='';button.setAttribute('aria-describedby','combat-specialization-reason');nodes.actionIcon=artwork('combat-specialization-icon',insigniaSource('bulwark'));const copy=element('span','combat-specialization-action-copy');nodes.actionName=element('strong');nodes.actionCost=element('small');copy.append(nodes.actionName,nodes.actionCost);nodes.actionState=element('span','combat-specialization-action-state');button.append(nodes.actionIcon,copy,nodes.actionState);button.addEventListener('click',event=>{event.stopPropagation();use();});nodes.actionButton=button;
+        const button=element('button','combat-specialization-use');button.type='button';button.dataset.combatSpecializationUse='';button.setAttribute('aria-describedby','combat-specialization-reason');nodes.actionIcon=artwork('combat-specialization-icon',insigniaSources.bulwark);const copy=element('span','combat-specialization-action-copy');nodes.actionName=element('strong');nodes.actionCost=element('small');copy.append(nodes.actionName,nodes.actionCost);nodes.actionState=element('span','combat-specialization-action-state');button.append(nodes.actionIcon,copy,nodes.actionState);button.addEventListener('click',event=>{event.stopPropagation();use();});nodes.actionButton=button;
         nodes.actionReason=element('p','combat-specialization-action-reason');nodes.actionReason.id='combat-specialization-reason';nodes.battleResult=element('p','combat-specialization-result');nodes.battleResult.setAttribute('role','status');action.append(button,nodes.actionReason,nodes.battleResult);arena.append(action);nodes.action=action;
         const warning=element('section','combat-specialization-warning');warning.hidden=true;warning.dataset.combatSpecializationWarning='';warning.addEventListener('click',event=>event.stopPropagation());const warningCopy=element('div');nodes.warningHelp=element('p','','Застосуйте «Упор» до удару.');warningCopy.append(element('strong','','Клара готує удар'),nodes.warningHelp);nodes.warningTime=element('time','combat-specialization-countdown');nodes.warningTime.dataset.combatSpecializationCountdown='';nodes.warningTime.setAttribute('aria-hidden','true');warning.append(warningCopy,nodes.warningTime);arena.append(warning);nodes.warning=warning;
         nodes.announcer=element('p','combat-specialization-announcer');nodes.announcer.setAttribute('role','alert');nodes.announcer.setAttribute('aria-atomic','true');document.body.append(nodes.announcer);
