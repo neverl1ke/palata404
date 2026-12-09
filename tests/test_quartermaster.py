@@ -130,7 +130,13 @@ class QuartermasterTests(unittest.TestCase):
                 expect(trigger).to_be_visible()
                 expect(sheet).to_be_visible()
                 expect(modal.locator('.quartermaster-portrait, img[src*="quartermaster-portrait"]')).to_have_count(0)
-                room, panel = (item.bounding_box() for item in (painting, sheet))
+                # Measure in one frame while the outer game canvas settles after resizing.
+                room, panel, tab_bounds = modal.evaluate("""modal => {
+                    const rect = el => el.getBoundingClientRect().toJSON();
+                    return [rect(document.querySelector('img.scene-painting[src*="quartermaster-trip-storeroom.webp"]')),
+                            rect(modal.querySelector('.quartermaster-sheet')),
+                            Array.from(modal.querySelectorAll('[role=tab]'), rect)];
+                }""")
                 # In the approved painting the merchant's face occupies x=26–33%, y=14–31%.
                 self.assertGreater(panel['x'], room['x'] + room['width'] * .33)
                 for axis, size in (('x', 'width'), ('y', 'height')):
@@ -140,13 +146,12 @@ class QuartermasterTests(unittest.TestCase):
                 tabs = modal.get_by_role('tab')
                 expect(tabs).to_have_count(4)
                 previous = None
-                for name in ('Припаси', 'Бронежилети', 'Шоломи', 'Одяг'):
+                for name, bounds in zip(('Припаси', 'Бронежилети', 'Шоломи', 'Одяг'), tab_bounds, strict=True):
                     tab = modal.get_by_role('tab', name=name, exact=True)
                     expect(tab).to_have_attribute('title', name)
                     art = tab.locator('img')
                     art.evaluate('image => image.decode()')
                     expect(art).to_be_visible()
-                    bounds = tab.bounding_box()
                     if previous:
                         self.assertAlmostEqual(previous['y'], bounds['y'], delta=1)
                         self.assertLessEqual(previous['x'] + previous['width'], bounds['x'] + 1)
@@ -222,9 +227,15 @@ class QuartermasterTests(unittest.TestCase):
         expect(feedback).to_contain_text('срібла')
         self.assertEqual(self.snapshot(), after_trade)
 
+        # The pager at the bottom can retain its layout box but must not trap focus.
+        list_scroll = modal.locator('.quartermaster-list-scroll')
+        list_scroll.evaluate('el => el.scrollTo(0, el.scrollHeight)')
+        expect(modal.locator('.quartermaster-more')).to_be_hidden()
         close.press('Shift+Tab')
         self.assertTrue(modal.evaluate('element => element.contains(document.activeElement)'))
-        expect(close).not_to_be_focused()
+        expect(modal.locator('[data-quartermaster-buy="equipment-part"]')).to_be_focused()
+        self.page.keyboard.press('Tab')
+        expect(close).to_be_focused()
         self.page.keyboard.press('Escape')
         expect(modal).to_be_hidden()
         self.assertFalse(original_trigger.evaluate('element => element.isConnected'))

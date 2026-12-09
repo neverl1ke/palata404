@@ -2369,7 +2369,8 @@ function initializeModalControls() {
     let previouslyOpen = [];
     const focusable = modal => Array.from(modal.querySelectorAll(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )).filter(element => !element.disabled && element.getClientRects().length > 0);
+    )).filter(element => !element.disabled && element.tabIndex >= 0
+        && element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible');
     const topModal = () => openOrder.at(-1);
     const closeModal = modal => {
         if (modal.id === 'custom-modal') closeCustomization();
