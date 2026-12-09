@@ -4,6 +4,9 @@
     const gateSides={AB:['A','B'],BC:['B','C']};
     const states=new WeakMap(),battles=new WeakMap();
     const objectRoom = id => id === '905' || id === '911';
+    const encounterRooms = { '903':'fixator', '906':'metronome', '912':'duo' };
+    const encounterRoomIds = { fixator:'903', metronome:'906', duo:'912' };
+    const startsInRoom = id => objectRoom(id) || Object.hasOwn(encounterRooms,id);
     let serial=0;
     const text=value=>typeof value==='string'||typeof value==='number'?String(value):'';
     function node(tag,className,content){const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=text(content);return el;}
@@ -145,13 +148,43 @@
     }
     function drawLocationArt(view){
         const location=node('figure','floor09-location-art'),image=document.createElement('img');
-        const patient=view.mode!=='trip',portrait=patient&&(view.room==='903'?'fixator':view.room==='906'?'metronome':null);
-        image.src=portrait?'assets/floor09/patient/'+portrait+'.png':'assets/floor09/hall-'+(patient?'patient':'trip')+'.png';
-        image.alt=portrait?(portrait==='fixator'?'Фіксатор':'Метроном')+' · звичайний образ':'Реабілітаційна зала · '+(patient?'Пацієнт':'Трип');
-        image.draggable=false;location.dataset.portrait=String(Boolean(portrait));
+        const patient=view.mode!=='trip';
+        image.src='assets/floor09/hall-'+(patient?'patient':'trip')+'.png';
+        image.alt='Реабілітаційна зала · '+(patient?'Пацієнт':'Трип');
+        image.draggable=false;
         const caption=node('figcaption','','Ви тут: '+text(view.room)+' · '+text(roomFor(view,view.room)?.name));
         location.append(image,caption);
         return location;
+    }
+    function roomBackdrop(id, mode) {
+        const image=node('img','floor09-room-backdrop');
+        image.src='assets/floor09/rooms/'+id+'-'+mode+'.webp';
+        image.alt='';
+        image.draggable=false;
+        return image;
+    }
+    function drawEncounterRoom(view, scene) {
+        const room=String(view.room), encounter=encounterRooms[room], trip=view.mode==='trip';
+        const stage=node('div','floor09-room-stage');
+        stage.dataset.floor09RoomStage=room;
+        stage.setAttribute('role','group');
+        stage.setAttribute('aria-label',roomFor(view,room)?.name || room);
+        stage.append(roomBackdrop(room,trip?'trip':'patient'));
+        if(trip) {
+            const actor=node('img','floor09-room-actor');
+            actor.src=battleArt[encounter];actor.alt=encounterNames[encounter];actor.draggable=false;
+            stage.append(actor);
+        } else if(encounter!=='duo') {
+            const portrait=node('figure','floor09-patient-photo'), image=node('img');
+            image.src='assets/floor09/patient/'+encounter+'.png';
+            image.alt=encounterNames[encounter]+' · звичайний образ';
+            image.draggable=false;
+            portrait.append(image,node('figcaption','',encounterNames[encounter]));
+            stage.append(portrait);
+        }
+        // Keep the story's original interactive element and its accessible description.
+        if(scene)stage.append(scene);
+        return stage;
     }
     function appendActions(state,host,actions){
         for(const action of actions){
@@ -169,17 +202,29 @@
         const label=state.selectedGate?'Перехід '+gateSides[state.selectedGate].join('/')
             :selected?.staffOnly?'913 · Службове вікно'
             :selected?selected.id+' · '+text(selected.name):'Кімната '+text(view.room);
-        if(!state.selectedGate)heading.append(node('p','floor09-kicker',here?'Ви тут':'Огляд кімнати'));
+        if(!state.selectedGate){
+            const staged=here&&Object.hasOwn(encounterRooms,String(view.room));
+            heading.append(node('p','floor09-kicker',staged?(view.mode==='trip'?'Трип':'Пацієнт'):here?'Ви тут':'Огляд кімнати'));
+        }
         const title=node('h2','floor09-room-title',label);title.tabIndex=-1;heading.append(title);sheet.append(heading);
         if(state.selectedGate){
             sheet.append(gateReason(view,state.selectedGate),button('До поточної кімнати '+text(view.room),
                 ()=>selectRoom(state,view.room),{floor09Current:''}));
             return sheet;
         }
-        let scene;
+        let scene,stage;
         if(here){
-            scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id),act:id=>act(state,id),visit:state.sceneVisit});
-            if(scene)sheet.append(scene);
+            scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id),act:id=>act(state,id),visit:state.sceneVisit,roomPainting:Object.hasOwn(encounterRooms,String(view.room))});
+            if(Object.hasOwn(encounterRooms,String(view.room))){
+                const finding=scene?.querySelector('.floor09-story-finding');
+                stage=drawEncounterRoom(view,scene);
+                sheet.prepend(stage);
+                if(view.mode==='patient'){
+                    const commission=globalThis.PalataFloor09Commissions?.render(view,{act:(id,anchor)=>act(state,id,anchor)});
+                    if(commission)sheet.append(commission);
+                }
+                if(finding)sheet.append(finding);
+            } else if(scene)sheet.append(scene);
         }
         if(selected&&!here){
             if(selected.staffOnly){
@@ -208,6 +253,14 @@
             row.append(talk);tasks.append(row);
         }
         const sceneActions=new Set(Array.from(scene?.querySelectorAll('[data-floor09-action]')||[],el=>el.dataset.floor09Action));
+        if(stage && String(view.room)==='912' && view.mode==='patient'){
+            const recording=view.actions?.find(action=>action.id==='record-apparatus');
+            if(recording?.enabled && typeof state.handlers.act==='function'){
+                const read=button(recording.label,()=>act(state,recording.id),{floor09Action:recording.id});
+                read.classList.add('floor09-recorder-action');
+                stage.append(read);sceneActions.add(recording.id);
+            }
+        }
         // Previewing a locked door from the map must not expose the current room's hidden clue.
         const clueAction = globalThis.PalataFloor09StoryUI?.clueAction(view.room);
         if(clueAction)sceneActions.add(clueAction);
@@ -222,6 +275,14 @@
             const card=node('section','floor09-encounter');card.dataset.floor09Encounter=text(encounter.id);card.append(node('h3','',encounter.name));
             const ready=packageReady(view,encounter),isHere=String(encounter.room)===String(view.room),b=button('Почати зустріч',()=>state.handlers.startEncounter?.(encounter.id),{floor09StartEncounter:text(encounter.id)});
             b.disabled=encounter.available!==true||!ready||!isHere||typeof state.handlers.startEncounter!=='function';card.append(b);
+            const purse=view.firstPayouts?.[encounter.id];
+            if(purse){
+                card.append(reason(view.clears?.[encounter.id]?'Відзнаку вже отримано.'
+                    :'Перша перемога: +'+purse.exp+' досвіду · +'+purse.silver+' срібла.','floor09-payout'));
+            }
+            if(isHere&&encounter.id==='duo'&&view.mode==='trip'&&view.commissions?.duo===3){
+                card.append(reason('Розшифрована стрічка: на перший натиск Фіксатора — упертися. На наступний сигнал — влучити у Метронома, поки вона не підсилила напарницю.','floor09-recording-hint'));
+            }
             if(encounter.reason)card.append(reason(encounter.reason));if(!isHere)card.append(reason('Потрібно перейти до кімнати '+text(encounter.room)+'.'));
             if(!ready)card.append(reason('Погоджений пакет бою ще не підключено.','floor09-package-note'));sheet.append(card);
         }
@@ -229,20 +290,32 @@
             const back=button('↑ Повернутися на 10-й поверх',()=>state.handlers.returnTo10?.(),{floor09Return:''});back.classList.add('floor09-return');back.disabled=view.canLeave!==true||typeof state.handlers.returnTo10!=='function';sheet.append(back);
             if(!view.canLeave&&view.leaveReason)sheet.append(reason(view.leaveReason));
         }
-        if(here&&!scene?.dataset.handledFloor09Action)sheet.append(drawLocationArt(view));
-        const notes=Array.isArray(view.notes)?view.notes:[];
+        if(here&&!stage&&!scene?.dataset.handledFloor09Action)sheet.append(drawLocationArt(view));
+        const notes=[...(Array.isArray(view.notes)?view.notes:[]),...(globalThis.PalataFloor09Commissions?.journal(view)||[])];
         if(notes.length){
-            const secondary=Boolean(scene?.dataset.handledFloor09Action);
+            const secondary=Boolean(stage||scene?.dataset.handledFloor09Action);
             const section=node(secondary?'details':'section','floor09-notes');
             section.append(node(secondary?'summary':'h3','',secondary?'Записи поверху ('+notes.length+')':'Записи'));
             const list=node('ul');
             for(const entry of notes){const li=node('li','',typeof entry==='string'?entry:entry.text);if(entry?.id)li.dataset.floor09Note=entry.id;list.append(li);}
             section.append(list);sheet.append(section);
         }
+        if(stage){
+            const ledger=node('div','floor09-room-ledger');
+            sheet.tabIndex=-1;
+            ledger.setAttribute('role','region');
+            ledger.setAttribute('aria-label','Дії та записи кімнати');
+            ledger.tabIndex=0;
+            for(const child of [...sheet.children])if(child!==stage)ledger.append(child);
+            const encounterCard=ledger.querySelector('.floor09-encounter');
+            if(view.mode==='trip'&&encounterCard)heading.after(encounterCard);
+            sheet.append(ledger);
+        }
         return sheet;
     }
     function draw(state){
         const old=state.root.querySelector('.floor09-paper'),scrollTop=state.resetScroll?0:old?.scrollTop||0;
+        const ledgerTop=state.resetScroll?0:old?.querySelector('.floor09-room-ledger')?.scrollTop||0;
         const focused=state.root.contains(document.activeElement)?document.activeElement.dataset:{};
         const focusedAction=focused.floor09Action,focusedStoryObject=focused.floor09StoryObject;
         state.reasonSerial=0;state.resetScroll=false;
@@ -251,8 +324,11 @@
         const body = state.root.querySelector('.floor09-body');
         const paper = drawRoom(state);
         state.root.toggleAttribute('data-object-room', Boolean(paper.querySelector('.floor09-knocks')));
+        state.root.toggleAttribute('data-staged-room',Boolean(paper.querySelector('[data-floor09-room-stage]')));
         body.replaceChildren(drawPlan(state), paper);
         paper.scrollTop = scrollTop;
+        const ledger=paper.querySelector('.floor09-room-ledger');
+        if(ledger)ledger.scrollTop=ledgerTop;
         attachGateScroll(state, paper);
         setPanel(state, state.panel);
         if(focusedAction && body.querySelector('.floor09-note-in-hand')) {
@@ -275,18 +351,18 @@
         if(!state||!host.contains(state.root)){
             removeGateScroll(state);
             const root=node('section','floor09-ui');root.setAttribute('aria-label','Дев’ятий поверх');root.dataset.floor09Ui='';
-            state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:objectRoom(String(view.room))?'room':'plan',sceneVisit:{},reasonSerial:0};states.set(host,state);
+            state={root,host,view,handlers,prefix:'floor09-'+(++serial),selected:String(view.room||'901'),panel:startsInRoom(String(view.room))?'room':'plan',sceneVisit:{},reasonSerial:0};states.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · план відділення'),node('h1','','9-й поверх'));state.location=node('p','floor09-location');identity.append(state.location);header.append(identity);
             root.append(header);
             const tabs=node('nav','floor09-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','План і кімната');for(const [id,label]of [['plan','План'],['room','Кімната й дії']]){const tab=button(label,()=>selectPanel(state,id),{floor09Panel:id});tab.id=state.prefix+'-tab-'+id;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',state.prefix+'-'+id);tabs.append(tab);}tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const panel=event.key==='Home'?'plan':event.key==='End'?'room':state.panel==='plan'?'room':'plan';selectPanel(state,panel);tabs.querySelector('[data-floor09-panel="'+panel+'"]').focus();});root.append(tabs,node('div','floor09-body'));state.message=reason('','floor09-message');state.message.setAttribute('role','status');state.message.setAttribute('aria-live','polite');root.append(state.message);host.replaceChildren(root);
         }
         const changed=String(state.view.room)!==String(view.room);state.view=view;state.handlers=handlers;
-        if(changed){state.sceneVisit={};if(objectRoom(String(view.room)))state.panel='room';}
+        if(changed){state.sceneVisit={};if(startsInRoom(String(view.room)))state.panel='room';}
         if(changed||!roomFor(view,state.selected)){state.selected=String(view.room||'901');state.selectedGate=null;state.resetScroll=true;}
         state.root.dataset.mode=view.mode==='trip'?'trip':'patient';state.root.dataset.active=String(view.active!==false);
         const current=roomFor(view,view.room);state.location.textContent=(view.mode==='trip'?'Трип':'Пацієнт')+' · '+text(view.room)+(current?.name?' · '+current.name:'');
         const message=text(view.message);
-        const locationOnly=objectRoom(String(view.room)) && message===text(current?.name)+'.';
+        const locationOnly=startsInRoom(String(view.room)) && message===text(current?.name)+'.';
         state.message.textContent=locationOnly?'':message;state.message.hidden=locationOnly||!message;
         draw(state);return state.root;
     }
@@ -309,7 +385,7 @@
         sisters.src=battleArt.duo;
         sisters.alt='Фіксатор і Метроном простягають руки одне до одного';
         sisters.draggable=false;
-        scene.append(sisters);
+        scene.append(roomBackdrop('912','trip'),sisters);
 
         const moment=node('div','floor09-duo-prelude-moment');
         const hands=node('figure','floor09-duo-prelude-hands');
@@ -391,6 +467,22 @@
         put(time, remaining.toFixed(1).replace('.', ',') + ' с');
         if (Number.isFinite(cue.dueAt)) time.dateTime = new Date(cue.dueAt).toISOString();
     }
+    function addDuoArtTargets(art,state,host){
+        const pair=node('div','floor09-pair-figures');
+        pair.setAttribute('role','group');
+        pair.setAttribute('aria-label','Оберіть суперника на зображенні');
+        state.figureTargets=new Map();
+        for(const id of ['fixator','metronome']){
+            const hit=button('',()=>{
+                state.selected=id;
+                renderBattle(host,state.view,state.handlers);
+            },{floor09ActorTarget:id});
+            hit.setAttribute('aria-label','Обрати на зображенні: '+encounterNames[id]);
+            hit.append(node('span','',encounterNames[id]));
+            state.figureTargets.set(id,hit);pair.append(hit);
+        }
+        art.append(pair);
+    }
 
     function renderBattle(host,view={},handlers={}){
         if(!host?.replaceChildren)throw new TypeError('Floor09 battle UI requires a host element.');
@@ -402,10 +494,21 @@
             const root=node('section','floor09-ui floor09-battle');root.dataset.floor09Battle='';root.dataset.duo=String(duo);root.setAttribute('aria-label','Бій на дев’ятому поверсі');
             state={root,id:view.id,view,handlers,selected:null,enemyNodes:new Map(),artPath:null};battles.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · 9-й поверх · Трип'));state.title=node('h1');identity.append(state.title);header.append(identity);state.player=meter('Здоров’я гравця');header.append(state.player.box);root.append(header);
-            const body=node('div','floor09-battle-body'),art=node('figure','floor09-battle-art');state.image=document.createElement('img');state.image.draggable=false;state.image.decoding='async';state.artMissing=reason('Погоджений образ зустрічі недоступний.','floor09-package-note');state.artMissing.hidden=true;state.image.addEventListener('error',()=>{state.image.hidden=true;state.artMissing.hidden=false;});art.append(state.image,state.artMissing);body.append(art);
+            const body=node('div','floor09-battle-body'),art=node('figure','floor09-battle-art');state.image=document.createElement('img');state.image.draggable=false;state.image.decoding='async';state.artMissing=reason('Погоджений образ зустрічі недоступний.','floor09-package-note');state.artMissing.hidden=true;state.image.addEventListener('error',()=>{state.image.hidden=true;state.artMissing.hidden=false;});art.append(state.image,state.artMissing);
+            const arena=encounterRoomIds[encounter]||encounter;
+            if(Object.hasOwn(encounterRooms,arena)){
+                art.dataset.arena=arena;art.prepend(roomBackdrop(arena,'trip'));
+            }
+            if(duo)addDuoArtTargets(art,state,host);
+            body.append(art);
             const controls=node('section','floor09-battle-controls');controls.setAttribute('aria-label','Стан бою та дії');const scroll=node('div','floor09-battle-scroll');
             state.cue=node('section','floor09-cue');state.cue.dataset.floor09Cue='';state.cue.setAttribute('aria-label','Сигнал суперника');state.cueName=node('strong');state.countdown=node('time','floor09-cue-countdown');state.countdown.dataset.floor09Countdown='';state.countdown.setAttribute('aria-hidden','true');state.cueHelp=reason('');state.cue.append(state.cueName,state.countdown,state.cueHelp);scroll.append(state.cue);
             state.support=reason('','floor09-support');scroll.append(state.support);
+            state.brace=button('Упертися',()=>{if(state.view.canBrace)state.handlers.battleAction?.({type:'brace'});},{floor09BattleAction:'brace'});
+            state.brace.hidden=true;state.braceLabel=node('span','','Упертися');
+            state.brace.replaceChildren(state.braceLabel,node('small','','½ шкоди · +2 с'));
+            state.cueHelp.id='floor09-brace-hint-'+(++serial);
+            state.brace.setAttribute('aria-describedby',state.cueHelp.id);
             const enemies=node('div','floor09-targets');enemies.setAttribute('role','group');enemies.setAttribute('aria-label','Оберіть ціль');state.enemies=enemies;scroll.append(enemies);
             if (duo) scroll.append(state.cue);
             state.status=reason('','floor09-battle-status');state.status.setAttribute('role','status');state.status.setAttribute('aria-live','polite');scroll.append(state.status);
@@ -413,7 +516,7 @@
             state.readiness=reason('','floor09-battle-readiness');controls.append(state.readiness);
             const footer=node('footer','floor09-battle-actions');state.attack=button('Атакувати',()=>{const latest=state.view;if(latest.attackAvailable&&state.selected&&latest.enemies?.some(enemy=>enemy.id===state.selected&&enemy.alive))state.handlers.battleAction?.({type:'attack',target:state.selected});},{floor09BattleAction:'attack'});state.attack.classList.add('floor09-primary');
             state.reload=button('Перезарядити',()=>{if(state.view.reloadAvailable)state.handlers.battleAction?.({type:'reload'});},{floor09BattleAction:'reload'});state.reload.hidden=true;
-            state.retreat=button('Відступити',()=>state.handlers.battleAction?.({type:state.ended?'continue':'retreat'}),{floor09BattleAction:'retreat'});footer.append(state.attack,state.reload,state.retreat);controls.append(footer);body.append(controls);root.append(body);state.announcer=node('p','floor09-announcer');state.announcer.setAttribute('role','alert');state.announcer.setAttribute('aria-atomic','true');root.append(state.announcer);host.replaceChildren(root);
+            state.retreat=button('Відступити',()=>state.handlers.battleAction?.({type:state.ended?'continue':'retreat'}),{floor09BattleAction:'retreat'});footer.append(state.attack,state.brace,state.reload,state.retreat);controls.append(footer);body.append(controls);root.append(body);state.announcer=node('p','floor09-announcer');state.announcer.setAttribute('role','alert');state.announcer.setAttribute('aria-atomic','true');root.append(state.announcer);host.replaceChildren(root);
         }
         state.view=view;state.handlers=handlers;
         const ended=Boolean(view.report||view.result||view.outcome),victory=(view.report?.outcome||view.result?.outcome||view.outcome)==='victory';state.ended=ended;state.root.dataset.phase=text(view.phase);state.root.dataset.outcome=ended?(victory?'victory':'defeat'):'';
@@ -449,6 +552,11 @@
             health(entry.hp, enemy.hp, enemy.maxHp);
             entry.button.disabled = !enemy.alive || ended;
             entry.button.setAttribute('aria-pressed', String(state.selected === enemy.id));
+            const figure=state.figureTargets?.get(enemy.id);
+            if(figure){
+                figure.hidden=ended||!enemy.alive;
+                figure.setAttribute('aria-pressed',String(state.selected===enemy.id));
+            }
             put(entry.status, !enemy.alive ? 'Подолано' : (enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль') + ' · звичайне влучання: −' + enemy.normalHit + ' HP');
             entry.button.dataset.guarded = String(Boolean(enemy.guarded));
         }
@@ -480,13 +588,16 @@
             const title = cue.name || (cue.kind === 'press' ? 'Фіксатор готує натиск' : 'Метроном подає сигнал');
             put(state.cueName, title);
             put(state.cueHelp, cue.interruptible ? 'Влучіть у Метронома до завершення сигналу, щоб перервати його.'
-                : 'Дочекайтеся відкриття після натиску.');
+                : 'Упор удвічі зменшує шкоду від натиску. Наступна атака — за 2 с після контакту.');
             if (cue.dueAt > now) {
                 const boostNotice = duo && cue.boosted ? duoNotes.boosted.label + '. ' : '';
                 announceBattleCue(state, cue.id, title + '. ' + boostNotice + state.cueHelp.textContent);
             }
         }
         state.support.hidden = duo || !view.supportReady || ended;
+        state.brace.hidden=ended||cue?.kind!=='press';
+        state.brace.disabled=!view.canBrace||typeof handlers.battleAction!=='function';
+        put(state.braceLabel,cue?.braced?'Упор утримано':'Упертися');
         put(state.support, 'Підсилення готове: наступний натиск Фіксатора буде сильнішим.');
         const message = view.message || view.lastEvent?.message || (!ended && !view.attackAvailable && view.cooldownMs > 0
             ? 'До наступної атаки: ' + Math.ceil(view.cooldownMs / 100) / 10 + ' с.' : '');
@@ -507,12 +618,12 @@
                 node('h2', '', report.title || (victory ? 'Перемога' : 'Бій завершено')),
                 node('p', '', roster.join(' · '))
             );
-            const keyEvents = duo ? globalThis.buildFloor09KeyEvents?.(report.floor09KeyEvents) : null;
-            if (keyEvents) state.result.append(keyEvents);
+            if (report.reward) state.result.append(node('p','floor09-result-reward',report.reward));
             const receipt = view.receipt || report.receipt;
             if (receipt) state.result.append(node('p', 'floor09-receipt', 'Відзнака: ' + text(receipt)));
-            if (report.reward) state.result.append(node('p', '', report.reward));
             if (report.message) state.result.append(node('p', '', report.message));
+            const keyEvents = duo ? globalThis.buildFloor09KeyEvents?.(report.floor09KeyEvents) : null;
+            if (keyEvents) state.result.append(keyEvents);
         }
         updateBattleClock(host,view);
         return state.root;

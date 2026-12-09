@@ -1,0 +1,138 @@
+/* Use the same room painting on arrival and in its encounter. The portraits
+   are the original patient photographs and transparent Trip illustrations. */
+.floor09-ui[data-staged-room] {
+    display: grid;
+    grid-template: "identity tabs" auto "body body" minmax(0,1fr) "notice notice" auto / 1fr auto;
+    gap: 8px 12px;
+}
+[data-staged-room] .floor09-header { grid-area: identity; border-bottom: 0; padding: 0; }
+[data-staged-room] .floor09-tabs { grid-area: tabs; display: flex; align-self: center; }
+[data-staged-room] .floor09-tabs button { flex: 0 0 auto; }
+[data-staged-room] .floor09-body { grid-area: body; display: block; }
+[data-staged-room] .floor09-message { grid-area: notice; }
+[data-staged-room] .floor09-plan { height: 100%; }
+[data-staged-room][data-panel=room] .floor09-plan,
+[data-staged-room][data-panel=plan] .floor09-paper { display: none; }
+[data-staged-room][data-panel=room] .floor09-location { display: none; }
+[data-staged-room][data-panel=room] .floor09-paper {
+    height: 100%; display: grid; grid-template-columns: minmax(0,1fr) minmax(286px,31%);
+    padding: 0; margin: 0; border: 1px solid #7b684b; overflow: hidden; scrollbar-gutter: auto;
+}
+.floor09-room-stage,.floor09-battle-art,.floor09-duo-prelude-scene {
+    position: relative; isolation: isolate; min-width: 0; min-height: 0; overflow: hidden; background: #37382e;
+}
+.floor09-room-stage > .floor09-room-backdrop,
+.floor09-battle-art > .floor09-room-backdrop,
+.floor09-duo-prelude-scene > .floor09-room-backdrop {
+    position: absolute; z-index: -1; inset: 0; display: block; width: 100%; height: 100%;
+    object-fit: cover; object-position: 56% center; pointer-events: none;
+}
+[data-floor09-room-stage="906"] > .floor09-room-backdrop,
+[data-floor09-room-stage="912"] > .floor09-room-backdrop { object-position: 66% center; }
+.floor09-room-stage > .floor09-room-actor,
+.floor09-battle-art > img:not(.floor09-room-backdrop),
+.floor09-duo-prelude-scene > img:not(.floor09-room-backdrop) {
+    display: block; position: absolute; inset: 5% 0 3%; width: 100%; height: 92%;
+    object-fit: contain; object-position: center bottom;
+    filter: drop-shadow(3px 6px 4px #231a1173); pointer-events: none;
+}
+.floor09-patient-photo {
+    position: absolute; right: 3.5%; bottom: 4%; margin: 0;
+    display: flex; flex-direction: column; align-items: stretch;
+    width: clamp(80px,22%,188px); height: 38%; max-height: 243px;
+    padding: 7px 7px 4px;
+    background: #dac9a5 url('assets/ui/documents/weapon-paper-fine-portrait.webp') center / cover;
+    border: 1px solid #ac9767; box-shadow: 3px 5px 9px #21190eb5;
+    transform: rotate(2deg);
+}
+.floor09-patient-photo::after {
+    content: ""; position: absolute; left: 3%; top: -7%; width: 24%; height: 36%;
+    background: url('assets/ui/documents/paperclip.png') top left / contain no-repeat; pointer-events: none;
+}
+.floor09-patient-photo img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: center 12%; }
+.floor09-patient-photo figcaption { padding: 2px 0; color: #3c2f22; text-align: center; font: 18px/1.25 'Palata Hand',cursive; }
+.floor09-room-stage > .floor09-story { position: absolute; inset: 0; margin: 0; padding: 0; pointer-events: none; }
+.floor09-room-stage .floor09-story-stage { height: 100%; background: none; border: 0; overflow: visible; }
+.floor09-room-stage .floor09-story-stage::after,.floor09-room-stage .floor09-story-detail { display: none; }
+.floor09-room-stage .floor09-story-object { pointer-events: auto; }
+.floor09-room-stage .floor09-story-exam > .floor09-story-object {
+    left: 5%; bottom: 7%; width: clamp(140px,29%,240px);
+}
+.floor09-room-stage .floor09-story-positions { inset: auto auto 6% 5%; gap: 6px; }
+.floor09-room-ledger {
+    min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+    padding: clamp(12px,1.65vw,25px); border-left: 3px double #9c855d;
+    background: #f3e6c9 url('assets/ui/documents/weapon-paper-fine-portrait.webp') center top / cover;
+}
+.floor09-room-ledger > :is(section,details) { margin: 15px 0 0; padding: 12px 0 0; border-top: 1px solid #9f825c; }
+.floor09-room-ledger > :is(.floor09-story-finding,.floor09-encounter) { padding: 10px; }
+.floor09-room-ledger > .floor09-notes > summary { min-height: 44px; padding: 8px 0; cursor: pointer; }
+.floor09-room-ledger:focus-visible,.floor09-room-ledger summary:focus-visible {
+    outline: 3px solid #815238; outline-offset: -3px;
+}
+.floor09-battle-body { grid-template-columns: minmax(0,1.4fr) minmax(340px,1fr); }
+.floor09-battle[data-outcome]:not([data-outcome=""]) :is(.floor09-targets,.floor09-battle-status) { display: none; }
+.floor09-battle-result { margin: 0; }
+.floor09-result-reward { font-weight: 700; }
+.floor09-cue [data-floor09-battle-action=brace] { grid-column: 1/-1; justify-self: start; }
+@container floor09 (max-width:760px) {
+    [data-staged-room][data-panel=room] .floor09-paper { grid-template-columns: minmax(0,1.2fr) minmax(190px,1fr); }
+    .floor09-room-ledger { padding: 9px 10px; }
+    .floor09-room-ledger h2 { font-size: 17px; }
+    .floor09-room-ledger > :is(section,details) { margin-top: 8px; padding-top: 7px; }
+    .floor09-room-stage .floor09-story-exam > .floor09-story-object { left: 5%; width: 47%; bottom: 7%; min-height: 44px; padding: 5px 7px; gap: 2px; }
+    .floor09-room-stage .floor09-story-card-index,.floor09-room-stage .floor09-story-card-rule { display: none; }
+    .floor09-room-stage .floor09-story-card-name { font-size: 13px; }
+    .floor09-room-stage .floor09-story-card-verb { font-size: 12px; }
+    .floor09-battle .floor09-battle-body { grid-template-columns: minmax(130px,.7fr) minmax(0,1.3fr); }
+}
+@container floor09 (max-height:400px) {
+    [data-staged-room] .floor09-identity h1 { font-size: 19px; }
+    [data-staged-room] .floor09-tabs button { padding: 5px 8px; font-size: 13px; }
+    .floor09-patient-photo { min-height: 85px; padding: 4px 4px 1px; }
+    .floor09-patient-photo figcaption { font-size: 15px; }
+}
+@container floor09 (max-width:430px) {
+    [data-staged-room][data-panel=room] .floor09-paper { grid-template-columns: 1fr; grid-template-rows: minmax(110px,.9fr) minmax(140px,1fr); }
+    .floor09-battle .floor09-battle-body { grid-template-columns: 1fr; }
+    .floor09-room-ledger { border-left: 0; border-top: 2px solid #9c855d; }
+}
+.floor09-room-stage[data-floor09-room-stage="906"] > .floor09-room-backdrop,
+.floor09-room-stage[data-floor09-room-stage="912"] > .floor09-room-backdrop { object-position: 86% center; }
+[data-floor09-room-stage="906"] .floor09-patient-photo { left: 3.5%; right: auto; transform: rotate(-2deg); }
+.floor09-payout,.floor09-recording-hint { margin: 7px 0 0; color: #543b25; font-size: 13px; line-height: 1.35; }
+.floor09-recording-hint { padding: 7px 0 0; border-top: 1px solid #b09872; }
+.floor09-battle-art { container: floor09-battle-art / size; }
+.floor09-pair-figures {
+    position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%);
+    /* Same intrinsic ratio and base line as the contained duo artwork above. */
+    width: min(100cqw, calc(92cqh * .70643)); aspect-ratio: 1054 / 1492; pointer-events: none;
+}
+.floor09-pair-figures > .floor09-button {
+    position: absolute; top: 5%; bottom: 0; width: 48%; padding: 0; border: 0;
+    background: none; border-radius: 0; pointer-events: auto; outline-offset: -4px;
+}
+.floor09-pair-figures > .floor09-button:first-child { left: 0; }
+.floor09-pair-figures > .floor09-button:last-child { right: 0; }
+.floor09-pair-figures > .floor09-button:hover:not(:disabled) { background: none; }
+.floor09-pair-figures > .floor09-button:focus-visible { outline: 2px dashed #ffe5a6; }
+.floor09-pair-figures > .floor09-button span {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    color: #f4ebce; background: #25251eed; padding: 3px 7px; border: 1px solid #ac9978;
+    font: 13px/1.3 var(--document-font,monospace); white-space: nowrap;
+}
+.floor09-pair-figures > [aria-pressed=true] span { border-color: #ffe2a0; color: #fff1cf; box-shadow: inset 0 -2px #d4ac66; }
+.floor09-battle-actions [data-floor09-battle-action=brace] { line-height: 1.12; }
+.floor09-battle-actions [data-floor09-battle-action=brace] small { display: block; margin-top: 3px; }
+@container floor09-battle-art (max-width:230px) {
+    .floor09-pair-figures > .floor09-button span { font-size: 10px; padding: 1px 3px; }
+}
+.floor09-room-stage .floor09-recorder-action {
+    position: absolute; right: 4%; top: 52%; width: clamp(136px,26%,205px); min-height: 44px;
+    border-image: var(--ward-enamel); background: #e8d6b7; color: #34291d;
+    box-shadow: 2px 3px 8px #1c171c80; font-size: 14px;
+}
+.floor09-ui[data-mode=trip] .floor09-room-stage :is(.floor09-story-object:disabled,.floor09-story-positions) { display: none; }
+.floor09-battle-art:is([data-arena="906"],[data-arena="912"]) > .floor09-room-backdrop,
+.floor09-duo-prelude-scene > .floor09-room-backdrop { object-position: 82% center; }
+.floor09-battle[data-outcome]:not([data-outcome=""]) .floor09-pair-figures { display: none; }

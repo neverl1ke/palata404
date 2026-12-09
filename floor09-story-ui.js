@@ -243,7 +243,8 @@
         root.setAttribute('aria-label',room==='903'?'Кушетка та картка огляду':room==='907'?'Стіл і картка вправи':'Два місця в кабінеті апаратної терапії');
         const patient=view.mode==='patient',story=view.story||{},descriptionId='floor09-story-description-'+(++serial);
         if(room==='903'){
-            const found=story.fixator===true,stage=node('div','floor09-story-stage floor09-story-exam');stage.append(crop('couch',view.mode,'Кушетка для функціонального огляду'));
+            const found=story.fixator===true,stage=node('div','floor09-story-stage floor09-story-exam');
+            if(!handlers.roomPainting)stage.append(crop('couch',view.mode,'Кушетка для функціонального огляду'));
             const card=objectButton('exam-couch','Оглянути картку біля кушетки',found,patient,handlers,descriptionId);
             card.append(node('span','floor09-story-card-index','903 / ФУНКЦІОНАЛЬНИЙ ОГЛЯД'),node('strong','floor09-story-card-name','Картка Фіксатора'),node('span','floor09-story-card-rule'),node('span','floor09-story-card-verb',found?'Оглянуто':'Оглянути запис'));
             stage.append(card);root.append(stage);
@@ -259,7 +260,8 @@
             const description=node('p','floor09-story-sr-only',found?'Запис збережено.':patient?'Огляньте позначки на картці вправи.':'Картку вправи можна оглянути у стані Пацієнта.');description.id=descriptionId;root.append(description);
             if(found)root.append(finding('metronome','Три ритмічні позначки. Третю перекреслено навскіс.'));
         }else{
-            const stage=node('figure','floor09-story-stage floor09-story-paired');stage.append(crop('places',view.mode,'Два сусідні місця біля стіни'));
+            const stage=node('figure','floor09-story-stage floor09-story-paired');
+            if(!handlers.roomPainting)stage.append(crop('places',view.mode,'Два сусідні місця біля стіни'));
             const positions=node('div','floor09-story-positions');positions.setAttribute('aria-label','Два місця');
             for(const caption of ['Місце I','Місце II'])positions.append(node('span','floor09-story-position',caption));stage.append(positions);root.append(stage);
         }
