@@ -1235,10 +1235,10 @@ function trailDestination(){
  return state.flags.reserveKnown?null:'collector';
 }
 function updateTrailInvite(){
- if(!trailInvite)return;
+ const hud=trailInvite?.closest?.('.hospital-hud');
+ if(!hud)return;
  const destination=trailDestination();
  trailInvite.hidden=!destination;
- const hud=trailInvite.closest('.hospital-hud');
  hud.dataset.firstTrail=String(destination==='A'&&state.mode==='patient');
  hud.dataset.switchClue=String(!destination&&state.room==='ward404'&&state.mode==='patient'&&!floor09Active()
   &&state.flags.doorKnown&&state.flags.reserveKnown&&!state.flags.unlockB&&!isBattleActive&&!state.bookmarkedJob);
