@@ -277,7 +277,7 @@
             b.disabled=encounter.available!==true||!ready||!isHere||typeof state.handlers.startEncounter!=='function';card.append(b);
             const purse=view.firstPayouts?.[encounter.id];
             if(purse){
-                card.append(reason(view.clears?.[encounter.id]?'Відзнаку вже отримано.'
+                card.append(reason(view.clears?.[encounter.id]?'Повторна зустріч · без виплати досвіду й срібла.'
                     :'Перша перемога: +'+purse.exp+' досвіду · +'+purse.silver+' срібла.','floor09-payout'));
             }
             if(isHere&&encounter.id==='duo'&&view.mode==='trip'&&view.commissions?.duo===3){
