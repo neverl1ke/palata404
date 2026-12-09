@@ -91,7 +91,7 @@ test('container intake isolates a verified broken seal, keeps it across reload, 
 
 test('case 46 files the right room after hand-in and keeps the redirect distinct from older two-document cases',()=>{
  let s=E.initial();accept(s,'k3');move(s,'procedure');work(s,'job:copies','readSources');
- rejected(s,{type:'work',id:'job:copies',op:'routeCopy',value:'407'});
+ rejected(s,{type:'work',id:'job:copies',op:'submit',value:'407'});
  solve(s,'job:copies');a.deepEqual(E.roomEffects(s,'ward406'),[]);
  move(s,'nurse');apply(s,{type:'action',id:'claim:k3'});s=E.restore(clone(s));
  a.equal(E.roomEffects(s,'nurse').find(e=>e.id==='case46Register').route,'ward406');

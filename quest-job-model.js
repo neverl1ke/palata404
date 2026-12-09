@@ -451,12 +451,14 @@ function operate(s,actionId,op,value){
   if(op==='readSources'){w.sourcesRead=true;return ok('Три исходных документа дела открыты. Их копии доступны в материалах поручения.');}
   if(!w.sourcesRead)return fail('Сначала откройте исходные документы дела.');
   if(job.done?.copies)return fail('Лист сверки уже подтверждён.');
-  if(op==='routeCopy')return fail(value==='407'?'Ячейка 407 указана только в спорной копии. Найдите палату в направлении и листе процедуры. Черновик сохранён.':'Сверьте номер ячейки с первичными документами.');
   if(op==='conclude'){
    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='choice,field'||typeof value.field!=='string'||typeof value.choice!=='string'||!Object.hasOwn(caseChoiceIds,value.field)||!caseChoiceIds[value.field].includes(value.choice))return fail('Выберите допустимый вывод для указанного поля дела.');
    w.conclusions[value.field]=value.choice;return ok('Вывод выбран и сохранён в черновике. Проверьте весь акт, когда будете готовы.');
   }
   if(op==='submit'){
+   // A previously opened revision-3 worksheet can still be filed without
+   // sending the new tray value. Such a sheet uses its original source ward.
+   if(value!==undefined&&value!=='406')return fail(value==='407'?'Ячейка 407 указана только в спорной копии. Найдите палату в направлении и листе процедуры. Черновик сохранён.':'Сверьте номер ячейки с первичными документами.');
    const missing=b.issues.filter(issue=>!Object.hasOwn(w.conclusions,issue.id));
    if(missing.length)return fail('Выберите вывод: '+missing.map(issue=>issue.title.toLowerCase()).join(', ')+'. Остальные выбранные выводы сохранены.');
    if(!caseAnswer(w)){

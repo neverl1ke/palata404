@@ -378,7 +378,7 @@ function render(host,options){
   stampHandle.append(deskObject('stamp'));
   const hint=node('div','workbench-filing-label');hint.append(node('strong','','Куда подшить исправление?'),node('small','','Нажмите на ячейку или перетащите на неё штамп.'));
   const destinations=['406','407'].map(room=>{
-   const target=button('Палата '+room,room==='406'?'submit':'routeCopy',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Проштамповать исправление для палаты '+room});
+   const target=button('Палата '+room,'submit',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Проштамповать исправление для палаты '+room});
    target.dataset.routeTray=room;
    return {element:target,drop:()=>target.click()};
   });
