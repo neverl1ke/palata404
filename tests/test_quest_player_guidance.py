@@ -130,7 +130,7 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
             card.get_by_role('button', name='Показать на карте').tap()
             self.plan()
             self.assert_target_exposed_without_test_scroll(giver)
-            self.assertEqual(self.progress(), before)
+            self.assertEqual(self.progress(), {**before, 'bookmarkedJob': identifier})
             self.assertEqual(self.ledger(), economic)
             self.room(giver)
             order = self.giver_actions()

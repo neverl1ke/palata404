@@ -49,6 +49,10 @@ try{
   }else rewardRecoveryError=true;
  }
 }catch(_){rewardRecoveryError=true;}
+if(state.bookmarkedJob){
+ focusQuest=state.bookmarkedJob;
+ tab=E.jobs[focusQuest].giver;
+}
 function syncCargo(){
  for(const item of inventory)if(item.category==='quest'&&questKeyNotes[item.name])item.desc=questKeyNotes[item.name];
  inventory=inventory.filter(x=>!x.questCargo);
@@ -127,7 +131,7 @@ function enterFloor09(event){
  if(!result.ok)return floor09Feedback(result.message);
  if(!commitFloor09({floor09:result.state}))return floor09Feedback('Не вдалося зберегти спуск. Ви залишилися на десятому поверсі.');
  closeOtherModals([]);
- locationView=false;interaction=null;focusQuest=null;focusRoom=null;
+ locationView=false;interaction=null;focusQuest=state.bookmarkedJob||null;focusRoom=null;
  floor09Message=result.message;floor09ShowingReport=false;
  refresh();
  return true;
@@ -635,8 +639,21 @@ function renderTasks(){
   if(!r.pending&&(!r.done||r.repeat)){
    const g=guideFor(r.id);body.append(window.PalataQuestJournal.nextStep(g,E.rooms[g.room]?.[1]||'продолжение маршрута'));
    if(g.room){
-    const control=button('Показать на карте',()=>showQuestTarget(r.id));control.className='quest-journal-primary';
+    const activeJob=Boolean(state.jobs[r.id]?.active);
+    const control=button('Показать на карте',()=>showQuestTarget(r.id,activeJob));control.className='quest-journal-primary';
+    if(activeJob)control.title='Сохранить закладку и показать текущую точку поручения.';
     const icon=document.createElement('img');icon.src='assets/icons/map.svg';icon.alt='';control.prepend(icon);actions.append(control);
+    if(r.id===state.bookmarkedJob){
+     const unpin=button('Снять закладку',()=>{
+      if(!saveJobBookmark(null)){showCustomToast('Не удалось сохранить изменение закладки.');return;}
+      if(focusQuest===r.id)focusQuest=null;
+      renderTasks();
+      journal.list.querySelector('[data-quest-id="'+r.id+'"] .quest-journal-toggle')?.focus({preventScroll:true});
+     });
+     unpin.dataset.questUnpin=r.id;
+     unpin.className='quest-dossier-launch';
+     actions.append(unpin);
+    }
    }
    if(g.needsModeChange){const change=document.createElement('div');change.className='quest-journal-mode-change';switchHint(change,g);more.append(change);}
    if(g.hint){const hint=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');label.textContent='Дополнительная подсказка';text.textContent=g.hint;hint.append(label,text);more.append(hint);}
@@ -648,7 +665,7 @@ function renderTasks(){
   more.append(detail);
   body.append(actions,more);
   const status=r.pending?'Продолжение':r.done?'Поручение выполнено':r.active&&E.ready(state,r.id)?'Готово к сдаче':r.active&&r.progress?'В работе · '+r.progress:r.active||tab==='story'?'В работе':'Можно взять';
-  journal.append({...r,status},body,index===0&&!r.done&&!r.pending);
+  journal.append({...r,status:r.id===state.bookmarkedJob?'Закладка · '+status:status},body,index===0&&!r.done&&!r.pending);
  });
  tasks.querySelectorAll('[data-quest-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.questTab===tab)));
  tasks.querySelectorAll('[data-task-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.taskMode===mode)));
@@ -707,14 +724,27 @@ function centerMapTarget(keyboard=false){
   if(keyboard)pin?.focus({preventScroll:true});
  });
 }
-function centerC1Target(keyboard=false){if(earlyStoryGuide())centerMapTarget(keyboard);}
+function centerGuidedTarget(keyboard=false){if(earlyStoryGuide()||state.bookmarkedJob)centerMapTarget(keyboard);}
 function leaveRoomForMap(){
  const keyboard=document.activeElement?.matches(':focus-visible');
- interaction=null;locationView=false;renderMap();centerC1Target(keyboard);
+ interaction=null;locationView=false;renderMap();centerGuidedTarget(keyboard);
 }
-function showQuestTarget(id){
+function saveJobBookmark(id){
+ if(protectedSave||rewardRecoveryError||!modelReady||!profileWritesAllowed()||restoringRaid)return false;
+ if(id!==null&&!state.jobs[id]?.active)return false;
+ if((state.bookmarkedJob||null)===id)return true;
+ if(pendingQuestReward&&!saveGameProgress())return false;
+ const next={...state,raid:checkpoint()};
+ if(id===null)delete next.bookmarkedJob;else next.bookmarkedJob=id;
+ if(!safeStorageSet(key,JSON.stringify(next)))return false;
+ state=next;
+ return true;
+}
+function showQuestTarget(id,bookmark=false){
  const keyboard=document.activeElement?.matches(':focus-visible');
- focusQuest=id;focusRoom=null;notice='Точка задания подсвечена. ';toggleMapModal(true);
+ focusQuest=id;focusRoom=null;
+ notice=bookmark?(saveJobBookmark(id)?'Поручение закреплено в журнале. ':'Не удалось сохранить закладку. '):'Точка задания подсвечена. ';
+ toggleMapModal(true);
  centerMapTarget(keyboard);
 }
 function openDossier(id){
@@ -873,7 +903,8 @@ function talkToStaff(action){
     locationScreen.querySelector('.quest-room-tools button'),
   onConfirm:()=>{
    const previous=focusQuest;
-   focusQuest=verb==='accept'?id:focusQuest===id?null:focusQuest;
+   if(verb==='accept')focusQuest=state.bookmarkedJob||id;
+   else if(verb==='claim'&&focusQuest===id)focusQuest=state.bookmarkedJob===id?null:state.bookmarkedJob||null;
    const ok=dispatch({type:'action',id:action});
    if(!ok)focusQuest=previous;
    return ok?{ok:true}:{ok:false,message:'Действие не подтверждено. Проверьте сообщение о сохранении и повторите.'};
@@ -933,7 +964,7 @@ function beginAction(id){
  if(/^(accept:|claim:|talk:)/.test(id))return talkToStaff(id);
  workNotice='';if(E.workbench?.(state,id)){
  const owner=PalataQuestJobModel.owner?.[id.slice(4)];
- if(owner)focusQuest=owner;
+ if(owner)focusQuest=state.bookmarkedJob||owner;
  interaction=id;locationView=true;renderMap();const opened=E.workbench(state,id);if(opened?.kind==='caseCompare'&&!opened.sourcesRead&&locationScreen.querySelector('[data-work-kind=caseCompare]'))dispatch({type:'work',id,op:'readSources'});locationScreen.querySelector('[data-work-heading]')?.focus({preventScroll:true});return;}if(!E.interactions[id])return dispatch({type:'action',id});if(id==='unlockB'&&(!state.flags.doorKnown||!state.flags.reserveKnown||!state.flags.tripHandle)){focusQuest='lockB';notice='Нужны знание исправного механизма и аварийная рукоять из ординаторской A. ';locationView=false;renderMap();return;}if(id==='unlockC'&&(!state.flags.cKeyKnown||!state.flags.cLockKnown)){focusQuest='lockC';notice='Нужны опись хранения ключа в процедурной и памятка о замке у врача. ';locationView=false;renderMap();return;}interaction=id;locationView=true;renderMap();}
 function renderInteraction(host){if(isC1Inspection(interaction)&&window.PalataQuestScenes?.renderC1)return;const board=E.workbench?.(state,interaction);if(board){const note=document.createElement('p');note.textContent=board.title||'Рабочий лист';host.append(note);return;}const spec=E.interactions[interaction];if(!spec){interaction=null;return;}const index=state.interactions[interaction]||0,step=spec.steps[index];if(!step){interaction=null;return;}const h=document.createElement('h4');h.textContent=spec.title+' · шаг '+(index+1)+'/'+spec.steps.length;const p=document.createElement('p');p.textContent=step.text;host.append(h,p);if(step.hint&&state.interactions.inspectDoor>=E.interactions.inspectDoor.steps.length){const hint=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('p');hint.dataset.interactionHint=interaction;summary.textContent='Вспомнить запись осмотра';text.textContent=step.hint;hint.append(summary,text);host.append(hint);}for(const [choice,label] of step.choices){const b=button(label,()=>{const id=interaction;const ok=dispatch({type:'interact',id,choice});if(ok){if((state.interactions[id]||0)===spec.steps.length||id==='exercise'&&state.interactions.exercise===0)interaction=null;renderMap();}else b.setAttribute('aria-invalid','true');});b.dataset.choice=choice;if(window.PalataQuestScenes)PalataQuestScenes.decorateChoice(b,choice);host.append(b);}const feedback=document.createElement('p');feedback.className='interaction-feedback';feedback.setAttribute('role','status');host.append(feedback,button('Отложить осмотр',()=>{interaction=null;renderMap();}));}
 
@@ -1239,8 +1270,16 @@ function dispatch(event){
 }
 
 updateUI=refresh;
-openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor09();return true;}if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);taskMode=state.mode;renderTasks();byId('tasks-modal').classList.remove('hidden');return true;};
-toggleMapModal=function(show){if(floor09Active()){if(show)renderFloor09();return;}if(travelling){showCustomToast('Дождитесь прибытия.');return;}if(show){interaction=null;locationView=false;if(isBattleActive){reopenNurseBattle();return;}if(closeOtherModals(['map-modal'])===false)return;renderMap();window.PalataCompactUI?.setMapView('plan');}byId('map-modal').classList.toggle('hidden',!show);if(show)centerC1Target();};
+openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor09();return true;}if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);
+ const pinned=state.bookmarkedJob;
+ if(pinned){
+  tab=E.jobs[pinned].giver;
+  taskMode=pinned==='d3'?guideFor(pinned).mode:'patient';
+  focusQuest=pinned;
+  journal.openBookmarked(pinned);
+ }else taskMode=state.mode;
+ renderTasks();byId('tasks-modal').classList.remove('hidden');return true;};
+toggleMapModal=function(show){if(floor09Active()){if(show)renderFloor09();return;}if(travelling){showCustomToast('Дождитесь прибытия.');return;}if(show){interaction=null;locationView=false;if(isBattleActive){reopenNurseBattle();return;}if(closeOtherModals(['map-modal'])===false)return;renderMap();window.PalataCompactUI?.setMapView('plan');}byId('map-modal').classList.toggle('hidden',!show);if(show)centerGuidedTarget();};
 showFloorsList=renderMap;openFloorMap=()=>toggleMapModal(true);handleLocationClick=()=>toggleMapModal(true);openMedicalHub=()=>toggleMapModal(true);handleNodeClick=()=>toggleMapModal(true);
 // Legacy medical navigation cannot teleport the prototype's authoritative position.
 selectRoom=()=>toggleMapModal(true);

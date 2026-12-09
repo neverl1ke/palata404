@@ -208,7 +208,8 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    padding: 4px 0;
+    box-sizing: border-box;
+    padding: 4px 12px;
     text-align: left;
     border: 0;
     border-radius: 0;
@@ -302,7 +303,7 @@
 #tasks-modal .quest-journal-fold .quest-journal-primary:hover { background: #435b40; }
 #tasks-modal .quest-journal-primary img { width: 17px; height: 17px; }
 #tasks-modal .quest-journal-fold .quest-dossier-launch {
-    padding: 4px 0;
+    padding: 4px 10px;
     border: 0;
     color: #5f3f2b;
     background: none;

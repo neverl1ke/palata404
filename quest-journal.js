@@ -55,6 +55,7 @@ function mount(tasks){
  let viewKey,expandedId;
  return {
   list,scroll,
+  openBookmarked(id){expandedId=id;scroll.scrollTop=0;},
   prepare(tab,mode,rows,focused){
    const key=tab+':'+mode;
    if(key!==viewKey){viewKey=key;expandedId=undefined;scroll.scrollTop=0;}

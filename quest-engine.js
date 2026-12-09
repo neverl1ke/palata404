@@ -172,6 +172,9 @@ if(raw.version===12){
  s.version=12;s.floor09=floor;
 }
 if(raw.jobs?.k3?.revision===3&&(raw.version<10||!Work?.supportsRevision?.('k3',3)||!Work.validRecord?.('k3',raw.jobs.k3)))return s;s.world=raw.version>=8?restoreWorld(raw.world):emptyWorld(true);s.allSectionsUnlocked=raw.allSectionsUnlocked===true;for(const f of flags)s.flags[f]=raw.flags?.[f]===true;for(const sec of ['A','B','C'])s.visited[sec]=raw.visited?.[sec]===true;for(const id of Object.keys(jobs)){const j=raw.jobs?.[id];if(j)s.jobs[id]={active:j.active===true,done:Object.fromEntries(jobs[id].steps.filter(x=>j.done?.[x]===true).map(x=>[x,true])),count:integer(j.count),startTrip:integer(j.startTrip),...(raw.version>=7&&Work?.supportsRevision?.(id,j.revision)&&raw.version>=minimumSaveVersion(id,j.revision)?Work.restore(id,j):{revision:1})};}s.interactions=Object.fromEntries(Object.keys(interactions).map(id=>[id,Math.min(interactions[id].steps.length,integer(raw.interactions?.[id]))]));if(raw.version<3&&!s.flags.unlockB)s.interactions.unlockB=0;if(raw.version<4&&!s.flags.unlockC)for(const id of ['record','observation','unlockC'])s.interactions[id]=0;if(raw.version===4&&s.interactions.unlockC>0)s.interactions.unlockC=Math.min(4,s.interactions.unlockC+1);s.exerciseCount=integer(raw.exerciseCount);s.materials=integer(raw.materials);s.trip=integer(raw.trip);s.mode=raw.mode==='trip'?'trip':'patient';s.collectorCount=integer(raw.collectorCount);s.collectorAt=Number.isFinite(raw.collectorAt)?raw.collectorAt:0;s.log=[];s.transaction=integer(raw.transaction);s.lastReceipt=typeof raw.lastReceipt==='string'?raw.lastReceipt.slice(0,500):'';s.cargo=raw.version<6?cargoFromJobs(s):[...new Set((Array.isArray(raw.cargo)?raw.cargo:[]).filter(x=>Object.hasOwn(cargoCatalog,x)))];if(raw.version<6){for(const [id,j] of Object.entries(s.jobs))for(const step of jobs[id].steps)if(!j.done[step])s.interactions['job:'+step]=0;}
+if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
+ s.bookmarkedJob=raw.bookmarkedJob;
+}
 s.room=roomAvailable(s,raw.room)?raw.room:raw.room==='quartermaster'?'A':'ward404';
 // The adapter validates the actual raid checkpoint against the existing raid ledger.
 s.battle=['nurse','doctor'].includes(raw.battle)&&s.mode==='trip'&&s.room===raw.battle?raw.battle:null;
@@ -279,7 +282,9 @@ else if(id==='unlockC'){if(!f.cKeyKnown||!f.cLockKnown)return fail('Нужны �
 else if(id==='exit'){if(!f.doctorWon||!f.route)return fail('Нужны маршрут и первая победа над врачом в Трипе.');f.exit=true;message='Лестница открыта в Трипе. Можно спуститься на 9-й этаж.';}
 else if(id==='descend')return {ok:true,message:'Лестничная площадка 901.'};
 else if(id.startsWith('accept:')){const key=id.slice(7);for(const step of jobs[key].steps)s.interactions['job:'+step]=0;s.jobs[key]={active:true,done:{},count:s.jobs[key]?.count||0,startTrip:s.trip,...(Work?Work.make(key,s.jobs[key]?.count||0,s.world.callEquipment,s):{revision:1})};if(key==='d3'&&!Work&&!s.cargo.includes('baseline'))s.cargo.push('baseline');const brief=jobBrief(key);message='Поручение принято. '+(brief?brief.giver+': '+brief.purpose+' Передайте: '+brief.deliverable+' ':'')+'Награда: '+rewardText(key)+'.'+(key==='d3'?(s.jobs.d3.revision>=4?' Выберите у врача предмет наблюдения. Табличка A доступна без других поручений.':' Сначала запишите показания таблички в коридоре A.'):'');}
-else if(id.startsWith('claim:')){const key=id.slice(6),j=s.jobs[key];if(key==='d1'&&j.revision===5){
+else if(id.startsWith('claim:')){const key=id.slice(6),j=s.jobs[key];
+if(s.bookmarkedJob===key)delete s.bookmarkedJob;
+if(key==='d1'&&j.revision===5){
  const order=j.work.order,calls={};
  for(const room of ['ward407','ward408']){
   const observed=Work.callResult(s,'bell'+room.slice(4));
