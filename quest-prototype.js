@@ -931,13 +931,16 @@ function c1PaperSide(){
  if(!id||(interaction&&interaction!==id)||(!interaction&&!E.actions(state).some(action=>action.id===id)))return null;
  return id==='inspectDoor'?'left':'right';
 }
-function focusC1Control(){
+function focusC1Control(part){
  const inspection=locationScreen.querySelector('[data-c1-inspection]');
- const control=inspection?.querySelector('[data-choice]:not(:disabled)')||inspection?.querySelector('[data-c1-close]');
+ const control=(part&&inspection?.querySelector('[data-latch-part="'+part+'"]'))||
+  inspection?.querySelector('[data-latch-next], [data-choice]:not(:disabled)')||inspection?.querySelector('[data-c1-close]');
  control?.focus({preventScroll:true});
 }
 function beginC1Inspection(id){
  if(!E.actions(state).some(action=>action.id===id))return;
+ if(id==='inspectDoor'&&byId('toast-message')?.textContent.trim()===E.rooms[state.room][1])
+  byId('custom-toast-notification')?.classList.add('hidden');
  const step=state.interactions[id]||0;
  interaction=id;locationView=true;
  if(step>=E.interactions[id].steps.length){
@@ -952,10 +955,20 @@ function renderC1Inspection(scene){
  if(!isC1Inspection(id)||!window.PalataQuestScenes?.renderC1)return;
  const stage=state.interactions[id]||0;
  const steps=E.interactions[id].steps;
+ const nextRoom=state.flags.reserveKnown?'ward404':'collector';
  window.PalataQuestScenes.renderC1(scene,{
   id,stage,button,
-  stepText:(id==='inspectDoor'&&stage>=1||id==='supplyNote'&&stage===steps.length)?steps[1].text:'',
-  onChoice(choice){if(dispatch({type:'interact',id,choice}))focusC1Control();},
+  stepText:id==='supplyNote'&&stage===steps.length?steps[1].text:'',
+  nextLabel:nextRoom==='collector'?'К резервному шкафу →':'К переключателю в 404 →',
+  onNext(){leaveRoomForMap();travel(nextRoom);},
+  onChoice(choice,part,dragged){
+   if(!dispatch({type:'interact',id,choice}))return;
+   if(typeof part==='string'&&!dragged){
+    const board=locationScreen.querySelector('[data-latch-inspection]');
+    if(board)board.dataset.latchMoved=part;
+   }
+   focusC1Control(typeof part==='string'?part:null);
+  },
   onClose(){interaction=null;renderMap();locationScreen.querySelector('.painted-target[data-action="'+id+'"], .painted-prop[data-object-kind="'+(id==='inspectDoor'?'door':'cabinet')+'"]:not([hidden])')?.focus({preventScroll:true});}
  });
 }
@@ -1265,7 +1278,8 @@ function dispatch(event){
    }
    save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
- if(result.ok&&event.type==='interact'&&isC1Inspection(event.id)&&state.interactions[event.id]<E.interactions[event.id].steps.length)return true;
+ if(result.ok&&event.type==='interact'&&isC1Inspection(event.id)&&
+    (event.id==='inspectDoor'||state.interactions[event.id]<E.interactions[event.id].steps.length))return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
 }
 

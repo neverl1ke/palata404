@@ -46,7 +46,125 @@ function c1Element(tag,className,text){
  return element;
 }
 
-function renderC1(scene,{id,stage,stepText,button,onChoice,onClose}){
+function renderLatch(inspection,{stage,button,onChoice,onClose,onNext,nextLabel}){
+ inspection.dataset.latchInspection='';
+ const art=c1Element('div','latch-art');
+ art.setAttribute('aria-hidden','true');
+ const plate=c1Element('div','latch-plate');
+ const lever=c1Element('div','latch-lever');
+ const seam=c1Element('div','latch-seam');
+ seam.append(c1Element('i','latch-tongue'));
+ plate.append(lever);art.append(plate,seam,c1Element('div','latch-bolt'));
+ const head=c1Element('header','latch-head');
+ head.append(c1Element('h4','latch-title','Дверь A/B'));
+ const close=button('В коридор',onClose);
+ close.dataset.c1Close='';close.classList.add('c1-button','latch-close');
+ const surface=c1Element('div','latch-parts');
+ const footer=c1Element('div','latch-footer');
+ const progress=c1Element('span','latch-progress',stage+' / 2');
+ progress.setAttribute('aria-label','Проверено: '+stage+' из 2');
+ const hints=[
+  'Что удерживает дверь? Попробуйте детали механизма.',
+  'Ручка опущена. Язычок ушёл; проверьте, свободна ли створка.',
+  'Створку держит отдельный засов. Аварийная рукоять хранится в резервном шкафу.'
+ ];
+ const feedback=c1Element('p','latch-feedback',hints[stage]);
+ feedback.id='first-latch-feedback';
+ feedback.dataset.latchFeedback='';feedback.setAttribute('role','status');
+ footer.append(progress,feedback);
+ if(stage===2){
+  const next=button(nextLabel,onNext);
+  next.dataset.latchNext='';next.classList.add('c1-button','latch-next');
+  next.setAttribute('aria-describedby',feedback.id);
+  footer.append(next);
+ }
+ function react(part,message){
+  feedback.textContent=message;
+  inspection.dataset.latchReaction=part;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const target=part==='leaf'?plate:part==='handle'?lever:art.querySelector('.latch-bolt');
+   target?.animate([{translate:'0'},{translate:'-4px'},{translate:'3px'},{translate:'0'}],{duration:240});
+  }
+ }
+ function operate(part,dragged=false){
+  if(part==='bolt'){
+   react(part,'Глухой стук. Засов сидит в скобе, пальцами его не сдвинуть.');
+  }else if(part==='leaf'&&stage===0){
+   react(part,'Створка не поддаётся. Язычок у ручки ещё в пазу.');
+  }else if(part==='handle'&&stage===1){
+   react(part,'Ручка уже опущена; язычок вышел из паза.');
+  }else onChoice('door',part,dragged);
+ }
+ function addPart(part,label,description){
+  const control=c1Element('button','latch-part');
+  control.type='button';control.dataset.latchPart=part;
+  control.setAttribute('aria-label',description);
+  control.setAttribute('aria-describedby',feedback.id);
+  control.append(c1Element('span','latch-part-label',label));
+  if((part==='handle'&&stage===0)||(part==='leaf'&&stage===1))control.dataset.choice='door';
+  let start=null,handledDrag=false;
+  const displacement=event=>part==='handle'?event.clientY-start.y:event.clientX-start.x;
+  control.addEventListener('pointerdown',event=>{
+   if(!event.isPrimary||event.button!==0)return;
+   start={x:event.clientX,y:event.clientY,id:event.pointerId};handledDrag=false;
+   control.setPointerCapture(event.pointerId);
+  });
+  control.addEventListener('pointermove',event=>{
+   if(!start||event.pointerId!==start.id)return;
+   const distance=displacement(event);
+   if(part==='handle'&&stage===0){
+    art.style.setProperty('--lever-travel',Math.min(29,Math.max(0,distance*.48))+'deg');
+    art.style.setProperty('--tongue-travel',-Math.min(92,Math.max(0,distance*1.6))+'%');
+   }else if(part==='leaf'){
+    art.style.setProperty('--leaf-travel',Math.min(7,Math.max(-3,distance*.14))+'px');
+   }
+  });
+  function reset(){
+   start=null;
+   for(const value of ['--lever-travel','--tongue-travel','--leaf-travel'])art.style.removeProperty(value);
+  }
+  control.addEventListener('pointercancel',reset);
+  control.addEventListener('lostpointercapture',reset);
+  control.addEventListener('pointerup',event=>{
+   if(!start||event.pointerId!==start.id)return;
+   const distance=displacement(event);
+   const across=part==='handle'?event.clientX-start.x:event.clientY-start.y;
+   const deadZone=event.pointerType==='touch'?10:5;
+   const threshold=Math.max(12,Math.min(22,control.getBoundingClientRect().height*.16));
+   if(Math.max(Math.abs(distance),Math.abs(across))>deadZone){
+    handledDrag=true;
+    if(part!=='bolt'&&(distance<=0||Math.abs(across)>Math.abs(distance)*1.4))
+     react(part,part==='handle'?'Выше ручка не идёт. Рычаг поворачивается вниз.':'Створка упёрлась в раму. Попробуйте нажать вправо, к косяку.');
+    else if(part!=='bolt'&&distance<threshold)
+     react(part,part==='handle'?'Ручка подалась. Опустите её чуть ниже.':'Створка подалась. Прижмите её ещё немного.');
+    else operate(part,true);
+   }
+   reset();
+  });
+  control.addEventListener('click',event=>{
+   if(!handledDrag||event.detail===0)operate(part);
+   handledDrag=false;
+  });
+  surface.append(control);
+ }
+ if(stage<2){
+  addPart('handle','Ручка','Ручка: нажать или опустить вниз');
+  addPart('bolt','Засов','Засов: попробовать сдвинуть');
+  addPart('leaf','Створка','Створка: нажать или подать вправо');
+ }
+ inspection.append(art,head,close,surface,footer);
+ inspection.setAttribute('role','dialog');
+ inspection.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();onClose();return;}
+  if(event.key!=='Tab')return;
+  const controls=inspection.querySelectorAll('button'),first=controls[0],last=controls[controls.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ });
+}
+
+function renderC1(scene,options){
+ const {id,stage,stepText,button,onChoice,onClose}=options;
  const target=c1Target(id);
  if(!target||scene!==hostScene)return null;
  scene.querySelector(`.painted-prop[data-object-kind="${target.kind}"]`)?.setAttribute('hidden','');
@@ -55,6 +173,13 @@ function renderC1(scene,{id,stage,stepText,button,onChoice,onClose}){
  inspection.dataset.c1Inspection=id;
  inspection.dataset.c1Stage=String(stage);
  inspection.setAttribute('aria-label',target.label);
+ if(isDoor){
+  [...scene.children].forEach(child=>{child.inert=true;});
+  renderLatch(inspection,options);
+  scene.append(inspection);
+  return inspection;
+ }
+ [...scene.children].forEach(child=>{child.inert=true;});
  const close=button('Закрыть осмотр',onClose);
  close.classList.add('c1-button','c1-close');
  close.dataset.c1Close='true';
@@ -65,25 +190,6 @@ function renderC1(scene,{id,stage,stepText,button,onChoice,onClose}){
   return control;
  };
  const panel=c1Element('div','c1-panel');
- if(isDoor){
-  const mechanism=c1Element('div','c1-mechanism');
-  for(const [kind,label] of [['latch','Язычок'],['bolt','Засов']]){
-   const row=c1Element('div','c1-mechanism-row');
-   row.setAttribute('role','img');
-   row.setAttribute('aria-label',kind==='latch'?(stage===0?'Язычок выдвинут':'Язычок убран'):'Засов остался на месте');
-   const track=c1Element('span','c1-mechanism-track c1-'+kind);
-   track.setAttribute('aria-hidden','true');
-   row.append(c1Element('span','c1-mechanism-label',label),track);
-   mechanism.append(row);
-  }
-  panel.append(mechanism);
-  if(stepText)panel.append(c1Element('p','c1-paper c1-clue',stepText));
-  const controls=c1Element('div','c1-controls');
-  if(stage<2)controls.append(choice(stage===0?'Нажать ручку':'Проверить створку','door'));
-  controls.append(close);
-  panel.append(controls);
-  inspection.append(panel);
- }else{
   const opening=c1Element('div','c1-cabinet-opening');
   opening.setAttribute('aria-hidden','true');
   opening.append(
@@ -102,7 +208,6 @@ function renderC1(scene,{id,stage,stepText,button,onChoice,onClose}){
    panel.append(close);
    inspection.append(panel);
   }
- }
  scene.append(inspection);
  return inspection;
 }
