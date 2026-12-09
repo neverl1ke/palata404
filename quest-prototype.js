@@ -499,20 +499,60 @@ function raidInventorySnapshot(items){
  }
  return result;
 }
+function raidMembersSnapshot(members,medicRaid){
+ if(!Array.isArray(members))return null;
+ const ids=new Set(),restored=[];
+ for(const member of members){
+  if(!member||ids.has(member.id)||!raidMembers.some(known=>known.id===member.id)
+   ||!Number.isFinite(member.damage)||member.damage<0||!member.metrics
+   ||!['damageTaken','healing','turns','madnessStart'].every(key=>{
+    const value=member.metrics[key];return value===null||(Number.isFinite(value)&&value>=0);
+   }))return null;
+  ids.add(member.id);
+  if(member.id==='player'||typeof raidAllyMaxHp==='undefined'){
+   restored.push(member);
+   continue;
+  }
+  const maxHp=raidAllyMaxHp[member.id];
+  // Checkpoints predating ally health have neither field. Zero HP is an actual knockout.
+  const legacy=member.hp===undefined&&member.maxHp===undefined;
+  if(!legacy&&(!Number.isSafeInteger(member.hp)||member.hp<0||member.hp>maxHp||member.maxHp!==maxHp))return null;
+  const hp=legacy?maxHp:member.hp;
+  const metrics=medicRaid&&member.called&&member.metrics.damageTaken===null
+   ?{...member.metrics,damageTaken:0}:member.metrics;
+  restored.push({...member,hp,maxHp,metrics,active:hp===0?false:member.active});
+ }
+ return restored;
+}
+function validSavedCounter(row,session,members){
+ if(!Array.isArray(row)||typeof row[0]!=='string'||!row[0].startsWith(session.id+':')
+  ||!Number.isFinite(row[1])||row[1]<0)return false;
+ if(row.length===2)return true;
+ if(row.length!==3||session.specialization?.id!=='medic')return false;
+ return row[2]==='player'||members.some(member=>member.id===row[2]&&member.called===true);
+}
+function prepareSpecializationRaid(){
+ if(!isBattleActive||state.battle!==currentBossKey||protectedSave||rewardRecoveryError||restoringRaid)return false;
+ const pending=()=>pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction();
+ return !pending()||(saveGameProgress()&&!pending());
+}
 function resumeRaid(r){
  if(!state.battle)return;
  if(!modelReady){notice='Не удалось загрузить актуальные файлы боя. Обновите страницу; сохранение не заменено.';return;}
  const completed=r?.session?.id&&(lastBattleResult?.battleId===r.session.id?lastBattleResult:readRaidArchive().find(x=>x.battleId===r.session.id));
  if(completed){if(completed.outcome==='victory'&&state.battle==='doctor')state.flags.doctorWon=true;if(completed.outcome!=='victory')state.room='ward404';state.battle=null;return;}
- if(r?.session?.specialization&&!globalThis.PalataCombatSpecialization){
+ if(r?.session?.specialization&&(!globalThis.PalataCombatSpecialization
+  ||(r.session.specialization.id==='medic'&&(!PalataCombatSpecialization.definitions?.medic||typeof raidAllyMaxHp==='undefined')))){
   protectedSave=true;notice='Не вдалося завантажити бойову спеціалізацію. Оновіть сторінку, щоб продовжити рейд.';
   return;
  }
  const finite=n=>Number.isFinite(n)&&n>=0;
  const savedInventory=raidInventorySnapshot(r?.inventory);
+ const savedMembers=raidMembersSnapshot(r?.members,r?.session?.specialization?.id==='medic');
+ const invalidMedic=r?.session?.specialization?.id==='medic'&&!PalataCombatSpecialization.restore(r.session.specialization,[]);
  const invalidQuarantine=r?.session?.quarantine!==undefined
   && (r.session.quarantine!==true||r.boss!=='nurse'||!hasClaraVictory());
- if(!r||invalidQuarantine||r.version!==1||r.owner!==raidArchiveOwnerId||r.boss!==state.battle||r.session?.bossKey!==r.boss||typeof r.session?.id!=='string'||r.session.finished||!Array.isArray(r.session.events)||!Array.isArray(r.members)||!savedInventory||![r.hp,r.maxHp,r.playerHp,r.endsAt,r.cooldown,r.ammo,r.reloadAt].every(finite)||!r.profile||!finite(r.profile.cooldown)||!finite(r.profile.capacity)||!Number.isSafeInteger(r.session.serial)||r.session.serial<0||!r.session.events.every(x=>typeof x==='string'&&x.startsWith(r.session.id+':'))||!Array.isArray(r.counters)||!r.counters.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].startsWith(r.session.id+':')&&finite(x[1]))||!r.members.every(x=>x&&raidMembers.some(m=>m.id===x.id)&&finite(x.damage)&&x.metrics&&['damageTaken','healing','turns','madnessStart'].every(k=>x.metrics[k]===null||finite(x.metrics[k])))||r.hp>r.maxHp||r.maxHp<=0||!['damage','reload','critical','miss','criticalMultiplier'].every(k=>finite(r.profile[k]))){
+ if(!r||invalidMedic||invalidQuarantine||r.version!==1||r.owner!==raidArchiveOwnerId||r.boss!==state.battle||r.session?.bossKey!==r.boss||typeof r.session?.id!=='string'||r.session.finished||!Array.isArray(r.session.events)||!savedMembers||!savedInventory||![r.hp,r.maxHp,r.playerHp,r.endsAt,r.cooldown,r.ammo,r.reloadAt].every(finite)||!r.profile||!finite(r.profile.cooldown)||!finite(r.profile.capacity)||!Number.isSafeInteger(r.session.serial)||r.session.serial<0||!r.session.events.every(x=>typeof x==='string'&&x.startsWith(r.session.id+':'))||!Array.isArray(r.counters)||!r.counters.every(row=>validSavedCounter(row,r.session,savedMembers))||r.hp>r.maxHp||r.maxHp<=0||!['damage','reload','critical','miss','criticalMultiplier'].every(k=>finite(r.profile[k]))){
   // Keep the original bytes available before migrating a legacy/incomplete battle.
   if(stored&&!safeStorageSet(key+':recovery',stored)){protectedSave=true;saveFailed=true;}
   state.battle=null;state.room='ward404';notice='Старый рейд не содержит контрольной точки. Копия сохранения оставлена для восстановления.';return;
@@ -525,13 +565,13 @@ function resumeRaid(r){
  const specialization=globalThis.PalataCombatSpecialization?.restore(r.session.specialization,pendingCounters);
  if(specialization)currentBattleSession.specialization=specialization;
  else delete currentBattleSession.specialization;
- for(const member of raidMembers){const prior=r.members.find(x=>x.id===member.id);if(prior)Object.assign(member,prior);}
+ for(const member of raidMembers){const prior=savedMembers.find(x=>x.id===member.id);if(prior)Object.assign(member,prior);}
  battleWeaponProfile=r.profile;battleWeaponAmmo=r.ammo;raidEndsAt=r.endsAt;attackCooldownEndsAt=r.cooldown;
  playerAttackCooldown=Date.now()<r.cooldown;
  weaponReloadEndsAt=r.reloadAt;
  if(typeof restoreBattleWeapons==='function')restoreBattleWeapons(r.weapons,r);
  else if(r.reloadAt){const generation=battleGeneration;const finish=()=>{if(!isBattleActive||generation!==battleGeneration)return;battleWeaponAmmo=r.profile.capacity;weaponReloadEndsAt=0;renderWeaponBattleState();save();};if(r.reloadAt<=Date.now())finish();else weaponReloadTimer=setTimeout(finish,r.reloadAt-Date.now());}
- for(const [id,at] of pendingCounters)restoreBossCounter(id,at);
+ for(const [id,at,targetId] of pendingCounters)restoreBossCounter(id,at,targetId);
  if(bossCurrentHp===0){restoringRaid=false;handleVictory();return;}
  raidTimerInterval=setInterval(updateRaidTimerTick,1000);friendAttackInterval=setInterval(friendsAutoAttackTick,3500);
  restoringRaid=false;updateRaidTimerTick();if(isBattleActive){updateBattleUI();updateRaidListUI();reopenNurseBattle();}
@@ -1111,7 +1151,7 @@ for(const [id,point] of Object.entries(E.pins)){
  const label=locked?'×':id==='A'||id==='B'||id==='C'?id:id.startsWith('ward')?id.slice(4):id==='stairs'?'↓':'•';
  const pin=button('',()=>selectRoomDoor(id),false);pin.innerHTML=doorIcon;pin.dataset.room=id;
  pin.className='quest-map-pin'+(current?' is-current':locked?' is-locked':available?' is-reachable':' is-distant');
- if(id===target)pin.classList.add('is-target');pin.style.left=((point[0]-70)/1610*100)+'%';pin.style.top=((point[1]-280)/850*100)+'%';
+ if(id===target){pin.classList.add('is-target');pin.dataset.goalName=E.rooms[id][1];pin.setAttribute('aria-description','Цель задания');}pin.style.left=((point[0]-70)/1610*100)+'%';pin.style.top=((point[1]-280)/850*100)+'%';
  pin.title=E.rooms[id][1]+(current?' · вы тут':locked?' · секция закрыта в Трипе':available?' · перейти':' · сначала перейдите в коридор');
  const outcomes=window.PalataQuestStateView?.forRoom(E,state,id)||[];if(outcomes.length){const outcome=outcomes[0],mark=document.createElement('span');mark.className='quest-map-outcome';mark.dataset.roomOutcome=outcome.id;mark.dataset.outcomeStatus=outcome.status;mark.setAttribute('aria-hidden','true');mark.textContent=outcome.mark;pin.append(mark);pin.title+=' · '+outcomes.map(item=>item.label).join('; ');}
  pin.setAttribute('aria-label',pin.title);if(current)pin.setAttribute('aria-current','location');figure.append(pin);
@@ -1255,9 +1295,9 @@ window.PalataQuestPrototype=Object.freeze({
  claraQuarantineBlock,
  startClaraQuarantine:()=>dispatch({type:'action',id:'boss:nurse',quarantine:true}),
  canChooseSpecialization:()=>modelReady&&!protectedSave&&!rewardRecoveryError&&!travelling&&!isBattleActive&&state.room==='ward404',
+ prepareSpecializationRaid,
  saveSpecializationRaid(){
-  if(!isBattleActive||state.battle!==currentBossKey||protectedSave||rewardRecoveryError)return false;
-  if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
+  if(!prepareSpecializationRaid())return false;
   const previous=state.raid;
   if(save())return true;
   state.raid=previous;

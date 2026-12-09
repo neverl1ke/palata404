@@ -102,6 +102,7 @@ function buildBattleResult(boss, outcome = 'victory') {
         schemaVersion: 1,
         ownerId: raidArchiveOwnerId,
         outcome,
+        ...(won && battle.bossKey === 'nurse' && !hasClaraVictory() ? { openedTraining: true } : {}),
         ...(battle.bossKey === 'nurse' && battle.quarantine === true
             ? { quarantine: true, quarantineStamp: won && !stats.quarantineCleared } : {}),
         battleId: battle.id,
@@ -158,6 +159,7 @@ function normalizeBattleResult(value) {
         || !Number.isFinite(new Date(value.endedAt).getTime())
         || (value.ownerId !== undefined && typeof value.ownerId !== 'string')
         || (value.outcome !== undefined && !Object.hasOwn(RAID_OUTCOMES, value.outcome))) return null;
+    if (value.openedTraining !== undefined && (value.openedTraining !== true || value.boss.id !== 'nurse' || value.outcome !== 'victory')) return null;
     if (value.quarantine !== undefined
         && (value.quarantine !== true || value.boss.id !== 'nurse' || typeof value.quarantineStamp !== 'boolean'
             || (value.quarantineStamp && value.outcome !== 'victory'))) return null;
@@ -207,6 +209,7 @@ function setBattleReportText(id, value) {
 }
 
 function renderBattleSummary(result) {
+    document.getElementById('victory-training-unlock')?.classList.toggle('hidden', result.openedTraining !== true);
     const materialInfo=document.getElementById('victory-weapon-materials');
     if(materialInfo) materialInfo.textContent=result.weaponMaterials ? `Детали: +${result.weaponMaterials.equipmentParts || 0} · Эксп. компоненты: +${result.weaponMaterials.experimentalComponents || 0}` : '';
     setBattleReportText('victory-summary-boss', result.boss.name);

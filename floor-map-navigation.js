@@ -61,6 +61,7 @@
             state.opened = false; state.pointer = null;
             panel.hidden = true; toggle.setAttribute('aria-expanded', 'false');
             if (restoreFocus && wasOpen && !root.hidden) toggle.focus({preventScroll: true});
+            if (wasOpen) schedule();
         }
         function innerRect() {
             const view = state.viewport;
@@ -94,6 +95,40 @@
             const point = pinPoint(pin, figure);
             node.setAttribute('transform', 'translate(' + point.u * WIDTH + ' ' + point.v * HEIGHT + ')');
         }
+        function drawGoal(inner, figure, pin) {
+            const ticket = state.ticket;
+            const door = pin.getBoundingClientRect();
+            const cx = (door.left + door.right) / 2, cy = (door.top + door.bottom) / 2;
+            const right = inner.left + inner.width, bottom = inner.top + inner.height;
+            if (cx < inner.left || cx > right || cy < inner.top || cy > bottom) {
+                ticket.hidden = true;
+                return;
+            }
+
+            if (ticket.hidden) ticket.hidden = false;
+            const width = ticket.offsetWidth * inner.sx, height = ticket.offsetHeight * inner.sy;
+            const gapX = 6 * inner.sx, gapY = 6 * inner.sy;
+            const padding = 3 * inner.sx;
+            const x = clamp(cx - width / 2, inner.left + padding, right - width - padding);
+            const y = clamp(cy - height / 2, inner.top + padding, bottom - height - padding);
+            const positions = [
+                ['above', x, door.top - height - gapY], ['below', x, door.bottom + gapY],
+                ['right', door.right + gapX, y], ['left', door.left - width - gapX, y]
+            ];
+            const doors = state.doors.map(button => button.getBoundingClientRect());
+            for (const [side, left, top] of positions) {
+                if (left < inner.left || top < inner.top || left + width > right || top + height > bottom) continue;
+                if (doors.some(other => left < other.right && left + width > other.left &&
+                    top < other.bottom && top + height > other.top)) continue;
+                ticket.dataset.side = side;
+                ticket.style.left = (left - figure.left) / inner.sx + 'px';
+                ticket.style.top = (top - figure.top) / inner.sy + 'px';
+                const vertical = side === 'above' || side === 'below';
+                ticket.style.setProperty('--tick-offset', (vertical ? (cx-left)/inner.sx : (cy-top)/inner.sy) + 'px');
+                return;
+            }
+            ticket.hidden = true;
+        }
         function draw() {
             state.frame = 0;
             const g = geometry();
@@ -106,6 +141,10 @@
                 state.viewport.scrollHeight > state.viewport.clientHeight + 1);
             const eligible = active && plan && !!g && (touch || canPan);
             root.hidden = !eligible;
+            if (state.ticket) {
+                if (eligible && touch && !state.opened) drawGoal(g.inner, g.figure, state.goal);
+                else state.ticket.hidden = true;
+            }
             if (!eligible) { close(false); return; }
             if (!state.opened) return;
             const {inner, figure} = g;
@@ -215,11 +254,26 @@
         window.addEventListener('resize', schedule, {passive: true});
         const observer = new ResizeObserver(schedule);
         state.bind = map => {
+            state.ticket?.remove();
+            state.ticket = null;
             if (state.viewport) state.viewport.removeEventListener('scroll', schedule);
             observer.disconnect();
             state.viewport = map?.querySelector('.quest-blueprint-viewport') || null;
             state.figure = state.viewport?.querySelector('.quest-blueprint') || null;
             if (state.viewport && state.figure) {
+                state.goal = state.figure.querySelector('.quest-map-pin.is-target[data-goal-name]:not(.is-locked)');
+                if (state.goal) {
+                    state.doors = [...state.figure.querySelectorAll('.quest-map-pin')];
+                    const ticket = document.createElement('span');
+                    ticket.className = 'floor-map-goal';
+                    ticket.hidden = true;
+                    ticket.setAttribute('aria-hidden', 'true');
+                    const prefix = document.createElement('b');
+                    prefix.textContent = 'Цель';
+                    ticket.append(prefix, document.createTextNode(state.goal.dataset.goalName));
+                    state.figure.append(ticket);
+                    state.ticket = ticket;
+                }
                 const source = state.figure.querySelector('.quest-blueprint-image')?.getAttribute('src');
                 image.setAttribute('href', source || 'quest-plan.svg');
                 state.viewport.addEventListener('scroll', schedule, {passive: true});
