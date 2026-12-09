@@ -24,9 +24,12 @@ function cssImages(value){
   const source=(m[1]||m[2]||m[3]||'').trim();if(source&&!source.startsWith('#'))urls.push(source);
  }return urls;
 }
-function activeArena(){
- const arena=document.getElementById('nurse-battle-modal');
- return arena&&!arena.hidden&&!arena.classList.contains('hidden')&&getComputedStyle(arena).display!=='none'?arena:null;
+function activeForeground(){
+ for(const id of ['nurse-battle-modal','floor09-screen']){
+  const scene=document.getElementById(id);
+  if(scene&&!scene.hidden&&!scene.classList.contains('hidden')&&getComputedStyle(scene).display!=='none')return scene;
+ }
+ return null;
 }
 function collectImages(container,sources){
  for(const image of container.querySelectorAll('img'))if(!image.closest('.character-paperdoll')&&image.getAttribute('src'))sources.add(image.currentSrc||image.src);
@@ -49,12 +52,12 @@ function roomImages(){
 }
 async function characterReady(host){
  while(!stopped){
-  if(activeArena())return;
+  if(activeForeground())return;
   const generation=host.paperDollGeneration;
   // A restored raid may pause the room renderer before its first frame.
   // Keep checking the visible scene rather than awaiting hidden animation.
   await Promise.race([host.paperDollReady,frame()]);
-  if(activeArena())return;
+  if(activeForeground())return;
   const renderer=window.avatarCoreGamePreview?.instances.get(host);
   if(renderer?.running){await Promise.race([renderer.running,frame()]);if(renderer.running)continue;}
   if(generation===host.paperDollGeneration&&!host.hasAttribute('data-paper-loading')&&!host.hasAttribute('data-avatar-pending')){
@@ -70,17 +73,16 @@ async function prepare(){
  const sources=roomImages();root.dataset.assetCount=String(sources.length);
  const artwork=Promise.allSettled(sources.map(imageReady));
  await Promise.all([artwork,document.fonts.ready,characterReady(document.getElementById('character-paperdoll')),characterReady(document.getElementById('hud-portrait'))]);
- const arena=activeArena();
- if(arena){
-  // The arena is the initial visible scene after restoring an active raid.
-  // Its actual artwork must decode; the occluded room needs no contact shadow.
-  const arenaSources=new Set();collectImages(arena,arenaSources);
-  await Promise.allSettled([...arenaSources].map(imageReady));
+ const foreground=activeForeground();
+ if(foreground){
+  // Restored raids and the ninth floor paint over the ward and its avatar.
+  const foregroundSources=new Set();collectImages(foreground,foregroundSources);
+  await Promise.allSettled([...foregroundSources].map(imageReady));
  }
  if(failed.size)throw new Error('Required room artwork could not be decoded');
- if(!activeArena()){
+ if(!activeForeground()){
   window.PalataRoomShadows?.refresh();
-  while(!stopped&&!activeArena()&&(root.dataset.shadowReady!=='true'||!(Number(root.querySelector('.room-shadow-contact')?.dataset.soleSamples)>0)))await frame();
+  while(!stopped&&!activeForeground()&&(root.dataset.shadowReady!=='true'||!(Number(root.querySelector('.room-shadow-contact')?.dataset.soleSamples)>0)))await frame();
  }
  await frame();await frame();
 }
