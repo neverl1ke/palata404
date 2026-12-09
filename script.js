@@ -1520,7 +1520,8 @@ function combatSpecializationWard() {
     else if (!profileWritesAllowed() || !window.PalataQuestPrototype?.canChooseSpecialization?.()) {
         reason = 'Вибір доступний у палаті, коли збереження готове.';
     }
-    return { inWard, unlocked, selected: chosenCombatSpecialization(), canChoose: !reason, reason };
+    const character = wardrobeSession?.savedState || paperDollState;
+    return { inWard, unlocked, selected: chosenCombatSpecialization(), canChoose: !reason, reason, gender: character.selectedGender };
 }
 
 const trainingTrackNames = {rope:'Скакалка', pullup:'Турнік', bench:'Жим лежачи', bag:'Боксерська груша'};

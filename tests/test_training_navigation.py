@@ -1,4 +1,5 @@
 """Keep the active route and class controls reachable in the landscape ward."""
+import json
 import unittest
 
 from playwright.sync_api import expect
@@ -66,6 +67,78 @@ class TrainingNavigationTests(unittest.TestCase):
         self.assertEqual(dialog.evaluate('d => d.scrollTop'), 0)
         dialog.locator('[data-combat-specialization-choice="sniper"]').tap()
         expect(dialog.locator('.training-chart-heading h3')).to_have_text('Дерево · Снайпер')
-        expect(dialog.locator('.training-study-art')).to_have_attribute('src', 'assets/ui/training/sniper-study.webp')
+        expect(dialog.locator('.training-study-art')).to_have_attribute('src', 'assets/ui/training/sniper-study-male.webp')
         page.keyboard.press('Escape')
         expect(opener).to_be_focused()
+
+    @staticmethod
+    def ready_frame(page):
+        page.wait_for_function('PalataProfileSession.state().status === "owner"')
+        frame = page.locator('#game-canvas').element_handle().content_frame()
+        frame.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady === "true"')
+        return frame
+
+    def assert_portrait(self, image, role, gender):
+        expect(image).to_have_attribute('src', f'assets/ui/training/{role}-study-{gender}.webp')
+        expect(image).to_be_visible()
+        self.assertTrue(image.evaluate('async img => { await img.decode(); return img.naturalWidth > 0; }'))
+
+    def check_portrait_tabs(self, dialog, gender):
+        for role in ('assault', 'sniper', 'bulwark'):
+            tab = dialog.locator(f'[data-combat-specialization-choice="{role}"]')
+            self.assert_portrait(tab.locator('.training-choice-portrait'), role, gender)
+
+    def check_selected_portrait(self, dialog, role, gender):
+        choice = dialog.locator(f'[data-combat-specialization-choice="{role}"]')
+        if choice.is_enabled():
+            choice.click()
+        self.assert_portrait(dialog.locator('.training-study-art'), role, gender)
+
+    def test_portraits_follow_committed_appearance_across_save_formats(self):
+        profiles = [
+            ('legacy', 'female', {'palata404_gender': 'female'}),
+            ('paper-doll-v1', 'male', {'palata404_gender': 'female', 'palata404_paper_doll':
+                json.dumps({'schemaVersion': 1, 'selectedGender': 'male'})}),
+            ('paper-doll-v2', 'female', {'palata404_gender': 'male', 'palata404_paper_doll':
+                json.dumps({'schemaVersion': 2, 'selectedGender': 'female'})}),
+        ]
+        for label, gender, profile in profiles:
+            with self.subTest(profile=label), self.browser.new_context(
+                viewport={'width': 1280, 'height': 720}, reduced_motion='reduce',
+            ) as context:
+                profile = {**profile, 'palata404_boss_kills': json.dumps({'nurse': 1})}
+                context.add_init_script(f"""
+                    if (!sessionStorage.getItem('testAppearanceSeeded')) {{
+                        for (const [key, value] of Object.entries({json.dumps(profile)}))
+                            localStorage.setItem(key, value);
+                        sessionStorage.setItem('testAppearanceSeeded', '1');
+                    }}
+                """)
+                page = context.new_page()
+                page.goto(self.url + 'play.html')
+                game = self.ready_frame(page)
+                game.locator('[data-combat-specialization-open]').click()
+                dialog = game.locator('#combat-specialization-dialog')
+                self.check_portrait_tabs(dialog, gender)
+                for role in ('assault', 'sniper', 'bulwark'):
+                    self.check_selected_portrait(dialog, role, gender)
+
+                if label == 'paper-doll-v2':
+                    dialog.locator('.combat-specialization-close').click()
+                    game.locator('.room-cabinet-action').click()
+                    wardrobe = game.locator('#custom-modal')
+                    wardrobe.locator('[data-archive-slot="appearance"]').click()
+                    wardrobe.locator('[data-paper-gender="male"]').click()
+                    wardrobe.get_by_role('button', name='Применить', exact=True).click()
+                    wardrobe.get_by_role('button', name='Закрыть гардероб').click()
+                    game.locator('[data-combat-specialization-open]').click()
+                    gender = 'male'
+                    self.check_portrait_tabs(dialog, gender)
+                    self.check_selected_portrait(dialog, 'bulwark', gender)
+
+                page.reload()
+                game = self.ready_frame(page)
+                game.locator('[data-combat-specialization-open]').click()
+                dialog = game.locator('#combat-specialization-dialog')
+                self.check_portrait_tabs(dialog, gender)
+                self.check_selected_portrait(dialog, 'bulwark', gender)

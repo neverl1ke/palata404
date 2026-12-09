@@ -90,10 +90,26 @@
     text-align: left;
     cursor: pointer;
 }
+.training-choice-print {
+    display: block;
+    flex: none;
+    isolation: isolate;
+    background-color: #edddbd;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.training-choice-portrait {
+    display: block;
+    width: 54px;
+    height: 54px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
 .training-choice-art {
     flex: none;
-    width: 49px;
-    height: 49px;
+    width: 34px;
+    height: 34px;
+    margin-inline-start: auto;
     padding: 2px;
     object-fit: contain;
 }
@@ -294,9 +310,10 @@
     .combat-specialization-header .combat-specialization-result:not(:empty) + .training-page-down { margin-left: 0; }
     .combat-specialization-kicker { display: none; }
     .combat-specialization-cards { gap: 5px; margin: 6px 0; }
-    .combat-specialization-dialog .combat-specialization-choice { min-height: 47px; padding: 3px 7px; gap: 5px; }
+    .combat-specialization-dialog .combat-specialization-choice { position: relative; min-height: 47px; padding: 3px 7px; gap: 5px; }
     .training-choice-copy strong { font-size: 16px; }
-    .training-choice-art { width: 34px; height: 34px; }
+    .training-choice-portrait { width: 39px; height: 39px; }
+    .training-choice-art { position: absolute; inset-inline-end: 7px; bottom: 3px; width: 16px; height: 16px; padding: 1px; }
     .training-spread { grid-template-columns: 1fr; gap: 8px; }
     .training-chart { grid-row: 2; }
     .training-chart h3 { font-size: 19px; }
@@ -336,9 +353,15 @@
 }
 @container ward-file (max-width: 450px) {
     .training-study[data-expanded=true] .training-ability-description { grid-column: 1 / -1; grid-row: 4; }
-    .training-choice-art { width: 24px; height: 24px; }
-    .combat-specialization-dialog .combat-specialization-choice { flex-direction: column; }
-    .training-choice-copy { text-align: center; }
+    .combat-specialization-dialog .combat-specialization-choice {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: center;
+        gap: 2px 4px;
+    }
+    .training-choice-print { grid-column: 1; grid-row: 1; }
+    .training-choice-art { position: static; grid-column: 2; grid-row: 1; margin: 0; }
+    .training-choice-copy { grid-column: 1 / -1; grid-row: 2; text-align: center; }
     .training-node { display: flex; flex-direction: column; }
     .training-node-icon { align-self: flex-start; }
     .training-node-state { align-self: flex-start; }
