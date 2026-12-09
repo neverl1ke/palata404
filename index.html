@@ -30,11 +30,13 @@
 <link rel="stylesheet" href="floor09.css?v=0b415fd3ccc2">
 <link rel="stylesheet" href="floor09-map.css?v=600a46f0a723">
 <link rel="stylesheet" href="floor09-story.css?v=0b48acba5c99">
+<link rel="stylesheet" href="floor09-commissions.css?v=69f7fadf5d55">
+<link rel="stylesheet" href="floor09-room-stage.css?v=f7faf2edf724">
 <link rel="stylesheet" href="quest-bed-view.css?v=a93e93b4b062">
-<link rel="stylesheet" href="quest-workbench.css?v=cff599bcfe36">
+<link rel="stylesheet" href="quest-workbench.css?v=5e72a6771b8d">
 <link rel="stylesheet" href="quest-dialogues.css?v=ef2925c7d7bf">
 <script src="compact-ui.js?v=e3e26a58da6c" defer></script>
-<link rel="stylesheet" href="compact-documents.css?v=fb8aeff56bb4">
+<link rel="stylesheet" href="compact-documents.css?v=d2e8935dbcdd">
 <link rel="stylesheet" href="quest-dossier.css?v=6444da72e850">
 <link rel="stylesheet" href="quest-consequences-ui.css?v=acd5de379c5c">
 <script src="quest-state-view.js?v=36e79c5ed54e" defer></script>
@@ -56,6 +58,7 @@
 <link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
 <link rel="stylesheet" href="ui-text-alignment.css?v=6af4c26bd9f2">
 <link rel="stylesheet" href="quest-journal.css?v=fdf074c70c99">
+<link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -435,7 +438,7 @@
     <script src="wardrobe.js?v=a5d37eece591" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=bea168a4f509" defer></script>
-    <script src="script.js?v=e20d44e67f54" defer></script>
+    <script src="script.js?v=0d313b1c5ecc" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -770,15 +773,16 @@
 <script src="room-scene.js?v=843b0dae1ab2" defer></script>
 <script src="room-shadows.js?v=71ba9bf014bb" defer></script>
 <script src="room-door-rattle.js?v=bd36015147bc" defer></script>
-<script src="scene-loading.js?v=694da03e74b2" defer></script>
-<script src="quest-job-model.js?v=b58428465860" defer></script>
-<script src="floor09-progress.js?v=eab4456be6e2" defer></script>
-<script src="floor09-combat.js?v=059d6b0c925e" defer></script>
+<script src="scene-loading.js?v=b4bd103b7146" defer></script>
+<script src="quest-job-model.js?v=99497dd769f5" defer></script>
+<script src="floor09-commissions.js?v=03cbbcf699fc" defer></script>
+<script src="floor09-progress.js?v=3fc71e3d9762" defer></script>
+<script src="floor09-combat.js?v=021f1330e049" defer></script>
 <script src="floor09-report-events.js?v=a5748b141acb" defer></script>
-<script src="floor09-story-ui.js?v=bbc49dd91e3c" defer></script>
+<script src="floor09-story-ui.js?v=4730a6bf5c45" defer></script>
 <script src="floor09-map.js?v=e4511cb21c74" defer></script>
-<script src="floor09-ui.js?v=ec5faa9ce54a" defer></script>
-<script src="quest-engine.js?v=f073f997f7b6" defer></script>
+<script src="floor09-ui.js?v=cf41faee8a19" defer></script>
+<script src="quest-engine.js?v=459ad854ae3b" defer></script>
 <script src="quest-art.js?v=e78b6ada8a7c" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
 <script src="rehab-pullup-renderer.js?v=84a9fc8389a6" defer></script>
@@ -796,14 +800,14 @@
 <script src="assets/quest-bed/geometry.js?v=091c54727fe0" defer></script>
 <script src="quest-bed-art-candidates.js?v=045056e25c80" defer></script>
 <script src="quest-bed-view.js?v=24e44f3ddbb0" defer></script>
-<script src="quest-world-view.js?v=f377ddc3440a" defer></script>
+<script src="quest-world-view.js?v=b3ff46be947b" defer></script>
 <script src="quest-navigation.js?v=7b253099982a" defer></script>
-<script src="quest-workbench.js?v=c0c4c988a397" defer></script>
+<script src="quest-workbench.js?v=a9aac268dd92" defer></script>
 <script src="quest-notes.js?v=92a8df51be3b" defer></script>
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=480dc2641591" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=7840798c8dca" defer></script>
+<script src="quest-prototype.js?v=a2589b35ba3d" defer></script>
 <script src="raid-hud.js?v=3413a2ae8cdc" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
