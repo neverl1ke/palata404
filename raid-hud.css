@@ -10,6 +10,20 @@
 .raid-target-warning[hidden]{display:none}
 .raid-target-warning time{padding-left:.6em;border-left:1px solid #9e7d53;color:#682e22;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-height:400px){.raid-target-warning{font-size:25px}}
+html[data-touch-ui=true] .raid-member:has([data-member-hp]){
+ grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;
+}
+html[data-touch-ui=true] .raid-member:has([data-member-hp])>div:first-child{display:contents}
+html[data-touch-ui=true] .raid-member:has([data-member-hp]) .raid-member-name{
+ grid-column:1/-1;grid-row:1;font-size:calc(12px * var(--touch-ui-scale));overflow-wrap:anywhere;
+}
+html[data-touch-ui=true] .raid-member [data-member-hp]{
+ grid-column:1/-1;grid-row:2;font-size:calc(12px * var(--touch-ui-scale));color:#f1dab3;
+}
+html[data-touch-ui=true] .raid-member:has([data-member-hp])>div:first-child small{
+ grid-column:2;grid-row:3;font-size:calc(9px * var(--touch-ui-scale));
+}
+html[data-touch-ui=true] .raid-member:has([data-member-hp]) .raid-health-track{grid-column:1;grid-row:3}
 .raid-arena button,.raid-arena h2,.raid-arena h3,.raid-arena strong,.raid-arena b{font:inherit}
 .raid-arena button{cursor:pointer}.raid-arena button:disabled{cursor:default;opacity:.55}.raid-arena button:focus-visible{outline:2px solid #f1d399;outline-offset:2px}
 .raid-hud-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;filter:saturate(.48) brightness(.94) contrast(.96)}
