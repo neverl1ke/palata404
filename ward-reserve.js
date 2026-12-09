@@ -5,7 +5,7 @@
     const compartments = [
         { key: 'cloth', name: 'Перевязочный материал', feedback: 'Только ткань. Для привода нужно что-то твёрдое.' },
         { key: 'crank', name: 'Металлическая рукоять', feedback: '' },
-        { key: 'stamps', name: 'Печати и банки', feedback: 'Печати на коротких ножках. Они не повернут засов.' }
+        { key: 'stamps', name: 'Аптечные банки', feedback: 'В банках осел порошок. Здесь нет ничего, чем можно повернуть засов.' }
     ];
     function node(tag, cls, content){
         const item=document.createElement(tag);
@@ -28,7 +28,7 @@
         const picture=node('div','reserve-board');
         const image=node('img','reserve-painting');
         image.src=trip?(found?'assets/quest-scenes/first-reserve-empty.webp':'assets/quest-scenes/first-reserve-trip.webp'):'assets/quest-scenes/first-reserve.webp';
-        image.alt=trip&&found?'В среднем отсеке остались два пустых крючка.':'Открытый шкаф с тремя отсеками: полотно, металлическая оснастка и печати.';
+        image.alt=trip&&found?'В среднем отсеке остались два пустых крючка.':'Открытый шкаф с тремя отсеками: полотно, металлическая оснастка и аптечные банки.';
         image.draggable=false;
         picture.append(image);
         const info=node('footer','reserve-foot');
