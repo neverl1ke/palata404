@@ -80,6 +80,7 @@
                 BC: { inspected: false, serviced: false, tested: false },
                 support: { inspected: false, fitted: false, completed: false }
             },
+            commissions: { fixator: 0, metronome: 0, duo: 0 },
             clears: { fixator: false, metronome: false, duo: false },
             story: { fixator: false, metronome: false, preludeSeen: false, archiveRecorded: false, fixatorReactionHeard: false }
         };
@@ -114,7 +115,7 @@
 
     function restore(raw) {
         if (raw == null) return initial(); // Older floor 10 records have no floor 9 member.
-        if (!object(raw) || Object.keys(initial()).some(key => key !== 'story' && !own(raw, key)) || raw.version !== 1
+        if (!object(raw) || Object.keys(initial()).some(key => key !== 'story' && key !== 'commissions' && !own(raw, key)) || raw.version !== 1
             || Object.keys(raw).some(key => !own(initial(), key))
             || typeof raw.active !== 'boolean' || typeof raw.room !== 'string' || !own(rooms, raw.room)
             || rooms[raw.room].staffOnly) return null;
@@ -131,6 +132,17 @@
         if (!flags(raw.notes, result.notes) || !flags(raw.clears, result.clears)
             || !object(raw.preparation) || Object.keys(raw.preparation).some(key => !own(result.preparation, key))
             || Object.keys(result.preparation).some(key => !own(raw.preparation, key))) return null;
+        // Optional room work was introduced after the first floor 9 saves.
+        if (own(raw, 'commissions')) {
+            const stages = raw.commissions;
+            if (!object(stages) || Object.keys(stages).some(key => !own(result.commissions, key))) return null;
+            for (const giver of Object.keys(result.commissions)) {
+                if (giver === 'duo' && !own(stages, giver)) continue;
+                if (!own(stages, giver) || !Number.isInteger(stages[giver]) || stages[giver] < 0 || stages[giver] > 3) return null;
+                result.commissions[giver] = stages[giver];
+            }
+            if (result.commissions.duo > 0 && (result.commissions.fixator !== 3 || result.commissions.metronome !== 3)) return null;
+        }
         // Older version 1 records have no story, or the original four story flags.
         // Optional endings are absent until the player chooses one.
         if (own(raw, 'story')) {
@@ -241,6 +253,38 @@
         return null;
     }
 
+    const commissionSteps = {
+        fixator: [
+            ['accept', 'Фіксатор посунув деталі ближче.'],
+            ['split', 'Розрізна муфта лягла навколо поручня. Залишилося закрити скобу.'],
+            ['seat', 'Скоба замкнулася. Фіксатор передав вам другу м’яку муфту.']
+        ],
+        metronome: [
+            ['accept', 'Метроном звільнила місце біля столу.'],
+            ['listen', 'Ви завели маятник. Тепер відтворіть його позивний.'],
+            ['pattern-1101', 'Метроном підхопила ваш ритм. Тепер ви впізнаєте її вступний такт.']
+        ],
+        duo: [
+            ['accept', 'Фіксатор і Метроном поставили перед вами дві котушки одного запису.'],
+            ['pressure', 'Глухий натиск знайдено. Доберіть відповідь на другій доріжці.'],
+            ['signal', 'Дві доріжки зведено. Перед боєм у 912 можна звірити порядок сигналів.']
+        ]
+    };
+    function advanceCommission(next, mode, action) {
+        const [, giver, input, ...extra] = action.split(':');
+        if (!own(commissionSteps, giver) || extra.length || !input) return response(false, next, 'Невідома дія з дорученням.');
+        if (mode !== 'patient' || next.room !== encounters[giver].room)
+            return response(false, next, 'Поверніться до пацієнта у ' + encounters[giver].room + '.');
+        if (giver === 'duo' && (next.commissions.fixator !== 3 || next.commissions.metronome !== 3))
+            return response(false, next, 'Спершу завершіть доручення Фіксатора у 903 і Метронома у 906.');
+        const stage = next.commissions[giver];
+        if (stage === 3) return response(false, next, 'Це доручення вже виконано.');
+        const [required, message] = commissionSteps[giver][stage];
+        if (input !== required) return response(false, next, 'Ця дія не просуває доручення.');
+        next.commissions[giver] = stage + 1;
+        return response(true, next, message);
+    }
+
     function apply(state, mode, action) {
         const next = checked(state, mode);
         if (!next) return response(false, null, 'Не вдалося прочитати стан дев’ятого поверху.');
@@ -250,6 +294,7 @@
             const nextMode = mode === 'trip' ? 'patient' : 'trip';
             return { ...reconcileMode(next, nextMode), mode: nextMode };
         }
+        if (typeof action === 'string' && action.startsWith('commission:')) return advanceCommission(next, mode, action);
         if (action === 'talk:fixator') {
             if (mode !== 'patient' || next.room !== '903') return response(false, next, 'Поговорити з Фіксатором можна в кабінеті 903 у режимі Пацієнт.');
             const reaction = next.clears.fixator && !next.story.fixatorReactionHeard;
@@ -362,7 +407,7 @@
                 return { id: operation.id, label: operation.label, enabled: !reason, reason };
             }) : [],
             threeKnocks: {available: knocksAvailable(next), ending: next.story.knocksEnding || null},
-            gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears), story: clone(next.story),
+            gates: gates(next), commissions: { ...next.commissions }, preparation: clone(next.preparation), clears: clone(next.clears), story: clone(next.story),
             notes: Object.entries(noteText).filter(([id]) => next.notes[id]).map(([id, text]) => ({ id, text })),
             canLeave: next.active && next.room === '901',
             canTalkFixator: next.active && mode === 'patient' && next.room === '903',
