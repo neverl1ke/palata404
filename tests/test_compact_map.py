@@ -224,9 +224,14 @@ class CompactMapTests(unittest.TestCase):
                 self.open_map()
                 original=self.progress()['room'];ledger=self.ledger()
                 self.native_pan()
-                names=self.game.locator('.quest-map-pin[data-room]').evaluate_all('nodes=>nodes.map(e=>e.dataset.room)')
-                self.assertEqual(set(names),set(self.game.evaluate('Object.keys(PalataQuestEngine.rooms)')))
+                doors=self.game.locator('.quest-map-pin[data-room]')
+                names=doors.evaluate_all('nodes=>nodes.map(e=>e.dataset.room)')
+                catalog=set(self.game.evaluate('Object.keys(PalataQuestEngine.rooms)'))
+                self.assertEqual(self.progress()['mode'],'patient')
+                self.assertIn('quartermaster',catalog)
+                self.assertCountEqual(names,catalog-{'quartermaster'})
                 self.assertEqual(len(names),17)
+                self.assertEqual(self.game.locator('[data-preview-room="quartermaster"]').count(),0)
                 for room in names:self.assert_touch_target(self.game.locator(f'.quest-map-pin[data-room="{room}"]'),'door:'+room)
                 card=self.preview('nurse')
                 self.assertEqual(self.progress()['room'],original)
@@ -242,6 +247,18 @@ class CompactMapTests(unittest.TestCase):
                 self.game.locator('#map-modal').wait_for(state='hidden')
                 self.assertEqual(self.progress()['room'],original)
                 self.assertEqual(self.ledger(),ledger)
+
+                # Stepan and his annex are physically present only in Trip.
+                self.game.locator('.room-trip-switch').tap()
+                self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
+                self.open_map()
+                self.assertCountEqual(doors.evaluate_all('nodes=>nodes.map(e=>e.dataset.room)'),catalog)
+                quartermaster=self.game.locator('.quest-map-pin[data-room="quartermaster"]')
+                self.assert_touch_target(quartermaster,'trip-door:quartermaster')
+                quartermaster.tap()
+                self.game.locator('[data-scene-room="quartermaster"]').wait_for(state='visible')
+                self.game.locator('[data-quartermaster-open]').tap()
+                self.game.locator('#quartermaster-modal').wait_for(state='visible')
 
     def test_optional_enter_single_tap_back_collapse_and_reload_preserve_progress(self):
         for width,height in VIEWPORTS:
