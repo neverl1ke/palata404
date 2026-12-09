@@ -108,7 +108,8 @@ class WeaponArchiveBrowserTests(unittest.TestCase):
             if width<=1100:self.page.locator('.archive-detail-close').click(no_wait_after=True)
             self.page.screenshot(path=str(OUT/f'wardrobe-{width}x{height}.png'))
     def test_browser_manual_cooldown_miss_reload_and_material_reward(self):
-        self.load();self.page.clock.install();self.page.evaluate('setPaperDollView("combat");equipPaperDollItem("weapon","gear-aks");stats.baseArmor=10000;recalculateEquipmentStats();startBossFight("doctor")')
+        from tests.test_raid_hud import RaidHUDTests
+        RaidHUDTests.enter(self, weapon='gear-aks', boss='doctor', freeze_clock=True)
         self.page.locator('#battle-arena-screen').click(position={'x':600,'y':400})
         self.assertEqual(self.page.evaluate('battleWeaponAmmo'),9)
         hp=self.page.evaluate('bossCurrentHp');self.page.locator('#battle-arena-screen').click(position={'x':600,'y':400});self.assertEqual(self.page.evaluate('bossCurrentHp'),hp)

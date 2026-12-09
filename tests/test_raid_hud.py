@@ -1,4 +1,5 @@
 """Real raid UI: paired weapon state, saved raids and reference-layout controls."""
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import unittest
 from tests import test_game as support
@@ -9,16 +10,20 @@ class RaidHUDTests(unittest.TestCase):
  setUp=support.GameTests.setUp
  tearDown=support.GameTests.tearDown
  load=support.GameTests.load
- def enter(self,weapon='gear-aks',boss='nurse'):
+ def enter(self,weapon='gear-aks',boss='nurse',freeze_clock=False):
+  if freeze_clock:
+   self.page.clock.install()
   self.load();self.page.locator('#quest-unlock-all').click();self.page.locator('.room-trip-switch').click()
   self.page.locator('#location-card-box').click();self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
   self.page.wait_for_selector(f'[data-scene-room="{boss}"]')
+  if freeze_clock:
+   self.page.clock.pause_at(datetime.now(timezone.utc) + timedelta(minutes=1))
   self.page.evaluate('''([weapon,boss])=>{stats.baseArmor=10000;recalculateEquipmentStats();equipPaperDollItem('weapon',weapon);startBossFight(boss);}''',[weapon,boss])
   self.page.locator('#nurse-battle-modal').wait_for(state='visible')
   self.page.wait_for_function('document.getElementById("raid-player-portrait").querySelector("img")?.complete')
  def hit(self):self.page.locator('#battle-arena-screen').click(position={'x':500,'y':260})
  def test_switching_keeps_ammo_reload_and_shared_attack_cooldown(self):
-  self.enter(boss='doctor');self.page.clock.install();self.hit();self.page.clock.run_for(20)
+  self.enter(boss='doctor',freeze_clock=True);self.hit();self.page.clock.run_for(20)
   ring=self.page.locator('[data-raid-slot="ranged"] .raid-cd-fill');initial=ring.evaluate('e=>parseFloat(e.style.strokeDashoffset)');self.page.clock.run_for(1000);self.assertLess(ring.evaluate('e=>parseFloat(e.style.strokeDashoffset)'),initial)
   self.assertEqual(self.page.evaluate('battleWeaponAmmo'),9)
   hp=self.page.evaluate('bossCurrentHp');end=self.page.evaluate('attackCooldownEndsAt')
