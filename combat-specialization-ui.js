@@ -4,12 +4,14 @@
     const insigniaSources = {
         assault: 'assets/ui/training/assault-insignia.webp',
         sniper: 'assets/ui/training/sniper-insignia.webp',
-        bulwark: 'assets/ui/training/bulwark-insignia.webp'
+        bulwark: 'assets/ui/training/bulwark-insignia.webp',
+        medic: 'assets/ui/training/medic-insignia.webp'
     };
     const ids = Object.keys(insigniaSources);
-    const labels={assault:['Штурмовик','Перехоплення'],sniper:['Снайпер','Вивірений удар'],bulwark:['Броненосець','Упор']};
+    const labels={assault:['Штурмовик','Перехоплення'],sniper:['Снайпер','Вивірений удар'],bulwark:['Броненосець','Упор'],medic:['Медик','Польова перев’язка']};
     let mounted=false,timer=0,choosing=false,using=false,wardKey='',renderedWarningAt=0,paintedWarningAt=0,announcedWarningAt=0,opener=null;
     let previewId='assault';
+    let medicVisit = null;
     const nodes={};
     const game=()=>globalThis.PalataCombatSpecializationGame;
     const text=value=>typeof value==='string'||typeof value==='number'?String(value):'';
@@ -285,23 +287,136 @@
             setText(nodes.announcer,'Клара готує удар. До удару '+seconds+' с. '+(phase==='armed'?'Упор уже підготовлено.':'Можна застосувати «Упор».'));
         }
     }
-    async function use(){
+    function buildMedicPicker() {
+        const picker = element('dialog', 'medic-picker');
+        picker.dataset.medicTargets = '';
+        picker.id = 'combat-medic-targets';
+        picker.lang = 'uk';
+        picker.setAttribute('aria-labelledby', 'medic-picker-title');
+        picker.setAttribute('aria-describedby', 'medic-picker-hint');
+        const heading = element('header', 'medic-picker-heading');
+        const title = element('h2', '', 'Польова перев’язка');
+        title.id = 'medic-picker-title';
+        nodes.pickerCharges = element('strong', 'medic-picker-charges');
+        heading.append(artwork('medic-picker-icon', insigniaSources.medic), title, nodes.pickerCharges);
+        const hint = element('p', 'medic-picker-hint', 'Оберіть, кого перев’язати. Перев’язка витратить 1 дію й 1 заряд.');
+        hint.id = 'medic-picker-hint';
+        nodes.targetList = element('div', 'medic-picker-list');
+        nodes.targetEntries = new Map();
+        nodes.pickerResult = element('p', 'medic-picker-result');
+        nodes.pickerResult.setAttribute('role', 'status');
+        const cancel = element('button', 'medic-picker-cancel', 'Назад до бою');
+        cancel.type = 'button';
+        cancel.dataset.medicCancel = '';
+        cancel.addEventListener('click', () => picker.close());
+        picker.append(heading, hint, nodes.targetList, nodes.pickerResult, cancel);
+        picker.addEventListener('close', () => {
+            if (picker.open) return;
+            medicVisit = null;
+            if (battleVisible() && !nodes.action.hidden) nodes.actionButton.focus({preventScroll:true});
+        });
+        picker.addEventListener('click', event => event.stopPropagation());
+        picker.addEventListener('keydown', event => event.stopPropagation());
+        nodes.picker = picker;
+        document.body.append(picker);
+    }
+
+    function refreshMedicTargets(battle) {
+        const targets = battle.targets || [];
+        const present = new Set(targets.map(target => target.id));
+        for (const [id, entry] of nodes.targetEntries) {
+            if (!present.has(id)) {
+                entry.button.remove();
+                nodes.targetEntries.delete(id);
+            }
+        }
+        setText(nodes.pickerCharges, 'Заряди: ' + battle.charges + '/2');
+        for (const target of targets) {
+            let entry = nodes.targetEntries.get(target.id);
+            if (!entry) {
+                const button = element('button', 'medic-picker-target');
+                button.type = 'button';
+                button.dataset.medicTarget = target.id;
+                const name = element('strong');
+                const health = element('span', 'medic-target-hp');
+                const note = element('small', 'medic-target-note');
+                button.append(name, health, note);
+                button.addEventListener('click', () => {
+                    if (medicVisit && nodes.picker.open) use({targetId:target.id, ...medicVisit});
+                });
+                nodes.targetList.append(button);
+                entry = {button, name, health, note};
+                nodes.targetEntries.set(target.id, entry);
+            }
+            const threatened = battle.threat?.targetId === target.id && battle.threat.dueAt > Date.now();
+            setText(entry.name, target.isPlayer ? 'Ви · ' + target.name : target.name);
+            setText(entry.health, target.hp + '/' + target.maxHp + ' HP');
+            const note = target.available ? 'Перев’язати' : target.reason || battle.reason;
+            setText(entry.note, (threatened ? 'Під загрозою · ' : '') + text(note));
+            entry.button.dataset.threatened = String(threatened);
+            entry.button.disabled = using || !target.available;
+        }
+    }
+
+    function chooseBattleTarget() {
+        const battle = game()?.battle?.();
+        if (battle?.id !== 'medic') { use(); return; }
+        if (using || nodes.picker.open || !battleVisible()) return;
+        medicVisit = {battleId:battle.battleId, expectedCharges:battle.charges};
+        setText(nodes.pickerResult, '');
+        refreshMedicTargets(battle);
+        nodes.picker.showModal();
+        nodes.picker.scrollTop = 0;
+    }
+
+    async function use(request){
         if(using||!game()?.use)return;
         using=true;setText(nodes.battleResult,'');refreshBattle();
-        try{const result=await game().use();if(!result?.ok)setText(nodes.battleResult,result?.reason||'Зараз здатність недоступна.');}
-        catch(_){setText(nodes.battleResult,'Не вдалося виконати дію. Спробуйте ще раз.');}
+        try {
+            const result = await game().use(request);
+            if (request && game()?.battle?.()?.battleId !== request.battleId) return;
+            if (!result?.ok) {
+                setText(request && nodes.picker.open ? nodes.pickerResult : nodes.battleResult,
+                    result?.reason || 'Зараз здатність недоступна.');
+            } else if (request) {
+                setText(nodes.battleResult, result.message || 'Перев’язку виконано.');
+                if (nodes.picker.open) nodes.picker.close();
+            }
+        } catch (_) {
+            setText(request && nodes.picker.open ? nodes.pickerResult : nodes.battleResult,
+                'Не вдалося виконати дію. Спробуйте ще раз.');
+        }
         finally{using=false;refreshBattle();}
     }
     function refreshBattle(){
         const battle=game()?.battle?.(),shown=Boolean(battle&&battleVisible());
         setHidden(nodes.action, !shown);
+        const medic = shown && battle.id === 'medic';
+        if (nodes.picker.open && (!medic || !medicVisit || battle.battleId !== medicVisit.battleId)) nodes.picker.close();
         if(!shown){renderWarning(0);setText(nodes.battleResult,'');return;}
         nodes.action.dataset.specialization=text(battle.id);nodes.action.dataset.phase=text(battle.phase);
         const iconSource = insigniaSources[battle.id];
         if (nodes.actionIcon.getAttribute('src') !== iconSource) nodes.actionIcon.src = iconSource;
-        setText(nodes.actionName,text(battle.name)+' · '+text(battle.ability));setText(nodes.actionCost,battle.cost);setText(nodes.actionReason,battle.reason);
+        setText(nodes.actionName,medic ? battle.ability : text(battle.name)+' · '+text(battle.ability));
+        setText(nodes.actionCost,medic ? 'Заряди: ' + battle.charges + '/2' : battle.cost);
+        nodes.actionCost.toggleAttribute('data-medic-charges', medic);
+        setText(nodes.actionReason,medic ? '' : battle.reason);
         const phase=['armed','active'].includes(battle.phase)?'Активовано':['used','spent'].includes(battle.phase)?'Використано':battle.available?'Доступно':'Недоступно';
-        setText(nodes.actionState,phase);nodes.actionButton.disabled=using||!battle.available;nodes.actionButton.setAttribute('aria-disabled',String(nodes.actionButton.disabled));
+        setText(nodes.actionState,medic ? battle.available ? 'Обрати ціль' : 'Стан загону' : phase);
+        nodes.actionButton.disabled=using||(!medic&&!battle.available);nodes.actionButton.setAttribute('aria-disabled',String(nodes.actionButton.disabled));
+        if (medic) {
+            nodes.actionButton.setAttribute('aria-haspopup', 'dialog');
+            nodes.actionButton.setAttribute('aria-controls', nodes.picker.id);
+            if (nodes.picker.open) {
+                if (!using && medicVisit.expectedCharges !== battle.charges) {
+                    nodes.picker.close();
+                    setText(nodes.battleResult, 'Кількість зарядів змінилася. Оберіть ціль знову.');
+                } else refreshMedicTargets(battle);
+            }
+        } else {
+            nodes.actionButton.removeAttribute('aria-haspopup');
+            nodes.actionButton.removeAttribute('aria-controls');
+        }
         nodes.actionButton.title=text(battle.reason);renderWarning(battle.warningAt,battle.phase);
     }
     function refresh(){if(!mounted)return;refreshWard();refreshBattle();}
@@ -399,7 +514,7 @@
         nodes.tracks = element('ul', 'training-tracks');
         info.append(summary, nodes.sources,
             element('p', '', 'Перша перемога над Кларою дає 1 очко. За кожен рівень після першого — ще 1. Також по 1 очку дає перший ранг на кожному з чотирьох тренажерів. Попередні рівні й ранги враховано.'), nodes.tracks,
-            element('p', '', 'Очки спільні для трьох напрямів. Витрачені очки повернути неможливо. Після зміни спеціалізації покупки зберігаються за своїм класом. У рейдах 10-го поверху діють вузли обраного класу.'));
+            element('p', '', 'Очки спільні для всіх спеціалізацій. Витрачені очки повернути неможливо. Після зміни спеціалізації покупки зберігаються за своїм класом. У рейдах 10-го поверху діють вузли обраного класу.'));
         tree.append(chartHeader, nodes.map, nodes.chartIssue, info);
         spread.append(study, tree);
         sheet.append(spread);
@@ -419,8 +534,10 @@
         dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',()=>{entry.setAttribute('aria-expanded','false');if(!battleVisible()&&opener?.isConnected)opener.focus({preventScroll:true});opener=null;});
         dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
         const action=element('section','combat-specialization-action');action.hidden=true;action.setAttribute('aria-label','Активна здатність спеціалізації');action.addEventListener('click',event=>event.stopPropagation());action.addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key))event.stopPropagation();});
-        const button=element('button','combat-specialization-use');button.type='button';button.dataset.combatSpecializationUse='';button.setAttribute('aria-describedby','combat-specialization-reason');nodes.actionIcon=artwork('combat-specialization-icon',insigniaSources.bulwark);const copy=element('span','combat-specialization-action-copy');nodes.actionName=element('strong');nodes.actionCost=element('small');copy.append(nodes.actionName,nodes.actionCost);nodes.actionState=element('span','combat-specialization-action-state');button.append(nodes.actionIcon,copy,nodes.actionState);button.addEventListener('click',event=>{event.stopPropagation();use();});nodes.actionButton=button;
+        const button=element('button','combat-specialization-use');button.type='button';button.dataset.combatSpecializationUse='';button.setAttribute('aria-describedby','combat-specialization-reason');nodes.actionIcon=artwork('combat-specialization-icon',insigniaSources.bulwark);const copy=element('span','combat-specialization-action-copy');nodes.actionName=element('strong');nodes.actionCost=element('small');copy.append(nodes.actionName,nodes.actionCost);nodes.actionState=element('span','combat-specialization-action-state');button.append(nodes.actionIcon,copy,nodes.actionState);button.addEventListener('click',event=>{event.stopPropagation();chooseBattleTarget();});nodes.actionButton=button;
         nodes.actionReason=element('p','combat-specialization-action-reason');nodes.actionReason.id='combat-specialization-reason';nodes.battleResult=element('p','combat-specialization-result');nodes.battleResult.setAttribute('role','status');action.append(button,nodes.actionReason,nodes.battleResult);arena.append(action);nodes.action=action;
+        nodes.battleResult.dataset.medicFeedback = '';
+        buildMedicPicker();
         const warning=element('section','combat-specialization-warning');warning.hidden=true;warning.dataset.combatSpecializationWarning='';warning.addEventListener('click',event=>event.stopPropagation());const warningCopy=element('div');nodes.warningHelp=element('p','','Застосуйте «Упор» до удару.');warningCopy.append(element('strong','','Клара готує удар'),nodes.warningHelp);nodes.warningTime=element('time','combat-specialization-countdown');nodes.warningTime.dataset.combatSpecializationCountdown='';nodes.warningTime.setAttribute('aria-hidden','true');warning.append(warningCopy,nodes.warningTime);arena.append(warning);nodes.warning=warning;
         nodes.announcer=element('p','combat-specialization-announcer');nodes.announcer.setAttribute('role','alert');nodes.announcer.setAttribute('aria-atomic','true');document.body.append(nodes.announcer);
         new MutationObserver(records=>{

@@ -72,11 +72,13 @@
     cursor: pointer;
 }
 .training-page-down { display: none; }
-.combat-specialization-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.combat-specialization-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
 .combat-specialization-dialog .combat-specialization-choice {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
-    gap: clamp(6px,.8cqi,9px);
+    gap: 1px 5px;
     min-width: 0;
     min-height: 55px;
     padding: 4px 9px;
@@ -92,6 +94,8 @@
 }
 .training-choice-print {
     display: block;
+    grid-column: 1;
+    grid-row: 1 / span 2;
     flex: none;
     isolation: isolate;
     background-color: #edddbd;
@@ -107,6 +111,8 @@
     mix-blend-mode: multiply;
 }
 .training-choice-art {
+    grid-column: 3;
+    grid-row: 2;
     flex: none;
     width: clamp(38px,5.3cqi,54px);
     height: auto;
@@ -120,9 +126,9 @@
     border-radius: 2px 5px 1px 3px;
     box-shadow: 1px 1px 2px #2f1b12;
 }
-.training-choice-copy { display: grid; gap: 2px; min-width: 0; }
-.training-choice-copy strong { font: bold 18px/1.13 Georgia,serif; }
-.training-choice-copy small { font-size: 12px; line-height: 1.1; }
+.training-choice-copy { display: contents; }
+.training-choice-copy strong { grid-column: 2 / -1; grid-row: 1; align-self: end; font: bold 18px/1.13 Georgia,serif; }
+.training-choice-copy small { grid-column: 2; grid-row: 2; font-size: 12px; line-height: 1.1; }
 .combat-specialization-dialog .combat-specialization-choice[data-selected=true] { color: #fff3d6; border-color: #674631; background: #592d27 url('assets/ui/clinical-tab.webp') center / cover; cursor: default; opacity: 1; }
 
 .combat-specialization-dialog .combat-specialization-choice[data-preview=true] { border-bottom-color: var(--training-red); }
@@ -313,20 +319,20 @@
     .combat-specialization-kicker { display: none; }
     .combat-specialization-cards { gap: 5px; margin: 6px 0; }
     .combat-specialization-dialog .combat-specialization-choice {
-        display: grid;
-        grid-template-columns: auto minmax(0,1fr) auto;
-        grid-template-rows: auto auto;
+        grid-template-columns: auto auto;
+        grid-template-rows: auto auto auto;
         align-content: center;
+        justify-content: center;
+        justify-items: center;
         min-height: 54px;
         padding: 3px;
-        gap: 1px 3px;
+        gap: 2px 6px;
     }
-    .training-choice-print { grid-column: 1; grid-row: 1 / span 2; }
-    .training-choice-copy { display: contents; }
-    .training-choice-copy strong { grid-column: 2 / -1; grid-row: 1; align-self: end; font-size: 16px; }
-    .training-choice-copy small { grid-column: 2; grid-row: 2; }
+    .training-choice-print { grid-column: 1; grid-row: 1; }
+    .training-choice-copy strong { grid-column: 1 / -1; grid-row: 2; font-size: 16px; }
+    .training-choice-copy small { grid-column: 1 / -1; grid-row: 3; }
     .training-choice-portrait { width: clamp(48px,9.3cqi,58px); }
-    .training-choice-art { grid-column: 3; grid-row: 2; width: 30px; margin: 0; padding: 1px; }
+    .training-choice-art { grid-column: 2; grid-row: 1; width: 30px; margin: 0; padding: 1px; }
     .training-spread { grid-template-columns: 1fr; gap: 8px; }
     .training-chart { grid-row: 2; }
     .training-chart h3 { font-size: 19px; }
@@ -365,18 +371,10 @@
     .training-node-icon { width: 30px; height: 30px; }
 }
 @container ward-file (max-width: 548px) {
-    .combat-specialization-dialog .combat-specialization-choice {
-        display: grid;
-        grid-template-columns: auto auto;
-        justify-content: center;
-        gap: 2px 4px;
-    }
-    .training-choice-print { grid-column: 1; grid-row: 1; }
-    .training-choice-art { grid-column: 2; grid-row: 1; }
-    .training-choice-copy { display: grid; grid-column: 1 / -1; grid-row: 2; text-align: center; }
-    .training-choice-copy :is(strong,small) { grid-column: 1; grid-row: auto; }
+    .training-choice-copy strong { font-size: 15px; }
 }
 @container ward-file (max-width: 450px) {
+    .combat-specialization-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .training-study[data-expanded=true] .training-ability-description { grid-column: 1 / -1; grid-row: 4; }
     .training-node { display: flex; flex-direction: column; }
     .training-node-icon { align-self: flex-start; }
@@ -409,6 +407,90 @@ html[data-touch-ui=true] .combat-specialization-dialog {
 .combat-specialization-announcer{position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .raid-arena .combat-specialization-use:disabled { opacity: 1; }
+.combat-specialization-action[data-specialization=medic] { top: auto; bottom: 17.5%; }
+.combat-specialization-action[data-specialization=medic] .combat-specialization-result:not(:empty) {
+    position: absolute;
+    bottom: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 3px;
+    padding: 5px 9px;
+    color: #fff2ce;
+    background: #2b2519f2;
+    pointer-events: none;
+}
+.medic-picker {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 16px));
+    max-width: none;
+    max-height: calc(100dvh - 12px);
+    margin: auto;
+    padding: 18px 21px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: #32251a;
+    border: 2px solid #796149;
+    border-radius: 3px 7px 2px 4px;
+    background: #edddbd url('assets/ui/training/observation-slip.webp') center / cover;
+    box-shadow: 0 10px 45px #000a;
+    font: 15px/1.3 var(--document-font, monospace);
+}
+.medic-picker::backdrop { background: #130e0a91; }
+.medic-picker-heading { display: flex; gap: 9px; align-items: center; border-bottom: 3px double #927858; padding-bottom: 7px; }
+.medic-picker-heading h2 { margin: 0; font: bold 23px/1 Georgia, serif; }
+.medic-picker-icon { width: 41px; height: 41px; object-fit: contain; }
+.medic-picker-charges { margin-inline-start: auto; color: #632e25; white-space: nowrap; }
+.medic-picker-hint { margin: 9px 0; }
+.medic-picker-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.medic-picker-target, .medic-picker-cancel {
+    min-height: 44px;
+    padding: 6px 9px;
+    color: #38261a;
+    border: 1px solid #8d7251;
+    border-bottom: 2px solid #77573d;
+    border-radius: 2px;
+    background: #efdfbf;
+    font: inherit;
+    touch-action: manipulation;
+    cursor: pointer;
+}
+.medic-picker-target { display: grid; align-content: start; gap: 2px; text-align: left; overflow-wrap: anywhere; }
+.medic-picker-target strong { font: bold 17px/1.1 Georgia, serif; }
+.medic-target-hp { font-variant-numeric: tabular-nums; }
+.medic-target-note { font-size: 13px; color: #60372b; }
+.medic-picker-target:disabled { color: #584f40; border-style: dashed; border-bottom-width: 1px; background: #dfd3b9; cursor: default; }
+.medic-picker-target[data-threatened=true] { border-left: 4px solid #82372b; }
+.medic-picker-target:enabled:is(:hover,:active), .medic-picker-cancel:hover { background: #fcf0cf; }
+.medic-picker button:focus-visible { outline: 3px solid #6a3025; outline-offset: 1px; }
+.medic-picker-cancel { margin-top: 10px; font-weight: bold; }
+.medic-picker-result { margin: 6px 0; color: #682e25; }
+.medic-picker-result:empty { display: none; }
+html[data-touch-ui=true] .medic-picker {
+    position: fixed;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(520px, calc(var(--touch-ui-width) - 12px));
+    max-height: calc(var(--touch-ui-height) - 10px);
+    margin: 0;
+    padding: 8px 12px;
+    transform: translate(-50%, -50%) scale(var(--touch-ui-scale));
+}
+html[data-touch-ui=true] .medic-picker-icon { width: 30px; height: 30px; }
+html[data-touch-ui=true] .medic-picker-heading h2 { font-size: 20px; }
+html[data-touch-ui=true] .medic-picker-hint { margin: 5px 0; font-size: 13px; }
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-use {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: calc(4px * var(--touch-ui-scale));
+    min-height: calc(44px * var(--touch-ui-scale));
+}
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-copy strong { font-size: calc(14px * var(--touch-ui-scale)); }
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-copy small,
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-state,
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-result { font-size: calc(12px * var(--touch-ui-scale)); }
+html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-state { max-width: calc(60px * var(--touch-ui-scale)); }
 @media (prefers-reduced-motion: reduce) {
     .combat-specialization-dialog *, .combat-specialization-action *, .combat-specialization-warning * { animation: none!important; transition: none!important; }
 }

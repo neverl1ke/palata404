@@ -5,6 +5,8 @@ const $=id=>document.getElementById(id),esc=escapeHTML,arena=$('battle-arena-scr
 const russianBoss=()=>({nurse:'Сестра Клара',doctor:'Дежурный врач'})[currentBossKey]||bossesDatabase[currentBossKey]?.name||'Босс';
 const ring='<svg viewBox="0 0 44 44"><circle class="raid-cd-track" cx="22" cy="22" r="18"/><circle class="raid-cd-fill" cx="22" cy="22" r="18" pathLength="100"/></svg><span class="raid-cooldown-label"></span>';
 let pointer=null,frame=0,weaponSignature='',lastPortrait='',currentSection=null;
+const threatBanner=arena.querySelector('[data-raid-threat]');
+let threatDeadline=0, threatSeconds=-1;
 function toggle(section){
  currentSection=currentSection===section?null:section;
  for(const kind of ['members','actions']){
@@ -27,7 +29,30 @@ function renderLog(){
  if(nearEnd)list.parentElement.scrollTop=list.parentElement.scrollHeight;
 }
 function renderMembers(){
- $('raid-members-container').innerHTML=raidMembers.filter(m=>m.isPlayer||m.called).map(m=>`<article class="raid-member"><div><span class="raid-member-name">${esc(m.name)}</span><small>${m.damage} урона</small></div>${m.isPlayer?`<small>HP ${stats.hp} / ${stats.maxHp}</small><div class="raid-health-track"><div style="width:${Math.max(0,Math.min(100,stats.hp/stats.maxHp*100))}%"></div></div>`:'<small>Союзник · в бою</small>'}</article>`).join('');
+ const team=window.PalataCombatSpecializationGame?.raidTeam?.();
+ $('raid-members-container').innerHTML=raidMembers.filter(member=>member.isPlayer||member.called).map(member=>{
+  const vital=member.isPlayer?stats:currentBattleSession?.specialization?.id==='medic'
+   ?team?.members.find(ally=>ally.id===member.id):null;
+  const tracked=Number.isFinite(vital?.hp)&&Number.isFinite(vital?.maxHp)&&vital.maxHp>0;
+  const health=tracked?`<small data-member-hp>HP ${vital.hp} / ${vital.maxHp}${vital.hp===0?' · Вибув':''}</small><div class="raid-health-track" aria-hidden="true"><div style="width:${Math.max(0,Math.min(100,vital.hp/vital.maxHp*100))}%"></div></div>`:'<small>Союзник · в бою</small>';
+  return `<article class="raid-member" data-raid-member="${esc(member.id)}"><div><span class="raid-member-name">${esc(member.name)}</span><small>${member.damage} урона</small></div>${health}</article>`;
+ }).join('');
+ renderThreat(team?.threat);
+}
+function renderThreat(threat){
+ const message=threatBanner.querySelector('[role=status]');
+ const label=threat?'Ціль боса · '+(threat.targetId==='player'?'ви':threat.name):'';
+ threatBanner.hidden=!threat;
+ if(message.textContent!==label)message.textContent=label;
+ threatDeadline=threat?.dueAt||0;
+ if(threatDeadline)showThreatTime(Date.now());
+}
+function showThreatTime(now){
+ const seconds=Math.max(0,Math.ceil((threatDeadline-now)/1000));
+ if(seconds!==threatSeconds){
+  threatSeconds=seconds;
+  threatBanner.querySelector('time').textContent=seconds+' с';
+ }
 }
 // Crop only transparent thumbnail margins for the card; source PNGs stay intact.
 function weaponThumbnail(source){
@@ -85,7 +110,11 @@ const record=recordBattleEvent;recordBattleEvent=function(id,member,delta){
  const ok=record.apply(this,arguments);if(!ok)return ok;
  if(Number.isFinite(delta.damage))log(`${member.name}: ${delta.damage?`атака −${delta.damage} HP`:'промах'}.`,'attack');
  if(delta.damageTaken)log(`${russianBoss()}: −${delta.damageTaken} HP у ${member.name}.`,'counter');
- if(delta.healing)log(`${member.name}: восстановлено ${delta.healing} HP.`,'healing');
+ if(delta.bandage){
+  const bandage=delta.bandage;
+  const extra=bandage.selfHealing?` · медик +${bandage.selfHealing} HP`:'';
+  log(`Перев’язка · ${bandage.targetName}: +${bandage.targetHealing} HP${extra}.`,'healing');
+ }else if(delta.healing)log(`${member.name}: восстановлено ${delta.healing} HP.`,'healing');
  return ok;
 };
 const ui=updateBattleUI;updateBattleUI=function(){const result=ui.apply(this,arguments);sync();return result;};
@@ -106,6 +135,7 @@ function paintRing(host,remaining,total,label){
 function animate(){
  if(isBattleActive&&!modal.classList.contains('hidden')&&!document.hidden){
   const now=Date.now(),left=Math.max(0,raidEndsAt-now);
+  if(threatDeadline)showThreatTime(now);
   renderRaidClock(left);
   if(left<=0)updateRaidTimerTick();
   const cooldown=Math.max(0,attackCooldownEndsAt-now),duration=currentBattleSession?.attackCooldownMs||getBattleAttackProfile().cooldown*1000;
@@ -127,6 +157,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Digit1'||e.code==='Digit2'){e.preventDefault();selectBattleWeapon(e.code==='Digit1'?'ranged':'melee');}
  if(e.code==='KeyR'){e.preventDefault();startWeaponReload();}
 });
+window.addEventListener('raid-team-state',renderMembers);
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
 window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync});

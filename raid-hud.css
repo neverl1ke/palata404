@@ -1,6 +1,15 @@
 /* Reference frame, unified paper and live labels registered to the artwork. */
 #nurse-battle-modal{position:fixed;inset:0;width:100vw;height:100dvh;background:#090807;z-index:10000;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #battle-arena-screen.raid-arena{position:relative;background:center/cover no-repeat;display:block;padding:0;cursor:crosshair;user-select:none;isolation:isolate;color:#ead6b1;font:14px/1.2 var(--document-font,monospace)}
+.raid-target-warning{
+ position:absolute;top:15.2%;left:3.1%;max-width:58%;z-index:4;pointer-events:none;
+ display:flex;align-items:center;gap:.65em;padding:.3em .55em;
+ border:1px solid #6f4930;border-left:5px solid #813728;background:#eddbb5;color:#38251b;
+ box-shadow:1px 2px 3px #21170e99;font-size:21px;line-height:1.2;
+}
+.raid-target-warning[hidden]{display:none}
+.raid-target-warning time{padding-left:.6em;border-left:1px solid #9e7d53;color:#682e22;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-height:400px){.raid-target-warning{font-size:25px}}
 .raid-arena button,.raid-arena h2,.raid-arena h3,.raid-arena strong,.raid-arena b{font:inherit}
 .raid-arena button{cursor:pointer}.raid-arena button:disabled{cursor:default;opacity:.55}.raid-arena button:focus-visible{outline:2px solid #f1d399;outline-offset:2px}
 .raid-hud-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;filter:saturate(.48) brightness(.94) contrast(.96)}

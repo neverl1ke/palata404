@@ -48,8 +48,8 @@
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
 <link rel="stylesheet" href="quarantine-archive.css?v=9e22bafdc47e">
-<link rel="stylesheet" href="raid-hud.css?v=63c6ad485683">
-<link rel="stylesheet" href="combat-specialization.css?v=4149392b3bb1">
+<link rel="stylesheet" href="raid-hud.css?v=20053ff8612f">
+<link rel="stylesheet" href="combat-specialization.css?v=4590d607ce1b">
 <link rel="stylesheet" href="quartermaster.css?v=216533a60ae0">
 <link rel="stylesheet" href="paper-material.css?v=f7c4c15e3b96">
 <link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
@@ -416,7 +416,7 @@
     <script src="pajama-data.js?v=81a42939798e" defer></script>
     <script src="underarmor-data.js?v=6be99ecf60f8" defer></script>
     <script src="outfit-access.js?v=54cba3f61f9e" defer></script>
-    <script src="combat-specialization.js?v=e3693f5398ba" defer></script>
+    <script src="combat-specialization.js?v=e44a1bc83ad4" defer></script>
     <script src="equipment-data.js?v=d5e6a400feb0" defer></script>
     <script src="outline-manifest.js?v=d3136a12e18c" defer></script>
     <script src="outline-finish.js?v=925dc0565332" defer></script>
@@ -433,7 +433,7 @@
     <script src="wardrobe.js?v=a5d37eece591" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=bea168a4f509" defer></script>
-    <script src="script.js?v=03e4aa802751" defer></script>
+    <script src="script.js?v=f130aeec6153" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -548,6 +548,7 @@
    <img class="raid-hud-art" src="assets/ui/raid/hud-frame.png" alt="" aria-hidden="true" draggable="false">
    <header class="raid-boss" onclick="event.stopPropagation()"><span class="raid-boss-tag">БОСС</span><strong id="battle-boss-name">Клара</strong><div class="raid-boss-health"><span>HP <b id="b-boss-hp">0/0</b></span><div class="raid-health-track"><div id="b-boss-hpbar"></div></div></div><img id="battle-boss-avatar" alt="" hidden></header>
    <nav class="raid-top-controls" aria-label="Управление боем" onclick="event.stopPropagation()"><button type="button" class="raid-minimize" onclick="minimizeNurseBattle()"><img src="assets/icons/back.svg" alt=""><span class="raid-control-copy">Свернуть<br>бой</span></button><div class="raid-clock"><small>ВРЕМЯ</small><time id="battle-timer-display">05:00.000</time></div><button type="button" class="raid-exit" onclick="openFleeConfirmModal()"><img src="assets/icons/door.svg" alt=""><span class="raid-control-copy">Выйти<br>из боя</span></button></nav>
+   <div class="raid-target-warning" data-raid-threat hidden><span role="status"></span><time aria-hidden="true"></time></div>
    <aside class="raid-journal" onclick="event.stopPropagation()" aria-label="Боевой журнал">
     <header class="raid-journal-header"><h2>БОЕВОЙ<br>ЖУРНАЛ</h2><div><img src="assets/ui/wardrobe/requested-header-emblem.webp" alt="Эмблема учреждения"><small><span>ЦЕНТР ИНТЕНСИВНОГО</span><span>ЛЕЧЕНИЯ ПСИХИЧЕСКИХ</span><span>РАССТРОЙСТВ №404</span><span class="raid-department">ОТДЕЛ БОЕВОЙ СТАТИСТИКИ</span></small></div></header>
     <div class="raid-journal-body">
@@ -799,9 +800,9 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=478b93a3b25c" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=5d22c397f093" defer></script>
-<script src="raid-hud.js?v=5bd9b60044f2" defer></script>
-<script src="combat-specialization-ui.js?v=9768063db45d" defer></script>
+<script src="quest-prototype.js?v=57eb6a09f973" defer></script>
+<script src="raid-hud.js?v=3413a2ae8cdc" defer></script>
+<script src="combat-specialization-ui.js?v=e26cd7d2dffc" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li><li>1 очко боевой специализации</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>
 </body>
