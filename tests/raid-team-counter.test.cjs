@@ -110,7 +110,7 @@ test('queue changes emit the optional checkpoint event and remain safe without D
  const plain=game();volley(plain);plain.advance(500);a.equal(plain.run('stats.hp'),82);
 });
 
-function specializedGame(id) {
+function specializedGame(id, quarantine = false) {
  const g=host.makeGame();
  g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
  g.run(`
@@ -125,7 +125,7 @@ function specializedGame(id) {
   window.PalataCombatSpecializationGame.choose(${JSON.stringify(id)});
   stats.baseArmor = 28;
   recalculateEquipmentStats();
-  startBossFight('nurse');
+  startBossFight('nurse', ${quarantine});
   selectBattleWeapon('ranged');
   Math.random = () => 0.5;
  `);
@@ -181,4 +181,173 @@ test('guard matches only the warned Clara counter when a normal reply is also pe
  a.equal(g.run('stats.hp'),100-damage-Math.ceil(damage/2));
  a.equal(g.run('currentBattleSession.specialization.phase'),'spent');
  a.equal(counters(g),2);
+});
+
+function medicGame(quarantine = false) {
+ const g = specializedGame('medic', quarantine);
+ g.run('var medic = window.PalataCombatSpecializationGame;');
+ return g;
+}
+
+function inviteMary(g) {
+ // The VM has no checkbox layout. Supply the selected DOM value and run the real invitation.
+ g.run(`{
+  const savedQuery = document.querySelectorAll;
+  document.querySelectorAll = selector => selector === '.friend-checkbox:checked'
+    ? [{value:'friend_2'}] : savedQuery.call(document, selector);
+  try { callSelectedFriends(); } finally { document.querySelectorAll = savedQuery; }
+ }`);
+}
+
+function teamMember(g, id) {
+ return g.run(`medic.raidTeam().members.find(member => member.id === ${JSON.stringify(id)})`);
+}
+
+function bandage(g, targetId, expectedCharges) {
+ return g.run(`medic.use({targetId:${JSON.stringify(targetId)},expectedCharges:${expectedCharges},battleId:medic.raidTeam().battleId}).ok`);
+}
+
+test('solo medic sees the announced strike, caps self-healing, spends a normal action and rejects stale charges', () => {
+ const g = medicGame();
+ const initialHp = teamMember(g, 'player').hp;
+ a.equal(g.run('medic.battle().charges'), 2);
+ a.equal(bandage(g, 'player', 2), false);
+ a.equal(bandage(g, 'friend_2', 2), false);
+ a.equal(g.run('attackCooldownEndsAt'), 0);
+ for (const remaining of [2,1]) {
+  g.run('performPlayerAttack()');
+  const threat = g.run('medic.raidTeam().threat');
+  a.equal(threat.targetId, 'player');
+  a.equal(threat.dueAt - g.run('Date.now()'), 5000);
+  g.advance(4999);
+  a.equal(teamMember(g, 'player').hp, initialHp);
+  g.advance(1);
+  const woundedHp = teamMember(g, 'player').hp;
+  a.ok(woundedHp < initialHp);
+  const turnsBefore = g.run('raidMembers[0].metrics.turns');
+  const healingBefore = g.run('raidMembers[0].metrics.healing');
+  a.equal(g.run(`medic.use({targetId:'player',expectedCharges:${remaining},battleId:'stale-raid'}).ok`), false);
+  a.equal(bandage(g, 'friend_2', remaining), false);
+  if (remaining === 1) a.equal(bandage(g, 'player', 2), false);
+  a.equal(bandage(g, 'player', remaining), true);
+  const recoveredHp = teamMember(g, 'player').hp;
+  a.equal(recoveredHp, Math.min(initialHp, woundedHp + 12));
+  a.equal(g.run('raidMembers[0].metrics.turns'), turnsBefore + 1);
+  a.equal(g.run('raidMembers[0].metrics.healing'), healingBefore + recoveredHp - woundedHp);
+  a.equal(g.run('medic.battle().charges'), remaining - 1);
+  const cooldown = g.run('getBattleAttackProfile().cooldown * 1000');
+  a.equal(g.run('attackCooldownEndsAt - Date.now()'), cooldown);
+  const bossHp = g.run('bossCurrentHp');
+  g.run('performPlayerAttack()');
+  a.equal(g.run('bossCurrentHp'), bossHp);
+  g.advance(cooldown);
+ }
+ g.run('performPlayerAttack()');
+ g.advance(5000);
+ a.equal(bandage(g, 'player', 0), false);
+});
+
+test('overlapping ally volleys keep their announced targets, damage no bystanders and allow a heal before impact', () => {
+ const g = medicGame();
+ g.run('callAllFriends(); friendsAutoAttackTick()');
+ const allies = g.run('medic.raidTeam().members.filter(m => !m.isPlayer).map(m => m.id)');
+ const first = g.run('medic.raidTeam().threat');
+ a.ok(allies.includes(first.targetId));
+ const before = Object.fromEntries(allies.map(id => [id, teamMember(g,id).hp]));
+ const playerHp = teamMember(g, 'player').hp;
+ g.advance(3500);
+ g.run('friendsAutoAttackTick()');
+ a.equal(g.run('medic.raidTeam().threat.targetId'), first.targetId);
+ g.advance(1500);
+ const second = g.run('medic.raidTeam().threat');
+ a.ok(allies.includes(second.targetId));
+ a.notEqual(second.targetId, first.targetId);
+ for (const id of allies) {
+  if (id === first.targetId) a.ok(teamMember(g,id).hp < before[id]);
+  else a.equal(teamMember(g,id).hp, before[id]);
+ }
+ a.equal(bandage(g, first.targetId, 2), true);
+ const recovered = teamMember(g, first.targetId).hp;
+ g.advance(3500);
+ a.ok(teamMember(g, second.targetId).hp < before[second.targetId]);
+ a.equal(teamMember(g, first.targetId).hp, recovered);
+ a.equal(teamMember(g, 'player').hp, playerHp);
+ a.equal(g.run('medic.raidTeam().threat'), null);
+});
+
+test('a medic can save the wounded Mary before the next strike; zero HP prevents both attack and repeat hire', () => {
+ const g = medicGame();
+ inviteMary(g);
+ a.equal(teamMember(g, 'friend_2').maxHp, 40);
+ g.run('friendsAutoAttackTick()');
+ a.equal(g.run('medic.raidTeam().threat.targetId'), 'friend_2');
+ g.advance(5000);
+ const hit = 40 - teamMember(g, 'friend_2').hp;
+ a.ok(hit > 0 && hit < 40);
+ for (let strike = 1; strike < Math.ceil(40 / hit) - 1; strike++) {
+  g.run('friendsAutoAttackTick()'); g.advance(5000);
+ }
+ const before = teamMember(g, 'friend_2').hp;
+ a.ok(before > 0 && before <= hit);
+ g.run('friendsAutoAttackTick()');
+ a.equal(g.run('medic.raidTeam().threat.targetId'), 'friend_2');
+ a.equal(bandage(g, 'friend_2', 2), true);
+ g.advance(5000);
+ a.equal(teamMember(g, 'friend_2').hp, Math.min(40, before + 12) - hit);
+ a.ok(teamMember(g, 'friend_2').hp > 0);
+ const remainingStrikes = Math.ceil(teamMember(g, 'friend_2').hp / hit);
+ for (let strike = 0; strike < remainingStrikes; strike++) {
+  g.run('friendsAutoAttackTick()'); g.advance(5000);
+ }
+ a.equal(teamMember(g, 'friend_2').active, false);
+ a.equal(bandage(g, 'friend_2', 1), false);
+ a.equal(g.run('medic.battle().charges'), 1);
+ const bossHp = g.run('bossCurrentHp');
+ inviteMary(g);
+ g.run('friendsAutoAttackTick()');
+ a.equal(teamMember(g, 'friend_2').hp, 0);
+ a.equal(g.run('bossCurrentHp'), bossHp);
+ a.equal(g.run('medic.raidTeam().threat'), null);
+ g.run('callAllFriends()');
+ a.equal(teamMember(g, 'friend_2').active, false);
+ a.equal(teamMember(g, 'friend_2').hp, 0);
+});
+
+test('a rejected medic checkpoint restores HP, event history, charges and action deadline before a valid retry', () => {
+ const g = medicGame();
+ inviteMary(g);
+ g.run('friendsAutoAttackTick()');
+ g.advance(5000);
+ const snapshot = () => g.run(`JSON.stringify({
+  members: medic.raidTeam().members, charges: medic.battle().charges, statsHp: stats.hp,
+  cooldown: attackCooldownEndsAt, events: [...currentBattleSession.events], metrics: raidMembers[0].metrics
+ })`);
+ const before = snapshot();
+ g.run('specializationSaveAllowed = false');
+ a.equal(bandage(g, 'friend_2', 2), false);
+ a.equal(snapshot(), before);
+ g.run('specializationSaveAllowed = true');
+ a.equal(bandage(g, 'friend_2', 2), true);
+ const after = snapshot();
+ a.equal(bandage(g, 'friend_2', 2), false);
+ a.equal(snapshot(), after);
+});
+
+test('Clara quarantine seals the inventory medkit while a medic can still spend a class bandage', () => {
+ const g = medicGame(true);
+ a.equal(g.run('isQuarantineRaid()'), true);
+ g.run('addMedicalItemToInventory(MEDICAL_ITEMS.hp_10); performPlayerAttack()');
+ const count = () => g.run('inventory.find(item => item.effectType === "hp_10").count');
+ a.equal(count(), 1);
+ g.advance(5000);
+ const wounded = teamMember(g, 'player');
+ a.ok(wounded.hp < wounded.maxHp);
+ g.run('useBattleMedkit("small")');
+ a.equal(teamMember(g, 'player').hp, wounded.hp);
+ a.equal(count(), 1);
+ a.equal(g.run('medic.battle().charges'), 2);
+ a.equal(bandage(g, 'player', 2), true);
+ a.equal(teamMember(g, 'player').hp, Math.min(wounded.maxHp, wounded.hp + 12));
+ a.equal(g.run('medic.battle().charges'), 1);
+ a.equal(count(), 1);
 });

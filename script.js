@@ -1450,6 +1450,8 @@ let battleGeneration = 0;
 let toastFadeTimeout = null;
 let toastHideTimeout = null;
 
+const raidAllyMaxHp = Object.freeze({ friend_1: 50, friend_2: 40, friend_3: 60 });
+const medicCounterWarningMs = 5000;
 let raidMembers = [
     { id: 'player', name: 'Пацієнт #404', damage: 0, isPlayer: true, active: true },
     { id: 'friend_1', name: 'Сліпий Микола', damage: 0, active: false, called: false },
@@ -1572,7 +1574,8 @@ function trainingBonuses(id) {
     if (!id) return bonuses;
     for (const node of trainingChart(id)?.nodes || []) {
         if (!node.owned) continue;
-        for (const field of ['damage', 'guard', 'brace', 'intercept', 'aim', 'aimedDamage', 'openingRecovery', 'reloadGuard', 'woundedMelee', 'finisher', 'lastRound', 'woundedGuard']) {
+        for (const field of ['damage', 'guard', 'brace', 'intercept', 'aim', 'aimedDamage', 'openingRecovery', 'reloadGuard', 'woundedMelee', 'finisher', 'lastRound', 'woundedGuard',
+            'heal', 'selfHeal', 'criticalSelfHeal', 'allyHeal', 'sharedHeal', 'firstHeal']) {
             if (node[field]) bonuses[field] = (bonuses[field] || 0) + node[field];
         }
     }
@@ -1602,6 +1605,24 @@ function isCombatArenaVisible() {
     return !document.hidden && document.getElementById('nurse-battle-modal')?.classList.contains('hidden') === false;
 }
 
+function raidTeamStatus() {
+    const session = currentBattleSession;
+    if (!isBattleActive || !session || session.finished) return null;
+    const members = raidMembers.map(member => ({
+        id: member.id, name: member.name, isPlayer: Boolean(member.isPlayer),
+        called: Boolean(member.isPlayer || member.called), active: member.active,
+        hp: member.isPlayer ? stats.hp : member.hp,
+        maxHp: member.isPlayer ? stats.maxHp : member.maxHp
+    }));
+    let threat = null;
+    for (const entry of bossCounterQueue.values()) {
+        if (!entry.targetId || (threat && entry.dueAt >= threat.dueAt)) continue;
+        const target = members.find(member => member.id === entry.targetId && member.active && member.hp > 0);
+        if (target) threat = { targetId: target.id, name: target.name, dueAt: entry.dueAt };
+    }
+    return { battleId: session.id, members, threat };
+}
+
 function combatSpecializationBattle() {
     const rules = globalThis.PalataCombatSpecialization;
     const state = currentBattleSession?.specialization;
@@ -1610,12 +1631,27 @@ function combatSpecializationBattle() {
     const warning = state.warning;
     const warningAt = warning?.dueAt > now && bossCounterQueue.get(warning.triggerId)?.dueAt === warning.dueAt
         ? warning.dueAt : 0;
-    const status = rules.status(state, {
+    const context = {
         now, bossKey: currentBossKey, activeWeapon: battleWeaponSlot, rangedReloadAt: weaponReloadEndsAt,
         hasMelee: Boolean(battleWeaponSlots?.melee?.profile), ammo: battleWeaponAmmo,
         cooldownUntil: attackCooldownEndsAt, battleVisible: isCombatArenaVisible(),
         warningVisible: Boolean(warningAt && window.PalataCombatSpecializationUI?.warningVisible?.(warningAt))
-    });
+    };
+    if (state.id === 'medic') {
+        const team = raidTeamStatus();
+        const patient = team.members.find(member => member.isPlayer);
+        const writable = profileWritesAllowed();
+        const targets = team.members.filter(member => member.called).map(target => {
+            const status = rules.status(state, { ...context, patient, target });
+            if (!writable) return { ...target, available: false, reason: 'Збереження бою недоступне.' };
+            if (!target.active || target.hp <= 0) return { ...target, available: false, reason: 'Боєць вибув з рейду.' };
+            return { ...target, ...status };
+        });
+        const available = targets.some(target => target.available);
+        return { ...rules.definitions.medic, battleId: team.battleId, phase: state.phase, charges: state.charges,
+            targets, threat: team.threat, available, reason: available ? null : targets[0]?.reason, warningAt: 0 };
+    }
+    const status = rules.status(state, context);
     if (status.available && !profileWritesAllowed()) {
         status.available = false;
         status.reason = 'Збереження бою недоступне.';
@@ -1627,7 +1663,63 @@ function saveCombatSpecializationRaid() {
     return window.PalataQuestPrototype?.saveSpecializationRaid?.() === true;
 }
 
-function useCombatSpecialization() {
+function useMedicBandage(request, status) {
+    const session = currentBattleSession;
+    const target = status.targets.find(member => member.id === request?.targetId);
+    if (!target?.available || (request.battleId !== undefined && request.battleId !== session.id)) {
+        return { ok: false, reason: target?.reason || 'Ціль перев’язки недоступна.' };
+    }
+    const now = Date.now();
+    const patient = status.targets.find(member => member.isPlayer);
+    const previous = session.specialization;
+    const result = PalataCombatSpecialization.bandage(previous, {
+        patient, target, now, cooldownUntil: attackCooldownEndsAt, battleVisible: isCombatArenaVisible()
+    }, trainingBonuses('medic'), request.expectedCharges);
+    if (!result) return { ok: false, reason: 'Стан перев’язки змінився.' };
+    if (window.PalataQuestPrototype?.prepareSpecializationRaid?.() === false) {
+        return { ok: false, reason: 'Не вдалося підготувати збереження рейду.' };
+    }
+
+    const player = raidMembers.find(member => member.isPlayer);
+    const recipient = target.isPlayer ? stats : raidMembers.find(member => member.id === target.id);
+    const oldLog = session.log?.slice();
+    const oldMetrics = { ...player.metrics };
+    const eventId = session.id + ':bandage:' + previous.charges;
+    const healing = result.targetHealing + result.selfHealing;
+    const bandage = { targetId: target.id, targetName: target.name,
+        targetHealing: result.targetHealing, selfHealing: result.selfHealing };
+    if (!recordBattleEvent(eventId, player, { healing, turns: 1, bandage })) {
+        return { ok: false, reason: 'Цю перев’язку вже враховано.' };
+    }
+    const oldCooldown = attackCooldownEndsAt;
+    const oldDuration = session.attackCooldownMs;
+    recipient.hp += result.targetHealing;
+    stats.hp += result.selfHealing;
+    session.specialization = result.state;
+    session.attackCooldownMs = getBattleAttackProfile().cooldown * 1000;
+    attackCooldownEndsAt = now + session.attackCooldownMs;
+    if (!saveCombatSpecializationRaid()) {
+        recipient.hp -= result.targetHealing;
+        stats.hp -= result.selfHealing;
+        session.specialization = previous;
+        session.events.delete(eventId);
+        if (oldLog) session.log = oldLog;
+        else delete session.log;
+        Object.assign(player.metrics, oldMetrics);
+        if (oldDuration === undefined) delete session.attackCooldownMs;
+        else session.attackCooldownMs = oldDuration;
+        attackCooldownEndsAt = oldCooldown;
+        window.PalataRaidHUD?.renderLog?.();
+        return { ok: false, reason: 'Не вдалося зберегти перев’язку. Заряд залишився.' };
+    }
+    startCombatActionTimer();
+    updateUI();
+    notifyRaidTeamState();
+    return { ok: true, message: target.name + ': +' + result.targetHealing + ' HP.' +
+        (result.selfHealing ? ' Медик: +' + result.selfHealing + ' HP.' : '') };
+}
+
+function useCombatSpecialization(request) {
     const status = combatSpecializationBattle();
     if (!status?.available) return { ok: false, reason: status?.reason || 'Навичка зараз недоступна.' };
     updateRaidTimerTick();
@@ -1635,6 +1727,7 @@ function useCombatSpecialization() {
 
     const rules = PalataCombatSpecialization;
     const previous = currentBattleSession.specialization;
+    if (previous.id === 'medic') return useMedicBandage(request, status);
     if (previous.id === 'assault') {
         return performCombatAttack(null, battleWeaponSlots.melee.profile) ? { ok: true }
             : { ok: false, reason: 'Не вдалося зберегти удар. Заряд залишився.' };
@@ -1662,6 +1755,7 @@ window.PalataCombatSpecializationGame = Object.freeze({
     learn: learnTrainingNode,
     choose: chooseCombatSpecialization,
     battle: combatSpecializationBattle,
+    raidTeam: raidTeamStatus,
     use: useCombatSpecialization
 });
 
@@ -1744,6 +1838,8 @@ function startBossFight(bossKey, quarantine = false) {
         } else {
             m.active = false;
             m.called = false;
+            m.maxHp = raidAllyMaxHp[m.id];
+            m.hp = m.maxHp;
         }
     });
     beginBattleMetrics(bossKey);
@@ -1899,7 +1995,7 @@ function renderFriendsCheckboxList(filterText = '') {
     container.innerHTML = list.map(f => `
         <label style="background: #15100c; border: 1px solid #3d2d22; padding: 10px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px;">
             <span style="color: ${f.called ? '#27ae60' : '#f4e8d1'};">${escapeHTML(f.name)}</span>
-            <input type="checkbox" value="${escapeHTML(f.id)}" class="friend-checkbox" ${f.called ? 'checked' : ''} style="width: 18px; height: 18px;">
+            <input type="checkbox" value="${escapeHTML(f.id)}" class="friend-checkbox" ${f.called ? 'checked' : ''} ${f.hp === 0 ? 'disabled' : ''} style="width: 18px; height: 18px;">
         </label>
     `).join('');
 }
@@ -1908,23 +2004,30 @@ function filterFriendsList() {
     renderFriendsCheckboxList(document.getElementById('friend-search-input')?.value || '');
 }
 
-function callSelectedFriends() {
-    if (!isBattleActive) return;
-    document.querySelectorAll('.friend-checkbox:checked').forEach(cb => {
-        let m = raidMembers.find(x => x.id === cb.value);
-        if (m) { m.called = true; m.active = true; }
-    });
+function inviteRaidAllies(members) {
+    let added = 0;
+    for (const member of members) {
+        if (member.isPlayer || member.hp <= 0 || (member.called && member.active)) continue;
+        member.called = true;
+        member.active = true;
+        if (currentBattleSession?.specialization?.id === 'medic') member.metrics.damageTaken ??= 0;
+        added++;
+    }
     closeFriendInviteModal();
     if (!document.getElementById('battle-raid-panel').classList.contains('hidden')) updateRaidListUI();
-    showCustomToast("Союзники присоединились к рейду.");
+    notifyRaidTeamState();
+    showCustomToast(added ? 'До рейду приєдналося бійців: ' + added + '.' : 'Нових бійців не викликано.');
+}
+
+function callSelectedFriends() {
+    if (!isBattleActive) return;
+    const selected = new Set(Array.from(document.querySelectorAll('.friend-checkbox:checked'), cb => cb.value));
+    inviteRaidAllies(raidMembers.filter(member => selected.has(member.id)));
 }
 
 function callAllFriends() {
     if (!isBattleActive) return;
-    raidMembers.forEach(m => { if (!m.isPlayer) { m.called = true; m.active = true; } });
-    closeFriendInviteModal();
-    if (!document.getElementById('battle-raid-panel').classList.contains('hidden')) updateRaidListUI();
-    showCustomToast("Все союзники присоединились.");
+    inviteRaidAllies(raidMembers);
 }
 
 function updateRaidListUI() {
@@ -1975,10 +2078,19 @@ function openFleeConfirmModal() {
 
 // Checkpoint observers are optional: the isolated VM and legacy pages do not
 // necessarily provide DOM events. There is no combat action in this notification.
-function notifyBossCounterState() {
+function dispatchRaidEvent(type) {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
     const EventType = typeof CustomEvent === 'function' ? CustomEvent : window.CustomEvent;
-    if (typeof EventType === 'function') window.dispatchEvent(new EventType('raid-counter-state'));
+    if (typeof EventType === 'function') window.dispatchEvent(new EventType(type));
+}
+
+function notifyRaidTeamState() {
+    dispatchRaidEvent('raid-team-state');
+}
+
+function notifyBossCounterState() {
+    dispatchRaidEvent('raid-counter-state');
+    if (currentBattleSession?.specialization?.id === 'medic') notifyRaidTeamState();
 }
 
 function pendingBossCounters() {
@@ -1987,15 +2099,29 @@ function pendingBossCounters() {
     return [...bossCounterQueue].filter(([id, entry]) =>
         entry.generation === battleGeneration && entry.sessionId === session.id
         && !session.events.has(`${id}:counter`)
-    ).map(([id, entry]) => [id, entry.dueAt]);
+    ).map(([id, entry]) => entry.targetId ? [id, entry.dueAt, entry.targetId] : [id, entry.dueAt]);
 }
 
-function queueBossCounter(triggerId, dueAt, notify = true) {
+function nextMedicCounterTarget(session, triggerId) {
+    if (triggerId.endsWith(':helper-attack')) {
+        const team = raidMembers.filter(member => !member.isPlayer && member.called && member.active && member.hp > 0);
+        if (team.length) {
+            const previous = team.findIndex(member => member.id === session.lastMedicCounterAlly);
+            const id = team[(previous + 1) % team.length].id;
+            session.lastMedicCounterAlly = id;
+            return id;
+        }
+    }
+    return 'player';
+}
+
+function queueBossCounter(triggerId, dueAt, notify = true, targetId) {
     const session = currentBattleSession;
     const rules = globalThis.PalataCombatSpecialization;
+    const newMedicThreat = dueAt === undefined && session?.specialization?.id === 'medic';
     const warn = dueAt === undefined && rules?.mayWarn(session?.specialization, currentBossKey)
         && window.PalataCombatSpecializationUI && isCombatArenaVisible();
-    if (dueAt === undefined) dueAt = Date.now() + (warn ? rules.warningMs : 500);
+    if (dueAt === undefined) dueAt = Date.now() + (newMedicThreat ? medicCounterWarningMs : warn ? rules.warningMs : 500);
     if (!isBattleActive || !session || session.finished || bossCurrentHp <= 0
         || typeof triggerId !== 'string' || !triggerId.startsWith(`${session.id}:`)
         || !/:(?:attack|helper-attack)$/.test(triggerId) || !session.events.has(triggerId)
@@ -2004,7 +2130,8 @@ function queueBossCounter(triggerId, dueAt, notify = true) {
     if (warn) {
         session.specialization = { ...session.specialization, warning: { triggerId, dueAt } };
     }
-    const entry = { dueAt, sessionId: session.id, generation: battleGeneration, handle: null };
+    if (newMedicThreat) targetId = nextMedicCounterTarget(session, triggerId);
+    const entry = { dueAt, targetId, sessionId: session.id, generation: battleGeneration, handle: null };
     bossCounterQueue.set(triggerId, entry);
     entry.handle = setTimeout(() => resolveBossCounter(triggerId, entry), Math.max(0, dueAt - Date.now()));
     // Retain the old last-handle alias; stopBattleTimers owns the whole queue.
@@ -2013,9 +2140,9 @@ function queueBossCounter(triggerId, dueAt, notify = true) {
     return true;
 }
 
-function restoreBossCounter(triggerId, dueAt) {
+function restoreBossCounter(triggerId, dueAt, targetId) {
     if (!Number.isFinite(dueAt) || dueAt < 0) return false;
-    return queueBossCounter(triggerId, dueAt);
+    return queueBossCounter(triggerId, dueAt, true, targetId);
 }
 
 function resolveBossCounter(triggerId, entry) {
@@ -2032,6 +2159,20 @@ function resolveBossCounter(triggerId, entry) {
         if (!isBattleActive) return false;
         const activeBoss = bossesDatabase[currentBossKey];
         const player = raidMembers.find(member => member.isPlayer);
+        if (entry.targetId && entry.targetId !== player.id) {
+            const ally = raidMembers.find(member => member.id === entry.targetId);
+            // An already announced attack never transfers to a different survivor.
+            if (!ally?.called || !ally.active || ally.hp <= 0) return false;
+            const damage = Math.min(ally.hp, activeBoss.damage);
+            if (!recordBattleEvent(`${triggerId}:counter`, ally, { damageTaken: damage })) return false;
+            ally.hp -= damage;
+            if (ally.hp === 0) ally.active = false;
+            triggerBossAttackAnimation();
+            showFloatingDamage(`${ally.name}: −${damage} HP`, true);
+            updateBattleUI();
+            updateRaidListUI();
+            return true;
+        }
         const specialization = session.specialization;
         const warned = specialization?.id === 'bulwark' && specialization.warning?.triggerId === triggerId;
         const guarded = warned && specialization.warning.dueAt === entry.dueAt
@@ -2180,7 +2321,7 @@ function friendsAutoAttackTick() {
     if (!isBattleActive) return;
     let responseTrigger = null;
     raidMembers.forEach(member => {
-        if (!member.isPlayer && member.called && member.active && bossCurrentHp > 0 && isBattleActive) {
+        if (!member.isPlayer && member.called && member.active && member.hp > 0 && bossCurrentHp > 0 && isBattleActive) {
             const damage = Math.min(bossCurrentHp, Math.floor(Math.random() * 8) + 4);
             const attackId = nextBattleEventId('helper-attack');
             if (!recordBattleEvent(attackId, member, { damage, turns: 1 })) return;
