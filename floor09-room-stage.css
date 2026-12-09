@@ -28,7 +28,7 @@
     object-fit: cover; object-position: 56% center; pointer-events: none;
 }
 [data-floor09-room-stage="906"] > .floor09-room-backdrop,
-[data-floor09-room-stage="912"] > .floor09-room-backdrop { object-position: 66% center; }
+[data-floor09-room-stage="912"] > .floor09-room-backdrop { object-position: 86% center; }
 .floor09-room-stage > .floor09-room-actor,
 .floor09-battle-art > img:not(.floor09-room-backdrop),
 .floor09-duo-prelude-scene > img:not(.floor09-room-backdrop) {
@@ -53,7 +53,7 @@
 .floor09-patient-photo figcaption { padding: 2px 0; color: #3c2f22; text-align: center; font: 18px/1.25 'Palata Hand',cursive; }
 .floor09-room-stage > .floor09-story { position: absolute; inset: 0; margin: 0; padding: 0; pointer-events: none; }
 .floor09-room-stage .floor09-story-stage { height: 100%; background: none; border: 0; overflow: visible; }
-.floor09-room-stage .floor09-story-stage::after,.floor09-room-stage .floor09-story-detail { display: none; }
+.floor09-room-stage .floor09-story-stage::after { display: none; }
 .floor09-room-stage .floor09-story-object { pointer-events: auto; }
 .floor09-room-stage .floor09-story-exam > .floor09-story-object {
     left: 5%; bottom: 7%; width: clamp(140px,29%,240px);
@@ -74,7 +74,6 @@
 .floor09-battle[data-outcome]:not([data-outcome=""]) :is(.floor09-targets,.floor09-battle-status) { display: none; }
 .floor09-battle-result { margin: 0; }
 .floor09-result-reward { font-weight: 700; }
-.floor09-cue [data-floor09-battle-action=brace] { grid-column: 1/-1; justify-self: start; }
 @container floor09 (max-width:760px) {
     [data-staged-room][data-panel=room] .floor09-paper { grid-template-columns: minmax(0,1.2fr) minmax(190px,1fr); }
     .floor09-room-ledger { padding: 9px 10px; }
@@ -97,8 +96,6 @@
     .floor09-battle .floor09-battle-body { grid-template-columns: 1fr; }
     .floor09-room-ledger { border-left: 0; border-top: 2px solid #9c855d; }
 }
-.floor09-room-stage[data-floor09-room-stage="906"] > .floor09-room-backdrop,
-.floor09-room-stage[data-floor09-room-stage="912"] > .floor09-room-backdrop { object-position: 86% center; }
 [data-floor09-room-stage="906"] .floor09-patient-photo { left: 3.5%; right: auto; transform: rotate(-2deg); }
 .floor09-payout,.floor09-recording-hint { margin: 7px 0 0; color: #543b25; font-size: 13px; line-height: 1.35; }
 .floor09-recording-hint { padding: 7px 0 0; border-top: 1px solid #b09872; }
