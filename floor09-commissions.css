@@ -1,0 +1,86 @@
+/* In-room work cards. Dialog lives in the top layer of the actual game viewport. */
+dialog.floor09-commission {
+    --ink:#382a1d; --olive:#3d4935; --paper:#f0dfba;
+    box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:0;
+    width:min(740px,94vw); max-width:none; max-height:94vh; overflow:auto;
+    border:3px solid #715c43; border-radius:3px;
+    background:#e9d7b2 url("assets/ui/documents/weapon-paper-fine-landscape.webp") center / cover;
+    color:var(--ink); box-shadow:0 12px 44px #100d09c4;
+    font:16px/1.4 Georgia,'Times New Roman',serif; text-align:left; color-scheme:light;
+    overscroll-behavior:contain; touch-action:manipulation;container:commission / inline-size;
+}
+.floor09-commission::backdrop {background:rgba(20,21,16,.79)}
+.floor09-commission *, .floor09-commission *::before {box-sizing:border-box}
+.commission-sheet {padding:14px; background:rgba(244,224,187,.78)}
+.commission-head {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 2px 10px}
+.commission-kicker {margin:0 0 2px;color:#5f492c;font:700 13px/1.25 'Courier New',monospace}
+.commission-head h2 {margin:0;color:#352619;font:bold 27px/1.12 Georgia,serif}
+.commission-head h2:focus {outline:0}
+.commission-scene {position:relative;margin:0;border:2px solid #746140;background:#433727;overflow:hidden}
+.commission-picture {display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover}
+.commission-body {padding:12px 3px 0}
+.commission-voice {margin:0 0 9px;color:#382619;font:italic 18px/1.34 Georgia,serif}
+.commission-effect {color:#343f2c;border-left:3px solid #697254;margin:7px 0 12px;padding-left:9px;font:600 15px/1.36 Georgia,serif}
+.commission-feedback {min-height:0; margin:8px 0 0; color:#522c16;font:700 15px/1.32 Georgia,serif}
+.commission-feedback:empty {display:none}
+.commission-controls {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.commission-instruction {flex-basis:100%;margin:0;font:16px/1.3 Georgia,serif}
+.floor09-commission button.commission-control, .floor09-ui button.commission-open {
+    min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation;
+    color:#362817;background:#d8bb86 url("assets/ui/clinical-tab.webp") center/100% 100% no-repeat;
+    border:5px solid #8a714a;border-image:url("assets/ui/clinical-brass.webp") 22 25 / 5px 6px stretch;
+    border-radius:2px;padding:5px 10px;font:bold 16px/1.15 Georgia,serif;text-shadow:0 1px 1px #f3dfb4;
+}
+.floor09-commission .commission-control:hover:not(:disabled), .floor09-ui .commission-open:hover {filter:brightness(1.08)}
+.floor09-commission .commission-control:focus-visible, .floor09-ui .commission-open:focus-visible, .commission-sound input:focus-visible {outline:3px solid #773a24;outline-offset:2px}
+.floor09-commission .commission-control:active:not(:disabled) {box-shadow:inset 0 2px 5px #63492d}
+.floor09-commission .commission-control:disabled {opacity:.7;cursor:default}
+.commission-tray {display:flex;gap:8px;width:100%}
+.floor09-commission .commission-tray button {display:flex;align-items:center;flex:1;gap:8px;padding:3px 6px;text-align:left}
+.commission-part img {display:block;width:60px;height:41px;object-fit:cover;border:1px solid #725532}
+.commission-strip {position:absolute;left:3%;bottom:13%;max-width:60%;padding:7px 8px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#302c22de;border:1px solid #937f5e;color:#fff1d7}
+.commission-mark {border:1px solid #ac9a7a;color:#dfd3b4;text-align:center;width:25px;height:25px;line-height:24px;font-family:Georgia,serif}
+.commission-mark[data-struck=true] {color:#231b0c;background:#e9ce8f}
+.commission-mark[data-current=true] {outline:2px solid white;outline-offset:1px}
+.commission-strip b {font:14px/1.2 Georgia,serif;min-width:40px}
+.commission-sound {cursor:pointer;display:inline-flex;align-items:center;min-height:44px;gap:5px}
+.commission-sound input {width:19px;height:19px;accent-color:#526444}
+.commission-beat-grid {display:flex;gap:4px}
+.floor09-commission .commission-key {font-size:19px;padding-inline:18px}
+.floor09-commission .commission-beat-grid button[aria-pressed=true] {background:#3e4934;color:#fff9e2;text-shadow:none}
+.commission-caption {position:absolute;bottom:5%;left:3%;padding:4px 8px;color:#fff8de;background:#303829e8;font:bold 14px Georgia,serif}
+html[data-touch-ui=true] dialog.floor09-commission {
+    inset:50% auto auto 50%;margin:0;width:calc(var(--touch-ui-width) - 12px);max-height:calc(var(--touch-ui-height) - 10px);
+    transform:translate(-50%, -50%) scale(var(--touch-ui-scale));transform-origin:center;
+}
+dialog.floor09-commission button.commission-control {
+    border-image:var(--ward-enamel) !important;background:#decca0 !important;color:#33271a !important;text-shadow:none;
+}
+dialog.floor09-commission button[data-commission-action=accept],
+dialog.floor09-commission button[data-commission-action=tap],
+dialog.floor09-commission button[data-commission-action=check],
+dialog.floor09-commission .commission-beat-grid button[aria-pressed=true] {
+    border-image:var(--ward-cloth) !important;background:#763823 !important;color:#fff0cd !important;text-shadow:0 1px 2px #31190e;
+}
+@container commission (min-width:430px) and (max-width:650px){
+    .commission-sheet {padding:8px;display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:8px}
+    .commission-head {grid-column:1/-1;padding:0 0 5px;border-bottom:1px solid #a99065}
+    .commission-head h2 {font-size:21px}.commission-kicker {font-size:12px}
+    .commission-scene {align-self:start}.commission-picture {aspect-ratio:1.5/1;object-position:72% center}
+    .commission-body {padding:1px 0}.commission-voice {font-size:15px}.commission-effect,.commission-feedback {font-size:14px}
+    .commission-controls,.commission-tray {gap:5px}.floor09-commission button.commission-control {font-size:14px;padding:3px 5px}
+    .commission-part img {width:100%;max-width:85px;height:33px}.floor09-commission .commission-tray button {flex-direction:column;align-items:flex-start;gap:2px}
+    .commission-strip {left:2%;bottom:4%;max-width:94%;padding:3px 4px;gap:3px}.commission-mark {width:20px;height:20px;line-height:18px}.commission-strip b {font-size:12px;min-width:28px}
+}
+@container commission (max-width:429px) {
+    .commission-sheet {padding:8px}.commission-head h2 {font-size:22px}
+    .commission-tray {gap:4px}.floor09-commission .commission-tray button {flex-direction:column;gap:3px;text-align:center}
+    .commission-part img {width:55px;height:33px}
+}
+.commission-wave {position:absolute;left:2%;bottom:4%;display:flex;align-items:center;gap:8px;background:#272b20e8;color:#fff4d3;padding:5px 8px;font:14px/1.18 Georgia,serif;max-width:75%}
+.commission-wave-bars {display:flex;align-items:center;gap:2px;flex:none}
+.commission-wave-bars i {display:block;width:3px;background:#e3be6d}
+.commission-wave[data-playing=true] .commission-wave-bars i {background:#fff7da}
+@container commission (max-width:650px) {
+    .commission-wave {max-width:96%;font-size:12px}.commission-wave-bars {gap:1px}.commission-wave-bars i {width:2px}
+}
