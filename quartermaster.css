@@ -398,19 +398,19 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url('assets/ui/stepan/medical-slip.webp') center / 100% 100% no-repeat;
+    background: url('assets/ui/stepan/medical-slip.webp?v=46f0b5e1f7d8') center / 100% 100% no-repeat;
     filter: drop-shadow(0 2px 1px #180f0ba8);
 }
 
 /* The ends pass through the first two punched holes of the illustrated
-   slip, at 2.4% across and 12.6% / 29.4% down, at either paper size. */
+   slip, at 2.5% across and 12.3% / 29% down, at either paper size. */
 .quartermaster-offer::after {
     content: '';
     position: absolute;
-    top: 12.6%;
+    top: 12.3%;
     left: -3px;
-    width: calc(2.4% + 3px);
-    height: 16.8%;
+    width: calc(2.5% + 3px);
+    height: 16.7%;
     box-sizing: border-box;
     border: 2px solid #a58951;
     border-right: 0;
@@ -482,10 +482,23 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
 }
 
 .quartermaster-item-name {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     color: #302117;
     font-size: 19px;
     line-height: 1.2;
+}
+
+/* The separate print keeps its proportions as the paper stretches and
+   occupies its own space beside even a wrapped item name. */
+.quartermaster-item-name::after {
+    content: '';
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    background: url('assets/ui/stepan/stores-seal.webp') center / contain no-repeat;
 }
 
 .quartermaster-item-description {
@@ -722,6 +735,7 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
         font-size: 13px;
     }
     .quartermaster-item-name { font-size: 16px; }
+    .quartermaster-item-name::after { width: 27px; height: 27px; }
     .quartermaster-item-description, .quartermaster-comparison { font-size: 14px; }
     .quartermaster-item-origin { font-size: 13px; }
 }
