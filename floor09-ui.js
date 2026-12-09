@@ -507,6 +507,7 @@
             state.brace=button('Упертися',()=>{if(state.view.canBrace)state.handlers.battleAction?.({type:'brace'});},{floor09BattleAction:'brace'});
             state.brace.hidden=true;state.braceLabel=node('span','','Упертися');
             state.brace.replaceChildren(state.braceLabel,node('small','','½ шкоди · +2 с'));
+            state.brace.title='Під час натиску Фіксатора зменшує шкоду вдвічі. Наступна атака — за 2 с після контакту.';
             state.cueHelp.id='floor09-brace-hint-'+(++serial);
             state.brace.setAttribute('aria-describedby',state.cueHelp.id);
             const enemies=node('div','floor09-targets');enemies.setAttribute('role','group');enemies.setAttribute('aria-label','Оберіть ціль');state.enemies=enemies;scroll.append(enemies);
@@ -595,7 +596,7 @@
             }
         }
         state.support.hidden = duo || !view.supportReady || ended;
-        state.brace.hidden=ended||cue?.kind!=='press';
+        state.brace.hidden=ended||!enemies.some(enemy=>enemy.id==='fixator'&&enemy.alive);
         state.brace.disabled=!view.canBrace||typeof handlers.battleAction!=='function';
         put(state.braceLabel,cue?.braced?'Упор утримано':'Упертися');
         put(state.support, 'Підсилення готове: наступний натиск Фіксатора буде сильнішим.');
@@ -633,6 +634,7 @@
         const view={...state.view,...projection};state.view=view;
         const now=Number.isFinite(view.now)?view.now:Date.now(),target=view.enemies?.find(enemy=>enemy.id===state.selected&&enemy.alive);
         state.attack.disabled=state.ended||view.attackAvailable!==true||!target||typeof state.handlers.battleAction!=='function';
+        state.brace.disabled=state.ended||!view.canBrace||typeof state.handlers.battleAction!=='function';
         const ranged=Number(view.player?.maxAmmo)>0;state.reload.hidden=!ranged||state.ended;state.reload.disabled=view.reloadAvailable!==true||typeof state.handlers.battleAction!=='function';
         put(state.reload,view.reloadMs>0?'Перезаряджання '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с':'Перезарядити');
         let readiness=state.ended?'':view.reloadMs>0?'Перезаряджання: '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с.':view.attackAvailable?'Атака готова':view.cooldownMs>0?'До наступної атаки: '+(Math.ceil(view.cooldownMs/100)/10).toFixed(1).replace('.',',')+' с.':'Атака зараз недоступна.';
