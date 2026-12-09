@@ -465,6 +465,13 @@ body:has(#quartermaster-modal:not(.hidden)) #quest-location-screen :is(
     box-shadow: 1px 2px 2px #392c2240;
 }
 
+.quartermaster-offer[data-quartermaster-category='armor'] .quartermaster-product-frame {
+    border-color: transparent;
+    background: url('assets/ui/stepan/armor-linen-mount.webp') center / 100% 100% no-repeat border-box;
+    box-shadow: none;
+    filter: drop-shadow(0 1px 1px #49342166);
+}
+
 .quartermaster-product-frame > .quartermaster-icon {
     width: 78%;
     height: auto;
