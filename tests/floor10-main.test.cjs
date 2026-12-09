@@ -156,6 +156,44 @@ test('an unsaved floor nine archive entry is retried before a later fight can re
  a.equal(g.run('stats.exp'),before.exp+30);
  a.equal(g.run('stats.bossesKilled'),before.bosses+2);
 });
+test('an aborted first victory can retry after a failed journal and recover exactly once after an interrupted profile write',()=>{
+ const options={withFloor09:true}, initial=game({},options), key=progressKey(initial);
+ const floor=JSON.parse(initial.run(`JSON.stringify({...PalataFloor09Progress.initial(),active:true,room:'906',
+  notes:{...PalataFloor09Progress.initial().notes,plan:true,examination:true,anchor:true,coordination:true},
+  preparation:{...PalataFloor09Progress.initial().preparation,AB:{cleared:true,tested:true}},
+  clears:{fixator:true,metronome:false,duo:false}})`));
+ const saves=Object.fromEntries(initial.storage);
+ saves[key]=JSON.stringify({...state(initial),version:12,room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,exit:true},floor09:floor});
+ let g=game(saves,options);
+ g.run('stats.baseDamage=1000;stats.exp=90;stats.level=1;stats.nextLvlExp=100;saveGameProgress()');
+ const initialSilver=g.run('stats.silver'), initialHp=g.run('stats.maxHp');
+ a.equal(g.run("window.PalataQuestPrototype.startFloor09Encounter('metronome')"),true);
+ const strike=()=>g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'metronome'})");
+ const journal=journalKey(g);
+ g.failedKeys.add(journal);
+ a.equal(strike(),false);
+ a.equal(state(g).floor09.clears.metronome,false);
+ a.equal(g.run('stats.silver'),initialSilver);
+ a.equal(g.run('stats.exp'),90);
+ a.equal(g.run('stats.level'),1);
+ a.equal(g.run('stats.maxHp'),initialHp);
+ g.failedKeys.delete(journal);
+ g.failedKeys.add('palata404_stats');
+ a.equal(strike(),true);
+ a.equal(g.storage.has(journal),true);
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(g.storage.has(journal),false);
+ a.equal(state(g).floor09.clears.metronome,true);
+ a.equal(g.run('stats.exp'),30);
+ a.equal(g.run('stats.level'),2);
+ a.equal(g.run('stats.maxHp'),initialHp+5);
+ a.equal(g.run('stats.silver'),initialSilver+15+100);
+ a.equal(g.run('stats.floor09BossesCounted'),2);
+ a.deepEqual(state(g).floor09Report.participants[0].rewards,{exp:40,silver:15});
+ g=game(Object.fromEntries(g.storage),options);
+ a.equal(g.run('stats.silver'),initialSilver+115);
+ a.equal(g.run('stats.floor09BossesCounted'),2);
+});
 test('the duo prelude and archive note migrate an earlier win without repeating its reward',()=>{
  const options={withFloor09:true}, start=game({},options), key=progressKey(start);
  const floor=JSON.parse(start.run(`JSON.stringify({...PalataFloor09Progress.initial(),active:true,room:'912',
