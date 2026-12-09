@@ -92,27 +92,61 @@ let floor09Message='',floor09ShowingReport=false,floor09Prelude=false,floor09Tim
 const floor09Active=()=>state.floor09?.active===true;
 const floor09Ready=()=>!!(F9&&floor09View&&floor09Combat);
 
-function commitFloor09(changes,reward=null){
+// Reconstruct only victories still evidenced by this profile. Reopening the archive never pays currency.
+function reconcileFloor09Counters(){
+ if(!state.floor09||protectedSave||rewardRecoveryError||!profileWritesAllowed())return;
+ const bouts={fixator:new Set(),metronome:new Set(),duo:new Set()};
+ const records=typeof readRaidArchive==='function'?readRaidArchive():[];
+ for(const report of [...records,state.floor09Report]){
+  if(!report||report.outcome!=='victory'||!ownsBattleResult(report))continue;
+  for(const id of Object.keys(bouts))if(report.boss?.id==='floor09-'+id)bouts[id].add(report.battleId);
+ }
+ let boutsKnown=0,enemiesKnown=0;
+ for(const [id,ids] of Object.entries(bouts)){
+  const count=Math.max(ids.size,state.floor09.clears[id]?1:0);
+  boutsKnown+=count;enemiesKnown+=count*(id==='duo'?2:1);
+ }
+ for(const [total,marker,known] of [['bossesKilled','floor09BossesCounted',boutsKnown],['enemiesKilled','floor09EnemiesCounted',enemiesKnown]]){
+  const counted=stats[marker]||0;
+  if(known>counted){stats[total]=(stats[total]||0)+known-counted;stats[marker]=known;}
+ }
+}
+reconcileFloor09Counters();
+
+function commitFloor09(changes,reward=null,victory=null){
  if(protectedSave||rewardRecoveryError||!modelReady||!floor09Ready()||!profileWritesAllowed())return false;
  if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
  const previous=state, priorAccess=stats.outfitAccess;
  const grant=reward==='olive-footwear'?PalataOutfitAccess.grant(priorAccess,'olive','floor09-support')
   :reward==='burgundy'?PalataOutfitAccess.grant(priorAccess,'burgundy','floor09-duo'):null;
  const next={...state,...changes,version:12};
- if(!grant){
+ if(!grant&&!victory){
   if(!safeStorageSet(key,JSON.stringify(next)))return false;
   state=next;
   return true;
  }
  next.transaction++;
  const receipt={kind:'quest',id:'transaction:'+next.transaction};
- state=next;stats.outfitAccess=grant;
+ const beforeStats={...stats};
+ state=next;
+ if(grant)stats.outfitAccess=grant;
+ let levels=[];
+ if(victory){
+  levels=addExperience(victory.payout.exp,false);
+  stats.silver+=victory.payout.silver;
+  const enemies=victory.floor09Enemies.length;
+  stats.bossesKilled=(stats.bossesKilled||0)+1;
+  stats.enemiesKilled=(stats.enemiesKilled||0)+enemies;
+  stats.floor09BossesCounted=(stats.floor09BossesCounted||0)+1;
+  stats.floor09EnemiesCounted=(stats.floor09EnemiesCounted||0)+enemies;
+ }
  if(!safeStorageSet(rewardKey,JSON.stringify({version:2,owner:raidArchiveOwnerId,receipt,stats,inventory,progress:state}))){
-  state=previous;stats.outfitAccess=priorAccess;
+  state=previous;Object.assign(stats,beforeStats);
   return false;
  }
  pendingQuestReward=receipt;
  saveGameProgress();
+ if(Array.isArray(levels))levels.forEach(showLevelNotice);
  return true;
 }
 
@@ -200,7 +234,8 @@ function startFloor09Encounter(id,fromPrelude=false){
  }
  const now=Date.now(),unique=window.crypto?.randomUUID?.()||now.toString(36)+'-'+Math.random().toString(36).slice(2);
  const result=floor09Combat.start(floor09Encounters[id],{
-  id:'floor09-'+unique,hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats(),now
+  id:'floor09-'+unique,hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats(),now,
+  preparation:{pad:state.floor09.commissions?.fixator===3,tempo:state.floor09.commissions?.metronome===3}
  });
  if(!result.ok)return floor09Feedback(result.message);
  const changes={floor09Battle:result.state};
@@ -215,12 +250,14 @@ function startFloor09Encounter(id,fromPrelude=false){
  return true;
 }
 
+const floor09FirstPayout=Object.freeze({fixator:{exp:30,silver:10},metronome:{exp:40,silver:15},duo:{exp:65,silver:25}});
 function makeFloor09Report(battle,outcome,reward,archiveNote){
  const view=floor09Combat.view(battle,Date.now());
  const id=floor09EncounterId(battle.encounter);
  const totalDamage=view.enemies.reduce((sum,enemy)=>sum+enemy.maxHp-enemy.hp,0);
  const granted=reward==='burgundy'&&PalataOutfitAccess.item('gear-burgundy-shirt')?.available===false;
  const isDuo=id==='duo';
+ const {exp,silver}=outcome==='victory'&&!state.floor09.clears[id]?floor09FirstPayout[id]:{exp:0,silver:0};
  const keyEvents=isDuo?globalThis.PalataFloor09ReportEvents?.summarize(view.events,view.enemies):null;
  const conclusion=isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):'';
  const note=archiveNote?' На звороті картки 912 стоять два підписи. Рядок третього удару лишився порожнім.':'';
@@ -232,10 +269,10 @@ function makeFloor09Report(battle,outcome,reward,archiveNote){
    dossierImage:'assets/floor09/trip/'+(isDuo?'duo':id==='fixator'?'fixator-solo':'metronome-solo')+'.png',
    caseCode:'09-'+battle.encounter,status:outcome==='victory'?'Рейд завершено':'Рейд перервано',
    conclusion:conclusion+note},
-  payout:{baseExp:0,baseSilver:0,bonusExp:0,bonusSilver:0,exp:0,silver:0},
+  payout:{baseExp:exp,baseSilver:silver,bonusExp:0,bonusSilver:0,exp,silver},
   participants:[{id:'player',name:playerName,isPlayer:true,isMvp:totalDamage>0,damage:totalDamage,
    damageTaken:view.player.maxHp-view.player.hp,healing:0,turns:battle.player.turns??0,madnessStart:100,madnessEnd:100,madnessDelta:0,
-   damageShare:totalDamage?100:0,rewards:{exp:0,silver:0}}],
+   damageShare:totalDamage?100:0,rewards:{exp,silver}}],
   extraRewards:reward==='burgundy'?[{type:'item',name:'Комплект «Бордо»',icon:'shield',granted}]:[],
   ...(keyEvents?.length?{floor09KeyEvents:keyEvents}:{}),
   floor09Enemies:view.enemies.map(({name,hp,maxHp,alive})=>({name,hp,maxHp,alive})),
@@ -249,7 +286,7 @@ function finishFloor09Battle(battle,outcome){
  const report=makeFloor09Report(battle,outcome,win?.reward,win?.archiveNote);
  if(!normalizeBattleResult(report)||!commitFloor09({
   floor09:win?.state||state.floor09,floor09Battle:null,floor09Report:report
- },win?.reward))return floor09Feedback('Не вдалося зберегти результат дев’ятого поверху.');
+ },win?.reward,win?report:null))return floor09Feedback('Не вдалося зберегти результат дев’ятого поверху.');
  saveRaidArchiveResult(report);
  floor09ShowingReport=true;floor09Message=win?.message||'Результат бою збережено.';
  if(report.floor09FirstReward==='already-owned')floor09Message='Перша перемога збережена. Комплект «Бордо» вже є у гардеробі.';
@@ -278,6 +315,7 @@ function floor09BattleAction(action){
  if(!battle)return false;
  if(action?.type==='retreat')return finishFloor09Battle(battle,'fled');
  const now=Math.max(Date.now(),battle.now);
+ if(action?.type==='brace')return commitFloor09Battle(floor09Combat.brace(battle,now));
  if(action?.type==='reload'&&floor09Combat.reload)
   return commitFloor09Battle(floor09Combat.reload(battle,now));
  if(action?.type!=='attack')return false;
@@ -324,8 +362,10 @@ function renderFloor09(){
   });
   return;
  }
- const reward=report?.floor09FirstReward==='granted'?'Комплект «Бордо» відкрито'
+ const outfit=report?.floor09FirstReward==='granted'?'Комплект «Бордо» відкрито'
   :report?.floor09FirstReward==='already-owned'?'Комплект «Бордо» вже доступний':'';
+ const payment=report?.payout.exp?'+'+report.payout.exp+' досвіду · +'+report.payout.silver+' срібла':'';
+ const reward=[payment,outfit].filter(Boolean).join(' · ');
  const summary=report?{
   title:report.boss.name,outcome:report.outcome,enemies:report.floor09Enemies,
   reward,message:report.boss.conclusion,floor09KeyEvents:report.floor09KeyEvents
@@ -334,7 +374,7 @@ function renderFloor09(){
   floor09View.renderBattle(floor09Screen,{encounter:report.boss.registrationNumber,outcome:report.outcome,report:summary,message:floor09Message},{battleAction:floor09BattleAction});
   return;
  }
- floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),encounterPackageReady:true,artPackageReady:true,
+ floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),firstPayouts:floor09FirstPayout,encounterPackageReady:true,artPackageReady:true,
   lastReport:summary,message:floor09Message},{
   act:performFloor09Action,returnTo10:leaveFloor09,startEncounter:startFloor09Encounter,
   showReport(){floor09ShowingReport=true;renderFloor09();}
@@ -725,6 +765,11 @@ function centerMapTarget(keyboard=false){
  });
 }
 function centerGuidedTarget(keyboard=false){if(earlyStoryGuide()||state.bookmarkedJob)centerMapTarget(keyboard);}
+function visitVerifiedRoom(id){
+ if(travelling||isBattleActive||!E.roomAvailable(state,id)||!E.destinations(state).includes(id))return;
+ leaveRoomForMap();
+ return travel(id);
+}
 function leaveRoomForMap(){
  const keyboard=document.activeElement?.matches(':focus-visible');
  interaction=null;locationView=false;renderMap();centerGuidedTarget(keyboard);
@@ -1124,7 +1169,7 @@ function positionRoomPaper(scene,info){
  });
 }
 
-function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actions(state).some(a=>a.id===interaction))interaction=null;locationScreen.classList.remove('hidden');locationScreen.append(map);byId('map-modal').classList.add('hidden');map.replaceChildren();map.classList.add('quest-location');const info=document.createElement('section');info.className='scene-paper document-paper';info.dataset.paperInteraction=String(!!interaction);info.dataset.paperSide=c1PaperSide()||(paperPlacement.key===state.room+':'+state.mode+':'+interaction?paperPlacement.side:'right');info.addEventListener('scroll',()=>info.style.setProperty('--scene-paper-scroll',info.scrollTop+'px'),{passive:true});const header=document.createElement('document-header');header.setAttribute('variant','left');header.setAttribute('department','КАРТОЧКА ЛОКАЦИИ');header.setAttribute('scale','compact');const title=document.createElement('h3');title.textContent=E.rooms[state.room][1];const mode=document.createElement('p');mode.textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const message=document.createElement('p');message.className='quest-note';message.setAttribute('role','status');message.textContent=matchMedia('(pointer:coarse)').matches?'Коснитесь предмета. Действия — ниже, лист прокручивается ↓':'Выберите предмет. Enter или пробел активируют выбранную цель. Прогресс сохраняется после каждого шага.';const seal=document.createElement('document-stamp');seal.setAttribute('type','seal');seal.setAttribute('rotate','-8');info.append(header,title,mode,message,seal,button('Вернуться к карте',leaveRoomForMap),button('Открыть задания',openTasks));const bag=document.createElement('section');bag.className='quest-cargo-panel';bag.setAttribute('aria-label','Предметы поручений');const bagTitle=document.createElement('h4');bagTitle.textContent='При себе · инвентарь';bag.append(bagTitle);for(const item of inventory.filter(x=>x.questCargo)){const row=document.createElement('p');row.dataset.cargo=item.questCargo;row.textContent=item.name+' ×'+item.count;bag.append(row);}if(!inventory.some(x=>x.questCargo)){const empty=document.createElement('p');empty.textContent='Предметов поручений пока нет.';bag.append(empty);}const receipt=document.createElement('p');receipt.className='quest-receipt';receipt.setAttribute('role','status');receipt.textContent=state.lastReceipt||'Собирайте предметы в комнатах и используйте их по поручению.';bag.append(receipt,button('Открыть инвентарь',openInventory));const balance=document.createElement('p');balance.textContent='Уровень '+stats.level+' · EXP '+stats.exp+'/'+stats.nextLvlExp+' · Серебро '+stats.silver;bag.append(balance);info.append(bag);window.PalataFloorArt.renderPortrait(info,state.room,state.mode);const scene=document.createElement('section');if(window.PalataQuestScenes)PalataQuestScenes.render(scene,state.room,state.mode,text=>{message.textContent=text;});const acts=document.createElement('div');acts.className='quest-actions scene-actions';roomActions(acts);scene.append(acts);if(window.PalataQuestScenes?.renderCargo)PalataQuestScenes.renderCargo(scene,state,interaction);if(window.PalataQuestScenes?.finish)PalataQuestScenes.finish(scene,info,interaction,state.interactions[interaction]||0);renderC1Inspection(scene);prioritizeRoomTask(info);renderGiverBriefs(info,scene);window.PalataQuestWorldView?.render(scene,info,state);if(state.room==='gym'&&!interaction&&window.PalataRehabUI)PalataRehabUI.render(info,{
+function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actions(state).some(a=>a.id===interaction))interaction=null;locationScreen.classList.remove('hidden');locationScreen.append(map);byId('map-modal').classList.add('hidden');map.replaceChildren();map.classList.add('quest-location');const info=document.createElement('section');info.className='scene-paper document-paper';info.dataset.paperInteraction=String(!!interaction);info.dataset.paperSide=c1PaperSide()||(paperPlacement.key===state.room+':'+state.mode+':'+interaction?paperPlacement.side:'right');info.addEventListener('scroll',()=>info.style.setProperty('--scene-paper-scroll',info.scrollTop+'px'),{passive:true});const header=document.createElement('document-header');header.setAttribute('variant','left');header.setAttribute('department','КАРТОЧКА ЛОКАЦИИ');header.setAttribute('scale','compact');const title=document.createElement('h3');title.textContent=E.rooms[state.room][1];const mode=document.createElement('p');mode.textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const message=document.createElement('p');message.className='quest-note';message.setAttribute('role','status');message.textContent=matchMedia('(pointer:coarse)').matches?'Коснитесь предмета. Действия — ниже, лист прокручивается ↓':'Выберите предмет. Enter или пробел активируют выбранную цель. Прогресс сохраняется после каждого шага.';const seal=document.createElement('document-stamp');seal.setAttribute('type','seal');seal.setAttribute('rotate','-8');info.append(header,title,mode,message,seal,button('Вернуться к карте',leaveRoomForMap),button('Открыть задания',openTasks));const bag=document.createElement('section');bag.className='quest-cargo-panel';bag.setAttribute('aria-label','Предметы поручений');const bagTitle=document.createElement('h4');bagTitle.textContent='При себе · инвентарь';bag.append(bagTitle);for(const item of inventory.filter(x=>x.questCargo)){const row=document.createElement('p');row.dataset.cargo=item.questCargo;row.textContent=item.name+' ×'+item.count;bag.append(row);}if(!inventory.some(x=>x.questCargo)){const empty=document.createElement('p');empty.textContent='Предметов поручений пока нет.';bag.append(empty);}const receipt=document.createElement('p');receipt.className='quest-receipt';receipt.setAttribute('role','status');receipt.textContent=state.lastReceipt||'Собирайте предметы в комнатах и используйте их по поручению.';bag.append(receipt,button('Открыть инвентарь',openInventory));const balance=document.createElement('p');balance.textContent='Уровень '+stats.level+' · EXP '+stats.exp+'/'+stats.nextLvlExp+' · Серебро '+stats.silver;bag.append(balance);info.append(bag);window.PalataFloorArt.renderPortrait(info,state.room,state.mode);const scene=document.createElement('section');if(window.PalataQuestScenes)PalataQuestScenes.render(scene,state.room,state.mode,text=>{message.textContent=text;});const acts=document.createElement('div');acts.className='quest-actions scene-actions';roomActions(acts);scene.append(acts);if(window.PalataQuestScenes?.renderCargo)PalataQuestScenes.renderCargo(scene,state,interaction);if(window.PalataQuestScenes?.finish)PalataQuestScenes.finish(scene,info,interaction,state.interactions[interaction]||0);renderC1Inspection(scene);prioritizeRoomTask(info);renderGiverBriefs(info,scene);window.PalataQuestWorldView?.render(scene,info,state,visitVerifiedRoom);if(state.room==='gym'&&!interaction&&window.PalataRehabUI)PalataRehabUI.render(info,{
  mode:state.mode,
  practiceMat:()=>beginAction('exercise'),
  matCount:state.exerciseCount,

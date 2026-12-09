@@ -228,6 +228,8 @@ const DEFAULT_STATS = {
     madnessAttacks: 3,
     enemiesKilled: 0,
     bossesKilled: 0,
+    floor09BossesCounted: 0,
+    floor09EnemiesCounted: 0,
     pillsUsed: 5,
     equipmentParts: 0,
     experimentalComponents: 0,
@@ -424,7 +426,7 @@ function normalizeStats(savedStats) {
     const wholeNumberFields = [
         'silver', 'pills', 'bucks', 'hp', 'maxHp', 'madness', 'energy', 'maxEnergy',
         'level', 'exp', 'nextLvlExp', 'damage', 'armor', 'daysInClinic', 'equipmentParts', 'experimentalComponents', 'weaponCatalogVersion',
-        'madnessAttacks', 'enemiesKilled', 'bossesKilled', 'pillsUsed', 'gymRounds'
+        'madnessAttacks', 'enemiesKilled', 'bossesKilled', 'floor09BossesCounted', 'floor09EnemiesCounted', 'pillsUsed', 'gymRounds'
     ];
     wholeNumberFields.forEach(key => {
         normalized[key] = Math.max(0, Math.floor(normalized[key]));

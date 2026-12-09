@@ -14,6 +14,7 @@
     const balance = freeze({
         provisional: true, startupMs: 1000, cueMs: 3000, recoveryMs: 2000,
         guardMultiplier: 0.6, supportMultiplier: 1.5,
+        braceRecoveryMs: 2000, padReduction: 4, rehearsedSignalMs: 1000,
         enemies: {
             fixator: { name: 'Фіксатор', soloHp: 90, duoHp: 82, damage: 12 },
             metronome: { name: 'Метроном', soloHp: 80, duoHp: 72, damage: 10 }
@@ -86,6 +87,12 @@
             interruptible: !press, boosted: press && state.supportReady,
             supportOnly: !press && bothAlive(state)
         };
+        if (!press && state.preparation?.tempoReady) {
+            state.preparation.tempoReady = false;
+            state.cue.rehearsed = true;
+            state.cue.dueAt += balance.rehearsedSignalMs;
+            state.cue.name += ' · знайомий ритм, ще 1 с для відповіді';
+        }
         state.phase = 'cue';
         state.phaseAt = now;
         state.nextCueAt = 0;
@@ -110,11 +117,24 @@
             if (boosted) damage = Math.round(damage * balance.supportMultiplier);
             if (actor.id === 'fixator') state.supportReady = false;
             damage = Math.max(1, Math.ceil(damage * 100 / (100 + state.player.armor)));
+            let detail = '';
+            if (cue.braced) {
+                const reduced = Math.floor(damage / 2);
+                detail += ' Упор зняв ' + (damage - reduced) + ' шкоди.';
+                damage = reduced;
+                state.player.nextAttackAt = Math.max(state.player.nextAttackAt, now + balance.braceRecoveryMs);
+            }
+            if (actor.id === 'fixator' && state.preparation?.padReady) {
+                const absorbed = Math.min(damage, balance.padReduction);
+                state.preparation.padReady = false;
+                damage -= absorbed;
+                detail += ' Накладка з 903 поглинула ' + absorbed + ' шкоди.';
+            }
             const actualDamage = Math.min(state.player.hp, damage);
             state.player.hp -= actualDamage;
             addEvent(state, now, 'enemy-attack', {
                 actor: actor.id, target: 'player', damage: actualDamage, boosted,
-                message: balance.enemies[actor.id].name + ': −' + actualDamage + ' HP.'
+                message: balance.enemies[actor.id].name + ': −' + actualDamage + ' HP.' + detail
             });
         }
         if (state.player.hp === 0) finish(state, 'defeat', now);
@@ -162,6 +182,10 @@
             || state.player.nextAttackAt > state.now + 60000 || !Array.isArray(state.enemies)
             || state.enemies.length !== encounters[state.encounter].length || !Array.isArray(state.events)
             || state.events.length > 24 || !clock(state.nextCueAt)) return false;
+        if (state.preparation !== undefined && (!object(state.preparation)
+            || typeof state.preparation.padReady !== 'boolean' || typeof state.preparation.tempoReady !== 'boolean'
+            || (state.preparation.padReady && !encounters[state.encounter].includes('fixator'))
+            || (state.preparation.tempoReady && !encounters[state.encounter].includes('metronome')))) return false;
         const capacity = state.player.profile.capacity || 0;
         if (state.player.maxAmmo !== capacity || !integer(state.player.ammo) || state.player.ammo > capacity
             || !clock(state.player.reloadingUntil) || state.player.reloadingUntil > state.now + 60000
@@ -180,7 +204,7 @@
         if (!state.events.every(event => object(event) && textId(event.id)
             && event.id.startsWith(state.id + ':event:') && clock(event.at) && event.at <= state.now
             && typeof event.message === 'string' && event.message.length <= 300
-            && ['cue', 'support', 'enemy-attack', 'attack', 'interrupt', 'defeated', 'result', 'reload', 'reloaded'].includes(event.type)
+            && ['cue', 'support', 'enemy-attack', 'attack', 'interrupt', 'defeated', 'result', 'reload', 'reloaded', 'brace'].includes(event.type)
             && (event.damage === undefined || integer(event.damage)))) return false;
         if (state.events.length !== Math.min(24, state.eventSerial)
             || state.events.some((event, index) => event.id !== state.id + ':event:' + (state.eventSerial - state.events.length + index + 1)
@@ -201,10 +225,14 @@
         const cue = state.cue;
         if (!object(cue) || !integer(state.cueSerial) || state.cueSerial < 1
             || cue.id !== state.id + ':cue:' + state.cueSerial || cue.startedAt !== state.phaseAt
-            || cue.dueAt !== cue.startedAt + balance.cueMs || !clock(cue.dueAt) || state.nextCueAt !== 0
+            || cue.dueAt !== cue.startedAt + balance.cueMs + (cue.rehearsed ? balance.rehearsedSignalMs : 0) || !clock(cue.dueAt) || state.nextCueAt !== 0
             || !state.enemies.some(enemy => enemy.id === cue.actor && enemy.hp > 0)
             || typeof cue.interruptible !== 'boolean' || typeof cue.boosted !== 'boolean'
             || typeof cue.supportOnly !== 'boolean' || typeof cue.name !== 'string') return false;
+        if (cue.rehearsed !== undefined && (cue.rehearsed !== true || cue.actor !== 'metronome'
+            || state.preparation?.tempoReady !== false)) return false;
+        if (cue.braced !== undefined && (cue.braced !== true || cue.actor !== 'fixator'
+            || state.player.nextAttackAt < cue.dueAt + balance.braceRecoveryMs)) return false;
         if (cue.actor === 'fixator') return cue.kind === 'press' && !cue.interruptible && !cue.supportOnly
             && cue.boosted === state.supportReady;
         return cue.kind === 'signal' && cue.interruptible && !cue.boosted && cue.supportOnly === bothAlive(state);
@@ -233,8 +261,11 @@
             profile.reload = options.profile.reload;
         }
         const capacity = profile.capacity || 0;
+        const padReady = options.preparation?.pad === true && encounters[encounter].includes('fixator');
+        const tempoReady = options.preparation?.tempo === true && encounters[encounter].includes('metronome');
         return result(true, {
             brand, version, id: options.id, encounter, startedAt: options.now, now: options.now,
+            ...(padReady || tempoReady ? {preparation: {padReady, tempoReady}} : {}),
             player: { hp: options.hp, maxHp, armor: options.armor, profile, nextAttackAt: options.now,
                 ammo: capacity, maxAmmo: capacity, reloadingUntil: 0, turns: 0 },
             enemies: encounters[encounter].map(id => ({ id, name: balance.enemies[id].name,
@@ -274,6 +305,7 @@
         // An attack at/after the deadline cannot retroactively interrupt the cue.
         tick(state, now);
         if (state.outcome) return result(true, state, state.events.at(-1).message);
+        if (now < state.player.nextAttackAt) return result(true, state, state.events.at(-1).message);
         state.now = now;
         const enemy = state.enemies.find(enemy => enemy.id === target), profile = state.player.profile;
         if (state.player.maxAmmo) state.player.ammo--;
@@ -301,6 +333,20 @@
             }
         }
         if (!state.outcome && state.player.maxAmmo && state.player.ammo === 0) armReload(state, now);
+        return result(true, state, state.events.at(-1).message);
+    }
+    function brace(raw, now) {
+        const restored = restore(raw);
+        if (!restored.ok) return restored;
+        const cue = raw.cue;
+        if (!actionClock(now) || now < raw.now || cue?.kind !== 'press' || cue.braced || now >= cue.dueAt)
+            return result(false, raw, 'Упертися можна, поки Фіксатор готує натиск.');
+        const state = copy(raw);
+        state.now = now;
+        state.cue.braced = true;
+        state.player.nextAttackAt = Math.max(state.player.nextAttackAt, cue.dueAt + balance.braceRecoveryMs);
+        state.player.turns = (state.player.turns ?? state.events.filter(event => event.type === 'attack').length) + 1;
+        addEvent(state, now, 'brace', {actor:'player', message:'Упор утримано. Наступний натиск завдасть удвічі менше шкоди.'});
         return result(true, state, state.events.at(-1).message);
     }
     function reload(raw, now) {
@@ -332,6 +378,7 @@
                     normalHit:hitDamage(raw.player.profile, enemy.hp, guarded, false)};
             }),
             cue: raw.cue ? { ...raw.cue } : null, nextCueAt: raw.nextCueAt,
+            canBrace: raw.cue?.kind === 'press' && !raw.cue.braced && now < raw.cue.dueAt,
             attackAvailable: !raw.outcome && !needsAdvance && now >= raw.player.nextAttackAt && !raw.player.reloadingUntil,
             reloadAvailable: !raw.outcome && !needsAdvance && raw.player.maxAmmo > raw.player.ammo && !raw.player.reloadingUntil,
             reloadMs: Math.max(0, raw.player.reloadingUntil - now),
@@ -340,5 +387,5 @@
             result: raw.result ? { ...raw.result } : null
         });
     }
-    return Object.freeze({ version, balance, encounters, start, restore, advance, attack, reload, view });
+    return Object.freeze({ version, balance, encounters, start, restore, advance, attack, brace, reload, view });
 });

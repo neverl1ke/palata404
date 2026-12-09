@@ -132,6 +132,7 @@ test('an unsaved floor nine archive entry is retried before a later fight can re
  const begin=()=>g.run("window.PalataQuestPrototype.startFloor09Encounter('fixator')");
  a.equal(begin(),true);
  const battleId=state(g).floor09Battle.id;
+ const before=JSON.parse(g.run('JSON.stringify({silver:stats.silver,exp:stats.exp,bosses:stats.bossesKilled})'));
  const storageSet=g.storage.set.bind(g.storage);
  g.storage.set=(name,value)=>{
   if(name.startsWith('palata404_raid_archive:'))throw new Error('Simulated archive write failure');
@@ -140,10 +141,20 @@ test('an unsaved floor nine archive entry is retried before a later fight can re
  a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'fixator'})"),true);
  a.equal(state(g).floor09Report.battleId,battleId);
  a.equal(state(g).floor09Report.participants[0].turns,1);
+ a.deepEqual(state(g).floor09Report.participants[0].rewards,{exp:30,silver:10});
+ a.equal(g.run('stats.exp'),before.exp+30);
+ a.equal(g.run('stats.silver'),before.silver+10);
+ a.equal(g.run('stats.bossesKilled'),before.bosses+1);
  a.equal(begin(),false);
  g=game(Object.fromEntries(g.storage),options);
  a.equal(g.run(`readRaidArchive().some(report=>report.battleId===${JSON.stringify(battleId)})`),true);
+ a.equal(g.run('stats.bossesKilled'),before.bosses+1);
  a.equal(begin(),true);
+ g.run('stats.baseDamage=1000');
+ a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'fixator'})"),true);
+ a.equal(state(g).floor09Report.payout.exp,0);
+ a.equal(g.run('stats.exp'),before.exp+30);
+ a.equal(g.run('stats.bossesKilled'),before.bosses+2);
 });
 test('the duo prelude and archive note migrate an earlier win without repeating its reward',()=>{
  const options={withFloor09:true}, start=game({},options), key=progressKey(start);
@@ -155,6 +166,8 @@ test('the duo prelude and archive note migrate an earlier win without repeating 
  const saves=Object.fromEntries(start.storage);
  saves[key]=JSON.stringify({...state(start),version:12,room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,exit:true},floor09:floor});
  let g=game(saves,options);
+ a.equal(g.run('stats.floor09BossesCounted'),3);
+ a.equal(g.run('stats.floor09EnemiesCounted'),4);
  g.run('var prelude;PalataFloor09UI.renderDuoPrelude=(_host,actions)=>{prelude=actions;};stats.baseDamage=1000;');
  const begin=()=>g.run("window.PalataQuestPrototype.startFloor09Encounter('duo')");
  a.equal(begin(),true);
@@ -178,6 +191,8 @@ test('the duo prelude and archive note migrate an earlier win without repeating 
  a.equal(state(g).floor09.story.archiveRecorded,true);
  a.match(state(g).floor09Report.boss.conclusion,/два підписи/);
  a.deepEqual(state(g).floor09Report.extraRewards,[]);
+ a.equal(state(g).floor09Report.payout.silver,0);
+ a.equal(g.run('stats.floor09BossesCounted'),4);
  g=game(Object.fromEntries(g.storage),options);
  a.equal(state(g).floor09.story.archiveRecorded,true);
  a.equal(g.run("readRaidArchive().filter(r=>r.boss.conclusion.includes('два підписи')).length"),1);
