@@ -1541,14 +1541,17 @@ function rehabilitationCredits() {
 
 function trainingChart(id) {
     const key = combatSpecializationKey() + ':training';
-    const raw = safeStorageGet(key);
-    let purchases = [];
-    if (raw !== null) {
-        try { purchases = JSON.parse(raw); } catch { return null; }
-        if (!Array.isArray(purchases)) return null;
+    let purchases;
+    try {
+        // Only a missing key represents a new chart. Never overwrite an unreadable ledger.
+        const raw = window.localStorage.getItem(key);
+        purchases = raw === null ? [] : JSON.parse(raw);
+    } catch {
+        return null;
     }
+    if (!Array.isArray(purchases)) return null;
     const credits = rehabilitationCredits();
-    const chart = globalThis.PalataCombatSpecialization?.chart(purchases, stats.level, id, credits.total);
+    const chart = globalThis.PalataCombatSpecialization?.chart(purchases, stats.level, id, credits.total, hasClaraVictory());
     return chart ? {...chart, trainingTracks:credits.trainingTracks} : null;
 }
 
@@ -1556,7 +1559,8 @@ function learnTrainingNode(path) {
     const ward = combatSpecializationWard();
     if (!ward.canChoose) return {ok:false, reason:ward.reason};
     const chart = trainingChart(ward.selected);
-    const node = chart?.nodes.find(item => item.path === path);
+    if (!chart) return {ok:false, reason:'Не вдалося прочитати журнал підготовки.'};
+    const node = chart.nodes.find(item => item.path === path);
     if (!node?.available) return {ok:false, reason:'Вузол недоступний.'};
     const saved = safeStorageSet(combatSpecializationKey() + ':training', JSON.stringify([...chart.purchases, path]));
     return saved ? {ok:true} : {ok:false, reason:'Не вдалося зберегти підготовку.'};

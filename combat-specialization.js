@@ -156,11 +156,12 @@
         return !lesson.requires || purchases.includes(id + '/' + lesson.requires);
     }
 
-    function chart(raw, level, selected, completedTraining = 0) {
+    function chart(raw, level, selected, completedTraining = 0, claraVictory = false) {
         const entries = Array.isArray(raw) ? new Set(raw) : new Set();
         const levelPoints = Number.isSafeInteger(level) ? Math.max(0, level - 1) : 0;
         const trainingPoints = Number.isSafeInteger(completedTraining) ? Math.max(0, Math.min(4, completedTraining)) : 0;
-        const earned = levelPoints + trainingPoints;
+        const claraPoints = claraVictory === true ? 1 : 0;
+        const earned = levelPoints + trainingPoints + claraPoints;
         const purchases = [];
         let spent = 0;
         for (const id of Object.keys(definitions)) {
@@ -178,7 +179,7 @@
             const ready = prerequisitesMet(lesson, selected, purchases);
             return {...lesson, key, path, owned, ready, available: !owned && ready && points >= lesson.cost};
         }) : [];
-        return {earned, levelPoints, trainingPoints, points, purchases, nodes};
+        return {earned, levelPoints, trainingPoints, claraPoints, points, purchases, nodes};
     }
 
     function trainedAttack(profile, bonus, {aimed, intercepting, melee, wounded, finishing, ammo}) {

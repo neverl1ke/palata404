@@ -282,3 +282,18 @@ test('learned routes change real attack and counter values only under their stat
     assert.equal(S.trainedCounter(1, bulwark.signature, false, false, true), 1);
     assert.equal(S.trainedCounter(15, {...bulwark.cover,...bulwark.mastery}, true, false), 4);
 });
+
+test('the first Clara victory funds an actionable level-one chart and is never awarded twice', () => {
+    assert.equal(S.chart([], 1, 'sniper', 0, false).points, 0);
+    const first = S.chart([], 1, 'sniper', 0, true);
+    assert.equal(first.claraPoints, 1);
+    assert.equal(first.points, 1);
+    assert.equal(first.nodes[0].available, true);
+    const old = ['sniper/drill', 'sniper/force', 'sniper/mastery'];
+    for (const selected of Object.keys(S.definitions)) {
+        const restored = S.chart(old, 6, selected, 2, true);
+        assert.deepEqual(restored.purchases, old);
+        assert.equal(restored.points, 3);
+        assert.equal(S.chart(restored.purchases, 6, selected, 2, true).points, 3);
+    }
+});

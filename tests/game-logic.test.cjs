@@ -216,6 +216,17 @@ test('Clara quarantine is opt-in and seals both medkits even in a minimized raid
     assert.equal(g.run('inventory.some(item=>item.effectType==="hp_10")'), false);
 });
 
+test('only the first Clara victory points the player back to the ward for training', () => {
+    const g = game({ palata404_stats: '{"nextLvlExp":1000}' });
+    g.run('stats.baseDamage=300; recalculateEquipmentStats(); startBossFight("nurse"); performPlayerAttack();');
+    assert.equal(g.run('lastBattleResult.openedTraining'), true);
+    assert.equal(g.elements.get('victory-training-unlock').classList.contains('hidden'), false);
+    g.advance(1);
+    g.run('startBossFight("nurse"); performPlayerAttack();');
+    assert.equal(g.run('lastBattleResult.openedTraining'), undefined);
+    assert.equal(g.elements.get('victory-training-unlock').classList.contains('hidden'), true);
+});
+
 test('the first quarantine stamp recovers with the existing reward and stays unique', () => {
     const g = game({ palata404_stats: '{"nextLvlExp":1000}' });
     g.run('stats.baseDamage=300; recalculateEquipmentStats(); startBossFight("nurse"); performPlayerAttack();');
