@@ -1,5 +1,6 @@
 """Manual bench UI, selective skin tone, protected scenery and window ambience."""
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tests import test_game
 OUT=Path(__file__).resolve().parents[1]/'test-results/rehab-final';OUT.mkdir(parents=True,exist_ok=True)
@@ -13,7 +14,11 @@ class RehabExercisesTests(unittest.TestCase):
   self.page.locator('#location-card-box').click();self.page.locator('.quest-map-pin[data-room=gym]').click();self.page.wait_for_function('document.querySelector("[data-scene-room=gym]")?.dataset.rehabRenderer==="webgl"')
   if kind:self.page.locator(f'[data-rehab-equipment={kind}]').click();self.page.wait_for_function('document.querySelector(".rehab-exercise")?.dataset.exerciseReady==="true"')
  def test_bench_requires_input_full_reps_and_charges_once(self):
-  self.load();self.gym('bench');self.page.clock.install();self.page.clock.pause_at((self.page.evaluate('Date.now()')+100)/1000);self.page.locator('[data-exercise-start]').click();self.page.clock.run_for(2000)
+  self.load();self.gym('bench')
+  exercise_start = datetime.now(timezone.utc)
+  self.page.clock.install(time=exercise_start - timedelta(minutes=1))
+  self.page.clock.pause_at(exercise_start)
+  self.page.locator('[data-exercise-start]').click();self.page.clock.run_for(2000)
   cost=self.page.evaluate('PalataRehabRules.equipment.bench.energy')
   self.assertEqual(self.page.evaluate('stats.energy'),100);self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-count'),'0')
   view=self.page.locator('[data-exercise-view]');view.press('Space');self.page.clock.run_for(500);self.assertEqual(self.page.locator('.rehab-exercise').get_attribute('data-exercise-count'),'0')
