@@ -28,13 +28,21 @@
         if(!nodes.dialog?.open)return;
         nodes.dialog.close();
     }
-    function open(trigger){
-        if(!mounted||!game()?.ward||battleVisible())return false;
-        const ward=game().ward();if(!ward?.inWard)return false;
-        if(typeof closeOtherModals==='function'&&closeOtherModals([])===false)return false;
-        previewId=ward.selected||'assault';
-        opener=trigger||document.activeElement;setText(nodes.selectionResult,'');refreshWard(true);
-        if(!nodes.dialog.open)nodes.dialog.showModal();refreshWard(true);nodes.entry.setAttribute('aria-expanded','true');nodes.close.focus({preventScroll:true});return true;
+    function open(trigger) {
+        if (!mounted || !game()?.ward || battleVisible()) return false;
+        if (nodes.dialog.open) return true;
+        const ward = game().ward();
+        if (!ward?.inWard) return false;
+        if (typeof closeOtherModals === 'function' && closeOtherModals([]) === false) return false;
+        previewId = ward.selected || 'assault';
+        opener = trigger || document.activeElement;
+        setText(nodes.selectionResult, '');
+        nodes.dialog.showModal();
+        refreshWard(true);
+        nodes.dialog.scrollTop = 0;
+        nodes.close.focus({preventScroll:true});
+        updateScrollControl();
+        return true;
     }
     function updateScrollControl() {
         const dialog = nodes.dialog;
@@ -54,33 +62,46 @@
 
     async function choose(id) {
         if (choosing || !game()?.choose) return;
-        const fromKeyboard = document.activeElement?.matches(':focus-visible');
-        if (id) previewId = id;
         choosing = true;
         setText(nodes.selectionResult, '');
+        let result;
         try {
-            const result = await game().choose(id);
-            setText(nodes.selectionResult, result?.ok
-                ? (id ? 'Обрано спеціалізацію «' + labels[id][0] + '».' : 'Спеціалізацію знято.')
-                : result?.reason || 'Зараз вибір недоступний.');
-            if (result?.ok && id && fromKeyboard) nodes.chartTitle.focus({preventScroll:true});
+            result = await game().choose(id);
         } catch (_) {
-            setText(nodes.selectionResult, 'Не вдалося зберегти вибір. Спробуйте ще раз.');
+            result = {ok:false, reason:'Не вдалося зберегти вибір. Спробуйте ще раз.'};
         } finally {
             choosing = false;
-            refreshWard(true);
-            refreshBattle();
         }
+
+        if (result?.ok && id) previewId = id;
+        const chart = refreshWard(true);
+        refreshBattle();
+        if (!nodes.dialog.open) return;
+        if (!result?.ok) {
+            setText(nodes.selectionResult, result?.reason || 'Зараз вибір недоступний.');
+            return;
+        }
+
+        const firstLesson = chart?.nodes.find(node => node.key === 'drill');
+        const message = !id ? 'Спеціалізацію знято.'
+            : firstLesson?.available ? 'Клас обрано. Натисніть «' + firstLesson.name + '», щоб витратити 1 очко.'
+            : 'Обрано спеціалізацію «' + labels[id][0] + '».';
+        setText(nodes.selectionResult, message);
+        if (!id) nodes.dialog.scrollTop = 0;
+        const focusTarget = id ? nodes.chartTitle : nodes.cards[previewId].button;
+        focusTarget.focus({preventScroll:true});
     }
 
-    function purchaseLesson(button) {
+    function purchaseLesson(button, lesson) {
         const keyboard = button.matches(':focus-visible');
         const result = game().learn(button.dataset.path);
         setText(nodes.selectionResult, result.ok ? 'Вивчено: ' + button.dataset.name + '.' : result.reason);
-        refreshWard(true);
-        if (result.ok && keyboard) {
-            const next = nodes.map.querySelector('button:enabled');
-            (next || nodes.chartTitle).focus();
+        const chart = refreshWard(true);
+        if (result.ok && nodes.dialog.open) {
+            const continuation = chart?.nodes.find(node => node.available &&
+                (node.requires === lesson.key || node.requiresAny?.includes(lesson.key)));
+            const next = continuation ? nodes.lessons[continuation.key].button : nodes.map.querySelector('button:enabled');
+            (next || nodes.chartTitle).focus({preventScroll:!keyboard});
         }
     }
 
@@ -95,7 +116,7 @@
         const effect = element('span', 'training-node-effect');
         const state = element('small', 'training-node-state');
         button.append(art, name, effect, state);
-        button.addEventListener('click', () => purchaseLesson(button));
+        button.addEventListener('click', () => purchaseLesson(button, lesson));
         nodes.lessons[lesson.key] = {button, name, effect, state};
         return button;
     }
@@ -173,10 +194,10 @@
             const preview = !active && shown.id === definition.id;
             card.button.dataset.selected = String(active);
             card.button.dataset.preview = String(preview);
-            card.button.setAttribute('aria-pressed', String(active));
+            card.button.setAttribute('aria-pressed', String(ward.canChoose ? active : shown.id === definition.id));
             card.button.disabled = choosing || (active && shown.id === definition.id);
             setText(card.name, definition.name);
-            setText(card.label, active ? '✓ Обрано' : ward.canChoose ? 'Обрати' : 'Переглянути');
+            setText(card.label, active ? '✓ Обрано' : ward.canChoose ? 'Обрати' : preview ? 'Перегляд' : 'Переглянути');
             card.button.title = ward.canChoose ? definition.ability : ward.reason;
         }
         const artSource = 'assets/ui/training/' + shown.id + '.webp';
@@ -185,17 +206,19 @@
         setText(nodes.abilityCost, shown.cost);
         setText(nodes.abilityDescription, shown.description);
         setText(nodes.chartTitle, 'Дерево · ' + shown.name);
-        setText(nodes.balance, chart ? 'Спільні очки: ' + chart.points : 'Очки недоступні');
+        setHidden(nodes.balance, !chart);
+        setText(nodes.balance, chart ? 'Спільні очки: ' + chart.points : '');
         const reason = !ward.unlocked ? 'Дерево відкриється після першої перемоги над Кларою.'
             : !ward.canChoose ? ward.reason
-            : !selected ? 'Оберіть спеціалізацію, щоб вивчати її вузли.' : '';
+            : chart && !selected ? 'Оберіть спеціалізацію, щоб вивчати її вузли.' : '';
         setText(nodes.wardReason, reason);
         setHidden(nodes.wardReason, !reason);
 
         setHidden(nodes.map, !chart);
-        setText(nodes.chartIssue, chart ? '' : 'Не вдалося прочитати запис підготовки цього профілю.');
+        setHidden(nodes.info, !chart);
+        setText(nodes.chartIssue, chart ? '' : 'Не вдалося прочитати журнал підготовки. Вузли знову з’являться, коли збереження стане доступним.');
         if (chart) {
-            setText(nodes.sources, 'За рівні: ' + chart.levelPoints + ' · За тренування: ' + chart.trainingPoints + '/4' +
+            setText(nodes.sources, 'За Клару: ' + chart.claraPoints + '/1 · За рівні: ' + chart.levelPoints + ' · За тренування: ' + chart.trainingPoints + '/4' +
                 ' · Витрачено: ' + (chart.earned - chart.points));
             nodes.tracks.replaceChildren(...(chart.trainingTracks || []).map(track => {
                 const item = element('li', '', track.name + (track.earned ? ' · зараховано' : ' · здобудьте I ранг'));
@@ -205,10 +228,17 @@
             renderChart(chart, ward, Boolean(selected && ward.canChoose), shown);
         } else {
             setText(nodes.sources, '');
+            nodes.tracks.replaceChildren();
+            if (nodes.map.childElementCount) {
+                nodes.map.replaceChildren();
+                delete nodes.map.dataset.specialization;
+                nodes.lessons = {};
+            }
         }
         nodes.none.disabled = choosing || !ward.canChoose || !selected;
         nodes.none.setAttribute('aria-pressed', String(!selected));
         updateScrollControl();
+        return chart;
     }
 
     function warningVisible(dueAt){
@@ -332,12 +362,14 @@
         chartHeader.append(nodes.chartTitle, nodes.balance);
         nodes.map = element('div', 'training-map');
         nodes.chartIssue = element('p', 'combat-specialization-result');
+        nodes.chartIssue.setAttribute('role', 'status');
         const info = element('details', 'training-sources');
+        nodes.info = info;
         const summary = element('summary', '', 'Як отримати очки');
         nodes.sources = element('p', 'training-sources-totals');
         nodes.tracks = element('ul', 'training-tracks');
         info.append(summary, nodes.sources,
-            element('p', '', 'За кожен рівень після першого — 1 очко. Ще по 1 очку дає перший ранг на кожному з чотирьох тренажерів. Попередні рівні й ранги враховано.'), nodes.tracks,
+            element('p', '', 'Перша перемога над Кларою дає 1 очко. За кожен рівень після першого — ще 1. Також по 1 очку дає перший ранг на кожному з чотирьох тренажерів. Попередні рівні й ранги враховано.'), nodes.tracks,
             element('p', '', 'Очки спільні для трьох напрямів. Витрачені очки повернути неможливо. Після зміни спеціалізації покупки зберігаються за своїм класом. У рейдах 10-го поверху діють вузли обраного класу.'));
         tree.append(chartHeader, nodes.map, nodes.chartIssue, info);
         spread.append(study, tree);
