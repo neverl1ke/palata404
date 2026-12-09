@@ -13,7 +13,7 @@
         }),
         sniper: Object.freeze({
             id: 'sniper', name: 'Снайпер', ability: 'Вивірений удар', cost: '1 дія · 1 заряд',
-            description: 'Витрачає звичайну дію. Наступна коректна дальня атака має на 20 відсоткових пунктів менший шанс промаху, щонайменше 0. Шкода й шанс критичного удару не змінюються. Один заряд на рейд.'
+            description: 'Витрачає звичайну дію. Наступна коректна дальня атака має на 20 відсоткових пунктів менший шанс промаху, щонайменше 0. Без вивчених вузлів шкода й шанс критичного удару не змінюються. Один заряд на рейд.'
         }),
         bulwark: Object.freeze({
             id: 'bulwark', name: 'Броненосець', ability: 'Упор', cost: '1 дія · 1 заряд',
@@ -119,24 +119,54 @@
         cover: {name:'Робота з укриттям', cost:2, requires:'drill', effect:'−2 шкоди від контратаки (мінімум 1)', guard:2}
     });
 
-    const masteries = Object.freeze({
-        assault:{name:'Зустрічний випад', requires:'force', effect:'+3 шкоди перехоплення', intercept:3},
-        sniper:{name:'Контроль подиху', requires:'force', effect:'−10 в.п. промаху підготовленого пострілу', aim:0.1},
-        bulwark:{name:'Стійка опора', requires:'cover', effect:'−2 шкоди під час «Упору» (мінімум 1)', brace:2}
-    });
+    const routes = {
+        assault: {
+            force: 'Удар навперейми', cover: 'Прикрита перезарядка',
+            mastery: {name:'Зустрічний випад', requires:'force', effect:'+3 шкоди перехоплення', intercept:3},
+            alternate: {name:'За укриттям', requires:'cover', effect:'Ще −2 шкоди від контратаки під час перезарядки дальньої зброї (мінімум 1)', reloadGuard:2},
+            signature: {name:'Завершальний натиск', effect:'+2 шкоди влучання, коли в боса залишилася чверть здоров’я або менше', finisher:2}
+        },
+        sniper: {
+            force: 'Лінія пострілу', cover: 'Запасна позиція',
+            mastery: {name:'Контроль подиху', requires:'force', effect:'+2 шкоди підготовленого пострілу та −10 в.п. його шансу промаху', aim:0.1, aimedDamage:2},
+            alternate: {name:'Зміна позиції', requires:'cover', effect:'Після пострілу з повного магазина наступна дія готова на 0,6 с раніше (мінімум 0,25 с)', openingRecovery:0.6},
+            signature: {name:'Останній набій', effect:'+2 шкоди при влучанні останнім набоєм магазина', lastRound:2}
+        },
+        bulwark: {
+            force: 'Важка рука', cover: 'Захисна стійка',
+            mastery: {name:'Стійка опора', requires:'cover', effect:'Ще −2 шкоди під час «Упору» (мінімум 1)', brace:2},
+            alternate: {name:'Другий подих', requires:'force', effect:'+2 шкоди зброєю ближнього бою, коли здоров’я не перевищує половини', woundedMelee:2},
+            signature: {name:'Витримка', effect:'Ще −1 шкоди від контратаки при половині здоров’я або менше (мінімум 1)', woundedGuard:1}
+        }
+    };
     function curriculum(id) {
-        return {...lessons, mastery:{...masteries[id], cost:2}};
+        const route = routes[id];
+        return {
+            drill: lessons.drill,
+            force: {...lessons.force, name:route.force},
+            cover: {...lessons.cover, name:route.cover},
+            mastery: {...route.mastery, cost:2},
+            alternate: {...route.alternate, cost:2},
+            signature: {...route.signature, cost:3, requiresAny:['mastery','alternate']}
+        };
     }
 
-    function chart(raw, level, selected) {
+    function prerequisitesMet(lesson, id, purchases) {
+        if (lesson.requiresAny) return lesson.requiresAny.some(parent => purchases.includes(id + '/' + parent));
+        return !lesson.requires || purchases.includes(id + '/' + lesson.requires);
+    }
+
+    function chart(raw, level, selected, completedTraining = 0) {
         const entries = Array.isArray(raw) ? new Set(raw) : new Set();
-        const earned = Number.isSafeInteger(level) ? Math.max(0, level - 1) : 0;
+        const levelPoints = Number.isSafeInteger(level) ? Math.max(0, level - 1) : 0;
+        const trainingPoints = Number.isSafeInteger(completedTraining) ? Math.max(0, Math.min(4, completedTraining)) : 0;
+        const earned = levelPoints + trainingPoints;
         const purchases = [];
         let spent = 0;
         for (const id of Object.keys(definitions)) {
             for (const [key, lesson] of Object.entries(curriculum(id))) {
                 const path = id + '/' + key;
-                if (!entries.has(path) || (lesson.requires && !purchases.includes(id + '/' + lesson.requires))) continue;
+                if (!entries.has(path) || !prerequisitesMet(lesson, id, purchases)) continue;
                 purchases.push(path);
                 spent += lesson.cost;
             }
@@ -145,11 +175,29 @@
         const nodes = known(selected) ? Object.entries(curriculum(selected)).map(([key, lesson]) => {
             const path = selected + '/' + key;
             const owned = purchases.includes(path);
-            const ready = !lesson.requires || purchases.includes(selected + '/' + lesson.requires);
+            const ready = prerequisitesMet(lesson, selected, purchases);
             return {...lesson, key, path, owned, ready, available: !owned && ready && points >= lesson.cost};
         }) : [];
-        return {earned, points, purchases, nodes};
+        return {earned, levelPoints, trainingPoints, points, purchases, nodes};
     }
 
-    return Object.freeze({ definitions, lessons, chart, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage });
+    function trainedAttack(profile, bonus, {aimed, intercepting, melee, wounded, finishing, ammo}) {
+        const opening = profile.capacity > 0 && ammo === profile.capacity;
+        return {
+            ...profile,
+            damage: profile.damage + (bonus.damage || 0) + (aimed ? bonus.aimedDamage || 0 : 0)
+                + (intercepting ? bonus.intercept || 0 : 0) + (melee && wounded ? bonus.woundedMelee || 0 : 0)
+                + (finishing ? bonus.finisher || 0 : 0) + (profile.capacity > 0 && ammo === 1 ? bonus.lastRound || 0 : 0),
+            miss: aimed ? Math.max(0, aimedMiss(profile.miss) - (bonus.aim || 0)) : profile.miss,
+            cooldown: opening && bonus.openingRecovery ? Math.max(0.25, profile.cooldown - bonus.openingRecovery) : profile.cooldown
+        };
+    }
+
+    function trainedCounter(baseCounter, bonus, guarded, reloading, wounded) {
+        const counter = guarded ? guardDamage(baseCounter) : baseCounter;
+        return Math.max(1, counter - (bonus.guard || 0) - (guarded ? bonus.brace || 0 : 0)
+            - (reloading ? bonus.reloadGuard || 0 : 0) - (wounded ? bonus.woundedGuard || 0 : 0));
+    }
+
+    return Object.freeze({ definitions, lessons, chart, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage, trainedAttack, trainedCounter });
 });

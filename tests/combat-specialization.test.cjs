@@ -200,11 +200,11 @@ test('one guarded counter rounds half damage up and never yields healing or inva
 test('training points follow completed levels and are shared across persistent branches', () => {
     const base = S.chart([], 4, 'assault');
     assert.equal(base.points, 3);
-    assert.deepEqual(base.nodes.map(node => node.available), [true,false,false,false]);
+    assert.deepEqual(base.nodes.map(node => node.available), [true,false,false,false,false,false]);
     const saved = ['assault/drill','assault/force','assault/drill'];
     const chart = S.chart(saved, 4, 'assault');
     assert.equal(chart.points, 0);
-    assert.deepEqual(chart.nodes.map(node=>node.owned), [true,true,false,false]);
+    assert.deepEqual(chart.nodes.map(node=>node.owned), [true,true,false,false,false,false]);
     assert.equal(S.chart(saved, 5, 'sniper').points, 1);
     assert.equal(S.chart(saved, 5, 'sniper').nodes.some(node=>node.owned), false);
     assert.equal(S.chart(['assault/force'],1,'assault').points,0);
@@ -216,10 +216,69 @@ test('advanced lessons enhance only their own ability and require the correct br
     ]) {
         const ledger = [id+'/drill',id+'/'+parent];
         const next = S.chart(ledger,6,id);
-        assert.equal(next.nodes.at(-1).available,true);
+        assert.equal(next.nodes.find(node => node.key === 'mastery').available,true);
         const done = S.chart([...ledger,id+'/mastery'],6,id);
         assert.equal(done.points,0);
-        assert.equal(done.nodes.at(-1)[field],value);
-        assert.equal(S.chart([id+'/drill',id+'/mastery'],6,id).nodes.at(-1).owned,false);
+        assert.equal(done.nodes.find(node => node.key === 'mastery')[field],value);
+        assert.equal(S.chart([id+'/drill',id+'/mastery'],6,id).nodes.find(node => node.key === 'mastery').owned,false);
     }
+});
+
+test('rehabilitation credits are bounded, retroactive and shared by every class', () => {
+    const before = ['assault/drill', 'assault/force', 'assault/mastery'];
+    assert.equal(S.chart(before, 6, 'assault').points, 0);
+    for (const id of Object.keys(S.definitions)) {
+        const at = S.chart(before, 6, id, 2);
+        assert.equal(at.levelPoints, 5);
+        assert.equal(at.trainingPoints, 2);
+        assert.equal(at.points, 2);
+        assert.deepEqual(S.chart(at.purchases, 6, id, 2), at);
+    }
+    assert.equal(S.chart(before, 6, 'assault', 20).trainingPoints, 4);
+    assert.equal(S.chart(before, 6, 'assault', -1).trainingPoints, 0);
+    for (const id of Object.keys(S.definitions)) {
+        const first = S.chart([], 10, id);
+        const [mastery, alternate, signature] = first.nodes.slice(-3);
+        assert.notEqual(mastery.requires, alternate.requires);
+        const purchases = [id+'/drill', id+'/'+alternate.requires];
+        assert.equal(S.chart(purchases, 6, id).nodes.find(n=>n.key==='alternate').available, true);
+        assert.equal(S.chart(first.nodes.map(n=>n.path), 13, id).points, 0);
+        assert.equal(signature.ready, false);
+        assert.equal(S.chart([signature.path],13,id).purchases.length, 0);
+        for (const route of [mastery, alternate]) {
+            const earned = [id+'/drill', id+'/'+route.requires, route.path];
+            assert.equal(S.chart(earned,8,id).nodes.at(-1).available, false);
+            assert.equal(S.chart(earned,9,id).nodes.at(-1).available, true);
+            assert.equal(S.chart([...earned,signature.path],9,id).points, 0);
+        }
+    }
+});
+
+test('learned routes change real attack and counter values only under their stated conditions', () => {
+    const load = id => Object.fromEntries(S.chart([], 6, id).nodes.map(n => [n.key, n]));
+    const sniper = load('sniper'), assault = load('assault'), bulwark = load('bulwark');
+    const rifle = Object.freeze({damage:45, capacity:10, cooldown:4, miss:0.05, critical:0.05});
+    const shot = (node, changes) => S.trainedAttack(rifle, node, {ammo:9, ...changes});
+    assert.equal(shot({}, {aimed:true}).miss, 0);
+    assert.equal(shot(sniper.mastery, {aimed:true}).damage, 47);
+    assert.equal(shot(sniper.mastery, {aimed:true}).miss, 0);
+    assert.equal(shot(sniper.mastery, {}).damage, 45);
+    assert.equal(shot(sniper.alternate, {ammo:10}).cooldown, 3.4);
+    assert.equal(shot(sniper.alternate, {}).cooldown, 4);
+    assert.equal(S.trainedAttack({...rifle, cooldown:.5}, sniper.alternate, {ammo:10}).cooldown, .25);
+    assert.equal(shot(assault.mastery, {intercepting:true}).damage, 48);
+    assert.equal(S.trainedCounter(14, assault.alternate, false, true), 12);
+    assert.equal(S.trainedCounter(14, assault.alternate, false, false), 14);
+    assert.equal(S.trainedCounter(3, {...assault.cover,...assault.alternate}, false, true), 1);
+    assert.equal(shot(bulwark.alternate, {melee:true, wounded:true}).damage, 47);
+    assert.equal(shot(bulwark.alternate, {melee:true, wounded:false}).damage, 45);
+    assert.equal(shot(bulwark.alternate, {melee:false, wounded:true}).damage, 45);
+    assert.equal(shot(assault.signature, {finishing:true}).damage, 47);
+    assert.equal(shot(assault.signature, {finishing:false}).damage, 45);
+    assert.equal(shot(sniper.signature, {ammo:1}).damage, 47);
+    assert.equal(shot(sniper.signature, {ammo:2}).damage, 45);
+    assert.equal(S.trainedCounter(15, bulwark.signature, false, false, true), 14);
+    assert.equal(S.trainedCounter(15, bulwark.signature, false, false, false), 15);
+    assert.equal(S.trainedCounter(1, bulwark.signature, false, false, true), 1);
+    assert.equal(S.trainedCounter(15, {...bulwark.cover,...bulwark.mastery}, true, false), 4);
 });

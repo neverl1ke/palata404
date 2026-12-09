@@ -74,8 +74,9 @@ function finish(id){
   return;
  }
  const completion=`Подход засчитан. Списано: ${result.cost} ед. энергии.`;
+ const point=result.rankUp&&result.rank===1?' +1 очко боевой специализации за первый ранг на этом снаряде.':'';
  const text=result.rankUp?`${completion} Присвоен ранг ${result.rank}. Постоянный бонус применён.`:completion;
- report(id,true,text+(result.pendingSave?' Результат записан в журнал. Сохранение повторится.':''));
+ report(id,true,text+point+(result.pendingSave?' Результат записан в журнал. Сохранение повторится.':''));
 }
 function advance(id,progress){
  if(!active||active.id!==id||!Number.isFinite(progress))return;
@@ -159,7 +160,7 @@ function updateTrack(status,isAllowed){
  setText(rankSummary,capped?'Все ранги получены.':`До повышения: ${approaches} ${approachWord[plural.select(approaches)]}.`);
  setText(card.querySelector('[data-current-bonus]'),status.currentBonus);
  const nextBonus=capped?'Максимальный ранг':`${status.nextBonus} (${status.nextGain} за повышение)`;
- setText(card.querySelector('[data-next-bonus]'),nextBonus);
+ setText(card.querySelector('[data-next-bonus]'),nextBonus+(status.rank===0?' и 1 очко боевой специализации':''));
  const remaining=card.querySelector('[data-remaining]');
  remaining.dataset.seconds=String(Math.ceil(status.remainingMs/1000));
  const message=active?'Подход выполняется.':capped?'':status.remainingMs>0?

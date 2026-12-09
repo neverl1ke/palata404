@@ -1523,6 +1523,22 @@ function combatSpecializationWard() {
     return { inWard, unlocked, selected: chosenCombatSpecialization(), canChoose: !reason, reason };
 }
 
+const trainingTrackNames = {rope:'Скакалка', pullup:'Турнік', bench:'Жим лежачи', bag:'Боксерська груша'};
+let trainingCreditCache;
+
+function rehabilitationCredits() {
+    const rules = globalThis.PalataRehabRules;
+    const progress = stats.rehabTraining;
+    // The rehabilitation transaction replaces the progress object on completion or rollback.
+    if (trainingCreditCache && trainingCreditCache.rules === rules && trainingCreditCache.progress === progress) {
+        return trainingCreditCache;
+    }
+    const trainingTracks = Object.freeze(Object.entries(trainingTrackNames).map(([id, name]) =>
+        Object.freeze({id, name, earned: Boolean(rules && rules.rank(progress, id) >= 1)})));
+    trainingCreditCache = {rules, progress, trainingTracks, total: trainingTracks.filter(track => track.earned).length};
+    return trainingCreditCache;
+}
+
 function trainingChart(id) {
     const key = combatSpecializationKey() + ':training';
     const raw = safeStorageGet(key);
@@ -1531,7 +1547,9 @@ function trainingChart(id) {
         try { purchases = JSON.parse(raw); } catch { return null; }
         if (!Array.isArray(purchases)) return null;
     }
-    return globalThis.PalataCombatSpecialization?.chart(purchases, stats.level, id);
+    const credits = rehabilitationCredits();
+    const chart = globalThis.PalataCombatSpecialization?.chart(purchases, stats.level, id, credits.total);
+    return chart ? {...chart, trainingTracks:credits.trainingTracks} : null;
 }
 
 function learnTrainingNode(path) {
@@ -1544,9 +1562,20 @@ function learnTrainingNode(path) {
     return saved ? {ok:true} : {ok:false, reason:'Не вдалося зберегти підготовку.'};
 }
 
+function trainingBonuses(id) {
+    const bonuses = {};
+    if (!id) return bonuses;
+    for (const node of trainingChart(id)?.nodes || []) {
+        if (!node.owned) continue;
+        for (const field of ['damage', 'guard', 'brace', 'intercept', 'aim', 'aimedDamage', 'openingRecovery', 'reloadGuard', 'woundedMelee', 'finisher', 'lastRound', 'woundedGuard']) {
+            if (node[field]) bonuses[field] = (bonuses[field] || 0) + node[field];
+        }
+    }
+    return bonuses;
+}
+
 function trainingBonus(id, field) {
-    if (!id) return 0;
-    return trainingChart(id)?.nodes.reduce((sum,node) => sum + (node.owned ? node[field] || 0 : 0), 0) || 0;
+    return trainingBonuses(id)[field] || 0;
 }
 
 function chooseCombatSpecialization(id) {
@@ -2003,8 +2032,10 @@ function resolveBossCounter(triggerId, entry) {
         const guarded = warned && specialization.warning.dueAt === entry.dueAt
             && specialization.phase === 'armed' && currentBossKey === 'nurse';
         const baseCounter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
-        const counter = guarded ? PalataCombatSpecialization.guardDamage(baseCounter) : baseCounter;
-        const actualDamage = Math.min(stats.hp, Math.max(1, counter - trainingBonus(specialization?.id, 'guard') - (guarded ? trainingBonus('bulwark', 'brace') : 0)));
+        const reloading = (battleWeaponSlot === 'ranged' ? weaponReloadEndsAt : battleWeaponSlots?.ranged?.reloadAt) > Date.now();
+        const counter = specialization ? PalataCombatSpecialization.trainedCounter(baseCounter,
+            trainingBonuses(specialization.id), guarded, reloading, stats.hp * 2 <= stats.maxHp) : baseCounter;
+        const actualDamage = Math.min(stats.hp, counter);
         if (!recordBattleEvent(`${triggerId}:counter`, player, { damageTaken: actualDamage })) return false;
         if (warned) {
             session.specialization = guarded ? PalataCombatSpecialization.spend(specialization)
@@ -2098,16 +2129,18 @@ function performCombatAttack(event, interceptProfile = null) {
         finishReadyWeaponReloads();
         if (Date.now() < weaponReloadEndsAt) { renderWeaponBattleState(); return; }
     }
-    const attackProfile = interceptProfile || getBattleAttackProfile();
-    if (attackProfile.capacity && battleWeaponAmmo <= 0) { startWeaponReload(); return; }
+    const weapon = interceptProfile || getBattleAttackProfile();
+    if (weapon.capacity && battleWeaponAmmo <= 0) { startWeaponReload(); return; }
     const specialization = currentBattleSession.specialization;
-    const aimed = battleWeaponSlot === 'ranged' && attackProfile.capacity
+    const aimed = battleWeaponSlot === 'ranged' && weapon.capacity
         && specialization?.id === 'sniper' && specialization.phase === 'armed';
-    const miss = aimed ? Math.max(0, PalataCombatSpecialization.aimedMiss(attackProfile.miss) - trainingBonus('sniper', 'aim')) : attackProfile.miss;
-    const hit = Math.random() >= miss;
+    const attackProfile = specialization ? PalataCombatSpecialization.trainedAttack(weapon, trainingBonuses(specialization.id), {
+        aimed, intercepting: Boolean(interceptProfile), melee: battleWeaponSlot === 'melee',
+        wounded: stats.hp * 2 <= stats.maxHp, finishing: bossCurrentHp * 4 <= bossMaxHp, ammo: battleWeaponAmmo
+    }) : weapon;
+    const hit = Math.random() >= attackProfile.miss;
     const critical = hit && Math.random() < attackProfile.critical;
-    const trainingDamage = trainingBonus(specialization?.id, 'damage') + (interceptProfile ? trainingBonus('assault', 'intercept') : 0);
-    const dmg = hit ? Math.min(bossCurrentHp, Math.round((attackProfile.damage + trainingDamage) * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
+    const dmg = hit ? Math.min(bossCurrentHp, Math.round(attackProfile.damage * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
     const player = raidMembers.find(member => member.isPlayer);
     const before = aimed || interceptProfile ? snapshotSpecializedStrike(player) : null;
     const attackId = nextBattleEventId('attack');
