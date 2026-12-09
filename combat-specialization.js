@@ -18,6 +18,10 @@
         bulwark: Object.freeze({
             id: 'bulwark', name: 'Броненосець', ability: 'Упор', cost: '1 дія · 1 заряд',
             description: 'За видимим попередженням Клари вдвічі зменшує шкоду лише зазначеної контратаки, з округленням угору. Витрачає звичайну дію; якщо її відлік уже триває, додає до нього час дії. Один заряд на рейд; проти інших босів недоступний.'
+        }),
+        medic: Object.freeze({
+            id: 'medic', name: 'Медик', ability: 'Польова перев’язка', cost: '1 дія · 1 із 2 зарядів',
+            description: 'Відновлює до 12 HP собі або одному живому пораненому союзнику. Два спільні заряди на рейд. Кожна перев’язка витрачає звичайну дію.'
         })
     });
     const phases = new Set(['ready', 'armed', 'spent']);
@@ -25,7 +29,9 @@
     const known = id => typeof id === 'string' && Object.hasOwn(definitions, id);
     const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
     const validState = state => record(state) && known(state.id) && phases.has(state.phase)
-        && !(state.id === 'assault' && state.phase === 'armed');
+        && !(state.id === 'assault' && state.phase === 'armed')
+        && (state.id !== 'medic' || (Number.isInteger(state.charges) && state.charges >= 0 && state.charges <= 2
+            && state.phase === (state.charges ? 'ready' : 'spent')));
 
     function warningCopy(warning) {
         if (!record(warning) || typeof warning.triggerId !== 'string' || !warning.triggerId
@@ -34,12 +40,14 @@
     }
 
     function create(id) {
+        if (id === 'medic') return { id, phase: 'ready', warning: null, charges: 2 };
         return known(id) ? { id, phase: 'ready', warning: null } : null;
     }
 
     function restore(saved, counters) {
         if (!validState(saved)) return null;
         const state = { id: saved.id, phase: saved.phase, warning: null };
+        if (state.id === 'medic') return {...state, charges: saved.charges};
         if (state.id !== 'bulwark' || state.phase === 'spent') return state;
         const warning = warningCopy(saved.warning);
         const matches = warning && Array.isArray(counters) && counters.some(row =>
@@ -65,7 +73,16 @@
             : 'Упор підготовлено для зазначеної контратаки Клари.');
         if (!record(context) || !Number.isFinite(context.now)) return denied('Стан бою недоступний.');
         if (context.battleVisible !== true) return denied('Відкрийте бій, щоб застосувати здібність.');
-        if (state.id === 'assault') {
+        if (state.id === 'medic') {
+            if (!Number.isFinite(context.cooldownUntil) || context.cooldownUntil > context.now)
+                return denied('Дочекайтеся завершення поточної дії.');
+            const {patient, target} = context;
+            if (!living(patient)) return denied('Медик не може виконати дію.');
+            if (!living(target)) return denied('Оберіть живого пораненого учасника рейду.');
+            if (target.id === patient.id && (target.hp !== patient.hp || target.maxHp !== patient.maxHp))
+                return denied('Стан цілі змінився.');
+            if (target.hp === target.maxHp) return denied('Здоров’я цілі повне.');
+        } else if (state.id === 'assault') {
             if (context.activeWeapon !== 'ranged') return denied('Виберіть дальню зброю.');
             if (!Number.isFinite(context.rangedReloadAt) || context.rangedReloadAt <= context.now)
                 return denied('Перехоплення доступне під час перезарядки дальньої зброї.');
@@ -87,8 +104,29 @@
         return { available: true, reason: null };
     }
 
+    function living(unit) {
+        return record(unit) && typeof unit.id === 'string' && unit.id.length > 0 &&
+            Number.isSafeInteger(unit.hp) && Number.isSafeInteger(unit.maxHp) && unit.hp > 0 && unit.hp <= unit.maxHp;
+    }
+
+    function bandage(state, context, bonus, expectedCharges) {
+        if (state?.id !== 'medic' || state.charges !== expectedCharges || !status(state, context).available) return null;
+        const {patient, target} = context;
+        const self = patient.id === target.id;
+        const amount = 12 + (bonus?.heal || 0) + (self ? bonus?.selfHeal || 0 : bonus?.allyHeal || 0)
+            + (self && patient.hp <= patient.maxHp / 2 ? bonus?.criticalSelfHeal || 0 : 0)
+            + (state.charges === 2 ? bonus?.firstHeal || 0 : 0);
+        const charges = state.charges - 1;
+        return {
+            state: {...state, charges, phase: charges ? 'ready' : 'spent'},
+            targetHealing: Math.min(target.maxHp - target.hp, amount),
+            selfHealing: self ? 0 : Math.min(patient.maxHp - patient.hp, bonus?.sharedHeal || 0)
+        };
+    }
+
     function use(state) {
         if (!validState(state)) return null;
+        if (state.id === 'medic') return null;
         if (state.phase !== 'ready') return {
             id: state.id, phase: state.phase,
             warning: state.id === 'bulwark' && state.phase === 'armed' ? warningCopy(state.warning) : null
@@ -100,7 +138,7 @@
     }
 
     function spend(state) {
-        return validState(state) ? { id: state.id, phase: 'spent', warning: null } : null;
+        return validState(state) && state.id !== 'medic' ? { id: state.id, phase: 'spent', warning: null } : null;
     }
 
     function aimedMiss(miss) {
@@ -140,6 +178,14 @@
         }
     };
     function curriculum(id) {
+        if (id === 'medic') return {
+            drill: {name:'Первинний огляд', cost:1, effect:'+2 HP до кожної перев’язки', heal:2},
+            force: {name:'Самодопомога', cost:2, requires:'drill', effect:'Ще +4 HP при лікуванні себе', selfHeal:4},
+            cover: {name:'Рука допомоги', cost:2, requires:'drill', effect:'Ще +4 HP обраному напарнику', allyHeal:4},
+            mastery: {name:'Другий подих', cost:2, requires:'force', effect:'Ще +5 HP собі, якщо до перев’язки здоров’я не перевищує половини', criticalSelfHeal:5},
+            alternate: {name:'Взаємодопомога', cost:2, requires:'cover', effect:'Лікуючи пораненого напарника, відновлюєте собі до 4 HP', sharedHeal:4},
+            signature: {name:'Черговий медик', cost:3, requiresAny:['mastery','alternate'], effect:'+4 HP обраній цілі першої перев’язки в рейді', firstHeal:4}
+        };
         const route = routes[id];
         return {
             drill: lessons.drill,
@@ -200,5 +246,5 @@
             - (reloading ? bonus.reloadGuard || 0 : 0) - (wounded ? bonus.woundedGuard || 0 : 0));
     }
 
-    return Object.freeze({ definitions, lessons, chart, warningMs, create, restore, mayWarn, status, use, spend, aimedMiss, guardDamage, trainedAttack, trainedCounter });
+    return Object.freeze({ definitions, lessons, chart, warningMs, create, restore, mayWarn, status, bandage, use, spend, aimedMiss, guardDamage, trainedAttack, trainedCounter });
 });

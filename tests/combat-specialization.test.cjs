@@ -20,11 +20,12 @@ test('the browser global works without a DOM and shares the CommonJS API contrac
     assert.equal(vm.runInContext('PalataCombatSpecialization.create("assault").phase', browser), 'ready');
     assert.equal(globalThis.PalataCombatSpecialization, S);
     assert.equal(S.warningMs, 2500);
-    assert.deepEqual(Object.keys(S.definitions), ['assault', 'sniper', 'bulwark']);
+    assert.deepEqual(Object.keys(S.definitions), ['assault', 'sniper', 'bulwark', 'medic']);
     assert.deepEqual(Object.values(S.definitions).map(x => [x.name, x.ability, x.cost]), [
         ['Штурмовик', 'Перехоплення', '1 дія · 1 заряд'],
         ['Снайпер', 'Вивірений удар', '1 дія · 1 заряд'],
-        ['Броненосець', 'Упор', '1 дія · 1 заряд']
+        ['Броненосець', 'Упор', '1 дія · 1 заряд'],
+        ['Медик', 'Польова перев’язка', '1 дія · 1 із 2 зарядів']
     ]);
     assert.ok(Object.isFrozen(S.definitions));
     for (const definition of Object.values(S.definitions)) assert.ok(Object.isFrozen(definition));
@@ -33,7 +34,7 @@ test('the browser global works without a DOM and shares the CommonJS API contrac
 test('a new raid starts independently and inherited property names are not specializations', () => {
     for (const id of Object.keys(S.definitions)) {
         const a = S.create(id), b = S.create(id);
-        assert.deepEqual(a, { id, phase: 'ready', warning: null });
+        assert.deepEqual(a, { id, phase: 'ready', warning: null, ...(id === 'medic' ? {charges:2} : {}) });
         assert.notEqual(a, b);
         a.phase = 'spent';
         assert.equal(b.phase, 'ready');
@@ -43,8 +44,9 @@ test('a new raid starts independently and inherited property names are not speci
     }
 });
 
-test('each accepted use consumes the only charge and repeated use cannot rearm it', () => {
+test('each accepted single-charge specialization use consumes its charge and repeated use cannot rearm it', () => {
     for (const id of Object.keys(S.definitions)) {
+        if (id === 'medic') continue;
         const initial = id === 'bulwark' ? guard() : S.create(id);
         const before = JSON.stringify(initial);
         const used = S.use(initial);
@@ -69,6 +71,7 @@ test('restore preserves prepared sniper and spent charges, rejects invalid state
         assert.equal(S.restore(bad, []), null);
     }
     for (const id of Object.keys(S.definitions)) {
+        if (id === 'medic') continue;
         assert.deepEqual(S.restore({ id, phase: 'spent', warning: warning() }, [['raid-one:counter:7', 3500]]), {
             id, phase: 'spent', warning: null
         });
