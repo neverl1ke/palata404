@@ -128,7 +128,10 @@
         const button = element('button', 'training-node');
         button.type = 'button';
         const art = element('img', 'training-node-icon');
-        art.src = 'assets/ui/training/node-' + lesson.key + '.svg';
+        const icon = lesson.path.startsWith('medic/')
+            ? 'medic-node-' + lesson.key + '.webp'
+            : 'node-' + lesson.key + '.svg';
+        art.src = 'assets/ui/training/' + icon;
         art.alt = '';
         art.draggable = false;
         const name = element('strong', 'training-node-name');
@@ -178,7 +181,7 @@
             button.dataset.state = state;
             const parent = chart.nodes.find(other => other.key === node.requires);
             const routes = node.requiresAny?.map(key => chart.nodes.find(other => other.key === key)?.name).filter(Boolean);
-            const status = node.owned ? '✓ Вивчено' : !ward.unlocked ? 'Після перемоги над Кларою'
+            const status = node.owned ? 'Вивчено' : !ward.unlocked ? 'Після перемоги над Кларою'
                 : !node.ready && routes?.length ? 'Спершу один із двох: ' + routes.join(' або ')
                 : !node.ready && parent ? 'Спершу: ' + parent.name
                 : !editable ? (ward.selected ? ward.reason : 'Оберіть спеціалізацію')
@@ -186,7 +189,8 @@
                 : 'Вивчити';
             setText(entry.name, node.name);
             setText(entry.effect, node.effect);
-            setText(entry.state, (node.cost === 1 ? '1 очко' : node.cost + ' очки') + ' · ' + status);
+            const price = node.cost === 1 ? '1 очко' : node.cost + ' очки';
+            setText(entry.state, state === 'available' || state === 'owned' ? status + ' · ' + price : price + ' · ' + status);
         }
     }
 
@@ -297,9 +301,17 @@
         const heading = element('header', 'medic-picker-heading');
         const title = element('h2', '', 'Польова перев’язка');
         title.id = 'medic-picker-title';
-        nodes.pickerCharges = element('strong', 'medic-picker-charges');
-        heading.append(artwork('medic-picker-icon', insigniaSources.medic), title, nodes.pickerCharges);
-        const hint = element('p', 'medic-picker-hint', 'Оберіть, кого перев’язати. Перев’язка витратить 1 дію й 1 заряд.');
+        const charges = element('div', 'medic-picker-charges');
+        nodes.pickerCharges = element('strong', 'medic-charge-count');
+        nodes.chargeMarks = Array.from({ length: 2 }, () => {
+            const mark = element('span', 'medic-charge-mark');
+            mark.setAttribute('aria-hidden', 'true');
+            mark.append(artwork('medic-charge-icon', insigniaSources.medic));
+            return mark;
+        });
+        charges.append(nodes.pickerCharges, ...nodes.chargeMarks);
+        heading.append(title, charges);
+        const hint = element('p', 'medic-picker-hint', 'Оберіть пораненого. Одна перев’язка витрачає 1 дію й 1 заряд.');
         hint.id = 'medic-picker-hint';
         nodes.targetList = element('div', 'medic-picker-list');
         nodes.targetEntries = new Map();
@@ -330,29 +342,49 @@
                 nodes.targetEntries.delete(id);
             }
         }
-        setText(nodes.pickerCharges, 'Заряди: ' + battle.charges + '/2');
+        setText(nodes.pickerCharges, 'Заряди ' + battle.charges + '/2');
+        nodes.chargeMarks.forEach((mark, i) => { mark.dataset.filled = String(i < battle.charges); });
         for (const target of targets) {
             let entry = nodes.targetEntries.get(target.id);
             if (!entry) {
                 const button = element('button', 'medic-picker-target');
                 button.type = 'button';
                 button.dataset.medicTarget = target.id;
-                const name = element('strong');
+                const name = element('strong', 'medic-target-name');
+                const title = element('span', 'medic-target-title');
+                const threat = element('span', 'medic-target-threat', 'Ціль боса');
+                title.append(name, threat);
+                const vitals = element('span', 'medic-target-vitals');
                 const health = element('span', 'medic-target-hp');
+                const meter = element('meter', 'medic-target-meter');
+                meter.setAttribute('aria-hidden', 'true');
+                vitals.append(health, meter);
+                const action = element('span', 'medic-target-action');
                 const note = element('small', 'medic-target-note');
-                button.append(name, health, note);
+                const preview = element('strong', 'medic-target-preview');
+                action.append(note, preview);
+                button.append(title, vitals, action);
                 button.addEventListener('click', () => {
                     if (medicVisit && nodes.picker.open) use({targetId:target.id, ...medicVisit});
                 });
                 nodes.targetList.append(button);
-                entry = {button, name, health, note};
+                entry = {button, name, threat, health, meter, note, preview};
                 nodes.targetEntries.set(target.id, entry);
             }
             const threatened = battle.threat?.targetId === target.id && battle.threat.dueAt > Date.now();
+            setHidden(entry.threat, !threatened);
             setText(entry.name, target.isPlayer ? 'Ви · ' + target.name : target.name);
             setText(entry.health, target.hp + '/' + target.maxHp + ' HP');
-            const note = target.available ? 'Перев’язати' : target.reason || battle.reason;
-            setText(entry.note, (threatened ? 'Під загрозою · ' : '') + text(note));
+            if (entry.meter.max !== target.maxHp) entry.meter.max = target.maxHp;
+            if (entry.meter.value !== target.hp) entry.meter.value = target.hp;
+            const state = target.hp <= 0 ? 'down' : target.hp === target.maxHp ? 'full'
+                : target.available ? 'available' : 'unavailable';
+            const note = state === 'full' ? 'Здоров’я повне.' : target.available ? 'Перев’язати' : target.reason || battle.reason;
+            setText(entry.note, note);
+            const preview = target.preview;
+            setText(entry.preview, preview ? '+' + preview.targetHealing + ' HP'
+                + (preview.selfHealing ? ' · Медику +' + preview.selfHealing + ' HP' : '') : '');
+            entry.button.dataset.state = state;
             entry.button.dataset.threatened = String(threatened);
             entry.button.disabled = using || !target.available;
         }
@@ -389,7 +421,7 @@
         finally{using=false;refreshBattle();}
     }
     function refreshBattle(){
-        const battle=game()?.battle?.(),shown=Boolean(battle&&battleVisible());
+        const battle=game()?.battle?.({previewBandages:nodes.picker.open}),shown=Boolean(battle&&battleVisible());
         setHidden(nodes.action, !shown);
         const medic = shown && battle.id === 'medic';
         if (nodes.picker.open && (!medic || !medicVisit || battle.battleId !== medicVisit.battleId)) nodes.picker.close();

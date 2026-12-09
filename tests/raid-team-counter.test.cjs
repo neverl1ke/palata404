@@ -351,3 +351,66 @@ test('Clara quarantine seals the inventory medkit while a medic can still spend 
  a.equal(g.run('medic.battle().charges'), 1);
  a.equal(count(), 1);
 });
+
+test('reading bandage previews preserves raid and save state and predicts capped and shared healing', () => {
+ const g = medicGame();
+ g.run(`
+  stats.level = 6;
+  safeStorageSet(combatSpecializationKey() + ':training',
+   JSON.stringify(['medic/drill', 'medic/cover', 'medic/alternate']));
+ `);
+ inviteMary(g);
+ const targets = () => JSON.parse(g.run('JSON.stringify(medic.battle().targets)'));
+ a.ok(targets().every(target => !target.available && target.preview === null));
+ g.run('performPlayerAttack(); friendsAutoAttackTick()');
+ g.advance(5000);
+ const player = teamMember(g, 'player');
+ const mary = teamMember(g, 'friend_2');
+ const missingMary = mary.maxHp - mary.hp;
+ a.ok(missingMary > 0 && missingMary < 18, 'Mary is missing less than the trained 18 HP bandage');
+ a.ok(player.maxHp - player.hp > 4, 'the medic can receive all four points of shared healing');
+
+ let storageWrites = 0;
+ for (const method of ['set', 'delete', 'clear']) {
+  const original = g.storage[method].bind(g.storage);
+  g.storage[method] = (...args) => { storageWrites++; return original(...args); };
+ }
+ g.run(`
+  var previewCheckpoints = 0;
+  window.PalataQuestPrototype.prepareSpecializationRaid = () => { previewCheckpoints++; return true; };
+  window.PalataQuestPrototype.saveSpecializationRaid = () => { previewCheckpoints++; return true; };
+  currentBattleSession.log = ['Рейд розпочато'];
+ `);
+ const raidState = () => g.run(`JSON.stringify({
+  playerHp:stats.hp, members:raidMembers, session:currentBattleSession, events:[...currentBattleSession.events],
+  cooldown:attackCooldownEndsAt, queued:pendingBossCounters(), checkpoints:previewCheckpoints
+ })`);
+ const before = raidState();
+ const saved = [...g.storage.entries()];
+ for (let i = 0; i < 3; i++) {
+  const choices = targets();
+  const ally = choices.find(target => target.id === 'friend_2');
+  a.equal(ally.available, true);
+  a.deepEqual(ally.preview, {targetHealing:missingMary, selfHealing:4});
+  const self = choices.find(target => target.id === 'player');
+  a.equal(self.available, true);
+  a.deepEqual(self.preview, {targetHealing:player.maxHp - player.hp, selfHealing:0});
+ }
+ a.equal(raidState(), before);
+ a.deepEqual([...g.storage.entries()], saved);
+ a.equal(storageWrites, 0);
+
+ const allyPreview = targets().find(target => target.id === 'friend_2').preview;
+ a.equal(bandage(g, 'friend_2', 2), true);
+ a.equal(teamMember(g, 'friend_2').hp - mary.hp, allyPreview.targetHealing);
+ a.equal(teamMember(g, 'player').hp - player.hp, allyPreview.selfHealing);
+ a.ok(targets().every(target => !target.available && target.preview === null), 'action cooldown suppresses previews');
+ g.advance(g.run('attackCooldownEndsAt - Date.now()'));
+ const choices = targets();
+ a.equal(choices.find(target => target.id === 'friend_2').preview, null);
+ const selfPreview = choices.find(target => target.id === 'player').preview;
+ const wounded = teamMember(g, 'player');
+ a.deepEqual(selfPreview, {targetHealing:wounded.maxHp - wounded.hp, selfHealing:0});
+ a.equal(bandage(g, 'player', 1), true);
+ a.equal(teamMember(g, 'player').hp - wounded.hp, selfPreview.targetHealing);
+});

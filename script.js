@@ -1623,7 +1623,7 @@ function raidTeamStatus() {
     return { battleId: session.id, members, threat };
 }
 
-function combatSpecializationBattle() {
+function combatSpecializationBattle({ previewBandages = true } = {}) {
     const rules = globalThis.PalataCombatSpecialization;
     const state = currentBattleSession?.specialization;
     if (!rules || !isBattleActive || currentBattleSession.finished || !state) return null;
@@ -1641,11 +1641,16 @@ function combatSpecializationBattle() {
         const team = raidTeamStatus();
         const patient = team.members.find(member => member.isPlayer);
         const writable = profileWritesAllowed();
+        let bonuses;
         const targets = team.members.filter(member => member.called).map(target => {
-            const status = rules.status(state, { ...context, patient, target });
-            if (!writable) return { ...target, available: false, reason: 'Збереження бою недоступне.' };
-            if (!target.active || target.hp <= 0) return { ...target, available: false, reason: 'Боєць вибув з рейду.' };
-            return { ...target, ...status };
+            if (!writable) return { ...target, available: false, reason: 'Збереження бою недоступне.', preview: null };
+            if (!target.active || target.hp <= 0) return { ...target, available: false, reason: 'Боєць вибув з рейду.', preview: null };
+            const targetContext = { ...context, patient, target };
+            const status = rules.status(state, targetContext);
+            const effect = previewBandages && status.available
+                && rules.bandage(state, targetContext, bonuses ??= trainingBonuses('medic'), state.charges);
+            const preview = effect ? { targetHealing: effect.targetHealing, selfHealing: effect.selfHealing } : null;
+            return { ...target, ...status, preview };
         });
         const available = targets.some(target => target.available);
         return { ...rules.definitions.medic, battleId: team.battleId, phase: state.phase, charges: state.charges,
@@ -1720,7 +1725,7 @@ function useMedicBandage(request, status) {
 }
 
 function useCombatSpecialization(request) {
-    const status = combatSpecializationBattle();
+    const status = combatSpecializationBattle({ previewBandages: false });
     if (!status?.available) return { ok: false, reason: status?.reason || 'Навичка зараз недоступна.' };
     updateRaidTimerTick();
     if (!isBattleActive) return { ok: false, reason: 'Бій завершено.' };
