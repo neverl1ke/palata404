@@ -45,7 +45,7 @@ Object.assign(interactions,{
 });
 // Prototype rewards use existing profile currencies and the existing small medkit.
 // Values are a proposal, deliberately below one floor-10 boss payout.
-const payouts={k1:{exp:10,silver:5},k2:{exp:15,silver:8,medical:'hp_10'},k3:{exp:15,silver:8},d1:{exp:20,silver:10},d2:{exp:10,silver:5},d3:{exp:20,silver:10}};
+const payouts={k1:{exp:10,silver:5,medical:'hp_10'},k2:{exp:15,silver:8,medical:'hp_10'},k3:{exp:15,silver:8},d1:{exp:20,silver:10},d2:{exp:10,silver:5},d3:{exp:20,silver:10}};
 const cargoCatalog={linen:{name:'Комплект белья · 406',icon:'clipboard',desc:'Взят в бельевой. Передайте комплект на кровать в палате 406.'},delivery:{name:'Квитанция доставки · 406',icon:'clipboard',desc:'Бельё передано в 406. Отдайте квитанцию Кларе.'},tag:{name:'Бирка проверенного контейнера',icon:'clipboard',desc:'Снята с проверенного контейнера. Передайте Кларе.'},copies:{name:'Лист сверки записей',icon:'clipboard',desc:'Подтверждённые расхождения записаны. Передайте Кларе.'},bell407:{name:'Акт проверки вызова · 407',icon:'clipboard',desc:'Проверка выполнена. Передайте врачу вместе с актом 408.'},bell408:{name:'Акт проверки вызова · 408',icon:'clipboard',desc:'Проверка выполнена. Передайте врачу вместе с актом 407.'},log:{name:'Лист обхода · время сверено',icon:'clipboard',desc:'Записи упорядочены по времени. Передайте врачу.'},baseline:{name:'Карточка наблюдения · Пациент',icon:'clipboard',desc:'Сохранённые показания таблички коридора A. Сверьте при повторном наблюдении.'},difference:{name:'Карточка наблюдения · расхождение',icon:'clipboard',desc:'Наблюдаемое расхождение записано. Передайте карточку врачу.'}};
 const requiredCargo={k1:['tag'],k2:['delivery'],k3:['copies'],d1:['bell407','bell408'],d2:['log'],d3:['difference']};
 const stepCargo={tag:'tag',copies:'copies',linen:'linen',deliver:'delivery',bell407:'bell407',bell408:'bell408',log:'log',difference:'difference'};
@@ -60,7 +60,7 @@ Object.assign(interactions,{
  'job:log':one('Журнал обхода','На столе две записи: «08:20 — 408», «08:05 — 407». Восстановите порядок обхода по времени.',[['order407','407 → 408'],['order408','408 → 407']], 'order407'),
  'job:difference':one('Сравнение с карточкой','В вашей карточке Пациента записано «Обход 08:00». Табличка этого Трипа: «Обход 03:00». Отметьте наблюдаемое отличие; имя дежурного неизвестно.',[['changedTime','Изменилось время обхода'],['changedName','Изменился дежурный']], 'changedTime')
 });
-function rewardText(id){const p=payouts[id];return p.exp+' EXP + '+p.silver+' серебра'+(p.medical?' + малая аптечка':'');}
+function rewardText(id){const p=payouts[id];return p.exp+' EXP + '+p.silver+' серебра'+(p.medical?' + малая аптечка'+(id==='k1'?' (восстанавливает 10% здоровья)':''):'');}
 function cargoFromJobs(s){const out=[];for(const [id,j] of Object.entries(s.jobs)){if(!j.active)continue;for(const step of jobs[id].steps)if(j.done[step])out.push(stepCargo[step]);if(id==='d3'&&!j.done.difference)out.push('baseline');}return [...new Set(out.filter(x=>!(x==='linen'&&out.includes('delivery'))))];}
 const flags=['doorKnown','reserveKnown','tripHandle','route','markerA','markerB','stairsSeen','unlockB','record','observation','cKeyKnown','cLockKnown','unlockC','doctorWon','exit'];
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -122,6 +122,16 @@ function bedPresentation(s){
 }
 function roomEffects(s,room,mode=s.mode){
  if(mode!=='patient'||!validWorld(s.world))return[];const effects=[],linen=s.world.linen406,bed=bedPresentation(s);
+ const intake=s.jobs?.k1;
+ if(room==='procedure'&&intake?.revision===2&&intake.work?.held&&intake.work.inspected?.includes(intake.work.held)){
+  effects.push({id:'intakeHeld',kind:'intake',title:'Полка на перепломбировку',text:'Контейнер '+(Number(intake.work.held.slice(-1))+1)+' с разорванной пломбой снят с выдачи. Его бирка осталась у процедурной сестры.'});
+ }
+ const case46=s.jobs?.k3;
+ if(case46?.revision===3&&case46.count===1&&!case46.active&&case46.done?.copies){
+  if(room==='nurse')effects.push({id:'case46Register',kind:'caseFile',title:'Дело №46 · исправление подшито',text:'Клара перенесла запись в карту палаты 406. Время процедуры — 09:25. Имя исполнителя осталось неустановленным.',route:'ward406'});
+  if(room==='ward406')effects.push({id:'case46Chart',kind:'caseFile',title:'Карта 406 · дело №46',text:'Подшит лист процедуры: комплект Б-17, время 09:25. Номер палаты исправлен. В графе подписи осталась пометка «неразборчива».',route:'nurse'});
+  if(room==='ward407')effects.push({id:'case46Redirect',kind:'caseFile',title:'Карта 407 · отметка об исправлении',text:'Запись по делу №46 перенесена в карту 406. Здесь осталась ссылка на исправление.',route:'ward406'});
+ }
  if(room==='ward406'&&(linen||bed.preparationStarted))effects.push({id:'linen406',kind:'linen',...bed,delivered:linen?.delivered===true,kitMark:linen?.mark||null,title:bed.preparationStarted?'Подготовка кровати продолжается':bed.prepared?'Кровать подготовлена':'Комплект доставлен',text:bed.preparationStarted?'Новая подготовка начата. На кровати размещено '+bed.placed.length+' из 2 вещей.'+(bed.previousPrepared?' В журнале сохранена предыдущая завершённая смена белья.':''):bed.prepared?'Чистые простыня и наволочка размещены на кровати 406.':'Комплект доставлен в палату 406; подготовка кровати этим поручением не подтверждалась.'});
  if(['ward407','ward408'].includes(room)&&s.world.calls[room]){
   const call=s.world.calls[room],equipment=s.world.callEquipment[room],job=s.jobs?.d1,current=job?.revision>=4&&job.active?job.work.services[room]:null;

@@ -66,3 +66,38 @@ test('world facts reject malformed future data instead of silently converting it
  const s=E.initial();accept(s,'d1');move(s,'ward407');solve(s,'job:bell407');const raw=clone(s);
  for(const edit of [r=>{r.world.calls.ward407.report='future-diagnosis';},r=>{r.world.calls.ward407.responseCode=r.world.calls.ward407.responseCode==='none'?'acknowledged':'none';},r=>{r.world.calls.ward407.kind='invented';},r=>{r.world.linen406={order:'k2:1',delivered:true,prepared:true,revision:3,mark:'М',items:[]};}]){const bad=clone(raw);edit(bad);a.equal(E.supportsSave(bad),false);a.deepEqual(E.roomEffects(bad,'ward407'),[]);}
 });
+
+test('container intake isolates a verified broken seal, keeps it across reload, and pays one usable medkit on hand-in',()=>{
+ let s=E.initial();const offer=accept(s,'k1');
+ a.match(offer.message,/аптечка.*10%/);
+ move(s,'procedure');
+ const items=E.workbench(s,'job:tag').items;
+ rejected(s,{type:'work',id:'job:tag',op:'hold',value:items[0].id});
+ for(const item of items)work(s,'job:tag','inspect',item.id);
+ const checked=E.workbench(s,'job:tag'),broken=checked.items.find(i=>i.details.seal==='повреждена'),good=checked.items.find(i=>i.details.seal==='целая'&&i.details.kit===checked.request.kit&&i.details.lot===checked.request.lot);
+ rejected(s,{type:'work',id:'job:tag',op:'hold',value:good.id});
+ work(s,'job:tag','select',broken.id);work(s,'job:tag','hold',broken.id);
+ s=E.restore(clone(s));a.deepEqual(E.workbench(s,'job:tag').selected,[]);
+ a.equal(E.workbench(s,'job:tag').items.find(i=>i.id===broken.id).held,true);
+ rejected(s,{type:'work',id:'job:tag',op:'select',value:broken.id});
+ rejected(s,{type:'work',id:'job:tag',op:'hold',value:broken.id});
+ work(s,'job:tag','select',good.id);work(s,'job:tag','submit');move(s,'nurse');
+ const result=apply(s,{type:'action',id:'claim:k1'});
+ a.equal(result.reward.medical,'hp_10');a.match(result.message,/аптечка.*10%/);
+ s=E.restore(clone(s));rejected(s,{type:'action',id:'claim:k1'});
+ a.equal(E.roomEffects(s,'procedure')[0].id,'intakeHeld');
+ a.deepEqual(E.roomEffects(s,'procedure','trip'),[]);
+});
+
+test('case 46 files the right room after hand-in and keeps the redirect distinct from older two-document cases',()=>{
+ let s=E.initial();accept(s,'k3');move(s,'procedure');work(s,'job:copies','readSources');
+ rejected(s,{type:'work',id:'job:copies',op:'routeCopy',value:'407'});
+ solve(s,'job:copies');a.deepEqual(E.roomEffects(s,'ward406'),[]);
+ move(s,'nurse');apply(s,{type:'action',id:'claim:k3'});s=E.restore(clone(s));
+ a.equal(E.roomEffects(s,'nurse').find(e=>e.id==='case46Register').route,'ward406');
+ a.equal(E.roomEffects(s,'ward407').find(e=>e.id==='case46Redirect').route,'ward406');
+ a.equal(E.roomEffects(s,'ward406').find(e=>e.id==='case46Chart').route,'nurse');
+ a.deepEqual(E.roomEffects(s,'ward406','trip'),[]);
+ const historical=E.restore({version:7,mode:'patient',room:'nurse',jobs:{k3:{active:false,count:1,done:{copies:true}}}});
+ a.deepEqual(E.roomEffects(historical,'ward406'),[]);rejected(s,{type:'action',id:'claim:k3'});
+});

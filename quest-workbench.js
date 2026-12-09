@@ -21,14 +21,6 @@ function icon(kind,condition){
   if(/stained|dirty|пятн|загряз/.test(String(condition)))for(const[x,y,r]of[[96,44,8],[111,48,5],[87,48,3]])add('ellipse',{cx:x,cy:y,rx:r,ry:r*.5,fill:'#83715a',opacity:.65});
   if(/поврежд.*упаков/.test(String(condition)))add('path',{d:'m165 45-7 7 7 5-8 9 7 7',fill:'none',stroke:'#655849','stroke-width':3});
   else if(/torn|damaged|надрыв|поврежд/.test(String(condition)))add('path',{d:'m126 59-8 9 7 2-12 12',fill:'none',stroke:'#655849','stroke-width':3});
- }else if(kind==='medicalCase'){
-  add('path',{d:'m23 39 106-16 28 20-108 20Z',fill:'#b5b3a3',stroke:'#5e645b','stroke-width':2});
-  add('path',{d:'M23 39v42l26 17V63m0 35 108-19V43',fill:'#858d80',stroke:'#535d50','stroke-width':2});
-  add('path',{d:'M29 45 50 57l100-17M29 53l20 12 101-18M51 91l99-17',fill:'none',stroke:'#cbd0bd','stroke-width':1.5});
-  add('path',{d:'m71 31 28-4 9 7-30 5Zm-20 33v16l12-2V62m64-12v17l12-3V49',fill:'#bcbda8',stroke:'#525c50','stroke-width':2});
-  add('path',{d:'m61 77 4 7 48-9',fill:'none',stroke:'#786a50','stroke-width':2});
-  if(/поврежд|broken|damaged/.test(String(condition)))add('path',{d:'m83 78 7-5-1 7 8-4',fill:'none',stroke:'#ded6bc','stroke-width':4});
-  add('path',{d:'m111 58 26-4v15l-26 5Z',fill:'#e8dfc7',stroke:'#776a53','stroke-width':1.3});
  }else if(kind==='bell'){
   add('path',{d:'M85 0h10v29H85Z',fill:'#82765a',stroke:'#544b39','stroke-width':2});
   add('rect',{x:39,y:25,width:102,height:81,rx:6,fill:'#b0a180',stroke:'#685a40','stroke-width':3});
@@ -50,6 +42,50 @@ function icon(kind,condition){
 function linenIllustration(kind,condition){
  const candidate=window.PalataQuestBedView?.createPiece(kind,condition);if(!candidate)return icon(kind,condition);
  candidate.addEventListener('error',()=>candidate.replaceWith(icon(kind,condition)),{once:true});return candidate;
+}
+function deskObject(asset){
+ const image=node('img','workbench-desk-object');image.src='assets/quest-scenes/order-desk/'+asset+'.webp';image.alt='';image.draggable=false;return image;
+}
+// Buttons remain the complete tap/keyboard path. Dragging one of the pictured
+// objects uses that same action so dropping outside the work surface is harmless.
+function transferObject(handle,targets){
+ let drag=null,ghost=null;
+ handle.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+  handle.setPointerCapture(event.pointerId);
+ });
+ const targetAt=event=>targets.find(({element})=>{
+  const rect=element.getBoundingClientRect();
+  return event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+ });
+ function clear(){
+  if(!drag)return;
+  handle.classList.remove('is-lifted');
+  ghost?.remove();ghost=null;
+  for(const {element} of targets)element.classList.remove('is-over');
+  drag=null;
+ }
+ handle.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6)return;
+  if(!drag.moved){
+   drag.moved=true;handle.classList.add('is-lifted');
+   ghost=handle.cloneNode(true);ghost.className='workbench-carried-object';
+   ghost.setAttribute('aria-hidden','true');document.body.append(ghost);
+  }
+  ghost.style.left=event.clientX+'px';ghost.style.top=event.clientY+'px';
+  const active=targetAt(event);
+  for(const target of targets)target.element.classList.toggle('is-over',target===active);
+ });
+ handle.addEventListener('pointerup',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const target=drag.moved?targetAt(event):null;
+  clear();
+  if(target)target.drop();
+ });
+ handle.addEventListener('lostpointercapture',clear);
+ handle.addEventListener('pointercancel',clear);
 }
 function reportLabel(report){return {working:'Ответ поста получен',disconnected:'Разъём отсоединён',noResponse:'Индикатор горит; ответ поста не получен',unassessed:'Состояние требует нового осмотра'}[report]||'Результат ещё не установлен';}
 function facts(rows){const dl=node('dl','workbench-facts');for(const[k,v]of rows){dl.append(node('dt','',k),node('dd','',label(v)));}return dl;}
@@ -154,14 +190,16 @@ function render(host,options){
  if(board.kind==='inspection'){
   area.append(request('Требование процедурной',[['Комплект',board.request?.kit],['Партия',board.request?.lot],['Упаковка','проверить маркировку и пломбу']]));
   const tray=node('div','workbench-tray workbench-container-tray');tray.setAttribute('aria-label','Лоток с контейнерами');
+  const receiving=node('div','workbench-intake');receiving.setAttribute('aria-label','Ячейка приёмки');
+  receiving.append(node('strong','','Приёмка'),node('span','',selected.size?(board.items.find(item=>selected.has(item.id))?.name||'Комплект'):'Перенесите бирку или нажмите «В приёмку»'));
+  footer.append(receiving);
   for(const item of board.items||[]){
    const name=item.name||'Контейнер',isSelected=selected.has(item.id);
    const details=item.inspected?item.details:null;
    const card=node('article','workbench-item workbench-medical-container'+(isSelected?' is-selected':''));
    card.dataset.workItem=item.id;
    card.append(node('h3','',name));
-   const container=icon('medicalCase',details?.seal);
-   container.setAttribute('viewBox','17 18 148 86');
+   const container=deskObject(!details?'container':details.seal==='целая'?'seal-intact':'seal-broken');
    if(!details){
     const inspect=button('','inspect',item.id,'inspect:'+item.id,{
      className:'workbench-container-object',ariaLabel:'Осмотреть: '+name
@@ -177,18 +215,25 @@ function render(host,options){
     plate.classList.add('workbench-container-label');
     const seal=node('p','workbench-container-seal','Пломба: '+label(details.seal));
     seal.dataset.seal=details.seal;
-    const tape=node('span','workbench-container-seal-tape');
-    tape.setAttribute('aria-hidden','true');
-    seal.prepend(tape);
-    inspected.append(container,plate,seal);
-    card.append(inspected,button(isSelected?'Выбран':'Выбрать для приёмки','select',item.id,'select:'+item.id,{
-     pressed:isSelected,ariaLabel:(isSelected?'Выбран: ':'Выбрать для приёмки: ')+name,className:'workbench-container-select'
-    }));
+    const grab=node('span','workbench-tag-handle','↗ Бирка');grab.setAttribute('aria-hidden','true');
+    grab.title='Перетащить бирку в приёмку';
+    transferObject(grab,[{element:receiving,drop:()=>{if(!isSelected)runWork('select',item.id);}}]);
+    inspected.append(container);
+    if(!item.held)inspected.append(grab);
+    inspected.append(plate,seal);card.append(inspected);
+    if(item.held){
+     card.append(node('strong','workbench-hold-label','Снят с выдачи'));
+    }else{
+     card.append(button(isSelected?'В приёмке':'В приёмку','select',item.id,'select:'+item.id,{
+      pressed:isSelected,ariaLabel:(isSelected?'Выбран: ':'Выбрать для приёмки: ')+name,className:'workbench-container-select'
+     }));
+     if(details.seal!=='целая')card.append(button('Отложить на перепломбировку','hold',item.id,'hold:'+item.id,{className:'workbench-hold-button'}));
+    }
    }
    tray.append(card);
   }
   area.append(tray);
-  submit('Подтвердить проверенный комплект',!selected.size);
+  submit('Снять бирку для Клары',!selected.size);
  }else if(board.kind==='packing'){
   const order=request('Заявка на бельё',[['Палата',board.request?.destination],['Маркировка комплекта',board.request?.size],['В комплекте',(board.request?.components||[]).join(', ')]]);if(board.request?.markingNote)order.append(node('p','workbench-marking-note',board.request.markingNote));area.append(order);
   const shelves=node('div','workbench-tray workbench-linen-shelf');shelves.setAttribute('aria-label','Бельё для комплектации');
@@ -328,7 +373,17 @@ function render(host,options){
   area.append(documents,decisions);
   const chosen=(board.issues||[]).filter(issue=>(issue.choices||[]).some(choice=>choice.id===board.conclusions?.[issue.id])).length;
   footer.append(node('p','workbench-case-progress','Лист сверки · '+chosen+' из '+String((board.issues||[]).length)+' выводов выбрано'));
-  submit('Оформить лист сверки');
+  const filing=node('section','workbench-filing');filing.setAttribute('aria-label','Распределение по палатам');
+  const stampHandle=node('span','workbench-filing-stamp');stampHandle.setAttribute('aria-hidden','true');
+  stampHandle.append(deskObject('stamp'));
+  const hint=node('div','workbench-filing-label');hint.append(node('strong','','Куда подшить исправление?'),node('small','','Нажмите на ячейку или перетащите на неё штамп.'));
+  const destinations=['406','407'].map(room=>{
+   const target=button('Палата '+room,room==='406'?'submit':'routeCopy',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Проштамповать исправление для палаты '+room});
+   target.dataset.routeTray=room;
+   return {element:target,drop:()=>target.click()};
+  });
+  transferObject(stampHandle,destinations);
+  filing.append(stampHandle,hint,...destinations.map(target=>target.element));footer.append(filing);
  }else if(board.kind==='compare'){
   area.append(pairedRecords((board.documents||[]).map(doc=>[doc.title||'Запись',doc.fields||[]]),'Лист сверки · отметьте расходящиеся поля'));submit('Оформить лист сверки',!marked.size);
  }else if(board.kind==='diagnostic'){

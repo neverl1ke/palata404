@@ -64,7 +64,13 @@ function bedDraft(raw){
 function restoreWork(id,raw,v,r=2){
  raw=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
  const result={};
- if(id==='k1'){result.inspected=safeArray(raw.inspected,['pack-0','pack-1','pack-2','pack-3']);result.selected=safeArray(raw.selected,['pack-0','pack-1','pack-2','pack-3']).slice(0,1);}
+ if(id==='k1'){
+  const items=inspectionData(v).items,ids=items.map(item=>item.id);
+  result.inspected=safeArray(raw.inspected,ids);
+  const held=items.find(item=>item.id===raw.held&&item.details.seal!=='целая'&&result.inspected.includes(item.id));
+  if(held)result.held=held.id;
+  result.selected=safeArray(raw.selected,ids).filter(id=>id!==result.held).slice(0,1);
+ }
  if(id==='k2'){result.selected=safeArray(raw.selected,['linen-0','linen-1','linen-2','linen-3','linen-4','linen-5']);if(r>=3){result.shortageNoted=raw.shortageNoted===true;result.reserveGranted=result.shortageNoted&&raw.reserveGranted===true;result.selectedReserve=safeArray(raw.selectedReserve,['reserve-same-size','reserve-small']).slice(0,1);result.selectedPiece=['sheet','pillowcase'].includes(raw.selectedPiece)?raw.selectedPiece:null;result.placed=safeArray(raw.placed,['sheet','pillowcase']);if(result.placed.includes(result.selectedPiece))result.selectedPiece=null;if(r>=4)result.preparationStarted=raw.preparationStarted===true;if(r===5)result.draftScene=bedDraft(raw.draftScene);}}
  if(id==='k3'){if(r===3){result.sourcesRead=raw.sourcesRead===true;result.conclusions=caseConclusions(raw.conclusions);}else result.marked=safeArray(raw.marked,['time','ward','signature','lot']);}
  if(id==='d1'){
@@ -351,7 +357,7 @@ function d3Board(s,step,w,base) {
 function board(s,actionId){
  const step=typeof actionId==='string'&&actionId.startsWith('job:')?actionId.slice(4):'',jobId=owner[step],job=s.jobs?.[jobId];if(!job?.active||!supportsRevision(jobId,job.revision))return null;
  const v=variant(job.variant),w=restoreWork(jobId,job.work,v,job.revision),base={jobId,actionId,revision:job.revision,brief:brief(jobId,job.revision)};
- if(step==='tag'){const d=inspectionData(v);return{...base,kind:'inspection',title:'Приёмка контейнера',instruction:'Сверьте заявку с маркировкой и состоянием пломбы. Подтвердите пригодный комплект.',request:d.request,items:d.items.map(x=>({id:x.id,name:x.name,inspected:w.inspected.includes(x.id),details:w.inspected.includes(x.id)?x.details:null})),inspected:w.inspected,selected:w.selected};}
+ if(step==='tag'){const d=inspectionData(v);return{...base,kind:'inspection',title:'Приёмка контейнера',instruction:'Сверьте заявку с маркировкой и состоянием пломбы. Подтвердите пригодный комплект.',request:d.request,items:d.items.map(x=>({id:x.id,name:x.name,inspected:w.inspected.includes(x.id),held:w.held===x.id,details:w.inspected.includes(x.id)?x.details:null})),inspected:w.inspected,selected:w.selected};}
  if(step==='linen')return{...base,kind:'packing',title:'Комплект для палаты 406',instruction:'Соберите чистый комплект с указанной маркировкой. Непригодные упаковки оставьте на полке.',...packingData(v,job.revision,w),selected:w.selected};
  if(step==='linenReserve'&&job.revision>=3&&v===1)return{...base,kind:'clarification',title:'Уточнение комплекта для 406',instruction:'Наволочка нужной маркировки отсутствует в доступной выдаче. Сопоставьте физический размер и запросите разрешение на замену.',request:{neededType:'Наволочка',neededMeasure:'70 × 70 см'},options:[{id:'reserve-same-size',measure:'70 × 70 см',label:'Наволочка М · резерв поста'},{id:'reserve-small',measure:'50 × 70 см',label:'Наволочка С · резерв поста'}],selected:w.selectedReserve,shortageNoted:w.shortageNoted,reserveGranted:w.reserveGranted};
  if(step==='deliver'){const parcel=s.cargo.includes('linen'),d=packingData(v,job.revision,w),kit=d.items.filter(x=>w.selected.includes(x.id)&&x.condition==='чистая упаковка').map(x=>({id:x.type==='Простыня'?'sheet':'pillowcase',type:x.type,measure:x.measure})),parcelDetails=parcel?{components:d.request.components.slice(),size:d.request.size,items:(job.revision>=3?kit:d.items.filter(x=>x.size===d.request.size&&x.condition==='чистая упаковка').map(x=>({type:x.type,measure:x.measure})))}:null;
@@ -376,7 +382,14 @@ function operate(s,actionId,op,value){
  if(b.kind==='inspection'){
   const d=inspectionData(v),allowed=d.items.map(x=>x.id);
   if(op==='inspect'){if(!allowed.includes(value))return fail('Такого контейнера на лотке нет.');if(!w.inspected.includes(value))w.inspected.push(value);return ok('Маркировка и пломба осмотрены.');}
-  if(op==='select'){if(!toggle('selected',value,allowed,1))return fail('Выберите контейнер с лотка.');return ok('Выбор в листе приёмки сохранён.');}
+  if(op==='hold'){
+   const item=d.items.find(item=>item.id===value);
+   if(!item||!w.inspected.includes(value)||item.details.seal==='целая')return fail('Сначала найдите и осмотрите разорванную пломбу.');
+   if(w.held===value)return fail('Этот контейнер уже отложен на перепломбировку.');
+   w.held=value;w.selected=w.selected.filter(id=>id!==value);
+   return ok('Контейнер снят с выдачи. На полке процедурной останется отметка о перепломбировке.');
+  }
+  if(op==='select'){if(value===w.held)return fail('Контейнер снят с выдачи. Выберите комплект с целой пломбой.');if(!toggle('selected',value,allowed,1))return fail('Выберите контейнер с лотка.');return ok('Выбор в листе приёмки сохранён.');}
   if(op==='submit'){const item=d.items.find(x=>x.id===w.selected[0]);if(!item||!w.inspected.includes(item.id))return fail('Осмотрите выбранный контейнер перед подтверждением.');const problems=[];if(item.details.kit!==d.request.kit)problems.push('название на осмотренной упаковке отличается от заявки');if(item.details.lot!==d.request.lot)problems.push('партия на осмотренной упаковке отличается от заявки');if(item.details.seal!=='целая')problems.push('на осмотренной упаковке повреждена пломба');if(problems.length)return fail('Комплект не соответствует заявке: '+problems.join('; ')+'.');return ok('Комплект проверен. Бирка приложена к листу приёмки.','tag');}
  }
  if(b.kind==='packing'){
@@ -438,6 +451,7 @@ function operate(s,actionId,op,value){
   if(op==='readSources'){w.sourcesRead=true;return ok('Три исходных документа дела открыты. Их копии доступны в материалах поручения.');}
   if(!w.sourcesRead)return fail('Сначала откройте исходные документы дела.');
   if(job.done?.copies)return fail('Лист сверки уже подтверждён.');
+  if(op==='routeCopy')return fail(value==='407'?'Ячейка 407 указана только в спорной копии. Найдите палату в направлении и листе процедуры. Черновик сохранён.':'Сверьте номер ячейки с первичными документами.');
   if(op==='conclude'){
    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='choice,field'||typeof value.field!=='string'||typeof value.choice!=='string'||!Object.hasOwn(caseChoiceIds,value.field)||!caseChoiceIds[value.field].includes(value.choice))return fail('Выберите допустимый вывод для указанного поля дела.');
    w.conclusions[value.field]=value.choice;return ok('Вывод выбран и сохранён в черновике. Проверьте весь акт, когда будете готовы.');
@@ -450,7 +464,7 @@ function operate(s,actionId,op,value){
     if(w.conclusions.time!=='matchesActual')return fail('Время: сопоставьте фактическое время в оригинале и копии. Направление содержит план — это другое поле, оно не заменяет время проведения. Выбранные выводы не сброшены.');
     return fail('Исполнитель: разборчивое имя в копии не делает подпись в оригинале читаемой. Имя в копии не подтверждено оригиналом; это не означает, что Клара не могла выполнить процедуру. Выбранные выводы не сброшены.');
    }
-   return ok('Лист сверки обоснован: палата расходится, время проведения перенесено верно, имя в копии не подтверждено оригиналом.','copies');
+   return ok('Исправление для 406 проштамповано: палата расходится, время проведения перенесено верно, имя в копии не подтверждено оригиналом. Передайте лист Кларе.','copies');
   }
  }
  if(b.kind==='compare'){

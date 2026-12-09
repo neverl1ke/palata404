@@ -22,7 +22,7 @@ function observation(scene,state){
  for(const [key,value]of Object.entries(mark==='Круг'?{cx:20,cy:20,r:12}:{d:mark==='Крест'?'M9 9 31 31M31 9 9 31':'M8 20H32'}))path.setAttribute(key,value);
  svg.append(path);scene.append(svg);
 }
-function render(scene,info,state){
+function render(scene,info,state,visit){
  observation(scene,state);
  for(const outcome of window.PalataQuestStateView?.forRoom(window.PalataQuestEngine,state,state.room)||[]){
   if(!['passage','reserve'].includes(outcome.kind))continue;
@@ -49,6 +49,14 @@ function render(scene,info,state){
   const card=element('section','quest-world-effect');card.dataset.worldEffect=effect.id;card.dataset.worldOrder=String(effect.order||0);card.setAttribute('aria-label',effect.title||'Результат поручения');
   for(const [field,value]of Object.entries({prepared:effect.prepared,reviewed:effect.reviewed,maintenance:effect.maintenance,preparationStarted:effect.preparationStarted,previousPrepared:effect.previousPrepared,verified:effect.verified,serviced:effect.serviced,retested:effect.retested,needsRetest:effect.needsRetest}))if(typeof value==='boolean')card.dataset['world'+field[0].toUpperCase()+field.slice(1)]=String(value);
   const title=element('h4','',effect.title||'Результат поручения');const text=element('p','quest-world-effect-text',effect.text||'');card.append(title,text);
+  if(effect.kind==='caseFile'){
+   card.classList.add('quest-case-file');
+   const available=()=>window.PalataQuestEngine.destinations(state).includes(effect.route);
+   if(visit&&available()){
+    const route=element('button','quest-case-route',effect.route==='ward406'?'К карте палаты 406':'На пост к Кларе');route.type='button';route.dataset.caseRoute=effect.route;
+    route.onclick=()=>{if(available())visit(effect.route);};card.append(route);
+   }
+  }
   if(effect.response){const response=element('p','quest-world-post-response',effect.response);response.dataset.postResponse='';card.append(response);}
   info.insertBefore(card,info.querySelector('.quest-note'));tag(scene,effect);
  }

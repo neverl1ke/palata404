@@ -114,7 +114,7 @@ class QuestWorkbenchTests(unittest.TestCase):
 
     def test_all_six_jobs_complete_real_work_and_pay_once_with_existing_rewards(self):
         self.load()
-        rewards={'k1':(10,5,0),'k2':(15,8,1),'k3':(15,8,0),'d1':(20,10,0),'d2':(10,5,0),'d3':(20,10,0)}
+        rewards={'k1':(10,5,1),'k2':(15,8,1),'k3':(15,8,0),'d1':(20,10,0),'d2':(10,5,0),'d3':(20,10,0)}
         evidence={'k1':['tag'],'k2':['delivery'],'k3':['copies'],'d1':['bell407','bell408'],'d2':['log'],'d3':['difference']}
         results=[]
         for id,(exp,silver,medkits) in rewards.items():
