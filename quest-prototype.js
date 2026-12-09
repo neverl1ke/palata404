@@ -249,6 +249,7 @@ function finishFloor09Battle(battle,outcome){
  saveRaidArchiveResult(report);
  floor09ShowingReport=true;floor09Message=win?.message||'Результат бою збережено.';
  if(report.floor09FirstReward==='already-owned')floor09Message='Перша перемога збережена. Комплект «Бордо» вже є у гардеробі.';
+ if(win?.invitation)floor09Message+=' '+win.invitation;
  renderFloor09();
  if(win?.reward)renderWardrobe();
  return true;

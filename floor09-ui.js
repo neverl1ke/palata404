@@ -175,8 +175,9 @@
                 ()=>selectRoom(state,view.room),{floor09Current:''}));
             return sheet;
         }
+        let scene;
         if(here){
-            const scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id)});
+            scene=globalThis.PalataFloor09StoryUI?.renderRoom(view,{inspect:id=>act(state,'story:'+id),act:id=>act(state,id)});
             if(scene)sheet.append(scene);
         }
         if(selected&&!here){
@@ -205,10 +206,11 @@
             talk.setAttribute('aria-haspopup','dialog');
             row.append(talk);tasks.append(row);
         }
+        const sceneActions=new Set(Array.from(scene?.querySelectorAll('[data-floor09-action]')||[],el=>el.dataset.floor09Action));
         const actions=(Array.isArray(view.actions)?view.actions:[]).filter(action=>
-            !String(action.id).startsWith('move:')&&(action.id!=='alarm'||String(selected?.id)==='901'));
-        if(actions.length)appendActions(state,tasks,actions);else if(!canTalk)tasks.append(reason('У цій кімнаті немає нових дій.'));
-        sheet.append(tasks);
+            !sceneActions.has(action.id)&&!String(action.id).startsWith('move:')&&(action.id!=='alarm'||String(selected?.id)==='901'));
+        if(actions.length)appendActions(state,tasks,actions);else if(!canTalk&&!sceneActions.size)tasks.append(reason('У цій кімнаті немає нових дій.'));
+        if(actions.length||canTalk||!sceneActions.size)sheet.append(tasks);
         const moves=(Array.isArray(view.actions)?view.actions:[]).filter(action=>String(action.id).startsWith('move:'));
         if(moves.length){const travel=node('section','floor09-travel');travel.append(node('h3','','Двері та переходи'));appendActions(state,travel,moves);sheet.append(travel);}
         const encounters=(Array.isArray(view.encounters)?view.encounters:[]).filter(encounter=>String(encounter.room)===String(selected?.id||view.room));
@@ -244,6 +246,11 @@
         if(focusedAction){const target=[...body.querySelectorAll('[data-floor09-action]')].find(el=>el.dataset.floor09Action===focusedAction&&!el.disabled);(target||body.querySelector('.floor09-room-title'))?.focus({preventScroll:true});}
         if(focusedStoryObject){
             const finding=focusedStoryObject==='exam-couch'?'fixator':'metronome';
+            if(focusedStoryObject==='knocks-sound'||focusedStoryObject==='knocks-window'){
+                const ending=body.querySelector('[data-floor09-ending]');
+                (ending||body.querySelector('[data-floor09-story-object="'+focusedStoryObject+'"]'))?.focus({preventScroll:true});
+                return;
+            }
             const target=body.querySelector('[data-floor09-story-finding="'+finding+'"]');
             if(target){target.tabIndex=-1;target.focus({preventScroll:true});}
         }

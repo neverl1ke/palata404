@@ -376,3 +376,44 @@ test('locker and equipment inspection share one support check and one finishing 
     assert.equal(done.reward,'olive-footwear');
     assert.equal(F.apply(done.state,'patient','test-walk').ok,false);
 });
+
+test('three knocks requires both notes and the duo, remains optional, and saves either ending once', () => {
+    const notes = s => {
+        s = act(at(s,'908'),'patient','record-activity');
+        s = act(at(s,'910'),'patient','record-workshop');
+        return act(at(s,'911'),'patient','record-household');
+    };
+    const prepared = notes(openB());
+    const fight = win(prepared,'duo','912');
+    assert.match(fight.invitation,/905/);
+    const missingNote = win(openB(),'duo','912');
+    assert.match(missingNote.invitation,/911/);
+    assert.equal(F.view(notes(missingNote.state),'patient').threeKnocks.available,true);
+    for (const s of [entered(), prepared, missingNote.state]) {
+        const blocked=at(s,'905');
+        assert.equal(F.view(blocked,'trip').threeKnocks.available,false);
+        assert.equal(F.apply(blocked,'patient','story:knocks-sound').ok,false);
+    }
+    assert.equal(F.apply(fight.state,'trip','story:knocks-window').ok,false);
+    const exit=F.leave(at(fight.state,'901'),'trip').state;
+    assert.match(F.enter(exit,'trip').message,/905/);
+    const ancient = clone(fight.state); delete ancient.story;
+    const migrated = F.restore(ancient);
+    assert.deepEqual(F.view(migrated,'trip').threeKnocks,{available:true,ending:null});
+    for (const [mode, ending] of [['trip','sound'],['patient','window']]) {
+        const s=at(migrated,'905',mode);
+        const choice=F.apply(s,mode,'story:knocks-'+ending);
+        assert.ok(choice.ok); assert.equal(choice.reward,undefined);
+        assert.equal(F.view(s,mode).threeKnocks.ending,null);
+        const loaded=F.restore(clone(choice.state));
+        assert.equal(F.view(loaded,mode).threeKnocks.ending,ending);
+        for (const other of ['sound','window']) assert.equal(F.apply(loaded,mode,'story:knocks-'+other).ok,false);
+        const repeat=win(loaded,'duo','912');
+        assert.equal(repeat.reward,undefined);assert.equal(repeat.invitation,undefined);
+        const returned=F.enter(F.leave(at(loaded,'901'),'trip').state,'trip');
+        assert.doesNotMatch(returned.message,/905/);
+        assert.equal(F.view(returned.state,'trip').threeKnocks.ending,ending);
+    }
+    const invalid=clone(fight.state);invalid.story.knocksEnding='else';assert.equal(F.restore(invalid),null);
+    const premature=clone(prepared);premature.story.knocksEnding='sound';assert.equal(F.restore(premature),null);
+});

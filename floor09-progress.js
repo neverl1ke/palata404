@@ -55,6 +55,22 @@
         }
     };
 
+    const knockChoices = {
+        'story:knocks-sound': 'sound',
+        'story:knocks-window': 'window'
+    };
+
+    function knocksAvailable(state) {
+        return state.clears.duo && state.notes.anchor && state.notes.household;
+    }
+
+    function knocksInvitation(state) {
+        if (!state.clears.duo || state.story.knocksEnding) return '';
+        return knocksAvailable(state)
+            ? 'Якщо захочете, поверніться в тиху кімнату 905. Біля вікна знову чути три удари.'
+            : 'Якщо захочете дізнатися, звідки чути три удари, порівняйте записки в 905 і 911 у режимі Пацієнта.';
+    }
+
     function initial() {
         return {
             version: 1, active: false, room: '901',
@@ -116,12 +132,18 @@
             || !object(raw.preparation) || Object.keys(raw.preparation).some(key => !own(result.preparation, key))
             || Object.keys(result.preparation).some(key => !own(raw.preparation, key))) return null;
         // Older version 1 records have no story, or the original four story flags.
-        // Only the new reaction flag is optional in a present story member.
+        // Optional endings are absent until the player chooses one.
         if (own(raw, 'story')) {
             if (!object(raw.story)) return null;
             const story = { ...raw.story };
             if (!own(raw.story, 'fixatorReactionHeard')) story.fixatorReactionHeard = false;
+            const ending = story.knocksEnding;
+            if (own(story, 'knocksEnding')) {
+                if (ending !== 'sound' && ending !== 'window' || !knocksAvailable(result)) return null;
+                delete story.knocksEnding;
+            }
             if (!flags(story, result.story)) return null;
+            if (ending) result.story.knocksEnding = ending;
         }
         for (const key of Object.keys(result.preparation)) {
             if (!flags(raw.preparation[key], result.preparation[key])) return null;
@@ -156,7 +178,7 @@
         if (mode !== 'trip') return response(false, next, 'Спуск на дев’ятий поверх доступний у Трипі.');
         if (next.active) return response(false, next, 'Ви вже на дев’ятому поверсі.');
         next.active = true; next.room = '901';
-        return response(true, next, 'Дев’ятий поверх. Ви в сходовому холі 901, режим Трип.');
+        return response(true, next, ['Дев’ятий поверх. Ви в сходовому холі 901, режим Трип.', knocksInvitation(next)].filter(Boolean).join(' '));
     }
     function leave(state, mode) {
         const next = checked(state, mode);
@@ -235,6 +257,12 @@
             return { ...response(true, next, reaction ? 'Реакцію Фіксатора збережено.' : 'Розмова з Фіксатором.'), reaction };
         }
         if (typeof action === 'string' && action.startsWith('story:')) {
+            if (own(knockChoices, action)) {
+                if (next.room !== '905' || !knocksAvailable(next)) return response(false, next, 'Зараз цих ударів тут не чути.');
+                if (next.story.knocksEnding) return response(false, next, 'Цей вибір уже збережено.');
+                next.story.knocksEnding = knockChoices[action];
+                return response(true, next, 'Три удари. Ваш вибір збережено.');
+            }
             const inspection = own(storyInspections, action) ? storyInspections[action] : null;
             if (!inspection) return response(false, next, 'Невідомий об’єкт огляду.');
             if (mode !== 'patient') return response(false, next, 'Цей огляд доступний у режимі Пацієнт.');
@@ -259,7 +287,8 @@
         if (reason) return response(false, next, reason);
         if (operation.note) {
             next.notes[operation.note] = true;
-            return response(true, next, noteText[operation.note]);
+            const invitation = operation.note === 'household' && knocksAvailable(next) ? knocksInvitation(next) : '';
+            return response(true, next, [noteText[operation.note], invitation].filter(Boolean).join(' '));
         }
         next.preparation[operation.part][operation.flag] = true;
         if (operation.id === 'locker-support') return response(true, next,
@@ -300,7 +329,8 @@
                 : id === 'duo' ? 'Повторну перемогу зафіксовано. Одноразову відзнаку вже отримано.'
                     : 'Повторну перемогу зафіксовано; підготовка й попередні перемоги збережені.';
         return { ...response(true, next, message,
-            first && id === 'duo' ? 'burgundy' : undefined), ...(archiveNote ? { archiveNote: true } : {}) };
+            first && id === 'duo' ? 'burgundy' : undefined), ...(archiveNote ? { archiveNote: true } : {}),
+            ...(id === 'duo' && first ? { invitation: knocksInvitation(next) } : {}) };
     }
 
     function markPreludeSeen(state, mode) {
@@ -327,6 +357,7 @@
                 const reason = mode !== 'patient' ? 'Доступно в режимі Пацієнт.' : operationReason(next, operation);
                 return { id: operation.id, label: operation.label, enabled: !reason, reason };
             }) : [],
+            threeKnocks: {available: knocksAvailable(next), ending: next.story.knocksEnding || null},
             gates: gates(next), preparation: clone(next.preparation), clears: clone(next.clears), story: clone(next.story),
             notes: Object.entries(noteText).filter(([id]) => next.notes[id]).map(([id, text]) => ({ id, text })),
             canLeave: next.active && next.room === '901',
