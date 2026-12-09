@@ -11,7 +11,7 @@
 
 /* Buttons that operate a form, a room or a piece of equipment. Direct targets
    on a drawing (latch, gym apparatus, light switch, map rooms) keep their art. */
-:is(.modal .btn-close-mini, .modal .report-close, .quest-map-sheet .btn-close-map,
+:is(.modal .btn-close-mini, .modal .report-close, .modal-overlay .report-close, .quest-map-sheet .btn-close-map,
     .modal .btn-back-floors, .hospital-hud .hud-header-actions .nav-icon-btn,
     #tasks-modal .quest-journal-head > button, #tasks-modal .quest-journal-end button,
     .quest-room-tools button, .scene-paper-nav button, .scene-document-actions button,
@@ -26,7 +26,7 @@
     .rehab-training .rehab-session button, .rehab-training .rehab-mat button,
     .raid-top-controls > button, .raid-medkits button, #weapon-battle-state button,
     #friend-invite-modal > div > button:first-child, #settings-modal button.menu-btn,
-    .modal .report-button-secondary, #level-notice button, .scene-loading-paper button,
+    .report-actions .report-button-secondary, #level-notice button, .scene-loading-paper button,
     .training-page-down, .training-study-toggle) {
     border-image: var(--ward-enamel) !important;
     background: transparent !important;
