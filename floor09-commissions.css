@@ -84,3 +84,7 @@ dialog.floor09-commission .commission-beat-grid button[aria-pressed=true] {
 @container commission (max-width:650px) {
     .commission-wave {max-width:96%;font-size:12px}.commission-wave-bars {gap:1px}.commission-wave-bars i {width:2px}
 }
+@container commission (min-width:430px) and (max-width:650px) {
+    .floor09-commission[data-giver=fixator] .commission-picture {aspect-ratio:2.35/1;object-position:40% center}
+    .floor09-commission[data-giver=duo] .commission-picture {aspect-ratio:2.4/1;object-position:center}
+}
