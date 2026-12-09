@@ -133,3 +133,27 @@
 .floor09-battle-art:is([data-arena="906"],[data-arena="912"]) > .floor09-room-backdrop,
 .floor09-duo-prelude-scene > .floor09-room-backdrop { object-position: 82% center; }
 .floor09-battle[data-outcome]:not([data-outcome=""]) .floor09-pair-figures { display: none; }
+@container floor09 (min-width:431px) and (max-width:760px) and (max-height:400px) {
+    .floor09-battle-actions [data-floor09-battle-action=brace] { padding: 4px; font-size: 13px; }
+    .floor09-battle-actions [data-floor09-battle-action=brace] span {
+        display: grid; place-items: center; min-height: 2.25em;
+    }
+    .floor09-battle-actions [data-floor09-battle-action=brace] small { margin: 1px 0 0; font-size: 11px; }
+    .floor09-battle[data-duo=false] .floor09-battle-scroll { padding: 6px; }
+    .floor09-battle[data-duo=false] .floor09-cue { gap: 3px; padding: 5px 7px; }
+    .floor09-battle[data-duo=false] .floor09-cue > strong { font-size: 15px; }
+    .floor09-battle[data-duo=false] .floor09-cue-countdown { font-size: 17px; }
+    /* The pinned response button carries the press trade-off on small screens. */
+    .floor09-battle[data-duo=false] .floor09-cue[data-kind=press] > .floor09-reason {
+        position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden;
+    }
+    .floor09-battle[data-duo=false] .floor09-targets { display: block; margin-top: 6px; }
+    .floor09-battle[data-duo=false] .floor09-target {
+        display: grid; width: 100%; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 3px 8px;
+        padding: 5px 7px;
+    }
+    .floor09-battle[data-duo=false] .floor09-target[aria-pressed=true] { padding: 4px 6px; }
+    .floor09-battle[data-duo=false] .floor09-target-state { grid-column: 1/-1; font-size: 12px; }
+    .floor09-battle[data-duo=false] .floor09-target .floor09-health { gap: 1px; font-size: 12px; }
+    .floor09-battle[data-duo=false] .floor09-target .floor09-health meter { height: 9px; }
+}
