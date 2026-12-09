@@ -61,3 +61,12 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.activate(self.game.locator('[data-floor09-target=fixator]'))
         expect(self.game.locator('[data-floor09-actor-target=fixator]')).to_have_attribute('aria-pressed','true')
         expect(actor).to_have_attribute('aria-pressed','false')
+        # A timed response must never move under the user's finger when enabled.
+        measure = """enabled => {
+            const b=document.querySelector('[data-floor09-battle-action=brace]');
+            const rect=b.getBoundingClientRect();
+            return (enabled === !b.disabled) && rect.width > 0 && [rect.x,rect.width];
+        }"""
+        off=self.game.wait_for_function(measure,arg=False,timeout=20000).json_value()
+        on=self.game.wait_for_function(measure,arg=True,timeout=20000).json_value()
+        self.assertEqual(off,on)
