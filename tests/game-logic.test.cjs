@@ -11,7 +11,7 @@ let fixtureRaidSequence = 0;
 
 // Exercise the actual game script with controlled storage/time. Layout and input
 // handling belong to test_game.py; these stubs intentionally don't model them.
-function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = null, sharedStorage = null) {
+function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = null, sharedStorage = null, developer = true) {
     let now = 1700000000000;
     let sequence = 0;
     const timers = new Map();
@@ -58,7 +58,7 @@ function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = n
     };
     const window = {
         document, innerWidth: 390, innerHeight: 844,
-        location: { search: '' }, addEventListener() {},
+        location: { hostname: 'localhost', search: developer ? '?dev=1' : '' }, addEventListener() {},
         crypto: { randomUUID: () => `fixture-${++fixtureRaidSequence}` },
     };
     if (telegramId !== null) window.Telegram = { WebApp: {
@@ -103,6 +103,7 @@ function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = n
     // This VM tests state/DOM commands; real pixel fitting is checked in test_appearance_catalog.py.
     vm.runInContext('fittedFemaleHairSource = source => ({ then(resolve) { resolve(source); return { catch() {} }; } });', context);
     vm.runInContext(fs.readFileSync(path.join(root, 'paper-doll.js'), 'utf8'), context, { filename: 'paper-doll.js' });
+    vm.runInContext(fs.readFileSync(path.join(root, 'weapon-finds.js'), 'utf8'), context, { filename: 'weapon-finds.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'weapon-system.js'), 'utf8'), context, { filename: 'weapon-system.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'weapon-runtime.js'), 'utf8'), context, { filename: 'weapon-runtime.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'wardrobe.js'), 'utf8'), context, { filename: 'wardrobe.js' });
@@ -941,7 +942,7 @@ test('wardrobe v1 migration retires trial faces while preserving owned gear and 
 });
 
 test('wardrobe cannot equip unowned inventory gear or create quantities through repeated choices', () => {
-    const g=game({palata404_inventory:'[]',palata404_paper_doll:JSON.stringify({schemaVersion:2,appearance:{face:'face_1.png'},patientLoadout:{weapon:'gear-pm'},combatLoadout:{armor:'gear-br1'}})});
+    const g=normalGame({palata404_inventory:'[]',palata404_paper_doll:JSON.stringify({schemaVersion:2,appearance:{face:'face_1.png'},patientLoadout:{weapon:'gear-pm'},combatLoadout:{armor:'gear-br1'}})});
     assert.equal(g.run('paperDollState.patientLoadout.weapon'),null);
     assert.equal(g.run('equipPaperDollItem("weapon","gear-pm")'),false);
     assert.equal(g.run('inventory.length'),0);
@@ -1021,7 +1022,7 @@ test('wardrobe V3 inspection is transient and only the action changes the visual
 });
 
 test('wardrobe V3 shows unowned item details without granting equipment', () => {
-    const g=game({palata404_inventory:'[]'});
+    const g=normalGame({palata404_inventory:'[]'});
     g.run('setPaperDollView("combat");');
     g.run('selectWardrobeCategory("weapons");selectWardrobeItem("gear-pm");');
     assert.match(g.elements.get('wardrobe-item-detail').innerHTML,/disabled/);
@@ -1047,7 +1048,7 @@ test('production patient tunic preserves the exact approved corrected ZIP bytes'
 });
 
 test('a fresh patient starts dressed while the combat outfit stays independent without inventory grants', () => {
-    const g = game({ palata404_inventory: '[]' });
+    const g = normalGame({ palata404_inventory: '[]' });
     assert.equal(g.run('paperDollState.patientLoadout.upperBody'), 'patient-tunic');
     assert.equal(g.run('paperDollState.combatLoadout.upperBody'), null);
     assert.equal(g.run('inventory.length'), 0);
@@ -1910,4 +1911,52 @@ test('remembered raid backup weapon survives wardrobe normalization without doub
     assert.equal(g.run('paperDollState.raidWeapons.ranged'),'gear-aks');assert.equal(g.run('stats.damage'),18);
     const reloaded=game(Object.fromEntries(g.storage));reloaded.run('startBossFight("doctor")');
     assert.equal(reloaded.run('battleWeaponSlots.ranged.descriptorId'),'gear-aks');assert.equal(reloaded.run('stats.damage'),18);
+});
+
+const normalGame = (saves = {}) => game(saves, false, [], null, null, false);
+
+test('production starts with a knife, preserves earned weapons and filters identifiable developer samples', () => {
+    const clean = normalGame();
+    assert.equal(clean.run('inventory.filter(i=>i.category==="weapon").map(i=>i.modelId).join()'), 'gear-knife');
+    assert.equal(clean.run('equipPaperDollItem("weapon","gear-aks")'), false);
+    assert.equal(clean.run('equipPaperDollItem("weapon","gear-pm")'), false);
+    const demo = game();
+    demo.run('inventory.push(normalizeWeaponInstance({category:"weapon",name:WEAPON_MODELS["gear-aks"].name,instanceId:"earned-rifle",upgradeLevel:5,absolute:true})); initializeWeaponCatalog(); saveGameProgress()');
+    const restored = normalGame(Object.fromEntries(demo.storage));
+    assert.equal(restored.run('weaponInventoryItem("earned-rifle").absolute'), true);
+    assert.equal(restored.run('inventory.filter(i=>i.category==="weapon").map(i=>i.instanceId).join()'),
+        'legacy-gear-knife-0,earned-rifle');
+});
+
+test('a real A/B opening and a patient inspection are required, and a partial write recovers one +0 PM', () => {
+    const g = game({}, false, [], null, null, false);
+    g.run('var id="procedure-reserve", patient={room:"procedure",mode:"patient",flags:{},allSectionsUnlocked:true}; var trip={...patient,mode:"trip"};');
+    assert.equal(g.run('actOnWeaponFind(id,patient,"inspect").ok'), false);
+    g.run('patient.flags.unlockB=true;');
+    assert.equal(g.run('actOnWeaponFind(id,trip,"collect").ok'), false);
+    assert.equal(g.run('actOnWeaponFind(id,patient,"inspect").ok'), true);
+    g.failedKeys.add('palata404_inventory');
+    assert.equal(g.run('actOnWeaponFind(id,trip,"collect").pendingSave'), true);
+    const restored = game(Object.fromEntries(g.storage), false, [], null, null, false);
+    restored.run('var route={room:"procedure",mode:"trip",flags:{unlockB:true}};');
+    assert.equal(restored.run('actOnWeaponFind("procedure-reserve",route,"collect").ok'), false);
+    assert.equal(restored.run('inventory.filter(i=>i.modelId==="gear-pm").length'), 1);
+    assert.equal(restored.run('weaponInventoryItem("story-procedure-reserve").upgradeLevel'), 0);
+    assert.equal(restored.run('weaponInventoryItem("story-procedure-reserve").absolute'), false);
+});
+
+test('a developer specimen cannot be restored as a frozen ranged profile in a normal raid', () => {
+    const demo = game();
+    const checkpoint = demo.run(`setPaperDollView('combat');
+        equipPaperDollItem('weapon','weapon-demo-aks-experimental');
+        initializeWeaponBattle();
+        JSON.stringify({weapons:battleWeaponSnapshot(),profile:getBattleAttackProfile(),ammo:battleWeaponAmmo,reloadAt:0})`);
+    const g = normalGame(Object.fromEntries(demo.storage));
+    g.run(`var snapshot=${checkpoint};restoreBattleWeapons(snapshot.weapons,snapshot)`);
+    assert.equal(g.run('battleWeaponSlots.ranged'), null);
+    assert.equal(g.run('getBattleAttackProfile().capacity'), 0);
+    assert.equal(g.run('battleWeaponSlots.melee.descriptorId'), 'gear-knife');
+
+    g.run('restoreBattleWeapons(null,snapshot)');
+    assert.equal(g.run('getBattleAttackProfile().capacity'), 0);
 });

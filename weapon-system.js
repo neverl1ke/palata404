@@ -49,15 +49,36 @@ function normalizeWeaponInstance(item, index = 0) {
     const instanceId = typeof item.instanceId === 'string' && /^[\w-]{1,100}$/.test(item.instanceId) ? item.instanceId : `legacy-${modelId}-${index}`;
     return { ...item, modelId, instanceId, rarity: Object.hasOwn(WEAPON_RARITIES, item.rarity) ? item.rarity : 'common', upgradeLevel, absolute: upgradeLevel === 5 && item.absolute === true, modules, count: 1 };
 }
-function initializeWeaponCatalog() {
-    // Seed the requested four examples once, only for owners of the original AKS.
-    const aks = inventory.find(i => i.category === 'weapon' && weaponModelId(i) === 'gear-aks');
-    if (!stats.weaponCatalogVersion) {
-        if (aks) for (const [rarity, level, absolute] of [['improved',2,false],['rare',5,false],['experimental',5,true]]) {
-            if (!inventory.some(i => i.instanceId === `demo-aks-${rarity}`)) inventory.push(normalizeWeaponInstance({ ...aks, instanceId: `demo-aks-${rarity}`, rarity, upgradeLevel: level, absolute, modules: {}, paperDollId: `weapon-demo-aks-${rarity}` }));
+const WEAPON_DEMONSTRATIONS = Object.freeze([
+    { modelId: 'gear-pm', instanceId: 'dev-pm', icon: 'pistol', rarity: 'common', upgradeLevel: 0 },
+    { modelId: 'gear-aks', instanceId: 'dev-aks', icon: 'rifle', rarity: 'common', upgradeLevel: 0 },
+    { modelId: 'gear-aks', instanceId: 'demo-aks-improved', icon: 'rifle', rarity: 'improved', upgradeLevel: 2, paperDollId: 'weapon-demo-aks-improved' },
+    { modelId: 'gear-aks', instanceId: 'demo-aks-rare', icon: 'rifle', rarity: 'rare', upgradeLevel: 5, paperDollId: 'weapon-demo-aks-rare' },
+    { modelId: 'gear-aks', instanceId: 'demo-aks-experimental', icon: 'rifle', rarity: 'experimental', upgradeLevel: 5, absolute: true, paperDollId: 'weapon-demo-aks-experimental' }
+]);
+function developerWeaponMode() {
+    const location = window.location;
+    return Boolean(location && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+        && new URLSearchParams(location.search).get('dev') === '1');
+}
+function isDeveloperWeapon(item) {
+    return item.category === 'weapon' && (item.developerSample === true || WEAPON_DEMONSTRATIONS.some(
+        sample => sample.instanceId === item.instanceId && weaponModelId(item) === sample.modelId
+    ));
+}
+function seedDeveloperWeapons() {
+    if (developerWeaponMode()) {
+        for (const sample of WEAPON_DEMONSTRATIONS) {
+            const baseSample = sample.rarity === 'common';
+            if (inventory.some(item => item.instanceId === sample.instanceId ||
+                baseSample && item.category === 'weapon' && weaponModelId(item) === sample.modelId)) continue;
+            const model = WEAPON_MODELS[sample.modelId];
+            inventory.push(normalizeWeaponInstance({ ...sample, name: model.name, damageBonus: model.damage[0],
+                category: 'weapon', developerSample: true, desc: 'Зразок для режиму розробника.' }));
         }
-        stats.weaponCatalogVersion = 1;
     }
+}
+function initializeWeaponCatalog() {
     const templates = Object.fromEntries(Object.keys(WEAPON_MODELS).map(id => [id, PAPER_DOLL_ITEMS.find(i => i.id === id)]));
     const usedIds = new Set();
     for (const item of inventory.filter(i => i.category === 'weapon' && weaponModelId(i))) {
@@ -122,8 +143,33 @@ function weaponTransaction(change) {
         return { ok: false, error: 'Не удалось сохранить. Ресурсы не списаны.' };
     }
     const persisted = saveGameProgress();
+    if (result.weaponGranted) initializeWeaponCatalog();
     updateUI(); renderWardrobe();
     return { ...result, pendingSave: !persisted };
+}
+function actOnWeaponFind(id, route, expectedPhase) {
+    const catalog = globalThis.PalataWeaponFinds;
+    const find = catalog?.finds.find(entry => entry.id === id);
+    const stage = find && catalog.phase(find, route, stats.weaponFinds);
+    if (!stage || stage !== expectedPhase) return { ok: false };
+    if (stage === 'unread') return { ok: false, error: find.scene.inspectFirst };
+    if (stage !== 'inspect' && stage !== 'collect') return { ok: false };
+
+    return weaponTransaction(() => {
+        const collecting = stage === 'collect';
+        const instanceId = 'story-' + find.id;
+        const model = WEAPON_MODELS[find.modelId];
+        if (collecting && !model) return { ok: false };
+        const weaponGranted = collecting && !weaponInventoryItem(instanceId);
+        if (weaponGranted) {
+            inventory.push(normalizeWeaponInstance({
+                name: model.name, category: 'weapon', modelId: find.modelId, instanceId,
+                icon: find.icon, desc: find.description, rarity: 'common', upgradeLevel: find.initialRank
+            }));
+        }
+        stats.weaponFinds = { ...stats.weaponFinds, [id]: collecting ? 'collected' : 'inspected' };
+        return { ok: true, weaponGranted };
+    });
 }
 function upgradeWeaponInstance(id) {
     return weaponTransaction(() => {

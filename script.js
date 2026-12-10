@@ -260,14 +260,13 @@ const MEDICAL_ITEMS = Object.freeze({
 
 const DEFAULT_INVENTORY = [
     { name: 'Іржавий ніж', icon: 'knife', count: 1, category: 'weapon', damageBonus: 8, desc: 'Саморобний ніж з обломка медичного шпателя.' },
-    { name: 'ПМ (Пістолет Макарова)', icon: 'pistol', count: 1, category: 'weapon', damageBonus: 18, desc: 'Табельний пістолет охорони.' },
-    { name: 'Штурмовий АКС-74У', icon: 'rifle', count: 1, category: 'weapon', damageBonus: 35, desc: 'Укорочений автомат колишньої охорони.' },
     { name: 'Побитий шолом санітара', icon: 'helmet', count: 1, category: 'helmet', armorBonus: 12, desc: 'Протиударний шолом персоналу.' },
     { name: 'Бронежилет БР-1', icon: 'shield', count: 1, category: 'armor', armorBonus: 28, desc: 'Легкий армійський бронежилет.' }
 ];
 
 let inventory = loadSaveData('palata404_inventory', DEFAULT_INVENTORY);
 inventory = normalizeInventory(inventory);
+seedDeveloperWeapons();
 
 let equippedGear = loadSaveData('palata404_equipped', {
     weapon: null,
@@ -312,6 +311,7 @@ function normalizeInventory(items) {
     items.forEach(item => {
         if (!item || typeof item !== 'object' || Array.isArray(item)
             || typeof item.name !== 'string' || !item.name.trim()) return;
+        if (!developerWeaponMode() && isDeveloperWeapon(item)) return;
         const rawCount = item.count === undefined ? 1 : Number(item.count);
         if (!Number.isSafeInteger(rawCount) || rawCount <= 0) return;
         const freshItem = DEFAULT_INVENTORY.find(entry => entry.name === item.name)
@@ -449,6 +449,8 @@ function normalizeStats(savedStats) {
         normalized.outfitAccess = globalThis.PalataOutfitAccess
             ? PalataOutfitAccess.normalize(savedStats.outfitAccess) : savedStats.outfitAccess;
     }
+    const weaponFinds = globalThis.PalataWeaponFinds?.normalize(savedStats?.weaponFinds);
+    if (weaponFinds && Object.keys(weaponFinds).length) normalized.weaponFinds = weaponFinds;
     if (savedStats?.quarantineCleared === true) normalized.quarantineCleared = true;
     return normalized;
 }

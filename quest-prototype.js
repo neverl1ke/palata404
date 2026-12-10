@@ -1133,7 +1133,7 @@ function positionRoomPaper(scene,info){
   if(action!==interaction||!scene.isConnected||!info.isConnected||info.inert||info.classList.contains('is-collapsed')){info.dataset.paperPosition='inactive';return;}
   const roomActions=scene.querySelector('.painted-target[data-action]:not([hidden])');
   const selector=action?'.painted-target.choice-object,.scene-key-object.choice-object'
-   :roomActions?'.painted-target[data-action]':'.painted-target';
+   :roomActions?'.painted-target[data-action],.weapon-find':'.painted-target,.weapon-find';
   const targets=[...scene.querySelectorAll(selector)]
    .filter(target=>!target.hidden&&target.getClientRects().length).map(target=>target.getBoundingClientRect());
   if(!targets.length){info.dataset.paperPosition='no-targets';return;}
@@ -1169,6 +1169,19 @@ function positionRoomPaper(scene,info){
  });
 }
 
+function renderWeaponFind(scene) {
+ if(interaction||floor09Active())return;
+ window.PalataWeaponFinds?.render(scene,state,stats.weaponFinds,(find,stage)=>{
+  if(protectedSave||rewardRecoveryError||isBattleActive||travelling||wardrobeSession||interaction||!locationView)return;
+  const result=actOnWeaponFind(find.id,state,stage);
+  if(result.ok)renderMap();
+  const message=result.ok
+   ? (stage==='collect'?find.scene.received:find.scene.clue)
+   : result.error;
+  if(message)showCustomToast(message);
+ });
+}
+
 function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actions(state).some(a=>a.id===interaction))interaction=null;locationScreen.classList.remove('hidden');locationScreen.append(map);byId('map-modal').classList.add('hidden');map.replaceChildren();map.classList.add('quest-location');const info=document.createElement('section');info.className='scene-paper document-paper';info.dataset.paperInteraction=String(!!interaction);info.dataset.paperSide=c1PaperSide()||(paperPlacement.key===state.room+':'+state.mode+':'+interaction?paperPlacement.side:'right');info.addEventListener('scroll',()=>info.style.setProperty('--scene-paper-scroll',info.scrollTop+'px'),{passive:true});const header=document.createElement('document-header');header.setAttribute('variant','left');header.setAttribute('department','КАРТОЧКА ЛОКАЦИИ');header.setAttribute('scale','compact');const title=document.createElement('h3');title.textContent=E.rooms[state.room][1];const mode=document.createElement('p');mode.textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const message=document.createElement('p');message.className='quest-note';message.setAttribute('role','status');message.textContent=matchMedia('(pointer:coarse)').matches?'Коснитесь предмета. Действия — ниже, лист прокручивается ↓':'Выберите предмет. Enter или пробел активируют выбранную цель. Прогресс сохраняется после каждого шага.';const seal=document.createElement('document-stamp');seal.setAttribute('type','seal');seal.setAttribute('rotate','-8');info.append(header,title,mode,message,seal,button('Вернуться к карте',leaveRoomForMap),button('Открыть задания',openTasks));const bag=document.createElement('section');bag.className='quest-cargo-panel';bag.setAttribute('aria-label','Предметы поручений');const bagTitle=document.createElement('h4');bagTitle.textContent='При себе · инвентарь';bag.append(bagTitle);for(const item of inventory.filter(x=>x.questCargo)){const row=document.createElement('p');row.dataset.cargo=item.questCargo;row.textContent=item.name+' ×'+item.count;bag.append(row);}if(!inventory.some(x=>x.questCargo)){const empty=document.createElement('p');empty.textContent='Предметов поручений пока нет.';bag.append(empty);}const receipt=document.createElement('p');receipt.className='quest-receipt';receipt.setAttribute('role','status');receipt.textContent=state.lastReceipt||'Собирайте предметы в комнатах и используйте их по поручению.';bag.append(receipt,button('Открыть инвентарь',openInventory));const balance=document.createElement('p');balance.textContent='Уровень '+stats.level+' · EXP '+stats.exp+'/'+stats.nextLvlExp+' · Серебро '+stats.silver;bag.append(balance);info.append(bag);window.PalataFloorArt.renderPortrait(info,state.room,state.mode);const scene=document.createElement('section');if(window.PalataQuestScenes)PalataQuestScenes.render(scene,state.room,state.mode,text=>{message.textContent=text;});const acts=document.createElement('div');acts.className='quest-actions scene-actions';roomActions(acts);scene.append(acts);if(window.PalataQuestScenes?.renderCargo)PalataQuestScenes.renderCargo(scene,state,interaction);if(window.PalataQuestScenes?.finish)PalataQuestScenes.finish(scene,info,interaction,state.interactions[interaction]||0);renderC1Inspection(scene);prioritizeRoomTask(info);renderGiverBriefs(info,scene);window.PalataQuestWorldView?.render(scene,info,state,visitVerifiedRoom);if(state.room==='gym'&&!interaction&&window.PalataRehabUI)PalataRehabUI.render(info,{
  mode:state.mode,
  practiceMat:()=>beginAction('exercise'),
@@ -1187,7 +1200,7 @@ tools.append(back);
 if(state.room==='nurse'&&state.mode==='trip'&&hasClaraVictory()){
  const archive=button('Архів рейдів',openRaidArchive);archive.dataset.quarantineRoomArchive='';tools.append(archive);
 }
-renderQuartermasterScene(scene,tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
+renderQuartermasterScene(scene,tools);renderWeaponFind(scene);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
 
 
 function workbenchKeyboardContinuation(current,kind,{op,value},previousFocus){

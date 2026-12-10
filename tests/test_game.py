@@ -285,6 +285,9 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.errors, [], 'Unexpected browser runtime errors')
 
     def load(self, saves=None, query=''):
+        # Direct combat and wardrobe fixtures use the local demonstration catalog.
+        # Player progression uses the normal shell in test_story_weapon.py.
+        query = query + ('&' if '?' in query else '?') + 'dev=1'
         if saves:
             self.context.add_init_script(
                 'if (!sessionStorage.getItem("seeded")) {'
