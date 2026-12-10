@@ -1,0 +1,25 @@
+{
+  "before_commit": "3e247112187f9057e59674ad4cacdfe8aca0a558",
+  "runtime": {
+    "avatar-core/approved/avatar.mjs": {
+      "before_sha256": "0c3cc02c5739009746949c9972032d5059e4427427ab8f434afb4ff83acee176",
+      "sha256": "8069b38ed8da0d76cc4b749c074b4f858db76beecce51d3051c6ae87279ee24f"
+    },
+    "avatar-core/approved/female-scene.mjs": {
+      "before_sha256": "67c6b02f143da7b3529bf33583eee57f7adc6085038e4d5bfae6f33116fcba3a",
+      "sha256": "981b43057d0106df5e04626062a766fd433583d5b0d8e50446699fd023b759f2"
+    },
+    "avatar-core/approved/male-scene.mjs": {
+      "before_sha256": "e25f307c84e1dafdd8c4f1bcd7d527df90eeecce6b2d0cebd812188370c7c61e",
+      "sha256": "db0fe5bcaf346ad264d9965fca15ae7506ea6384cd3aaa9a95405356d29dd2bb"
+    },
+    "avatar-core/game-preview.mjs": {
+      "before_sha256": "5109704bd637ed436ee39dde6d24d029b2038d9ce8b201097c59901926efb864",
+      "sha256": "3d2ca5ea82662a8700bc5182687ced2a9254d47f59d46f257ba64e7e264a1039"
+    },
+    "avatar-core/pajamas.mjs": {
+      "before_sha256": "30b17208d0570ca99375242bc920f3815bcfa9cf614afae29c512250d1417bbd",
+      "sha256": "8bf2da3261064f9ea03f67c5ad4103253b7b8c8126dc05fd23f07b62a61a36d4"
+    }
+  }
+}

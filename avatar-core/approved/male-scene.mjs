@@ -1,4 +1,4 @@
-import { BreathingSurface, breathAt } from './female-scene.mjs?v=eee92fb348b6';
+import { BreathingSurface, breathAt } from './female-scene.mjs?v=981b43057d01';
 import { AvatarEngine } from './male/runtime/engine.mjs';
 import { correctiveMatrices, correctiveVertices } from './male/runtime/pose-art.mjs';
 import { pinnedTorsoPoint } from './male/runtime/torso-space.mjs';
@@ -35,6 +35,20 @@ const primaryUV=[458,605],supportUV=[752,700],dx=supportUV[0]-primaryUV[0],dy=su
 function weaponState(frame,nv,stage,scale){let baseline=stage==='Before',profiles=[{"scale":1,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]},{"scale":1.07,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]},{"scale":1.1,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]}],profile=profiles.reduce((best,p)=>Math.abs(p.scale-scale)<Math.abs(best.scale-scale)?p:best,profiles[0]),uv=baseline?trial.landmarks.right.grip:profile.primary,suv=baseline?trial.landmarks.left.grip:profile.support,primary=pointOn(meshSets[stage].right,nv.right,uv),support=pointOn(meshSets[stage].left,nv.left,suv);let delta=correctiveMatrices(bind.right,frame.arms.right,frame.transforms.torso).hand,ang=(baseline?.49721704604198713:profile.angle)+Math.atan2(delta[1],delta[0]),s=physicalScale*scale,a=Math.cos(ang)*s,b=Math.sin(ang)*s,c=-b,d=a,tx=primary[0]-a*525-c*500,ty=primary[1]-b*525-d*500;let q=[support[0]-tx,support[1]-ty],det=a*d-b*c,source=[(d*q[0]-c*q[1])/det,(-b*q[0]+a*q[1])/det],clamped=[Math.max(980,Math.min(1295,source[0])),Math.max(320,Math.min(410,source[1]))],close=[a*clamped[0]+c*clamped[1]+tx,b*clamped[0]+d*clamped[1]+ty];return{matrix:[a,b,c,d,tx,ty],primary,support,supportSource:source,supportClosestSource:clamped,supportGap:Math.hypot(close[0]-support[0],close[1]-support[1]),primaryError:Math.hypot(a*525+c*500+tx-primary[0],b*525+d*500+ty-primary[1]),physicalScale:s,angle:ang,foreEndBoundsSource:[980,320,1295,410],placementProfile:baseline?'v3 baseline':{scale:profile.scale,angleDegrees:profile.angle*180/Math.PI,primaryNativeUV:uv,supportNativeUV:suv}}}
 let state={time:0,stage:'After',scale:1.07,weapon:true,breath:true,amplitude:1,weaponSwayPx:2,cycleMs:4000,playbackRate:1,background:'#f8f5ed',play:true},latest;
 let mosin = null;
+let mosinPrimaryGrip;
+function primaryGripForMosin() {
+    if (!mosinPrimaryGrip) {
+        mosinPrimaryGrip=document.createElement('canvas');
+        mosinPrimaryGrip.width=W;
+        mosinPrimaryGrip.height=H;
+        const skin=mosinPrimaryGrip.getContext('2d');
+        // The stepped AK finger selection meets the lower Mosin stock across
+        // the wrist. Keep the original skin and use one continuous boundary.
+        skin.clip(new Path2D('M430 551 C429 570 418 586 406 600 C396 611 393 625 395 643 L395 681 H550 V530 H430 Z'));
+        skin.drawImage(imgs.After.right,0,0);
+    }
+    return mosinPrimaryGrip;
+}
 function nativeRender(frame) {
     state.scale=e.options.nativeWeaponScale;
     const positions=vertices(frame,state.stage);
@@ -60,7 +74,8 @@ function nativeRender(frame) {
         wx.globalCompositeOperation=after?'source-atop':'destination-out';
         const hands=after?imgs.foreSkin:imgs.beforeFront;
         for(const side of ['right','left']) {
-            wx.drawImage(raster.draw(hands[side],meshes[side],positions[side]),0,0);
+            const skin=mosin&&after&&side==='right'?primaryGripForMosin():hands[side];
+            wx.drawImage(raster.draw(skin,meshes[side],positions[side]),0,0);
         }
         wx.globalCompositeOperation='source-over';
         cx.drawImage(weaponCanvas,0,0);

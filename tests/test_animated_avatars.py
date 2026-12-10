@@ -237,3 +237,54 @@ class AnimatedAvatarTests(unittest.TestCase):
             self.page.evaluate('setPaperDollView("combat");equipPaperDollItem("upperBody",null)')
         self.page.emulate_media(reduced_motion='reduce')
         self.page.wait_for_function('avatarCoreGamePreview.instances.get(document.getElementById("wardrobe-paperdoll")).engine.paused')
+
+    def test_mosin_preserves_the_registered_clothes_and_lower_body(self):
+        self.load()
+        results = self.page.evaluate("""async () => {
+            const {ApprovedAvatar} = await import('./avatar-core/approved/avatar.mjs');
+            const {PoseClothing} = await import('./avatar-core/pajamas.mjs');
+            const clothing = ['gear-slate-shirt', 'gear-slate-pants', 'gear-slate-sneakers']
+                .map(id => PAPER_DOLL_ITEMS.find(item => item.id === id));
+            const absolute = path => new URL(path, document.baseURI).href;
+            const same = (first, second) => first.every((value, index) => value === second[index]);
+            const pixels = (canvas, firstRow, rows) => canvas.getContext('2d')
+                .getImageData(0, firstRow, 941, rows).data;
+            const checks = {};
+            for (const gender of ['male', 'female']) {
+                const engine = await ApprovedAvatar.create(document.createElement('canvas'), {gender});
+                const output = document.createElement('canvas');
+                output.width = 1200; output.height = 1672;
+                engine.options.breathing = false;
+                let stock, sniper;
+                try {
+                    await engine.equipWeaponItem('gear-aks');
+                    stock = await PoseClothing.create(engine, {gender, clothing}, absolute);
+                    await engine.equipWeaponItem('gear-mosin');
+                    sniper = await PoseClothing.create(engine, {gender, clothing}, absolute);
+                    const belowWeapon = canvas => pixels(canvas, 930, 742);
+                    const legPixels = belowWeapon(sniper.neutral);
+                    const bodyPixels = pixels(sniper.neutral, 275, 565);
+                    const lowerStable = [0,900,1800,2700,3600].every(time => {
+                        sniper.draw(output, time, {amplitude:1.25, cycleMs:3600});
+                        return same(legPixels, belowWeapon(output));
+                    });
+                    sniper.draw(output, 900, {amplitude:1.25, cycleMs:3600});
+                    const upperMoves = !same(bodyPixels, pixels(output, 275, 565));
+                    sniper.draw(output, 3600, {amplitude:1.25, cycleMs:3600});
+                    checks[gender] = {
+                        sameLowerBody: same(belowWeapon(stock.neutral), legPixels),
+                        lowerStable, upperMoves,
+                        sameSeamsAtCycleEnd: same(bodyPixels, pixels(output, 275, 565)),
+                    };
+                } finally {
+                    stock?.dispose(); sniper?.dispose(); engine.destroy();
+                }
+            }
+            return checks;
+        }""")
+        for gender, checks in results.items():
+            with self.subTest(gender=gender):
+                self.assertEqual(checks, {
+                    'sameLowerBody': True, 'lowerStable': True, 'upperMoves': True,
+                    'sameSeamsAtCycleEnd': True,
+                })

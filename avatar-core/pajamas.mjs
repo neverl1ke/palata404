@@ -2,7 +2,7 @@
  * The source garments are independent 941×1672 layers. Weapon pixels and grips
  * always come from the approved renderer, never from the costume sketch.
  */
-import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=eee92fb348b6';
+import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=981b43057d01';
 import { config } from './approved/config.mjs';
 import { MOSIN_ID } from './approved/mosin.mjs?v=455b0eafab46';
 import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=c2210ece3588';
@@ -109,6 +109,26 @@ function keptGarment(image,masks){
     for(const mask of masks)drawRegistered(ctx,mask);
     ctx.globalCompositeOperation='source-over';return canvas;
 }
+// The approved under-armor shirts share these rifle-pose apertures. Their
+// small stray pixels were hidden by the higher AK silhouette.
+const exposedRifleShirts=new Set(['gear-slate-shirt','gear-sand-shirt','gear-burgundy-shirt']);
+const mosinShirtOpenings={
+    male:'M319 476 C321 473 325 477 327 482 L326 515 L317 523 L307 517 L304 511 C305 497 314 485 319 476 Z '+
+        'M634 582 C642 581 647 591 651 599 C662 613 678 624 685 632 L695 646 L690 654 L629 655 L623 622 L625 597 Z',
+    female:'M329 424 C331 430 334 434 340 437 C337 452 336 482 336 512 C327 514 315 513 304 509 L283 501 C291 490 295 478 302 470 C311 455 321 438 329 424 Z '+
+        'M601 513 C608 518 615 525 628 534 C633 546 639 562 642 575 C650 593 666 607 675 615 L674 625 L621 647 L602 557 Z',
+};
+const cleanMosinShirts=new WeakMap();
+function cleanMosinShirt(image,opening){
+    if(!cleanMosinShirts.has(image)){
+        const matte=makeCanvas(BODY_WIDTH),ctx=matte.getContext('2d');
+        drawRegistered(ctx,image);
+        ctx.globalCompositeOperation='destination-out';
+        ctx.fill(opening);
+        cleanMosinShirts.set(image,matte);
+    }
+    return cleanMosinShirts.get(image);
+}
 export class PoseClothing {
     static async create(engine,{gender,clothing},absolute){
         const pose=engine.pose;
@@ -127,7 +147,11 @@ export class PoseClothing {
             const keepSources=garmentKeepMaskSources(clothing,item,gender,pose);
             // An optional occlusion asset failure leaves the original garment visible.
             const keepMasks=await Promise.all(keepSources.map(path=>bitmap(absolute(path)))).catch(()=>[]);
-            return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(await bitmap(absolute(source)),keepMasks),mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
+            const original=await bitmap(absolute(source));
+            const opening=engine.equippedWeaponId===MOSIN_ID&&pose==='rifle'&&exposedRifleShirts.has(item.id)
+                ?new Path2D(mosinShirtOpenings[gender]):null;
+            const prepared=opening?cleanMosinShirt(original,opening):original;
+            return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(prepared,keepMasks),opening,mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
                 sleeveOwnerMask:sleeveOwnerSource?await bitmap(absolute(sleeveOwnerSource)):null,
                 armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner,
                 rifleCuffOwnership:item.poseClothingRifleCuffOwnership===true,
@@ -163,7 +187,23 @@ export class PoseClothing {
         const coverage=makeCanvas(),cover=coverage.getContext('2d');
         ctx.clearRect(0,0,WIDTH,HEIGHT);
         for(const part of parts)if(part.back)drawRegistered(ctx,part.back);
-        ctx.drawImage(native,0,0);
+        const opening=parts.find(part=>part.opening)?.opening;
+        if(opening){
+            // Compose the opening on the body alone. Add the matching weapon
+            // pixels with complementary alpha to keep the outline continuous.
+            const trimmed=makeCanvas(),body=trimmed.getContext('2d');
+            body.drawImage(native,0,0);
+            body.globalCompositeOperation='destination-out';
+            body.fill(opening);
+            if(foreground){
+                body.globalCompositeOperation='lighter';
+                body.clip(opening);
+                body.drawImage(foreground,0,0);
+            }
+            ctx.drawImage(trimmed,0,0);
+        }else{
+            ctx.drawImage(native,0,0);
+        }
         // Optional alpha removal belongs only to the equipped garment. Removing
         // that item restores the untouched approved body on the next frame.
         for(const part of parts)if(part.mask){ctx.globalCompositeOperation='destination-out';drawRegistered(ctx,part.mask);}

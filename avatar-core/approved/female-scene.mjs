@@ -93,19 +93,58 @@ export class BreathingSurface {
     }
     dispose(){this.gl.getExtension('WEBGL_lose_context')?.loseContext()}
 }
-async function createMosinPose() {
-    const [base, art] = await Promise.all([load('arms-no-weapon.png?v=3ce06d67ccbf'), loadMosin()]);
-    const weapon = document.createElement('canvas');
-    weapon.width = WIDTH; weapon.height = HEIGHT;
+function rifleCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    return canvas;
+}
+
+async function restoreFemaleRiflePose(armed, donor) {
+    const { trial } = await config('male');
+    const oldRifle = new Image();
+    oldRifle.src = trial.weapon;
+    await oldRifle.decode();
+
+    const canvas = rifleCanvas();
+    const context = canvas.getContext('2d');
+    context.setTransform(...approvedPose.rifleMatrix);
+    context.drawImage(oldRifle, 0, 0);
+    context.resetTransform();
+    const coverage = context.getImageData(0, 0, WIDTH, HEIGHT).data;
+
+    context.clearRect(0, 0, WIDTH, HEIGHT);
+    context.drawImage(donor, 0, 0);
+    const clean = context.getImageData(0, 0, WIDTH, HEIGHT).data;
+    context.clearRect(0, 0, WIDTH, HEIGHT);
+    context.drawImage(armed, 0, 0);
+    const pose = context.getImageData(0, 0, WIDTH, HEIGHT);
+    const row = WIDTH * 4;
+    // The archival clean pose has different edge pixels at the hips and
+    // feet. Keep the approved figure outside the old rifle's footprint.
+    for (let i = row + 4; i < coverage.length - row - 4; i += 4) {
+        const nearbyAlpha = Math.max(coverage[i + 3], coverage[i - 1], coverage[i + 7],
+            coverage[i - row + 3], coverage[i + row + 3]);
+        if (nearbyAlpha <= 1) continue;
+        pose.data.set(clean.subarray(i, i + 4), i);
+    }
+    context.putImageData(pose, 0, 0);
+    return canvas;
+}
+
+async function createMosinPose(armed) {
+    const [donor, art] = await Promise.all([load('arms-no-weapon.png?v=3ce06d67ccbf'), loadMosin()]);
+    const base = await restoreFemaleRiflePose(armed, donor);
+    const weapon = rifleCanvas();
     const foreground = weapon.getContext('2d');
     drawMosin(foreground, art, approvedPose.primaryHand, approvedPose.supportHand);
-    // These contours reveal the original fingers over the new sprite. The
-    // unarmed PNG already has the same wrists, torso and lower body.
+    // These contours reveal the registered fingers over the new sprite.
     const fingers = new Path2D(
-        'M359 530 C389 517 423 521 447 529 C472 535 501 545 522 557 '+
+        'M406 521 C420 521 435 525 447 529 C472 535 501 545 522 557 '+
         'C532 561 534 570 528 574 C523 577 511 573 502 568 L468 556 '+
         'C479 564 484 571 476 579 C478 589 459 593 454 592 '+
-        'C449 605 438 609 423 604 C400 601 377 584 355 569 Z '+
+        'C449 605 438 609 423 604 C403 601 380 585 369 574 '+
+        'C378 560 386 545 395 533 Q401 526 406 521 Z '+
         'M676 649 C679 630 686 616 697 614 C701 608 707 606 714 611 '+
         'C718 602 724 599 731 605 C737 600 745 608 747 615 '+
         'C754 613 761 619 763 625 C776 620 788 627 783 638 '+
@@ -116,8 +155,7 @@ async function createMosinPose() {
     foreground.globalCompositeOperation = 'destination-out';
     foreground.drawImage(base, 0, 0);
 
-    const body = document.createElement('canvas');
-    body.width = WIDTH; body.height = HEIGHT;
+    const body = rifleCanvas();
     const context = body.getContext('2d');
     context.drawImage(base, 0, 0);
     context.drawImage(weapon, 0, 0);
@@ -138,7 +176,7 @@ export async function createScene() {
         async equipWeaponItem(id) {
             selectedRifle = id;
             if (id === MOSIN_ID) {
-                mosin ??= await createMosinPose();
+                mosin ??= await createMosinPose(armed);
                 return;
             }
             if (id !== 'gear-knife' || melee) return;

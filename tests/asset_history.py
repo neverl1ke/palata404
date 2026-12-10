@@ -60,6 +60,15 @@ def historical_asset(relative):
 
 def approved_current_hash(relative, old_hash):
     """No broad exemption: only the explicit user-approved replacement list."""
+    # Only the recorded renderer modules may advance for the Mosin variant.
+    mosin = ROOT/'review/mosin-rifle/runtime-receipt.json'
+    if mosin.is_file():
+        receipt = json.loads(mosin.read_text())
+        entry = receipt['runtime'].get(str(relative))
+        if entry and Path(relative).suffix == '.mjs':
+            original = subprocess.check_output(['git', 'show', receipt['before_commit']+':'+str(relative)], cwd=ROOT)
+            assert hashlib.sha256(original).hexdigest() == entry['before_sha256']
+            return entry['sha256']
     proportions = ROOT/'review/female-avatar-proportions-20261124/revision.json'
     if proportions.is_file():
         replacement = female_proportions_revision()['runtime'].get(str(relative))
