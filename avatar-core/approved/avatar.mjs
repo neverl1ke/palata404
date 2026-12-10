@@ -1,3 +1,4 @@
+import { MOSIN_ID } from './mosin.mjs?v=455b0eafab46';
 // Display adapter for approved male v9 and revised female arms / matched-size rifle.
 const imageCache=new Map();
 function image(source) {
@@ -19,11 +20,11 @@ export class ApprovedAvatar {
     }
     async setGender(gender) {
         this.scene?.dispose();
-        const revision=gender==='female'?'67c6b02f143d':'e25f307c84e1';
+        const revision=gender==='female'?'eee92fb348b6':'95b8d74f1771';
         const module=await import(`./${gender}-scene.mjs?v=${revision}`);
         this.scene=await module.createScene(canvas());this.gender=gender;this.width=this.scene.width;
         this.canvas.width=this.width;this.canvas.height=1672;this.canvas.style.width=`${this.width/941*100}%`;
-        this.body.width=this.width;this.appearance={layers:[]};this.mask=null;this.rifleMask=null;this.pose='idle';this.render();
+        this.body.width=this.width;this.appearance={layers:[]};this.mask=null;this.rifleMask=null;this.pose='idle';this.equippedWeaponId=null;this.render();
     }
     async setAppearance(descriptor) {
         const layers=await Promise.all(descriptor.layers.map(async l=>({...l,bitmap:await image(l.source)})));
@@ -50,7 +51,8 @@ export class ApprovedAvatar {
     }
     async equipWeaponItem(id) {
         await this.scene.equipWeaponItem?.(id);
-        this.pose=id==='gear-aks'?'rifle':id==='gear-knife'?'melee':'idle';
+        this.equippedWeaponId=id;
+        this.pose=(id==='gear-aks'||id===MOSIN_ID)?'rifle':id==='gear-knife'?'melee':'idle';
         this.render();
     }
     setOptions(options) {Object.assign(this.options,options);this.render()}

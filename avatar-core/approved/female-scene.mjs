@@ -1,5 +1,6 @@
 import { AvatarEngine } from './female/runtime/engine.mjs';
 import { config } from './config.mjs';
+import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=455b0eafab46';
 // Rifle and idle share the approved lower-body registration. Rifle arms and weapon are authored in place.
 // The knife uses that same body and the complete shared weapon artwork.
 // One breathing surface keeps the chest, both grips and rifle together. The previous
@@ -92,17 +93,54 @@ export class BreathingSurface {
     }
     dispose(){this.gl.getExtension('WEBGL_lose_context')?.loseContext()}
 }
+async function createMosinPose() {
+    const [base, art] = await Promise.all([load('arms-no-weapon.png?v=3ce06d67ccbf'), loadMosin()]);
+    const weapon = document.createElement('canvas');
+    weapon.width = WIDTH; weapon.height = HEIGHT;
+    const foreground = weapon.getContext('2d');
+    drawMosin(foreground, art, approvedPose.primaryHand, approvedPose.supportHand);
+    // These contours reveal the original fingers over the new sprite. The
+    // unarmed PNG already has the same wrists, torso and lower body.
+    const fingers = new Path2D(
+        'M359 530 C389 517 423 521 447 529 C472 535 501 545 522 557 '+
+        'C532 561 534 570 528 574 C523 577 511 573 502 568 L468 556 '+
+        'C479 564 484 571 476 579 C478 589 459 593 454 592 '+
+        'C449 605 438 609 423 604 C400 601 377 584 355 569 Z '+
+        'M676 649 C679 630 686 616 697 614 C701 608 707 606 714 611 '+
+        'C718 602 724 599 731 605 C737 600 745 608 747 615 '+
+        'C754 613 761 619 763 625 C776 620 788 627 783 638 '+
+        'C782 645 773 649 766 649 C772 667 769 679 760 684 '+
+        'C741 691 710 685 688 674 C680 668 676 659 676 649 Z'
+    );
+    foreground.clip(fingers);
+    foreground.globalCompositeOperation = 'destination-out';
+    foreground.drawImage(base, 0, 0);
+
+    const body = document.createElement('canvas');
+    body.width = WIDTH; body.height = HEIGHT;
+    const context = body.getContext('2d');
+    context.drawImage(base, 0, 0);
+    context.drawImage(weapon, 0, 0);
+    return { body, weapon };
+}
+
 export async function createScene() {
     const armed=await load('arms-rifle.png?v=770decc62cdd');
     const neutral=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Neutral female body unavailable'));i.src=new URL('../../base_female.png?v=e2930351',import.meta.url).href});
     const rest=document.createElement('canvas');rest.width=WIDTH;rest.height=HEIGHT;rest.getContext('2d').drawImage(neutral,0,0);
-    let melee=null;
+    let melee=null, mosin=null, selectedRifle=null;
     for(const image of [armed])if(image.width!==WIDTH||image.height!==HEIGHT)
         throw new Error('Approved female pose registration must be 1200 × 1672');
     const canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;
     const ctx=canvas.getContext('2d'),surface=new BreathingSurface();
     return {canvas,width:WIDTH,approvedPose,
+        get mosinForeground() { return mosin?.weapon; },
         async equipWeaponItem(id) {
+            selectedRifle = id;
+            if (id === MOSIN_ID) {
+                mosin ??= await createMosinPose();
+                return;
+            }
             if (id !== 'gear-knife' || melee) return;
             // Restore the authored closed hand, wrist and front-finger layers.
             // The archived rest of the rig stays transparent: only this arm
@@ -142,7 +180,8 @@ export async function createScene() {
         },
         render(time,weapon=true,motion={}) {
             const pose=typeof weapon==='string'?weapon:weapon?'rifle':'idle';
-            const image=pose==='rifle'?armed:pose==='melee'&&melee?melee:rest,breath=breathAt(time,motion);
+            const rifle=selectedRifle===MOSIN_ID?mosin?.body:armed;
+            const image=pose==='rifle'&&rifle?rifle:pose==='melee'&&melee?melee:rest,breath=breathAt(time,motion);
             ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,WIDTH,HEIGHT);
             // Rest frames go straight from the approved PNG, avoiding a resampling pass.
             ctx.drawImage(breath===0?image:surface.draw(image,breath),0,0);return canvas;

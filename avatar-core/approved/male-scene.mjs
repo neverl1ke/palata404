@@ -1,8 +1,9 @@
-import { BreathingSurface, breathAt } from './female-scene.mjs?v=neutral-20261105';
+import { BreathingSurface, breathAt } from './female-scene.mjs?v=eee92fb348b6';
 import { AvatarEngine } from './male/runtime/engine.mjs';
 import { correctiveMatrices, correctiveVertices } from './male/runtime/pose-art.mjs';
 import { pinnedTorsoPoint } from './male/runtime/torso-space.mjs';
 import { config } from './config.mjs';
+import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=455b0eafab46';
 export async function createScene(canvas) {
 const {resources,trial}=await config('male');
 const W=941,H=1672;
@@ -33,9 +34,45 @@ const probeCache=new WeakMap();function pointOn(mesh,nv,p){let cache=probeCache.
 const primaryUV=[458,605],supportUV=[752,700],dx=supportUV[0]-primaryUV[0],dy=supportUV[1]-primaryUV[1],physicalScale=.4,gripSource=[525,500],supportSourceY=380,supportSourceX=525+Math.sqrt((Math.hypot(dx,dy)/physicalScale)**2-120**2),baseAngle=Math.atan2(dy,dx)-Math.atan2(-120,supportSourceX-525);
 function weaponState(frame,nv,stage,scale){let baseline=stage==='Before',profiles=[{"scale":1,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]},{"scale":1.07,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]},{"scale":1.1,"angle":0.5061454830783556,"primary":[454,599],"support":[752,714]}],profile=profiles.reduce((best,p)=>Math.abs(p.scale-scale)<Math.abs(best.scale-scale)?p:best,profiles[0]),uv=baseline?trial.landmarks.right.grip:profile.primary,suv=baseline?trial.landmarks.left.grip:profile.support,primary=pointOn(meshSets[stage].right,nv.right,uv),support=pointOn(meshSets[stage].left,nv.left,suv);let delta=correctiveMatrices(bind.right,frame.arms.right,frame.transforms.torso).hand,ang=(baseline?.49721704604198713:profile.angle)+Math.atan2(delta[1],delta[0]),s=physicalScale*scale,a=Math.cos(ang)*s,b=Math.sin(ang)*s,c=-b,d=a,tx=primary[0]-a*525-c*500,ty=primary[1]-b*525-d*500;let q=[support[0]-tx,support[1]-ty],det=a*d-b*c,source=[(d*q[0]-c*q[1])/det,(-b*q[0]+a*q[1])/det],clamped=[Math.max(980,Math.min(1295,source[0])),Math.max(320,Math.min(410,source[1]))],close=[a*clamped[0]+c*clamped[1]+tx,b*clamped[0]+d*clamped[1]+ty];return{matrix:[a,b,c,d,tx,ty],primary,support,supportSource:source,supportClosestSource:clamped,supportGap:Math.hypot(close[0]-support[0],close[1]-support[1]),primaryError:Math.hypot(a*525+c*500+tx-primary[0],b*525+d*500+ty-primary[1]),physicalScale:s,angle:ang,foreEndBoundsSource:[980,320,1295,410],placementProfile:baseline?'v3 baseline':{scale:profile.scale,angleDegrees:profile.angle*180/Math.PI,primaryNativeUV:uv,supportNativeUV:suv}}}
 let state={time:0,stage:'After',scale:1.07,weapon:true,breath:true,amplitude:1,weaponSwayPx:2,cycleMs:4000,playbackRate:1,background:'#f8f5ed',play:true},latest;
-function nativeRender(f){state.scale=e.options.nativeWeaponScale;let nv=vertices(f,state.stage),mes=meshSets[state.stage],wp=weaponState(f,nv,state.stage,state.scale);cx.clearRect(0,0,1100,H);cx.drawImage(imgs.static[state.stage],0,0);for(let side of ['torso','right','left']){let image=state.stage==='After'?(side==='torso'?imgs.renderRoot:imgs.renderArms[side]):imgs.Before[side];cx.drawImage(raster.draw(image,mes[side],nv[side]),0,0)};if(e.visible.get('weapon')!==false){wx.clearRect(0,0,1100,H);wx.save();wx.transform(...wp.matrix);wx.drawImage(imgs.weapon,0,0);wx.restore();wx.globalCompositeOperation=state.stage==='Before'?'destination-out':'source-atop';for(let side of ['right','left'])wx.drawImage(raster.draw((state.stage==='Before'?imgs.beforeFront:imgs.foreSkin)[side],mes[side],nv[side]),0,0);wx.globalCompositeOperation='source-over';cx.drawImage(weaponCanvas,0,0)}latest={retarget:supportRetargetLatest,frame:f,weapon:wp,vertices:nv,state:{...state}};return true}
+let mosin = null;
+function nativeRender(frame) {
+    state.scale=e.options.nativeWeaponScale;
+    const positions=vertices(frame,state.stage);
+    const meshes=meshSets[state.stage];
+    const weapon=weaponState(frame,positions,state.stage,state.scale);
+    const after=state.stage==='After';
+    cx.clearRect(0,0,1100,H);
+    cx.drawImage(imgs.static[state.stage],0,0);
+    for(const side of ['torso','right','left']) {
+        const image=after?(side==='torso'?imgs.renderRoot:imgs.renderArms[side]):imgs.Before[side];
+        cx.drawImage(raster.draw(image,meshes[side],positions[side]),0,0);
+    }
+    if(e.visible.get('weapon')!==false) {
+        wx.clearRect(0,0,1100,H);
+        if(mosin) {
+            drawMosin(wx,mosin,weapon.primary,supportRetargetLatest.goal);
+        } else {
+            wx.save();
+            wx.transform(...weapon.matrix);
+            wx.drawImage(imgs.weapon,0,0);
+            wx.restore();
+        }
+        wx.globalCompositeOperation=after?'source-atop':'destination-out';
+        const hands=after?imgs.foreSkin:imgs.beforeFront;
+        for(const side of ['right','left']) {
+            wx.drawImage(raster.draw(hands[side],meshes[side],positions[side]),0,0);
+        }
+        wx.globalCompositeOperation='source-over';
+        cx.drawImage(weaponCanvas,0,0);
+    }
+    latest={retarget:supportRetargetLatest,frame,weapon,vertices:positions,state:{...state}};
+    return true;
+}
 e.options.nativeRifleProvider=nativeRender;
 e.options.background='transparent';e.options.nativeWeaponScale=1.07;
 const rest=document.createElement('canvas');rest.width=1200;rest.height=1672;rest.getContext('2d').drawImage(e.original,0,0);const neutralSurface=new BreathingSurface();
-return {engine:e,canvas,width:1100,async equipWeaponItem(id){await e.equipWeaponItem(id)},render(time,weapon=true,motion={}){const pose=typeof weapon==='string'?weapon:weapon?'rifle':'idle';if(e.pose!==pose)e.setPose(pose);if(pose==='idle'){const breath=breathAt(time,motion);canvas.width=1100;canvas.height=1672;canvas.getContext('2d').drawImage(breath===0?rest:neutralSurface.draw(rest,breath),0,0);return canvas}Object.assign(e.options,{amplitude:motion.amplitude??1,cycleMs:motion.cycleMs??4000});state.stage='After';state.time=time;e.time=time;e.visible.set('weapon',pose!=='idle');e.render();return canvas},dispose(){neutralSurface.dispose();e.destroy();raster.gl.getExtension('WEBGL_lose_context')?.loseContext()}};
+return {engine:e,canvas,width:1100,async equipWeaponItem(id){
+    mosin=id===MOSIN_ID?await loadMosin():null;
+    await e.equipWeaponItem(id===MOSIN_ID?'gear-aks':id);
+},render(time,weapon=true,motion={}){const pose=typeof weapon==='string'?weapon:weapon?'rifle':'idle';if(e.pose!==pose)e.setPose(pose);if(pose==='idle'){const breath=breathAt(time,motion);canvas.width=1100;canvas.height=1672;canvas.getContext('2d').drawImage(breath===0?rest:neutralSurface.draw(rest,breath),0,0);return canvas}Object.assign(e.options,{amplitude:motion.amplitude??1,cycleMs:motion.cycleMs??4000});state.stage='After';state.time=time;e.time=time;e.visible.set('weapon',pose!=='idle');e.render();return canvas},dispose(){neutralSurface.dispose();e.destroy();raster.gl.getExtension('WEBGL_lose_context')?.loseContext()}};
 }

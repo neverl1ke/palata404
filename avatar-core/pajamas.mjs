@@ -2,8 +2,9 @@
  * The source garments are independent 941×1672 layers. Weapon pixels and grips
  * always come from the approved renderer, never from the costume sketch.
  */
-import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=67c6b02f143d';
+import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=eee92fb348b6';
 import { config } from './approved/config.mjs';
+import { MOSIN_ID } from './approved/mosin.mjs?v=455b0eafab46';
 import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=c2210ece3588';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
@@ -73,6 +74,9 @@ async function femaleRifle(){
 }
 async function weaponForeground(engine,gender,pose){
     if(pose==='idle')return null;
+    if(engine.equippedWeaponId===MOSIN_ID) {
+        return gender==='male'?maleWeapon(engine):engine.scene.mosinForeground;
+    }
     const key=gender+':'+pose;
     if(!foregroundCache.has(key)){
         const task=gender==='male'?maleWeapon(engine):pose==='rifle'?femaleRifle():femaleKnife();

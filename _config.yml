@@ -346,6 +346,8 @@ exclude:
   - "review/male-temple-gaps-approved-20261102/before/index.html"
   - "review/male-temple-gaps-approved-20261102/before/paper-doll-data.js"
   - "review/male-temple-gaps-approved-20261102/integration.json"
+  - "review/mosin-rifle/avatars.png"
+  - "review/mosin-rifle/grips.png"
   - "review/pajama-art-release-20261114/candidate/female/back-footwear.png"
   - "review/pajama-art-release-20261114/candidate/female/back-idle.png"
   - "review/pajama-art-release-20261114/candidate/female/back-melee.png"
