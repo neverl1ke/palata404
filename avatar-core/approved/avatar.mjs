@@ -1,4 +1,4 @@
-import { MOSIN_ID } from './mosin.mjs?v=455b0eafab46';
+import { MOSIN_ID } from './mosin.mjs?v=b7b598069e9b';
 // Display adapter for approved male v9 and revised female arms / matched-size rifle.
 const imageCache=new Map();
 function image(source) {
@@ -20,7 +20,7 @@ export class ApprovedAvatar {
     }
     async setGender(gender) {
         this.scene?.dispose();
-        const revision=gender==='female'?'981b43057d01':'db0fe5bcaf34';
+        const revision=gender==='female'?'51d235490150':'25d0c4a9c874';
         const module=await import(`./${gender}-scene.mjs?v=${revision}`);
         this.scene=await module.createScene(canvas());this.gender=gender;this.width=this.scene.width;
         this.canvas.width=this.width;this.canvas.height=1672;this.canvas.style.width=`${this.width/941*100}%`;

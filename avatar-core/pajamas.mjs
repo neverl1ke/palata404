@@ -2,9 +2,10 @@
  * The source garments are independent 941×1672 layers. Weapon pixels and grips
  * always come from the approved renderer, never from the costume sketch.
  */
-import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=981b43057d01';
+import { BreathingSurface, breathAt, approvedPose } from './approved/female-scene.mjs?v=51d235490150';
 import { config } from './approved/config.mjs';
-import { MOSIN_ID } from './approved/mosin.mjs?v=455b0eafab46';
+import { refineMosinElbows } from './mosin-sleeves.mjs?v=d1c81318a123';
+import { MOSIN_ID } from './approved/mosin.mjs?v=b7b598069e9b';
 import { armorForeground, isReviewedArmorOwner } from './armor.mjs?v=c2210ece3588';
 
 const WIDTH=1200, HEIGHT=1672, BODY_WIDTH=941;
@@ -119,12 +120,13 @@ const mosinShirtOpenings={
         'M601 513 C608 518 615 525 628 534 C633 546 639 562 642 575 C650 593 666 607 675 615 L674 625 L621 647 L602 557 Z',
 };
 const cleanMosinShirts=new WeakMap();
-function cleanMosinShirt(image,opening){
+function cleanMosinShirt(image,opening,gender){
     if(!cleanMosinShirts.has(image)){
         const matte=makeCanvas(BODY_WIDTH),ctx=matte.getContext('2d');
         drawRegistered(ctx,image);
         ctx.globalCompositeOperation='destination-out';
         ctx.fill(opening);
+        refineMosinElbows(ctx,gender);
         cleanMosinShirts.set(image,matte);
     }
     return cleanMosinShirts.get(image);
@@ -150,7 +152,7 @@ export class PoseClothing {
             const original=await bitmap(absolute(source));
             const opening=engine.equippedWeaponId===MOSIN_ID&&pose==='rifle'&&exposedRifleShirts.has(item.id)
                 ?new Path2D(mosinShirtOpenings[gender]):null;
-            const prepared=opening?cleanMosinShirt(original,opening):original;
+            const prepared=opening?cleanMosinShirt(original,opening,gender):original;
             return {id:item.id,part:item.poseClothingPart,back:keptGarment(backSource?await bitmap(absolute(backSource)):null,keepMasks),image:keptGarment(prepared,keepMasks),opening,mask:maskSource?await bitmap(absolute(maskSource)):null,foregroundMask:foregroundSource?await bitmap(absolute(foregroundSource)):null,
                 sleeveOwnerMask:sleeveOwnerSource?await bitmap(absolute(sleeveOwnerSource)):null,
                 armSupport:armSource?await bitmap(absolute(armSource)):null,armOwner:item.poseClothingArmOwner,

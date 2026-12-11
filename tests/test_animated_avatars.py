@@ -243,6 +243,7 @@ class AnimatedAvatarTests(unittest.TestCase):
         results = self.page.evaluate("""async () => {
             const {ApprovedAvatar} = await import('./avatar-core/approved/avatar.mjs');
             const {PoseClothing} = await import('./avatar-core/pajamas.mjs');
+            const {refineMosinElbows} = await import('./avatar-core/mosin-sleeves.mjs');
             const clothing = ['gear-slate-shirt', 'gear-slate-pants', 'gear-slate-sneakers']
                 .map(id => PAPER_DOLL_ITEMS.find(item => item.id === id));
             const absolute = path => new URL(path, document.baseURI).href;
@@ -257,6 +258,24 @@ class AnimatedAvatarTests(unittest.TestCase):
                 engine.options.breathing = false;
                 let stock, sniper;
                 try {
+                    const sleeveArt = new Image();
+                    sleeveArt.src = absolute(clothing[0].poseClothingByGender[gender].rifle);
+                    await sleeveArt.decode();
+                    const sleeve = document.createElement('canvas');
+                    sleeve.width = 941; sleeve.height = 1672;
+                    const sleeveContext = sleeve.getContext('2d');
+                    sleeveContext.drawImage(sleeveArt, 0, 0);
+                    const original = pixels(sleeve, 0, 1672);
+                    refineMosinElbows(sleeveContext, gender);
+                    const repaired = pixels(sleeve, 0, 1672);
+                    const elbowContourPreserved = original.every((value, index) =>
+                        index % 4 !== 3 || value === repaired[index]);
+                    const clothChangedOnlyAtElbows = !same(original, repaired) &&
+                        original.every((value, index) => {
+                            const y = Math.floor(index / (941 * 4));
+                            return (y >= 448 && y < 656) || value === repaired[index];
+                        });
+
                     await engine.equipWeaponItem('gear-aks');
                     stock = await PoseClothing.create(engine, {gender, clothing}, absolute);
                     await engine.equipWeaponItem('gear-mosin');
@@ -273,7 +292,7 @@ class AnimatedAvatarTests(unittest.TestCase):
                     sniper.draw(output, 3600, {amplitude:1.25, cycleMs:3600});
                     checks[gender] = {
                         sameLowerBody: same(belowWeapon(stock.neutral), legPixels),
-                        lowerStable, upperMoves,
+                        lowerStable, upperMoves, elbowContourPreserved, clothChangedOnlyAtElbows,
                         sameSeamsAtCycleEnd: same(bodyPixels, pixels(output, 275, 565)),
                     };
                 } finally {
@@ -286,5 +305,6 @@ class AnimatedAvatarTests(unittest.TestCase):
             with self.subTest(gender=gender):
                 self.assertEqual(checks, {
                     'sameLowerBody': True, 'lowerStable': True, 'upperMoves': True,
-                    'sameSeamsAtCycleEnd': True,
+                    'sameSeamsAtCycleEnd': True, 'elbowContourPreserved': True,
+                    'clothChangedOnlyAtElbows': True,
                 })

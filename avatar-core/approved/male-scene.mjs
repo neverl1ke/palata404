@@ -1,9 +1,9 @@
-import { BreathingSurface, breathAt } from './female-scene.mjs?v=981b43057d01';
+import { BreathingSurface, breathAt } from './female-scene.mjs?v=51d235490150';
 import { AvatarEngine } from './male/runtime/engine.mjs';
 import { correctiveMatrices, correctiveVertices } from './male/runtime/pose-art.mjs';
 import { pinnedTorsoPoint } from './male/runtime/torso-space.mjs';
 import { config } from './config.mjs';
-import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=455b0eafab46';
+import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=b7b598069e9b';
 export async function createScene(canvas) {
 const {resources,trial}=await config('male');
 const W=941,H=1672;

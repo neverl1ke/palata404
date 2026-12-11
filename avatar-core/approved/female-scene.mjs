@@ -1,6 +1,6 @@
 import { AvatarEngine } from './female/runtime/engine.mjs';
 import { config } from './config.mjs';
-import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=455b0eafab46';
+import { MOSIN_ID, drawMosin, loadMosin } from './mosin.mjs?v=b7b598069e9b';
 // Rifle and idle share the approved lower-body registration. Rifle arms and weapon are authored in place.
 // The knife uses that same body and the complete shared weapon artwork.
 // One breathing surface keeps the chest, both grips and rifle together. The previous

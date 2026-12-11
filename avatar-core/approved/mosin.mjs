@@ -2,8 +2,10 @@ export const MOSIN_ID = 'gear-mosin';
 
 // Registration of the artwork at the wrist and fore-end contacts. The avatar
 // targets come from the approved rifle pose for each character.
-const primaryContact = [610, 395];
-const supportContact = [1370, 340];
+// The lower reference points lift the butt above the forearm while the same
+// two avatar targets keep the receiver and forestock seated in the palms.
+const primaryContact = [610, 455];
+const supportContact = [1370, 356];
 let pendingArt;
 
 export function loadMosin() {
