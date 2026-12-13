@@ -152,8 +152,8 @@ test('an unsaved floor nine archive entry is retried before a later fight can re
  a.equal(begin(),true);
  g.run('stats.baseDamage=1000');
  a.equal(g.run("window.PalataQuestPrototype.floor09BattleAction({type:'attack',target:'fixator'})"),true);
- a.equal(state(g).floor09Report.payout.exp,0);
- a.equal(g.run('stats.exp'),before.exp+30);
+ a.equal(state(g).floor09Report.payout.exp,6);
+ a.equal(g.run('stats.exp'),before.exp+36);
  a.equal(g.run('stats.bossesKilled'),before.bosses+2);
 });
 test('an aborted first victory can retry after a failed journal and recover exactly once after an interrupted profile write',()=>{
@@ -186,7 +186,7 @@ test('an aborted first victory can retry after a failed journal and recover exac
  a.equal(state(g).floor09.clears.metronome,true);
  a.equal(g.run('stats.exp'),30);
  a.equal(g.run('stats.level'),2);
- a.equal(g.run('stats.maxHp'),initialHp+5);
+ a.equal(g.run('stats.maxHp'),107);
  a.equal(g.run('stats.silver'),initialSilver+15+100);
  a.equal(g.run('stats.floor09BossesCounted'),2);
  a.deepEqual(state(g).floor09Report.participants[0].rewards,{exp:40,silver:15});
@@ -229,7 +229,7 @@ test('the duo prelude and archive note migrate an earlier win without repeating 
  a.equal(state(g).floor09.story.archiveRecorded,true);
  a.match(state(g).floor09Report.boss.conclusion,/два підписи/);
  a.deepEqual(state(g).floor09Report.extraRewards,[]);
- a.equal(state(g).floor09Report.payout.silver,0);
+ a.equal(state(g).floor09Report.payout.silver,5);
  a.equal(g.run('stats.floor09BossesCounted'),4);
  g=game(Object.fromEntries(g.storage),options);
  a.equal(state(g).floor09.story.archiveRecorded,true);

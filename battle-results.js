@@ -83,6 +83,24 @@ function recordPlayerRecovery(healing, usedMedicine = false) {
     });
 }
 
+function bossRaidProgress(id, legacyWins) {
+    if (legacyWins === undefined) {
+        legacyWins = Number(bossKillsCount[id]) || 0;
+        if (!legacyWins && !stats.bossRaids?.[id]) {
+            legacyWins = readRaidArchive().filter(report => report.boss.id === id
+                && (report.outcome || 'victory') === 'victory').length;
+            if (id === 'doctor' && window.PalataQuestPrototype?.snapshot().flags.doctorWon) {
+                legacyWins = Math.max(1, legacyWins);
+            }
+        }
+    }
+    return PalataBossRaids.progress(stats.bossRaids, id, legacyWins);
+}
+
+function bossRaidCollection(id) {
+    return globalThis.PalataOutfitAccess?.collection(PalataBossRaids.definitions[id]?.set, stats.outfitAccess);
+}
+
 function buildBattleResult(boss, outcome = 'victory') {
     const battle = currentBattleSession;
     const members = raidMembers.filter(member => member.isPlayer || member.called);
@@ -91,12 +109,14 @@ function buildBattleResult(boss, outcome = 'victory') {
     const totalDamage = members.reduce((sum, member) => sum + member.damage, 0);
     const mvpId = sorted[0]?.damage > 0 ? sorted[0].id : null;
     const won = outcome === 'victory';
-    const baseExp = won ? boss.expReward : 0;
-    const baseSilver = won ? boss.silverReward : 0;
+    const first = bossRaidProgress(battle.bossKey).wins === 0;
+    const [repeatExp, repeatSilver] = PalataBossRaids.definitions[battle.bossKey]?.repeat || [boss.expReward, boss.silverReward];
+    const baseExp = won ? (first ? boss.expReward : repeatExp) : 0;
+    const baseSilver = won ? (first ? boss.silverReward : repeatSilver) : 0;
     const playerIsMvp = sorted.find(member => member.id === mvpId)?.isPlayer === true;
     // Saved currencies and experience use whole numbers; round the 5% addition down.
-    const bonusExp = playerIsMvp ? Math.floor(baseExp * 5 / 100) : 0;
-    const bonusSilver = playerIsMvp ? Math.floor(baseSilver * 5 / 100) : 0;
+    const bonusExp = first && playerIsMvp ? Math.floor(baseExp * 5 / 100) : 0;
+    const bonusSilver = first && playerIsMvp ? Math.floor(baseSilver * 5 / 100) : 0;
     const report = boss.victoryReport || {};
     return {
         schemaVersion: 1,
@@ -106,6 +126,7 @@ function buildBattleResult(boss, outcome = 'victory') {
         ...(battle.bossKey === 'nurse' && battle.quarantine === true
             ? { quarantine: true, quarantineStamp: won && !stats.quarantineCleared } : {}),
         battleId: battle.id,
+        tier: battle.tier || 1,
         startedAt: battle.startedAt,
         endedAt: Date.now(),
         boss: {
@@ -140,7 +161,7 @@ function buildBattleResult(boss, outcome = 'victory') {
             specialStatus: typeof member.status === 'string' ? member.status : null,
             rewards: member.isPlayer ? { exp: baseExp + bonusExp, silver: baseSilver + bonusSilver } : null
         })),
-        extraRewards: won && boss.questItem ? [{
+        extraRewards: won && first && boss.questItem ? [{
             type: 'item', name: boss.questItem.name, icon: resolveIconKey(boss.questItem.icon),
             granted: !inventory.some(item => item.name === boss.questItem.name)
         }] : []
@@ -159,6 +180,7 @@ function normalizeBattleResult(value) {
         || !Number.isFinite(new Date(value.endedAt).getTime())
         || (value.ownerId !== undefined && typeof value.ownerId !== 'string')
         || (value.outcome !== undefined && !Object.hasOwn(RAID_OUTCOMES, value.outcome))) return null;
+    if (value.tier !== undefined && ![1, 2, 3].includes(value.tier)) return null;
     if (value.openedTraining !== undefined && (value.openedTraining !== true || value.boss.id !== 'nurse' || value.outcome !== 'victory')) return null;
     if (value.quarantine !== undefined
         && (value.quarantine !== true || value.boss.id !== 'nurse' || typeof value.quarantineStamp !== 'boolean'
@@ -224,7 +246,7 @@ function renderBattleSummary(result) {
         mvpNote.classList.toggle('hidden', !mvp);
     }
     setBattleReportText('victory-summary-mvp-name', mvp ? `MVP: ${mvp.name}` : '');
-    document.getElementById('victory-summary-mvp-bonus')?.classList.toggle('hidden', !player?.isMvp);
+    document.getElementById('victory-summary-mvp-bonus')?.classList.toggle('hidden', !player?.isMvp || (!result.payout.bonusExp && !result.payout.bonusSilver));
     setBattleReportText('victory-summary-damage', formatReportNumber(player?.damage ?? null));
     setBattleReportText('victory-summary-taken', formatReportNumber(player?.damageTaken ?? null));
     setBattleReportText('victory-summary-time', formatBattleDuration(result));
@@ -300,10 +322,13 @@ function renderBattleResult(result) {
     setBattleReportText('victory-bonus-silver', result.payout.bonusSilver);
     setBattleReportText('victory-total-exp', result.payout.exp);
     setBattleReportText('victory-total-silver', result.payout.silver);
-    const playerIsMvp = result.participants.some(member => member.isPlayer && member.isMvp);
-    setBattleReportText('victory-bonus-note', playerIsMvp
-        ? 'Бонус MVP: 5% від основної нагороди, округлено вниз до цілого.'
+    const hasBonus = result.payout.bonusExp || result.payout.bonusSilver;
+    setBattleReportText('victory-bonus-note', hasBonus
+        ? 'Бонус MVP становить 5% від основної нагороди, округлені вниз.'
         : 'Бонус MVP до вашої нагороди не застосовується.');
+    setBattleReportText('victory-difficulty', result.tier ? PalataBossRaids.tier(result.tier).name : '');
+    const difficulty = document.getElementById('victory-difficulty')?.parentElement;
+    if (difficulty) difficulty.hidden = result.tier === undefined;
     const rows = result.participants.map(member => {
         const madness = member.madnessStart === null ? 'Не застосовується'
             : `${member.madnessStart} → ${member.madnessEnd} (${member.madnessDelta > 0 ? '+' : ''}${member.madnessDelta})`;

@@ -94,11 +94,12 @@ function calculateWeaponStats(item, bonuses = {}) {
 }
 function getCombatWeaponStats(item = getEquippedItem('weapon')) {
     const bonus = globalThis.PalataRehabRules?.bonuses(stats.rehabTraining);
+    const collection = globalThis.PalataOutfitAccess?.bonuses(stats.outfitAccess);
     const profile = calculateWeaponStats(item, {
         damage: stats.baseDamage + (bonus?.damage ?? 0),
-        miss: -(bonus?.accuracy ?? 0),
+        miss: -(bonus?.accuracy ?? 0) - (collection?.accuracy || 0) / 100,
     });
-    return { ...profile, critical: Math.min(1, profile.critical + (bonus?.critical ?? 0)) };
+    return { ...profile, flatDamage: collection?.damage || 0, critical: Math.min(1, profile.critical + (bonus?.critical ?? 0)) };
 }
 function weaponUpgradeOffer(item) {
     if (!item || !WEAPON_MODELS[weaponModelId(item)] || item.absolute) return null;

@@ -1,10 +1,10 @@
 /* Floor 09 combat. Provisional balance, no inventory, profile writes or loot. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root.PalataBossRaids || (typeof module === 'object' && module.exports ? require('./boss-raids') : null));
     root.PalataFloor09Combat = api;
     if (typeof module === 'object' && module.exports) module.exports = api;
-})(globalThis, function () {
+})(globalThis, function (raids) {
     'use strict';
 
     const brand = 'palata404-floor09-combat';
@@ -40,6 +40,7 @@
     }
     function profileValid(profile) {
         return object(profile) && finite(profile.damage, 0, 1000000)
+            && [undefined, 0, 5].includes(profile.flatDamage)
             && finite(profile.miss, 0, 1) && finite(profile.critical, 0, 1)
             && finite(profile.criticalMultiplier, 1, 10) && finite(profile.cooldown, 0.25, 60)
             && ((profile.capacity === undefined && profile.reload === undefined)
@@ -112,7 +113,7 @@
                 });
             }
         } else {
-            let damage = balance.enemies[actor.id].damage;
+            let damage = raids.scale(balance.enemies[actor.id].damage, state.tier, 'damage');
             const boosted = actor.id === 'fixator' && state.supportReady && bothAlive(state);
             if (boosted) damage = Math.round(damage * balance.supportMultiplier);
             if (actor.id === 'fixator') state.supportReady = false;
@@ -167,7 +168,7 @@
     }
 
     function stateValid(state) {
-        if (!object(state) || state.brand !== brand || state.version !== version || !textId(state.id)
+        if (!object(state) || ![undefined, 1, 2, 3].includes(state.tier) || state.brand !== brand || state.version !== version || !textId(state.id)
             || !Object.hasOwn(encounters, state.encounter) || !clock(state.startedAt) || !clock(state.now)
             || state.now < state.startedAt || !clock(state.phaseAt) || state.phaseAt > state.now || state.phaseAt < state.startedAt
             || !integer(state.cueSerial) || !integer(state.eventSerial)
@@ -195,7 +196,7 @@
         const expected = encounters[state.encounter];
         for (let index = 0; index < expected.length; index++) {
             const enemy = state.enemies[index], id = expected[index], spec = balance.enemies[id];
-            const maxHp = state.encounter === '912' ? spec.duoHp : spec.soloHp;
+            const maxHp = raids.scale(state.encounter === '912' ? spec.duoHp : spec.soloHp, state.tier, 'hp');
             if (!object(enemy) || enemy.id !== id || enemy.name !== spec.name || enemy.maxHp !== maxHp
                 || !integer(enemy.hp) || enemy.hp > maxHp) return false;
         }
@@ -260,17 +261,21 @@
             profile.capacity = options.profile.capacity;
             profile.reload = options.profile.reload;
         }
+        if (options.profile.flatDamage) profile.flatDamage = options.profile.flatDamage;
+        const tier = raids.tier(options.tier).id;
         const capacity = profile.capacity || 0;
         const padReady = options.preparation?.pad === true && encounters[encounter].includes('fixator');
         const tempoReady = options.preparation?.tempo === true && encounters[encounter].includes('metronome');
         return result(true, {
-            brand, version, id: options.id, encounter, startedAt: options.now, now: options.now,
+            brand, version, id: options.id, encounter, tier, startedAt: options.now, now: options.now,
             ...(padReady || tempoReady ? {preparation: {padReady, tempoReady}} : {}),
             player: { hp: options.hp, maxHp, armor: options.armor, profile, nextAttackAt: options.now,
                 ammo: capacity, maxAmmo: capacity, reloadingUntil: 0, turns: 0 },
-            enemies: encounters[encounter].map(id => ({ id, name: balance.enemies[id].name,
-                hp: balance.enemies[id][encounter === '912' ? 'duoHp' : 'soloHp'],
-                maxHp: balance.enemies[id][encounter === '912' ? 'duoHp' : 'soloHp'] })),
+            enemies: encounters[encounter].map(id => {
+                const spec = balance.enemies[id];
+                const hp = raids.scale(encounter === '912' ? spec.duoHp : spec.soloHp, tier, 'hp');
+                return { id, name: spec.name, hp, maxHp: hp };
+            }),
             phase: 'startup', phaseAt: options.now, nextCueAt: options.now + balance.startupMs,
             nextActor: encounters[encounter][0], cue: null, supportReady: false,
             cueSerial: 0, eventSerial: 0, events: [], outcome: null, result: null
@@ -286,7 +291,7 @@
     }
     function hitDamage(profile, hp, guarded, critical) {
         const impact = Math.round(profile.damage * (critical ? profile.criticalMultiplier : 1));
-        return Math.min(hp, guarded ? Math.round(impact * balance.guardMultiplier) : impact);
+        return Math.min(hp, (guarded ? Math.round(impact * balance.guardMultiplier) : impact) + (profile.flatDamage || 0));
     }
 
     function attack(raw, target, now, rolls = {}) {

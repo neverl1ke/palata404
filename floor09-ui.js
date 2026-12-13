@@ -100,6 +100,11 @@
     function selectMapRoom(state,id){
         const room=roomFor(state.view,id);
         if(!room)return;
+        const encounter=encounterRooms[id];
+        if(room.available&&state.view.mode==='trip'&&encounter){
+            if(!state.handlers.openEncounter?.(encounter))selectRoom(state,id);
+            return;
+        }
         if(!room.available||room.staffOnly||room.current){selectRoom(state,id);return;}
         state.selected=String(id);state.selectedGate=null;state.resetScroll=true;state.panel='room';
         if(act(state,'move:'+id))focusRoomTitle(state);
@@ -273,11 +278,11 @@
         const encounters=(Array.isArray(view.encounters)?view.encounters:[]).filter(encounter=>String(encounter.room)===String(selected?.id||view.room));
         for(const encounter of encounters){
             const card=node('section','floor09-encounter');card.dataset.floor09Encounter=text(encounter.id);card.append(node('h3','',encounter.name));
-            const ready=packageReady(view,encounter),isHere=String(encounter.room)===String(view.room),b=button('Почати зустріч',()=>state.handlers.startEncounter?.(encounter.id),{floor09StartEncounter:text(encounter.id)});
+            const ready=packageReady(view,encounter),isHere=String(encounter.room)===String(view.room),b=button('Відкрити досьє',()=>state.handlers.startEncounter?.(encounter.id),{floor09StartEncounter:text(encounter.id)});
             b.disabled=encounter.available!==true||!ready||!isHere||typeof state.handlers.startEncounter!=='function';card.append(b);
             const purse=view.firstPayouts?.[encounter.id];
             if(purse){
-                card.append(reason(view.clears?.[encounter.id]?'Повторна зустріч · без виплати досвіду й срібла.'
+                card.append(reason(view.clears?.[encounter.id]?'Виплату за повторну зустріч зазначено в досьє.'
                     :'Перша перемога: +'+purse.exp+' досвіду · +'+purse.silver+' срібла.','floor09-payout'));
             }
             if(isHere&&encounter.id==='duo'&&view.mode==='trip'&&view.commissions?.duo===3){
@@ -625,6 +630,7 @@
             if (report.message) state.result.append(node('p', '', report.message));
             const keyEvents = duo ? globalThis.buildFloor09KeyEvents?.(report.floor09KeyEvents) : null;
             if (keyEvents) state.result.append(keyEvents);
+            state.result.append(button('До досьє',()=>state.handlers.battleAction?.({type:'dossier'}),{floor09BattleAction:'dossier'}));
         }
         updateBattleClock(host,view);
         return state.root;

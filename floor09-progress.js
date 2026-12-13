@@ -373,12 +373,9 @@
         const first = !next.clears[id]; next.clears[id] = true;
         const archiveNote = id === 'duo' && !next.story.archiveRecorded;
         if (archiveNote) next.story.archiveRecorded = true;
-        const message = first && id === 'duo' ? 'Перемогу зафіксовано. Відкрито комплект «Бордо».'
-            : first ? 'Перемогу зафіксовано; підготовка й попередні перемоги збережені.'
-                : id === 'duo' ? 'Повторну перемогу зафіксовано. Одноразову відзнаку вже отримано.'
-                    : 'Повторну перемогу зафіксовано; підготовка й попередні перемоги збережені.';
-        return { ...response(true, next, message,
-            first && id === 'duo' ? 'burgundy' : undefined), ...(archiveNote ? { archiveNote: true } : {}),
+        const message = first ? 'Перемогу зафіксовано; підготовка й попередні перемоги збережені.'
+            : 'Повторну перемогу зафіксовано; підготовка й попередні перемоги збережені.';
+        return { ...response(true, next, message), ...(archiveNote ? { archiveNote: true } : {}),
             ...(id === 'duo' && first ? { invitation: knocksInvitation(next) } : {}) };
     }
 

@@ -57,7 +57,7 @@ test('locked cards remain inspectable and show a set state and source instead of
 });
 test('all eight source entries render without adding missing wearable IDs or writing profile state',()=>{
  const g=wardrobe();g.run("var outfitProfile=PalataOutfitAccess.normalize();PalataOutfitAccess.setProfileReader(()=>outfitProfile);wardrobeSlot='upperBody';wardrobeOutfitSourcesOpen=true;var catalogBefore=JSON.stringify(PAPER_DOLL_ITEMS);var sourcePanel={dataset:{},classList:{remove(){}},setAttribute(){},removeAttribute(){},querySelector(){return {addEventListener(){}}},innerHTML:''};");
- assert.equal(g.run('renderWardrobeOutfitSourcesDetail(sourcePanel)'),true);const html=g.run('sourcePanel.innerHTML');assert.equal((html.match(/<li data-outfit-set=/g)||[]).length,8);assert.match(html,/data-outfit-state="missing"/);assert.match(html,/data-outfit-set="olive" data-outfit-state="locked"/);assert.match(html,/data-outfit-set="burgundy" data-outfit-state="locked"/);assert.match(html,/білизняній/);assert.match(html,/909 → 906/);assert.match(html,/Степана/);assert.match(html,/9-му поверсі/);
+ assert.equal(g.run('renderWardrobeOutfitSourcesDetail(sourcePanel)'),true);const html=g.run('sourcePanel.innerHTML');assert.equal((html.match(/<li data-outfit-set=/g)||[]).length,8);assert.match(html,/data-outfit-state="missing"/);assert.match(html,/data-outfit-set="olive" data-outfit-state="locked"/);assert.match(html,/data-outfit-set="burgundy" data-outfit-state="locked"/);assert.match(html,/білизняній/);assert.match(html,/909 → 906/);assert.match(html,/Степана/);assert.match(html,/Клари в Трипі/);assert.match(html,/Шкода \+5 після множників/);
  assert.equal(g.run('JSON.stringify(PAPER_DOLL_ITEMS)'),g.run('catalogBefore'));assert.equal(g.storage.size,0);
 });
 test('floor nine rewards unlock only approved pieces and reject repeat grants',()=>{
@@ -70,7 +70,8 @@ test('floor nine rewards unlock only approved pieces and reject repeat grants',(
  assert.equal(g.run("PalataOutfitAccess.item('gear-olive-shirt')"),null);
  assert.equal(g.run("PalataOutfitAccess.item('gear-olive-pants')"),null);
  assert.equal(g.run("PalataOutfitAccess.item('gear-burgundy-shirt').available"),false);
- g.run("outfitProfile=PalataOutfitAccess.grant(outfitProfile,'burgundy','floor09-duo')");
+ assert.equal(g.run("PalataOutfitAccess.grant(outfitProfile,'burgundy','floor09-duo')"),null);
+ g.run("outfitProfile=PalataOutfitAccess.normalize({unlocked:['burgundy','olive']})");
  for(const id of ['shirt','pants','sneakers']){
   assert.equal(g.run(`PalataOutfitAccess.item('gear-burgundy-${id}').available`),true);
  }

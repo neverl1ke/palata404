@@ -290,8 +290,6 @@ stats.baseDamage = Number.isSafeInteger(stats.baseDamage) && stats.baseDamage >=
 stats.baseArmor = Number.isSafeInteger(stats.baseArmor) && stats.baseArmor >= 0
     ? stats.baseArmor
     : Math.max(DEFAULT_STATS.armor, stats.armor - equippedArmorBonus);
-recalculateEquipmentStats();
-
 if (globalThis.PalataOutfitAccess) {
     const previousProfile = savedStats !== DEFAULT_STATS || [
         'palata404_stats', 'palata404_inventory', 'palata404_equipped', 'palata404_paper_doll',
@@ -300,8 +298,10 @@ if (globalThis.PalataOutfitAccess) {
         'palata404_floor10_reward:' + encodeURIComponent(raidArchiveOwnerId)
     ].some(key => safeStorageGet(key) !== null);
     if (!previousProfile) stats.outfitAccess = PalataOutfitAccess.normalize();
+    PalataOutfitAccess.applyVitals(stats);
     PalataOutfitAccess.setProfileReader(() => stats.outfitAccess);
 }
+recalculateEquipmentStats();
 
 initializeWeaponCatalog();
 let paperDollState = loadPaperDollState({ gender, face: currentFace, hair: currentHair });
@@ -349,7 +349,8 @@ function getEquippedItem(slot) {
 }
 
 function recalculateEquipmentStats() {
-    stats.damage = getCombatWeaponStats().damage;
+    const profile = getCombatWeaponStats();
+    stats.damage = profile.damage + profile.flatDamage;
     stats.armor = stats.baseArmor + (getEquippedItem('helmet')?.armorBonus || 0)
         + (getEquippedItem('armor')?.armorBonus || 0);
 }
@@ -448,6 +449,14 @@ function normalizeStats(savedStats) {
     if (savedStats && Object.hasOwn(savedStats, 'outfitAccess')) {
         normalized.outfitAccess = globalThis.PalataOutfitAccess
             ? PalataOutfitAccess.normalize(savedStats.outfitAccess) : savedStats.outfitAccess;
+    }
+    if (savedStats?.bossRaids) normalized.bossRaids = PalataBossRaids.clean(savedStats.bossRaids);
+    if (savedStats?.collectionVitals) normalized.collectionVitals = {
+        maxHp: savedStats.collectionVitals.maxHp === 2 ? 2 : 0,
+        maxEnergy: savedStats.collectionVitals.maxEnergy === 1 ? 1 : 0
+    };
+    if (savedStats && savedStats !== DEFAULT_STATS && typeof savedStats === 'object') {
+        globalThis.PalataOutfitAccess?.applyVitals(normalized);
     }
     if (savedStats?.quarantineCleared === true) normalized.quarantineCleared = true;
     return normalized;
@@ -1789,7 +1798,7 @@ function stopBattleTimers() {
     if (hadCounters && isBattleActive && !currentBattleSession?.finished) notifyBossCounterState();
 }
 
-function startBossFight(bossKey, quarantine = false) {
+function startBossFight(bossKey, quarantine = false, tier = 1) {
     if (wardrobeSession) { showCustomToast('Сначала примените или отмените примерку.'); return; }
     const boss = getBossDefinition(bossKey);
     if (!boss) return;
@@ -1811,8 +1820,8 @@ function startBossFight(bossKey, quarantine = false) {
     if (closeOtherModals(['nurse-battle-modal']) === false) return;
     stopBattleTimers();
     currentBossKey = bossKey;
-    bossCurrentHp = boss.hp;
-    bossMaxHp = boss.hp;
+    bossMaxHp = PalataBossRaids.scale(boss.hp, tier, 'hp');
+    bossCurrentHp = bossMaxHp;
 
     // Динамическая подгрузка картинки, фона, имени и аватарки босса
     const spriteElem = document.getElementById('nurse-boss-sprite');
@@ -1850,6 +1859,7 @@ function startBossFight(bossKey, quarantine = false) {
         }
     });
     beginBattleMetrics(bossKey);
+    currentBattleSession.tier = tier;
     if (quarantine === true && bossKey === 'nurse' && hasClaraVictory()) currentBattleSession.quarantine = true;
     const specialization = globalThis.PalataCombatSpecialization?.create(chosenCombatSpecialization());
     if (specialization) currentBattleSession.specialization = specialization;
@@ -2165,12 +2175,13 @@ function resolveBossCounter(triggerId, entry) {
         updateRaidTimerTick();
         if (!isBattleActive) return false;
         const activeBoss = bossesDatabase[currentBossKey];
+        const bossDamage = PalataBossRaids.scale(activeBoss.damage, session.tier, 'damage');
         const player = raidMembers.find(member => member.isPlayer);
         if (entry.targetId && entry.targetId !== player.id) {
             const ally = raidMembers.find(member => member.id === entry.targetId);
             // An already announced attack never transfers to a different survivor.
             if (!ally?.called || !ally.active || ally.hp <= 0) return false;
-            const damage = Math.min(ally.hp, activeBoss.damage);
+            const damage = Math.min(ally.hp, bossDamage);
             if (!recordBattleEvent(`${triggerId}:counter`, ally, { damageTaken: damage })) return false;
             ally.hp -= damage;
             if (ally.hp === 0) ally.active = false;
@@ -2184,7 +2195,7 @@ function resolveBossCounter(triggerId, entry) {
         const warned = specialization?.id === 'bulwark' && specialization.warning?.triggerId === triggerId;
         const guarded = warned && specialization.warning.dueAt === entry.dueAt
             && specialization.phase === 'armed' && currentBossKey === 'nurse';
-        const baseCounter = Math.max(1, Math.ceil(activeBoss.damage * 100 / (100 + stats.armor)));
+        const baseCounter = Math.max(1, Math.ceil(bossDamage * 100 / (100 + stats.armor)));
         const reloading = (battleWeaponSlot === 'ranged' ? weaponReloadEndsAt : battleWeaponSlots?.ranged?.reloadAt) > Date.now();
         const counter = specialization ? PalataCombatSpecialization.trainedCounter(baseCounter,
             trainingBonuses(specialization.id), guarded, reloading, stats.hp * 2 <= stats.maxHp) : baseCounter;
@@ -2293,7 +2304,8 @@ function performCombatAttack(event, interceptProfile = null) {
     }) : weapon;
     const hit = Math.random() >= attackProfile.miss;
     const critical = hit && Math.random() < attackProfile.critical;
-    const dmg = hit ? Math.min(bossCurrentHp, Math.round(attackProfile.damage * (critical ? attackProfile.criticalMultiplier : 1))) : 0;
+    const dmg = hit ? Math.min(bossCurrentHp, PalataBossRaids.damage(attackProfile.damage, critical ? attackProfile.criticalMultiplier : 1,
+        attackProfile.flatDamage ?? globalThis.PalataOutfitAccess?.bonuses(stats.outfitAccess).damage ?? 0)) : 0;
     const player = raidMembers.find(member => member.isPlayer);
     const before = aimed || interceptProfile ? snapshotSpecializedStrike(player) : null;
     const attackId = nextBattleEventId('attack');
@@ -2355,7 +2367,21 @@ function handleVictory() {
     }
     const activeBoss = bossesDatabase[currentBattleSession.bossKey];
     if (!activeBoss) return;
+    const bossId = currentBattleSession.bossKey;
+    const tier = currentBattleSession.tier || 1;
+    const progress = bossRaidProgress(bossId);
+    const missing = bossRaidCollection(bossId)?.parts.filter(part => !part.owned) || [];
+    const { next, item } = PalataBossRaids.record(progress, tier, missing,
+        () => PalataBossRaids.rollForRaid(currentBattleSession.id));
     const result = buildBattleResult(activeBoss);
+    if (item) {
+        const collection = bossRaidCollection(bossId);
+        stats.outfitAccess = PalataOutfitAccess.awardPiece(stats.outfitAccess, item.id);
+        PalataOutfitAccess.applyVitals(stats);
+        recalculateEquipmentStats();
+        result.extraRewards.push({ type: 'collection', name: `${item.name} · «${collection.label}»`, icon: 'shield', granted: true });
+    }
+    stats.bossRaids = { ...stats.bossRaids, [bossId]: next };
     processStaffRaid(result);
     currentBattleSession.finished = true;
     isBattleActive = false;
@@ -2374,7 +2400,7 @@ function handleVictory() {
     stats.experimentalComponents += materials.experimentalComponents || 0;
     // Keep level-up notifications after the durable reward write.
     const reachedLevels = addExperience(result.payout.exp, false);
-    if (activeBoss.questItem && result.extraRewards[0]?.granted) {
+    if (activeBoss.questItem && result.extraRewards.some(reward => reward.type === 'item' && reward.granted)) {
         inventory.push({ ...activeBoss.questItem, count: 1 });
     }
     lastBattleResult = result;
@@ -2392,7 +2418,12 @@ function victoryContinueToMap() {
 
 function victoryRestartFight() {
     document.getElementById('nurse-victory-modal').classList.add('hidden');
-    startBossFight(lastBattleResult?.boss.id || currentBossKey);
+    if (pendingBattleReward && !saveGameProgress()) {
+        openLastBattleResult();
+        return;
+    }
+    toggleMapModal(true);
+    openBossDossier(lastBattleResult?.boss.id || currentBossKey);
 }
 
 function updateBattleMedkitCounts() {

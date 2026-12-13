@@ -59,6 +59,7 @@
 <link rel="stylesheet" href="ui-text-alignment.css?v=6af4c26bd9f2">
 <link rel="stylesheet" href="quest-journal.css?v=fdf074c70c99">
 <link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
+<link rel="stylesheet" href="boss-dossier-ui.css?v=4a69b9b3cea0">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -413,14 +414,15 @@
     <script src="document-system.js?v=cea1d2279df9" defer></script>
     <script src="icons.js?v=f93e77809f1a" defer></script>
     <script src="staff-archive-data.js?v=cd6869218ff9" defer></script>
-    <script src="battle-results.js?v=6afde46e673b" defer></script>
+    <script src="battle-results.js?v=4b50159958b4" defer></script>
     <script src="quarantine-archive-ui.js?v=efbeb2c433a5" defer></script>
     <script src="raid-archive.js?v=33ef09a46451" defer></script>
     <script src="staff-archive.js?v=d68146a370fb" defer></script>
     <script src="paper-doll-data.js?v=f1ac22411716" defer></script>
     <script src="pajama-data.js?v=81a42939798e" defer></script>
     <script src="underarmor-data.js?v=6be99ecf60f8" defer></script>
-    <script src="outfit-access.js?v=54cba3f61f9e" defer></script>
+    <script src="boss-raids.js?v=7cd72b7964ab" defer></script>
+    <script src="outfit-access.js?v=e773a1780735" defer></script>
     <script src="combat-specialization.js?v=e44a1bc83ad4" defer></script>
     <script src="equipment-data.js?v=d5e6a400feb0" defer></script>
     <script src="outline-manifest.js?v=d3136a12e18c" defer></script>
@@ -432,13 +434,13 @@
     <script src="male-hair-fit.js?v=bf7735c664ca" defer></script>
     <script src="paper-doll.js?v=259d7a367ea0" defer></script>
     <script src="rehab-training.js?v=2852c59b87f4" defer></script>
-    <script src="weapon-system.js?v=56d598b2b8fa" defer></script>
+    <script src="weapon-system.js?v=6340f7a4747f" defer></script>
     <script src="weapon-runtime.js?v=5fc37ca802b2" defer></script>
     <script src="appearance-icons.js?v=c2c6cfbc83f8" defer></script>
-    <script src="wardrobe.js?v=a5d37eece591" defer></script>
+    <script src="wardrobe.js?v=685f67fec37c" defer></script>
     <script src="wardrobe-tablet.js?v=624e576b474d" defer></script>
     <script src="wardrobe-archive.js?v=bea168a4f509" defer></script>
-    <script src="script.js?v=0d313b1c5ecc" defer></script>
+    <script src="script.js?v=f8ca86f24284" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">
@@ -631,7 +633,7 @@
         </div>
         <footer class="report-actions victory-summary-actions">
             <button class="report-button" type="button" onclick="victoryContinueToMap()"><img class="game-icon" src="assets/icons/map.svg" alt="" aria-hidden="true" width="64" height="64">Повернутися на карту</button>
-            <button class="report-button report-button-secondary" type="button" onclick="victoryRestartFight()"><img class="game-icon" src="assets/icons/repeat.svg" alt="" aria-hidden="true" width="64" height="64">Повторити бій</button>
+            <button class="report-button report-button-secondary" type="button" onclick="victoryRestartFight()"><img class="game-icon" src="assets/icons/repeat.svg" alt="" aria-hidden="true" width="64" height="64">До досьє</button>
         </footer>
     </article>
 </div>
@@ -651,6 +653,7 @@
             <div><dt>Код особової справи</dt><dd id="victory-case-code"></dd></div>
             <div><dt>ID об'єкта</dt><dd id="victory-boss-id"></dd></div>
             <div class="report-name-field"><dt>Обстежений об'єкт</dt><dd id="victory-boss-name"></dd></div>
+            <div hidden><dt>Складність</dt><dd id="victory-difficulty"></dd></div>
             <div><dt>Статус</dt><dd id="victory-status"></dd></div>
         </dl>
         <div id="victory-floor09-key-events" hidden></div>
@@ -776,12 +779,12 @@
 <script src="scene-loading.js?v=b4bd103b7146" defer></script>
 <script src="quest-job-model.js?v=99497dd769f5" defer></script>
 <script src="floor09-commissions.js?v=03cbbcf699fc" defer></script>
-<script src="floor09-progress.js?v=3fc71e3d9762" defer></script>
-<script src="floor09-combat.js?v=021f1330e049" defer></script>
+<script src="floor09-progress.js?v=7e6e3e3ef6aa" defer></script>
+<script src="floor09-combat.js?v=b72979863749" defer></script>
 <script src="floor09-report-events.js?v=a5748b141acb" defer></script>
 <script src="floor09-story-ui.js?v=4730a6bf5c45" defer></script>
 <script src="floor09-map.js?v=e4511cb21c74" defer></script>
-<script src="floor09-ui.js?v=cf41faee8a19" defer></script>
+<script src="floor09-ui.js?v=57e8b9217a2a" defer></script>
 <script src="quest-engine.js?v=459ad854ae3b" defer></script>
 <script src="quest-art.js?v=e78b6ada8a7c" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
@@ -807,7 +810,8 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=480dc2641591" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=a2589b35ba3d" defer></script>
+<script src="boss-dossier-ui.js?v=debfc3c8750d" defer></script>
+<script src="quest-prototype.js?v=434b2589cf9e" defer></script>
 <script src="raid-hud.js?v=3413a2ae8cdc" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">

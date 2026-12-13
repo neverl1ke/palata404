@@ -91,6 +91,7 @@ function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = n
     vm.runInContext('Math.random=()=>0.5;', context);
     vm.runInContext(fs.readFileSync(path.join(root, 'icons.js'), 'utf8'), context, { filename: 'icons.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'staff-archive-data.js'), 'utf8'), context, { filename: 'staff-archive-data.js' });
+    vm.runInContext(fs.readFileSync(path.join(root, 'boss-raids.js'), 'utf8'), context, { filename: 'boss-raids.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'battle-results.js'), 'utf8'), context, { filename: 'battle-results.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'raid-archive.js'), 'utf8'), context, { filename: 'raid-archive.js' });
     vm.runInContext(fs.readFileSync(path.join(root, 'staff-archive.js'), 'utf8'), context, { filename: 'staff-archive.js' });
@@ -231,7 +232,7 @@ test('the first quarantine stamp recovers with the existing reward and stays uni
     const g = game({ palata404_stats: '{"nextLvlExp":1000}' });
     g.run('stats.baseDamage=300; recalculateEquipmentStats(); startBossFight("nurse"); performPlayerAttack();');
     assert.equal(g.run('lastBattleResult.quarantineStamp'), undefined);
-    const payout = g.run('JSON.stringify(lastBattleResult.payout)');
+    const payout = JSON.stringify({baseExp:10,baseSilver:6,bonusExp:0,bonusSilver:0,exp:10,silver:6});
     const silver = g.run('stats.silver');
     g.advance(1);
     g.run('startBossFight("nurse", true);');
@@ -489,8 +490,8 @@ test('summary and repeated detailed views preserve every result and never mutate
     assert.equal(g.run('JSON.stringify({stats,inventory,bossKillsCount,lastBattleResult})'), before);
     assert.deepEqual([...g.storage], saves);
     assert.equal(g.elements.get('victory-report-id').textContent, g.run('lastBattleResult.battleId'));
-    g.run('victoryRestartFight(); performPlayerAttack();');
-    assert.match(g.elements.get('victory-summary-items').innerHTML, /Вже в інвентарі:/);
+    g.run('startBossFight("doctor"); performPlayerAttack();');
+    assert.match(g.elements.get('victory-summary-items').innerHTML, /Нових предметів немає/);
     assert.doesNotMatch(g.elements.get('victory-summary-items').innerHTML, /Отримано:/);
     assert.equal(g.run('inventory.filter(i=>i.category==="quest").length'), 1);
 });
@@ -562,7 +563,7 @@ test('clearing requires UI confirmation, retains resources and does not replay o
     assert.equal(g.run('readRaidArchive().length'),0);
     assert.equal(game(Object.fromEntries(g.storage)).run('readRaidArchive().length'),0);
     // A genuinely new raid is retained even when the clock has not advanced.
-    g.run('victoryRestartFight(); performPlayerAttack();');
+    g.run('startBossFight("nurse"); performPlayerAttack();');
     assert.equal(g.run('readRaidArchive().length'),1);
     assert.equal(g.run('inventory.filter(i=>i.category==="quest").length'),1);
 });

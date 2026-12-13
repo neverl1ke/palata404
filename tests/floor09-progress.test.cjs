@@ -132,8 +132,8 @@ test('distinct solo victories are validated against mode, exact room and access 
     const b = win(prepareB(prepareA(a.state)), 'metronome', '906'); assert.equal(b.reward, undefined);
     assert.deepEqual(b.state.clears, { fixator: true, metronome: true, duo: false });
 });
-test('the first valid duo victory awards burgundy exactly once across visits, mode changes and reload', () => {
-    const first = win(openB(), 'duo', '912'); assert.equal(first.reward, 'burgundy');
+test('duo victories preserve story and archive markers without issuing a costume', () => {
+    const first = win(openB(), 'duo', '912'); assert.equal(first.reward, undefined);
     assert.deepEqual(first.state.clears, { fixator: true, metronome: true, duo: true });
     let s = F.restore(clone(first.state)); s = F.reconcileMode(s, 'patient').state;
     s = at(s, '901'); s = F.leave(s, 'patient').state; s = F.enter(s, 'trip').state;
@@ -257,8 +257,8 @@ test('optional discoveries do not alter gates, encounter requirements, preparati
     for (const [id, room] of [['fixator','903'],['metronome','906'],['duo','912']]) {
         assert.deepEqual(F.encounterAvailable(at(withStory, room), 'trip', id), F.encounterAvailable(at(base, room), 'trip', id));
     }
-    assert.equal(win(base, 'duo', '912').reward, 'burgundy');
-    assert.equal(win(withStory, 'duo', '912').reward, 'burgundy');
+    assert.equal(win(base, 'duo', '912').reward, undefined);
+    assert.equal(win(withStory, 'duo', '912').reward, undefined);
 });
 test('prelude is persisted only at an eligible actual duo start, independent of both findings', () => {
     for (const [state, mode] of [[entered(),'trip'],[at(entered(),'912'),'patient'],[at(entered(),'912'),'trip'],[openB(),'trip']]) {
@@ -274,7 +274,7 @@ test('prelude is persisted only at an eligible actual duo start, independent of 
 });
 test('duo archive marker is awarded independently once, including an older already-cleared profile', () => {
     const fresh = win(openB(), 'duo', '912');
-    assert.equal(fresh.archiveNote, true); assert.equal(fresh.reward, 'burgundy');
+    assert.equal(fresh.archiveNote, true); assert.equal(fresh.reward, undefined);
     assert.equal(fresh.state.story.archiveRecorded, true); assert.equal(fresh.state.story.preludeSeen, false);
     const repeat = F.recordWin(F.restore(clone(fresh.state)), 'trip', 'duo');
     assert.equal(repeat.archiveNote, undefined); assert.equal(repeat.reward, undefined);

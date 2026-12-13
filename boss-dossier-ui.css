@@ -1,0 +1,84 @@
+.boss-dossier {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(920px, 94vw);
+    max-height: 94dvh;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #7f7055;
+    border-radius: 6px;
+    background: linear-gradient(#ede5d2e8, #d8c9ace8), url("assets/ui/boss-dossiers/plate-0.webp") center / cover;
+    box-shadow: 0 18px 70px #0c0a08bb;
+    color: #292318;
+    font: 16px/1.35 system-ui, sans-serif;
+}
+.boss-dossier[open] { display: flex; flex-direction: column; }
+.boss-dossier::backdrop { background: #171612aa; }
+.boss-dossier h2,.boss-dossier h3,.boss-dossier p,.boss-dossier dl,.boss-dossier dd { margin: 0; }
+.boss-dossier-header,.boss-dossier-footer {
+    display: flex; align-items: center; gap: 14px; padding: 11px 20px;
+    border-bottom: 1px solid #95826465;
+    background: #efe6d1;
+}
+.boss-dossier-emblem { width: 46px; height: 46px; object-fit: contain; }
+.boss-dossier-heading { flex: 1; min-width: 0; }
+.boss-dossier-heading p { font: 700 .72em/1.4 monospace; letter-spacing: .08em; }
+.boss-dossier-heading h2 { font-size: 1.5em; }
+.boss-dossier button { color: inherit; font: inherit; cursor: pointer; }
+.boss-dossier button:focus-visible { outline: 3px solid #e9c784; outline-offset: -4px; box-shadow: 0 0 0 2px #332718; }
+.boss-dossier-close { width: 44px; height: 44px; background: #e3d7bd; border: 1px solid #897859; border-radius: 4px; }
+.boss-dossier-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    grid-template-columns: minmax(190px, .85fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    gap: 10px 16px;
+    padding: 14px 20px;
+}
+.boss-dossier-file { grid-row: 1 / 3; align-self: start; }
+.boss-dossier-photo {
+    display: block; width: min(100%, 239px); height: clamp(100px, 26dvh, 192px); object-fit: contain;
+    border: 5px solid #f3ead6; box-shadow: 0 2px 6px #51453260; background: #3c3b31; margin-bottom: 10px;
+}
+.boss-dossier-lore { display: grid; gap: 6px; }
+.boss-dossier-wins,.boss-dossier-stats-title,.boss-dossier-loot h3 { font-weight: 700; }
+.boss-dossier-folders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.boss-dossier .boss-dossier-folder {
+    display: grid; min-height: 80px; gap: 1px; justify-items: start; align-content: end;
+    background: linear-gradient(transparent, #221a13ca), var(--folder-art) center / cover;
+    color: #fff5df; border: 2px solid #665c4a; border-radius: 6px; padding: 6px 8px; text-align: left;
+    text-shadow: 0 1px 3px #120d08;
+}
+.boss-dossier-folder[data-boss-tier="1"] { --folder-art: url("assets/ui/boss-dossiers/plate-1.webp"); }
+.boss-dossier-folder[data-boss-tier="2"] { --folder-art: url("assets/ui/boss-dossiers/plate-2.webp"); }
+.boss-dossier-folder[data-boss-tier="3"] { --folder-art: url("assets/ui/boss-dossiers/plate-3.webp"); }
+.boss-dossier .boss-dossier-folder[aria-pressed="true"] { border-color: #2e2517; box-shadow: 0 0 0 2px #ab8452; }
+.boss-dossier-roman { font: 700 .82em monospace; }
+.boss-dossier-folder small { font-size: .74em; line-height: 1.15; min-height: 1.2em; }
+.boss-dossier-selected { grid-column: 2; background: #f6efddbf; border: 1px solid #95826465; border-radius: 4px; padding: 9px 12px; }
+.boss-dossier-stats-title,.boss-dossier-loot h3 { font-size: 1.03em; }
+.boss-dossier-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px 0; }
+.boss-dossier-facts div { padding: 4px 6px; background: #d9c9ab83; }
+.boss-dossier-facts dt,.boss-dossier-fixed { font-size: .81em; }
+.boss-dossier-facts dd { font-size: 1.2em; font-weight: 800; }
+.boss-dossier-loot { border-top: 1px solid #ac997a; margin-top: 6px; padding-top: 5px; }
+.boss-dossier-chance { font-size: .88em; }
+.boss-dossier-parts { display: flex; gap: 6px 13px; flex-wrap: wrap; padding: 0; margin: 4px 0; list-style: none; }
+.boss-dossier-parts li[data-owned="true"] { color: #33472e; font-weight: 750; }
+.boss-dossier-footer { justify-content: flex-end; border-bottom: 0; border-top: 1px solid #95826465; }
+.boss-dossier-start-note { font-size: .83em; }
+.boss-dossier .boss-dossier-start { background: #383b2e; color: #fff4dc; border: 1px solid #191d15; border-radius: 4px; padding: 9px 18px; font-weight: 750; min-height: 44px; }
+.boss-dossier .boss-dossier-start:disabled { background: #d9cdb3; color: #52493a; cursor: default; border-color: #928468; }
+
+html[data-touch-ui="true"] .boss-dossier { width: 94vw; font-size: 25px; }
+html[data-touch-ui="true"] .boss-dossier-body { grid-template-columns: minmax(230px, .72fr) minmax(0, 2fr); padding-block: 9px; }
+html[data-touch-ui="true"] .boss-dossier-header,
+html[data-touch-ui="true"] .boss-dossier-footer { padding-block: 5px; }
+html[data-touch-ui="true"] .boss-dossier-close,
+html[data-touch-ui="true"] .boss-dossier-start,
+html[data-touch-ui="true"] .boss-dossier-folder { min-height: 100px; }
+html[data-touch-ui="true"] .boss-dossier-close { width: 100px; }
