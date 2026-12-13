@@ -54,9 +54,11 @@
         const collection = view.collection;
         const loot = node('section', 'boss-dossier-loot');
         const heading = node('div', 'boss-dossier-loot-heading');
-        heading.append(node('h3', '', collection ? `«${collection.label}» · ${collection.count}/3` : 'Здобич'),
-            node('span', 'boss-dossier-wins', 'Нейтралізації · ' + view.progress.wins));
-        loot.append(heading);
+        heading.append(node('h3', '', 'Речові докази'));
+        if (collection) heading.append(node('span', 'boss-dossier-collection', `«${collection.label}» · ${collection.count}/3`));
+        heading.append(node('span', 'boss-dossier-wins', 'Нейтралізації · ' + view.progress.wins));
+        const tray = node('div', 'boss-dossier-evidence');
+        loot.append(heading, tray);
         if (collection) {
             const pieces = node('ul', 'boss-dossier-parts');
             for (const part of collection.parts) {
@@ -83,7 +85,7 @@
                 row.append(caption);
                 pieces.append(row);
             }
-            loot.append(pieces);
+            tray.append(pieces);
         }
         const chance = node('p', 'boss-dossier-chance');
         chance.setAttribute('aria-live', 'polite');
@@ -94,7 +96,7 @@
             details.append(node('p', 'boss-dossier-key',
                 view.key.owned ? '✓ ' + view.key.name : view.key.name + ' · за першу перемогу'));
         }
-        loot.append(details);
+        tray.append(details);
         return { loot, chance, missing: collection?.parts.some(part => !part.owned) };
     }
 
@@ -146,9 +148,7 @@
         photo.alt = view.name;
         photo.draggable = false;
         portrait.append(photo);
-        const stamp = node('span', 'boss-dossier-stamp', 'Архівна копія');
-        const note = node('p', 'boss-dossier-handwriting', 'Звірено з журналом');
-        file.append(portrait, node('p', 'boss-dossier-lore', view.lore), stamp, note);
+        file.append(portrait, node('p', 'boss-dossier-lore', view.lore));
 
         const data = node('section', 'boss-dossier-data');
         const folders = node('div', 'boss-dossier-folders');
@@ -157,8 +157,9 @@
         const selected = node('section', 'boss-dossier-selected');
         selected.setAttribute('aria-live', 'polite');
         const { loot, chance, missing } = buildLoot(view);
-        data.append(folders, selected, loot);
-        sheet.append(letterhead, file, data);
+        const note = node('p', 'boss-dossier-handwriting', 'Звірено з журналом');
+        data.append(letterhead, folders, selected, loot, note);
+        sheet.append(file, data);
         body.append(sheet);
 
         const footer = node('footer', 'boss-dossier-footer');
@@ -198,7 +199,8 @@
             folderButtons.forEach(({ control, status, locked, cleared }, index) => {
                 const active = index + 1 === model.id;
                 control.setAttribute('aria-pressed', String(active));
-                status.textContent = locked ? 'Закрита' : active ? 'Вибрана' : cleared ? 'Пройдена' : 'Доступна';
+                status.textContent = locked ? 'Після перемоги на ' + romans[index - 1]
+                    : active ? 'Вибрана' : cleared ? 'Пройдена' : 'Доступна';
             });
             begin.disabled = locked;
             startNote.textContent = locked ? 'Для доступу переможіть на складності ' + romans[model.id - 2] + '.' : '';
