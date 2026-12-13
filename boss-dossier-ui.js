@@ -13,6 +13,91 @@
         el.addEventListener('click', action);
         return el;
     };
+
+    function dossierStats(view, tier, first) {
+        const damage = enemy => PalataBossRaids.scale(enemy.damage, tier, 'damage');
+        const health = enemy => PalataBossRaids.scale(enemy.hp, tier, 'hp');
+        const [exp, silver] = first ? view.first : view.repeat;
+        const summary = node('div', 'boss-dossier-summary');
+        const facts = node('dl', 'boss-dossier-facts');
+        const payout = [['XP', exp], ['Срібло', silver]];
+        if (view.enemies.length === 1) {
+            const [enemy] = view.enemies;
+            payout.unshift(['HP', health(enemy)], ['Шкода', damage(enemy)]);
+        } else {
+            const table = node('table', 'boss-dossier-enemies');
+            table.setAttribute('aria-label', 'Характеристики учасників дуету');
+            const head = table.createTHead().insertRow();
+            for (const label of ['Об’єкт', 'HP', 'Шкода']) {
+                const cell = node('th', '', label);
+                cell.scope = 'col';
+                head.append(cell);
+            }
+            const rows = table.createTBody();
+            for (const enemy of view.enemies) {
+                const name = node('th', '', enemy.name);
+                name.scope = 'row';
+                rows.insertRow().append(name, node('td', '', health(enemy)), node('td', '', damage(enemy)));
+            }
+            summary.append(table);
+        }
+        for (const [label, value] of payout) {
+            const fact = node('div');
+            fact.append(node('dt', '', label), node('dd', '', value));
+            facts.append(fact);
+        }
+        summary.append(facts);
+        return summary;
+    }
+
+    function buildLoot(view) {
+        const collection = view.collection;
+        const loot = node('section', 'boss-dossier-loot');
+        const heading = node('div', 'boss-dossier-loot-heading');
+        heading.append(node('h3', '', collection ? `«${collection.label}» · ${collection.count}/3` : 'Здобич'),
+            node('span', 'boss-dossier-wins', 'Нейтралізації · ' + view.progress.wins));
+        loot.append(heading);
+        if (collection) {
+            const pieces = node('ul', 'boss-dossier-parts');
+            for (const part of collection.parts) {
+                const row = node('li', 'boss-dossier-item');
+                row.dataset.owned = String(part.owned);
+                row.setAttribute('aria-label', part.name + ' · ' + (part.owned ? 'отримано' : 'ще не отримано'));
+                const item = PAPER_DOLL_ITEMS.find(({ id }) => id === part.id);
+                const source = item && wardrobeItemImage(item);
+                if (source) {
+                    row.dataset.slot = item.slot;
+                    const image = node('img', 'boss-dossier-item-art');
+                    image.src = source;
+                    image.alt = '';
+                    image.draggable = false;
+                    row.append(image);
+                }
+                const caption = node('div', 'boss-dossier-item-caption');
+                caption.append(node('span', '', part.name));
+                if (part.owned) {
+                    const check = node('span', 'boss-dossier-check', '✓');
+                    check.setAttribute('aria-hidden', 'true');
+                    caption.append(check);
+                }
+                row.append(caption);
+                pieces.append(row);
+            }
+            loot.append(pieces);
+        }
+        const chance = node('p', 'boss-dossier-chance');
+        chance.setAttribute('aria-live', 'polite');
+        const details = node('div', 'boss-dossier-loot-details');
+        details.append(chance);
+        if (collection) details.append(node('p', '', collection.bonus + ' за 3/3'));
+        if (view.key && (view.key.owned || view.progress.wins === 0)) {
+            details.append(node('p', 'boss-dossier-key',
+                view.key.owned ? '✓ ' + view.key.name : view.key.name + ' · за першу перемогу'));
+        }
+        loot.append(details);
+        return { loot, chance, missing: collection?.parts.some(part => !part.owned) };
+    }
+
     let dialog;
     function open(view, start) {
         if (dialog?.open) return false;
@@ -35,38 +120,59 @@
             if (dialog === surface) dialog = null;
             if (previous?.getClientRects().length) previous.focus({ preventScroll: true });
         });
+
         const header = node('header', 'boss-dossier-header');
-        const emblem = node('img', 'boss-dossier-emblem');
-        emblem.src = 'assets/ui/wardrobe/requested-header-emblem.webp'; emblem.alt = '';
-        const title = node('div', 'boss-dossier-heading');
-        const name = node('h2', '', view.name); name.id = 'boss-dossier-title';
-        title.append(node('p', '', 'АРХІВ РЕЙДІВ · СПРАВА ' + view.code), name);
+        const folio = node('div', 'boss-dossier-folio', 'Особова справа № ' + view.code);
         const exit = button('boss-dossier-close', '×', close);
         exit.setAttribute('aria-label', 'Закрити досьє');
-        header.append(emblem, title, exit);
+        header.append(folio, exit);
 
         const body = node('div', 'boss-dossier-body');
+        const sheet = node('div', 'boss-dossier-sheet');
+        const letterhead = node('div', 'boss-dossier-letterhead');
+        const emblem = node('img', 'boss-dossier-emblem');
+        emblem.src = 'assets/ui/wardrobe/requested-header-emblem.webp';
+        emblem.alt = '';
+        const title = node('div', 'boss-dossier-heading');
+        const name = node('h2', '', view.name);
+        name.id = 'boss-dossier-title';
+        title.append(node('p', '', 'Архів лікарні №404'), name);
+        letterhead.append(emblem, title);
+
         const file = node('section', 'boss-dossier-file');
+        const portrait = node('figure', 'boss-dossier-mount');
         const photo = node('img', 'boss-dossier-photo');
-        photo.src = view.photo; photo.alt = view.name;
-        const lore = node('div', 'boss-dossier-lore');
-        lore.append(node('p', '', view.lore),
-            node('p', 'boss-dossier-wins', 'Тимчасові нейтралізації · ' + view.progress.wins));
-        file.append(photo, lore);
+        photo.src = view.photo;
+        photo.alt = view.name;
+        photo.draggable = false;
+        portrait.append(photo);
+        const stamp = node('span', 'boss-dossier-stamp', 'Архівна копія');
+        const note = node('p', 'boss-dossier-handwriting', 'Звірено з журналом');
+        file.append(portrait, node('p', 'boss-dossier-lore', view.lore), stamp, note);
+
+        const data = node('section', 'boss-dossier-data');
         const folders = node('div', 'boss-dossier-folders');
-        folders.setAttribute('role', 'group'); folders.setAttribute('aria-label', 'Складність');
+        folders.setAttribute('role', 'group');
+        folders.setAttribute('aria-label', 'Складність');
         const selected = node('section', 'boss-dossier-selected');
         selected.setAttribute('aria-live', 'polite');
-        body.append(file, folders, selected);
+        const { loot, chance, missing } = buildLoot(view);
+        data.append(folders, selected, loot);
+        sheet.append(letterhead, file, data);
+        body.append(sheet);
 
         const footer = node('footer', 'boss-dossier-footer');
-        const startNote = node('span', 'boss-dossier-start-note');
+        const startNote = node('p', 'boss-dossier-start-note');
+        startNote.id = 'boss-dossier-start-note';
+        startNote.setAttribute('role', 'status');
         let selectedTier = 1;
         const begin = button('boss-dossier-start', 'Почати бій', () => {
             if (start(selectedTier)) close();
         });
+        begin.setAttribute('aria-describedby', startNote.id);
         footer.append(startNote, begin);
         surface.append(header, body, footer);
+
         const folderButtons = PalataBossRaids.tiers.map((tier, index) => {
             const locked = tier.id > view.progress.cleared + 1;
             const cleared = tier.id <= view.progress.cleared;
@@ -75,56 +181,37 @@
                 update();
             });
             control.dataset.bossTier = tier.id;
-            control.append(node('span', 'boss-dossier-roman', romans[index]),
-                node('strong', '', tier.name),
-                node('small', '', locked ? 'Потрібна перемога на ' + romans[index - 1] : cleared ? '✓ Пройдено' : 'Доступна'));
+            control.dataset.locked = String(locked);
+            const label = node('span', 'boss-dossier-folder-label');
+            const status = node('small', 'boss-dossier-folder-status');
+            label.append(node('strong', '', tier.name), status);
+            control.append(node('span', 'boss-dossier-roman', romans[index]), label);
             folders.append(control);
-            return control;
+            return { control, status, locked, cleared };
         });
+
         function update() {
             const model = PalataBossRaids.tier(selectedTier);
             const locked = model.id > view.progress.cleared + 1;
             const first = view.progress.wins === 0;
             const [exp, silver] = first ? view.first : view.repeat;
-            folderButtons.forEach((control, index) => control.setAttribute('aria-pressed', String(index + 1 === model.id)));
+            folderButtons.forEach(({ control, status, locked, cleared }, index) => {
+                const active = index + 1 === model.id;
+                control.setAttribute('aria-pressed', String(active));
+                status.textContent = locked ? 'Закрита' : active ? 'Вибрана' : cleared ? 'Пройдена' : 'Доступна';
+            });
             begin.disabled = locked;
-            startNote.textContent = locked ? 'Переможіть на складності ' + romans[model.id - 2] : 'Бій почнеться після підтвердження';
-            const facts = node('dl', 'boss-dossier-facts');
-            const list = [
-                ['HP', view.enemies.map(enemy => PalataBossRaids.scale(enemy.hp, model.id, 'hp')).join(' / ')],
-                ['Шкода', view.enemies.map(enemy => PalataBossRaids.scale(enemy.damage, model.id, 'damage')).join(' / ')],
-                ['XP', exp], ['Срібло', silver]
-            ];
-            for (const [label, value] of list) {
-                const fact = node('div');
-                fact.append(node('dt', '', label), node('dd', '', value));
-                facts.append(fact);
-            }
-            const loot = node('section', 'boss-dossier-loot');
-            const collection = view.collection;
-            const missing = collection?.parts.some(part => !part.owned);
-            const chance = missing ? PalataBossRaids.chance(model.id, view.progress.dry) : 0;
-            loot.append(node('h3', '', collection ? `«${collection.label}» · ${collection.count}/3` : 'Здобич'));
-            if (collection) {
-                const caption = missing ? `Шанс на одну річ · ${chance}% · Перемог без дропу ${view.progress.dry}` : 'Колекцію зібрано. Нових дропів немає.';
-                loot.append(node('p', 'boss-dossier-chance', caption));
-                const pieces = node('ul', 'boss-dossier-parts');
-                for (const part of collection.parts) {
-                    const row = node('li', '', (part.owned ? '✓ ' : '○ ') + part.name);
-                    row.dataset.owned = String(part.owned);
-                    row.setAttribute('aria-label', part.name + ' · ' + (part.owned ? 'отримано' : 'ще не отримано'));
-                    pieces.append(row);
-                }
-                loot.append(pieces, node('p', 'boss-dossier-fixed', collection.bonus + ' за 3/3'));
-            } else {
-                loot.append(node('p', 'boss-dossier-chance', 'Випадкових дропів немає.'));
-            }
-            if (view.key && (view.key.owned || first)) loot.append(node('p', 'boss-dossier-fixed',
-                view.key.owned ? '✓ ' + view.key.name : view.key.name + ' · за першу перемогу'));
-            selected.replaceChildren(node('h3', 'boss-dossier-stats-title', model.name + ' · ' + (first ? 'перша перемога' : 'повторна перемога')), facts);
-            if (view.enemies.length > 1) selected.append(node('p', 'boss-dossier-fixed', view.enemies.map(enemy => enemy.name).join(' / ')));
-            if (first && view.mvp) selected.append(node('p', 'boss-dossier-fixed', `З MVP · ${exp + Math.floor(exp / 20)} XP і ${silver + Math.floor(silver / 20)} срібла`));
-            selected.append(loot);
+            startNote.textContent = locked ? 'Для доступу переможіть на складності ' + romans[model.id - 2] + '.' : '';
+
+            selected.replaceChildren(
+                node('h3', 'boss-dossier-stats-title', first ? 'Перша перемога' : 'Повторна перемога'),
+                dossierStats(view, model.id, first));
+            if (first && view.mvp) selected.append(node('p', 'boss-dossier-mvp',
+                `З MVP · ${exp + Math.floor(exp / 20)} XP і ${silver + Math.floor(silver / 20)} срібла`));
+            if (!view.collection) chance.textContent = 'Випадкових дропів немає.';
+            else if (!missing) chance.textContent = 'Колекцію зібрано. Нових дропів немає.';
+            else chance.textContent =
+                `Шанс дропу ${PalataBossRaids.chance(model.id, view.progress.dry)}% · Сухих перемог ${view.progress.dry}`;
         }
         update();
         document.body.append(surface);

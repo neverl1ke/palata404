@@ -1438,11 +1438,11 @@ openProcedureRoom=function(){
 };
 startBossFight=function(boss){if(isBattleActive){reopenNurseBattle();return;}dispatch({type:'action',id:'boss:'+boss});};
 const bossDossierLore={
- nurse:'Клара була старшою медсестрою процедурного блоку. У Трипі повторює рухи підготовки ін’єкції й переслідує пацієнта зі шприцом.',
- doctor:'Черговий лікар наглядав за ізолятором. У Трипі він утримує прохід; свідки по-різному описують рухи його кінцівок.',
- fixator:'У картці описано вправи з фіксації та підтримки. У Трипі Фіксатор готує важкі удари і часом закривається від атаки.',
- metronome:'Метроном виконувала вправи під відлік. У Трипі повторює ритм, який у спільній залі стає сигналом для сестри.',
- duo:'У записах спільної зали позначено два місця. У Трипі сигнал Метронома посилює наступний удар Фіксатора.'
+ nurse:'Старша медсестра процедурної. У Трипі переслідує пацієнтів зі шприцом.',
+ doctor:'Чергував у блоці ізоляторів. У Трипі утримує прохід.',
+ fixator:'Вправи з фіксації та підтримки. У Трипі готує важкі удари.',
+ metronome:'Вправи під відлік. У Трипі повторює ритм, що слугує сигналом.',
+ duo:'У спільній залі два місця. Сигнал Метронома посилює удар Фіксатора.'
 };
 function canOpenBossDossier(id){
  return !floor09Active()&&state.mode==='trip'&&!state.battle&&!isBattleActive&&!travelling&&!wardrobeSession
@@ -1456,7 +1456,7 @@ openBossDossier=function(id){
  const item=boss.questItem;
  if(locationView)toggleMapModal(true);
  return PalataBossDossierUI.open({
-  name:boss.name,code:boss.dossier.code,photo:'assets/ui/boss-dossiers/photo-'+id+'.webp',lore:bossDossierLore[id],
+  name:boss.name,code:boss.dossier.code,photo:boss.avatar,lore:bossDossierLore[id],
   enemies:[boss],first:[boss.expReward,boss.silverReward],repeat:PalataBossRaids.definitions[id].repeat,
   mvp:true,progress,collection:bossRaidCollection(id),
   key:item?{name:item.name,owned:inventory.some(entry=>entry.name===item.name)}:null
