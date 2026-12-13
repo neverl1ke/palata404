@@ -2418,9 +2418,12 @@ function victoryContinueToMap() {
 
 function victoryRestartFight() {
     document.getElementById('nurse-victory-modal').classList.add('hidden');
-    if (pendingBattleReward && !saveGameProgress()) {
-        openLastBattleResult();
-        return;
+    if (pendingBattleReward) {
+        retryBattleResultSave();
+        if (pendingBattleReward) {
+            openLastBattleResult();
+            return;
+        }
     }
     toggleMapModal(true);
     openBossDossier(lastBattleResult?.boss.id || currentBossKey);

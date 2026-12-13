@@ -143,7 +143,7 @@ function commitFloor09(changes,reward=null,victory=null){
   stats.floor09EnemiesCounted=(stats.floor09EnemiesCounted||0)+enemies;
  }
  if(!safeStorageSet(rewardKey,JSON.stringify({version:2,owner:raidArchiveOwnerId,receipt,stats,inventory,progress:state}))){
-  state=previous;Object.assign(stats,beforeStats);
+  state=previous;stats=beforeStats;
   return false;
  }
  pendingQuestReward=receipt;

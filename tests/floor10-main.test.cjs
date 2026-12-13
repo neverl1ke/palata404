@@ -173,6 +173,7 @@ test('an aborted first victory can retry after a failed journal and recover exac
  g.failedKeys.add(journal);
  a.equal(strike(),false);
  a.equal(state(g).floor09.clears.metronome,false);
+ a.equal(g.run("bossRaidProgress('metronome').wins"),0);
  a.equal(g.run('stats.silver'),initialSilver);
  a.equal(g.run('stats.exp'),90);
  a.equal(g.run('stats.level'),1);
@@ -184,9 +185,10 @@ test('an aborted first victory can retry after a failed journal and recover exac
  g=game(Object.fromEntries(g.storage),options);
  a.equal(g.storage.has(journal),false);
  a.equal(state(g).floor09.clears.metronome,true);
+ a.equal(g.run("bossRaidProgress('metronome').wins"),1);
  a.equal(g.run('stats.exp'),30);
  a.equal(g.run('stats.level'),2);
- a.equal(g.run('stats.maxHp'),107);
+ a.equal(g.run('stats.maxHp'),initialHp+5+2);
  a.equal(g.run('stats.silver'),initialSilver+15+100);
  a.equal(g.run('stats.floor09BossesCounted'),2);
  a.deepEqual(state(g).floor09Report.participants[0].rewards,{exp:40,silver:15});
