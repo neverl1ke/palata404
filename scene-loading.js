@@ -25,7 +25,7 @@ function cssImages(value){
  }return urls;
 }
 function activeForeground(){
- for(const id of ['nurse-battle-modal','floor09-screen']){
+ for(const id of ['nurse-battle-modal','nurse-victory-modal','floor09-screen']){
   const scene=document.getElementById(id);
   if(scene&&!scene.hidden&&!scene.classList.contains('hidden')&&getComputedStyle(scene).display!=='none')return scene;
  }
@@ -54,7 +54,7 @@ async function characterReady(host){
  while(!stopped){
   if(activeForeground())return;
   const generation=host.paperDollGeneration;
-  // A restored raid may pause the room renderer before its first frame.
+  // A restored raid or settled result may pause the room renderer before its first frame.
   // Keep checking the visible scene rather than awaiting hidden animation.
   await Promise.race([host.paperDollReady,frame()]);
   if(activeForeground())return;
