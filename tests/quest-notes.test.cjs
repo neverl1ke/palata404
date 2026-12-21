@@ -3,6 +3,7 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
 const E=require('../quest-engine.js');
+const {issuedLinenRepeat}=require('./quest-issued-v4.cjs');
 const W=require('../quest-job-model.js');
 const N=require('../quest-notes.js');
 const solver=require('./quest-workbench-solver.cjs');
@@ -19,7 +20,7 @@ function record(s,id,key){return notes(s,id).find(item=>item.id===key);}
 
 test('an unworked accepted order reveals no hidden source or generated observation',()=>{
  for(const id of ['k1','k2','k3','d1','d2','d3']){
-  const s=E.initial();accept(s,id);const before=JSON.stringify(s);
+  const s=solver.stateBeforeJob(E,id);accept(s,id);const before=JSON.stringify(s);
   const guardedEngine={...E,cargoDescription(){throw Error('unearned cargo description');}};
   const guardedWork={...W,observation(){throw Error('generated observation');},board(){throw Error('an unworked order has no inspected board');}};
   a.deepEqual(N.forQuest(guardedEngine,guardedWork,s,id),[],id);
@@ -84,13 +85,13 @@ test('D3 uses actual frozen snapshots and cannot create a repeat observation by 
 });
 
 test('K2 notes distinguish selected drafts, packed kit, placed bedding and staff-approved substitution',()=>{
- const s=E.initial();accept(s,'k2');go(s,'linen');work(s,'job:linen','select','linen-0');
+ let s=solver.stateBeforeJob(E,'k2');accept(s,'k2');go(s,'linen');work(s,'job:linen','select','linen-0');
  const selected=record(s,'k2','linen-0');a.ok(selected);a.equal(selected.status,'draft');a.equal(record(s,'k2','result:linen'),undefined);
  solve(s,'job:linen');a.equal(record(s,'k2','linen-0').status,'confirmed');a.ok(record(s,'k2','result:linen'));a.equal(record(s,'k2','result:deliver'),undefined);
  go(s,'ward406');work(s,'job:deliver','startBedPreparation');work(s,'job:deliver','chooseMethod','window');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  a.match(record(s,'k2','bed').text,/Простыня/);a.doesNotMatch(record(s,'k2','bed').text,/Наволочка/);a.equal(record(s,'k2','result:deliver'),undefined);
  solve(s,'job:deliver');a.ok(record(s,'k2','result:deliver'));go(s,'nurse');apply(s,{type:'action',id:'claim:k2'});
- accept(s,'k2');a.deepEqual(notes(s,'k2'),[]);go(s,'linen');work(s,'job:linen','noteShortage');a.ok(record(s,'k2','shortage'));a.equal(record(s,'k2','reserve'),undefined);
+ s=issuedLinenRepeat(s);a.deepEqual(notes(s,'k2'),[]);go(s,'linen');work(s,'job:linen','noteShortage');a.ok(record(s,'k2','shortage'));a.equal(record(s,'k2','reserve'),undefined);
  go(s,'nurse');work(s,'job:linenReserve','select','reserve-same-size');a.equal(record(s,'k2','reserve'),undefined);
  work(s,'job:linenReserve','submit');a.equal(record(s,'k2','reserve').status,'confirmed');a.match(record(s,'k2','reserve').text,/70 × 70 см/);
 });

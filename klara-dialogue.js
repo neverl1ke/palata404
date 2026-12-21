@@ -7,6 +7,9 @@
         reading: 'assets/quest-living/klara/reading.webp',
         offer: 'assets/quest-living/klara/offer.webp',
         quiet: 'assets/quest-living/klara/quiet.webp',
+        tag: 'assets/quest-living/klara/tag.webp',
+        linen: 'assets/quest-living/klara/linen.webp',
+        tea: 'assets/quest-living/klara/tea.webp',
         desk: 'assets/quest-living/klara/desk.webp',
         packet: 'assets/quest-living/klara/packet.webp',
         unfolded: 'assets/quest-living/klara/stock.webp',
@@ -62,20 +65,84 @@
             ['Можна ще раз побачити той витяг?', 'offer']
         ]]
     };
+    // The same request is read aloud, signed on the desk and filed in the journal.
+    const orders = {
+        k1: {
+            shot: 'tag', title: 'Комплект для поста',
+            lead: 'Можна тебе попросити? У 406-й чекають на перев’язку. Я сама сходила б по комплект, але не можу залишити пост.',
+            inspect: 'Покажи мені заявку.',
+            offer: 'Бачиш номер партії? Учора нам принесли схожий ящик. Добре, що помітили вчасно.',
+            task: 'Перевір у процедурній маркування, партію й пломбу. Принеси мені бирку з потрібного контейнера.',
+            active: 'Зніми лише бирку. Пломбу залиш цілою, її перевірить чергова.',
+            ready: 'Знайшовся наш комплект? Давай звіримо бирку із заявкою.',
+            complete: 'Б-17. Усе сходиться. Дякую, тепер у 406-й зроблять перев’язку.',
+            receive: 'Передати бирку', proof: 'Бирка з контейнера', place: 'Процедурна',
+            record: 'Комплект перевірили. Пост отримав бирку.'
+        },
+        k2: {
+            shot: 'linen', title: 'Чиста постіль для 406-ї',
+            lead: 'Після перев’язки треба перестелити ліжко. Людина з ночі на ногах, а вільних рук у мене досі немає.',
+            inspect: 'Яку постіль узяти?',
+            offer: 'Ось такий комплект. Там усе лежить на одній полиці. Перевір і розмір, і позначку на пакунках.',
+            task: 'Візьми простирадло й наволочку в білизняній. Застели ліжко в 406-й і поверни мені квитанцію.',
+            active: 'У 406-й з вікна тягне. Якщо самотужки не впораєшся, поклич мене.',
+            ready: 'Як там із постіллю? Дай квитанцію, я відмічу заміну.',
+            complete: 'Дякую. У 406-й нарешті можна відпочити.',
+            receive: 'Передати квитанцію', proof: 'Квитанція з 406-ї', place: 'Білизняна',
+            record: 'Постіль у 406-й змінили. Квитанцію підшито.'
+        },
+        k3: {
+            shot: 'reading', title: 'Справа № 46',
+            lead: 'Пам’ятаєш той комплект? У журналі біля нього стоїть моє ім’я. А я сьогодні нікого не перев’язувала.',
+            inspect: 'Дай глянути на запис.',
+            offer: 'Ця копія піде в історію хвороби. Боюся, її підшиють до чужої картки.',
+            task: 'У процедурній звір направлення, лист процедури й копію в журналі. Принеси аркуш звірки.',
+            active: 'Запиши тільки те, що вдалося прочитати. За решту спитаю на перезмінці.',
+            ready: 'Скажи, ти теж бачиш там моє ім’я?',
+            complete: 'Підпису справді не розібрати… Дякую.',
+            receive: 'Передати аркуш', proof: 'Аркуш звірки', place: 'Процедурна',
+            record: 'Запис повернули до картки 406-ї. Хто підписав лист, невідомо.'
+        }
+    };
+
+    function order(id, revision) {
+        if (!Object.hasOwn(orders, id)) return null;
+        const item = orders[id];
+        // Older work sheets may only cover delivery or compare two entries.
+        if (id === 'k2' && revision < 3) return {...item,
+            task: 'Забери чистий комплект у білизняній і віднеси до 406-ї. Принеси квитанцію.',
+            active: 'На комплект у 406-й уже чекають.', complete: 'Дякую. Квитанція в мене, білизна в палаті.',
+            record: 'Чисту білизну доставили до 406-ї.'};
+        if (id === 'k3' && revision < 3) return {...item,
+            title: 'Записи з процедурної', task: 'Звір два записи у процедурній і поверни мені аркуш звірки.',
+            ready: 'Покажеш розбіжності?', complete: 'Розбіжності позначу. Дякую, що перевірив.',
+            record: 'Записи з процедурної звірено.'};
+        return item;
+    }
+
     const topics = {
-        'accept:k1': 'Що треба перевірити в процедурній?',
-        'accept:k2': 'Кому потрібна чиста постіль?',
-        'accept:k3': 'Що не так із записами?',
-        'claim:k1': 'Ось бирка з процедурної.',
-        'claim:k2': 'Ось квитанція з 406-ї.',
-        'claim:k3': 'Ось результати звірки.',
         'talk:k1': 'Нагадай, який комплект шукаємо.',
         'talk:k2': 'Про постіль у 406-й…',
         'talk:k3': 'Ще раз про записи з процедурної…',
+        'claim:k1': 'Ось бирка з процедурної.',
+        'claim:k2': 'Ось квитанція з 406-ї.',
+        'claim:k3': 'Ось результати звірки.',
         'job:linenReserve': 'У білизняній бракує речей. Чим їх замінити?',
         'job:callService407': 'Щодо виклику з 407-ї…',
         'job:callService408': 'Щодо виклику з 408-ї…'
     };
+
+    function request(actions, priority, story) {
+        const rank = a => a.id.startsWith('job:') ? 0 : a.id.startsWith('claim:') ? 1 : a.id.endsWith(':' + priority) ? 2 : 3;
+        const options = actions.slice().sort((a,b) => rank(a) - rank(b));
+        const [verb, id] = (options[0]?.id || '').split(':');
+        const entry = orders[id];
+        if (verb === 'job') return {pose:'listen', line:'Щось трапилося? Давай розберемося разом.', options};
+        if (story.finished) return {pose:'tea', line:'Журнал я вже закрила. Сідай біля лампи, чай ще гарячий.', options};
+        if (verb === 'accept') return {pose:'quiet', line:entry.lead, options};
+        if (verb === 'claim') return {pose:'listen', line:'Бачу, ти з паперами. Що там у нас?', options};
+        return {pose:'listen', line:'Добре, що ти зайшов. Як справи? Показати тобі записи ще раз?', options};
+    }
 
     function node(tag, css, label) {
         const el = document.createElement(tag);
@@ -110,7 +177,7 @@
         fit();
     }
 
-    function open({memory, remember, nickname = '', saveNickname, actions, priority, onAction}) {
+    function open({memory, remember, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
         if (document.getElementById('klara-dialogue')) return;
         const revisiting = memory === 'seen' && !!nickname;
         let recorded = revisiting;
@@ -296,7 +363,8 @@
                 inspect(key === 'folded');
             } else {
                 const jobs = key === 'jobs';
-                const [pose, line, replies] = jobs ? ['listen', 'Слухаю тебе.', []] : scenes[key];
+                const offer = jobs ? request(actions(), priority, story) : null;
+                const [pose, line, replies] = jobs ? [offer.pose, offer.line, []] : scenes[key];
                 shot(pose);
                 const text = node('section', 'kl-talk');
                 const greeting = key === 'seen' && recorded ? '«' + nickname + '»… Я запам’ятала. Що в тебе?' : line;
@@ -307,6 +375,7 @@
                 text.append(node('h2', 'kl-name', 'Клара'), speech, options);
                 scene.append(text);
                 const choice = (label, next) => {
+                    if (next === 'jobs' && story.finished) label = 'Як ти після зміни?';
                     const button = control('kl-answer', label.replace('{name}', () => nickname), () => show(next));
                     button.dataset.klaraNext = next;
                     if (next === 'jobs') button.dataset.klaraJobs = '';
@@ -314,16 +383,17 @@
                 };
                 for (const [label, next] of replies) choice(label, next);
                 if (jobs) {
-                    const rank = a => a.id.startsWith('claim:') ? 0 : a.id.endsWith(':' + priority) ? 1 : 2;
-                    for (const {id, label} of actions().sort((a,b) => rank(a) - rank(b))) {
-                        const topic = control('kl-answer', topics[id] || label, () => {
+                    for (const {id, label} of offer.options) {
+                        const response = id.startsWith('accept:') ? orders[id.slice(7)].inspect : topics[id] || label;
+                        const topic = control('kl-answer', response, () => {
                             dialog.close();
                             onAction(id);
                         });
                         topic.dataset.action = id;
                         options.append(topic);
                     }
-                    choice('Поговорімо про інше.', memory || 'intro');
+                    if (story.finished && !offer.options.length) choice('Дякую за чай, Кларо.', 'leave');
+                    else choice('Повернуся пізніше.', memory || 'intro');
                 }
                 if (key === 'offer') {
                     const take = control('kl-take', '', () => show('folded'));
@@ -340,8 +410,16 @@
             }
             if (dialog.open) first.focus({preventScroll:true});
         }
-        show(memory || 'intro');
+        show(startJobs ? 'jobs' : memory || 'intro');
         dialog.showModal();
     }
-    root.PalataKlara = Object.freeze({preload, open});
+    function rewardLine(payout, received) {
+        const line = node('div', 'quest-dialogue-payout');
+        line.append(node('small', '', received ? 'Отримано' : 'За здачу'));
+        line.append(node('span', 'kl-exp', payout.exp + ' EXP'));
+        line.append(node('span', 'kl-silver', payout.silver + ' срібла'));
+        if (payout.medical === 'hp_10') line.append(node('span', 'kl-kit', 'Мала аптечка'));
+        return line;
+    }
+    root.PalataKlara = Object.freeze({preload, open, order, rewardLine, art:Object.freeze(art)});
 })(window);

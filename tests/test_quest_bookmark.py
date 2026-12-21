@@ -4,7 +4,7 @@ import unittest
 from playwright.sync_api import Locator, expect
 
 from tests import test_game
-from tests.quest_ui_support import action, complete, return_home, room
+from tests.quest_ui_support import action, complete, load_legacy_klara_order, return_home, room
 
 
 class QuestBookmarkTests(unittest.TestCase):
@@ -43,10 +43,12 @@ class QuestBookmarkTests(unittest.TestCase):
         expect(journal).to_be_visible()
         return journal
 
-    def accept_both(self):
+    def load_parallel_orders(self):
         room(self.game, 'nurse')
-        for job in ('k1', 'k3'):
-            action(self.game, 'accept:' + job)
+        action(self.game, 'accept:k1')
+        self.game = load_legacy_klara_order(self.page, self.game, 'k3')
+        jobs = self.game.evaluate('PalataQuestPrototype.snapshot().jobs')
+        self.assertTrue(jobs['k1']['active'] and jobs['k3']['active'])
 
     def mark_k3(self):
         journal = self.open_journal()
@@ -55,7 +57,7 @@ class QuestBookmarkTests(unittest.TestCase):
         toggle = card.locator('.quest-journal-toggle')
         if toggle.get_attribute('aria-expanded') != 'true':
             self.activate(toggle)
-        self.activate(card.get_by_role('button', name='Показать на карте', exact=True))
+        self.activate(card.get_by_role('button', name='Показати на плані', exact=True))
         self.expect_map_target('procedure')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().bookmarkedJob'), 'k3')
 
@@ -76,7 +78,7 @@ class QuestBookmarkTests(unittest.TestCase):
 
     def follow_order(self, touch):
         self.open_game(touch)
-        self.accept_both()
+        self.load_parallel_orders()
         self.mark_k3()
         room(self.game, 'procedure')
         action(self.game, 'job:copies')
@@ -92,7 +94,7 @@ class QuestBookmarkTests(unittest.TestCase):
         self.reload()
         self.expect_map_target('nurse')
         card = self.expect_journal_order('nurse', 'k3')
-        expect(card).to_contain_text('Готово к сдаче')
+        expect(card).to_contain_text('Готово до здачі')
 
         self.game.locator('#tasks-modal').get_by_role('button', name='Закрыть задания').click()
         room(self.game, 'nurse')
@@ -113,7 +115,7 @@ class QuestBookmarkTests(unittest.TestCase):
 
     def test_old_save_in_same_browser_keeps_its_own_route_and_can_unpin(self):
         self.open_game()
-        self.accept_both()
+        self.load_parallel_orders()
         self.mark_k3()
         # The historical save has both live jobs but no bookmark; it shares
         # the browser's origin with a different patient's bookmarked save.

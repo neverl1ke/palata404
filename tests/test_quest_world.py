@@ -1,6 +1,6 @@
 """Real UI consequences: partial work, world records, repeat orders and recovery.
 
-Only the explicitly named compatibility case seeds a previous persisted save.
+Only explicitly named compatibility cases seed a previous persisted save.
 Every other quest state is reached through actual game controls.
 """
 from pathlib import Path
@@ -39,6 +39,7 @@ class QuestWorldTests(unittest.TestCase):
         self.assertEqual(order['revision'], 5)
 
     def packed_linen(self):
+        ui.finish_klara_order(self.page, 'k1')
         self.accept('k2')
         ui.room(self.page,'linen');ui.complete(self.page,'job:linen')
         self.assertIn('linen',self.ledger()['cargo'])
@@ -58,7 +59,7 @@ class QuestWorldTests(unittest.TestCase):
         self.assertTrue(self.page.locator('.quest-room-scene').evaluate('e=>e.classList.contains("paired-art")'))
         self.assertEqual(self.page.locator('.scene-painting').evaluate('e=>getComputedStyle(e).filter'),'none')
 
-    def test_bed_uses_both_real_parcel_pieces_and_survives_claim_repeat_reload(self):
+    def test_bed_uses_both_real_parcel_pieces_and_survives_next_order_and_reload(self):
         self.load();self.packed_linen();before=self.ledger()
         ui.room(self.page,'ward406');self.assert_room_art('patient')
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').count(),1)
@@ -149,7 +150,10 @@ class QuestWorldTests(unittest.TestCase):
             self.assertEqual(self.world()['linen406'][key],prepared[key])
         self.assertTrue(self.world()['linen406']['reviewed'])
         prepared=copy.deepcopy(self.world()['linen406'])
-        self.accept('k2')
+        requests = ui.klara_jobs(self.page)
+        self.assertEqual(requests.locator('[data-action="accept:k2"]').count(), 0)
+        ui.action(self.page, 'accept:k3')
+        self.assertTrue(self.progress()['jobs']['k3']['active'])
         self.assertEqual(self.world()['linen406'],prepared)
         self.reload_home();self.assertEqual(self.world()['linen406'],prepared)
         ui.room(self.page,'ward406')
@@ -175,9 +179,10 @@ class QuestWorldTests(unittest.TestCase):
         reference=subprocess.check_output(['git','show','47eedf3:assets/quest-scenes/ward406.webp'],cwd=original.parents[2])
         self.assertEqual(hashlib.sha256(original.read_bytes()).digest(),hashlib.sha256(reference).digest())
 
-    def test_missing_pillow_requires_real_clara_permission_for_matching_reserve(self):
+    def test_legacy_repeat_missing_pillow_requires_real_clara_permission_for_matching_reserve(self):
         self.load();self.packed_linen();self.finish_linen_order()
-        self.accept('k2');self.assertEqual(self.progress()['jobs']['k2']['variant'],1)
+        ui.load_legacy_klara_order(self.page, self.page, 'k2')
+        self.assertEqual(self.progress()['jobs']['k2']['variant'],1)
         ui.room(self.page,'linen');ui.action(self.page,'job:linen')
         packing=ui.board(self.page,'job:linen')
         self.assertTrue(packing['request']['missingComponent'])
@@ -189,8 +194,11 @@ class QuestWorldTests(unittest.TestCase):
         ui.return_home(self.page);self.page.locator('.hud-task').click()
         self.page.locator('[data-quest-tab="nurse"]').click()
         card=self.page.locator('[data-quest-id="k2"]')
+        toggle = card.locator('.quest-journal-toggle')
+        if toggle.get_attribute('aria-expanded') != 'true':
+            toggle.click()
         self.assertIn('Клар',card.inner_text())
-        card.get_by_role('button',name='Показать на карте',exact=True).click()
+        card.get_by_role('button',name='Показати на плані',exact=True).click()
         ui.room(self.page,'nurse');ui.action(self.page,'job:linenReserve')
         request=ui.board(self.page,'job:linenReserve')
         self.assertEqual(request['kind'],'clarification')
@@ -332,7 +340,11 @@ class QuestWorldTests(unittest.TestCase):
         self.assertEqual(self.ledger()['exp']-before['exp'],15)
         self.assertEqual(self.progress()['jobs']['k2']['count'],3)
         self.reload_home();self.assertEqual(self.progress()['jobs']['k2']['revision'],2)
-        self.accept('k2');self.assertEqual(self.progress()['jobs']['k2']['revision'],5)
+        ui.room(self.page, 'nurse')
+        requests = ui.klara_jobs(self.page)
+        self.assertEqual(requests.locator('[data-action="accept:k2"],[data-action="claim:k2"]').count(), 0)
+        self.assertTrue(requests.locator('[data-action="accept:k1"]').is_visible())
+        self.assertEqual(self.progress()['jobs']['k2']['count'], 3)
 
 
 if __name__=='__main__':

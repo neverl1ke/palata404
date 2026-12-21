@@ -117,18 +117,27 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
         self.open_game(844, 390)
         for identifier, destination, work_id, giver in [
                 ('k1', 'procedure', 'job:tag', 'nurse'),
+                ('k2', 'ward406', 'job:deliver', 'nurse'),
                 ('k3', 'procedure', 'job:copies', 'nurse'),
                 ('d2', 'doctor', 'job:log', 'doctor')]:
             self.room(giver)
             action(self.game, 'accept:'+identifier)
+            if identifier == 'k2':
+                self.room('linen')
+                complete(self.game, 'job:linen')
             self.room(destination)
             complete(self.game, work_id)
             card = self.journal_card(identifier)
-            self.assertIn('Готово к сдаче', card.locator('.quest-journal-conditions p').first.text_content())
-            self.assertNotIn('Взять у', card.locator('.quest-journal-conditions p').first.text_content())
+            if giver == 'nurse':
+                ready, offer, done, show = 'Готово до здачі', 'Можна взяти', 'Виконано', 'Показати на плані'
+            else:
+                ready, offer, done, show = 'Готово к сдаче', 'Взять у', 'Поручение выполнено', 'Показать на карте'
+            detail = card.locator('.quest-journal-conditions p').first.text_content()
+            self.assertIn(ready, detail)
+            self.assertNotIn(offer, detail)
             before = self.progress()
             economic = self.ledger()
-            card.get_by_role('button', name='Показать на карте').tap()
+            card.get_by_role('button', name=show).tap()
             self.plan()
             self.assert_target_exposed_without_test_scroll(giver)
             self.assertEqual(self.progress(), {**before, 'bookmarkedJob': identifier})
@@ -146,9 +155,9 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
             card = self.journal_card(identifier)
             detail = card.locator('.quest-journal-conditions p').first.text_content()
             self.notes.append({'completed': identifier, 'detail': detail, 'card': card.inner_text()})
-            self.assertIn('Поручение выполнено', detail)
-            self.assertNotIn('Взять у', detail)
-            self.assertEqual(card.get_by_role('button', name='Показать на карте').count(), 0)
+            self.assertIn(done, detail)
+            self.assertNotIn(offer, detail)
+            self.assertEqual(card.get_by_role('button', name=show).count(), 0)
             self.assertFalse(self.game.evaluate('id=>PalataQuestEngine.actions({...PalataQuestPrototype.snapshot(),room:PalataQuestEngine.jobs[id].giver}).some(a=>a.id==="accept:"+id)', identifier))
             self.capture(identifier+'-completed')
             self.game.locator('#tasks-modal').get_by_role('button', name='Закрыть задания', exact=True).tap()

@@ -4,7 +4,7 @@
 
 const profiles={
  story:{title:'Сюжет',place:'10-й этаж',image:'assets/quest-scenes/ward404.webp'},
- nurse:{title:'Клара',place:'Медпункт · секция B',image:'assets/floor10-approved/nurse/Dossier_Normal.png'},
+ nurse:{title:'Клара',place:'Медпункт · секція B',image:'assets/floor10-approved/nurse/Dossier_Normal.png'},
  doctor:{title:'Врач',place:'Кабинет врача · секция C',image:'assets/floor10-approved/doctor/Dossier_Normal.png'}
 };
 const modes={patient:'Пациент',trip:'Трип'};
@@ -50,33 +50,67 @@ function mount(tasks){
    </div>
   </div>`;
  const identity=tasks.querySelector('.quest-journal-identity');
+ const shift=element('section','quest-shift');
+ identity.append(shift);
  const scroll=tasks.querySelector('.quest-journal-scroll');
  const list=tasks.querySelector('#quest-list');
+ const signoff=element('p','quest-shift-signoff','Другий кухоль залишу для тебе.');
+ signoff.append(element('span','','Клара'));
+ scroll.append(signoff);
  let viewKey,expandedId;
  return {
   list,scroll,
   openBookmarked(id){expandedId=id;scroll.scrollTop=0;},
-  prepare(tab,mode,rows,focused){
+  prepare(tab,mode,rows,focused,story){
    const key=tab+':'+mode;
    if(key!==viewKey){viewKey=key;expandedId=undefined;scroll.scrollTop=0;}
    const profile=profiles[tab];
    if(identity.dataset.category!==tab){
     identity.dataset.category=tab;
+    const nurse=tab==='nurse';
+    tasks.querySelector('#tasks-title').textContent=nurse?'Завдання · 10-й поверх':'Задания · 10-й этаж';
+    tasks.querySelector('.quest-journal-modes span').textContent=nurse?'Перегляд журналу':'Просмотр журнала';
+    tasks.querySelector('[data-task-mode="patient"]').textContent=nurse?'Пацієнт':'Пациент';
+    tasks.querySelector('[data-quest-tab="doctor"]').textContent=nurse?'Лікар':'Врач';
     identity.querySelector('img').setAttribute('src',profile.image);
     identity.querySelector('h4').textContent=profile.title;
     identity.querySelector('span').textContent=profile.place;
    }
+   signoff.hidden=!story?.finished;
+   shift.hidden=!story;
+   if(story){
+    const label=story.finished?'Зміну закрито':'Зміна Клари';
+    const tally=element('b','',label+' · '+story.completed+'/'+story.total);
+    const track=element('div','quest-shift-track');
+    track.setAttribute('aria-hidden','true');
+    for(const row of rows){
+     const tick=element('i',row.done?'signed':row.locked?'waiting':'current');
+     track.append(tick);
+    }
+    shift.dataset.finished=String(story.finished);
+    shift.replaceChildren(tally,track);
+   }
+   const end=tasks.querySelector('.quest-journal-end');
+   end.querySelector('.quest-note').textContent=story?(story.finished?'Усі нагороди отримано.':'Нагорода за кожне доручення видається після здачі Кларі.'):'Награда выдаётся после сдачи.';
+   end.querySelector('button').textContent=story?'До плану':'К действиям на этаже';
    const current=rows.find(row=>row.id===expandedId)
-    ||rows.find(row=>row.id===focused&&!row.done&&!row.pending&&(tab==='story'||row.active))
+    ||rows.find(row=>row.id===focused&&!row.locked&&!row.done&&!row.pending&&(tab==='story'||row.active))
     ||rows.find(row=>row.active)
-    ||rows.find(row=>!row.done&&!row.pending);
+    ||rows.find(row=>!row.locked&&!row.done&&!row.pending);
+   if(story){
+    // Keep the signed entries in story order even when the next one opens.
+    const available=row=>row&&!row.done&&!row.locked;
+    if(!available(current))expandedId=undefined;
+    const selected=available(current)?current:rows.find(row=>row.active)||rows.find(available);
+    return rows.map(row=>({...row,show:row.id===selected?.id}));
+   }
    return current?[current,...rows.filter(row=>row!==current)]:rows;
   },
   append(row,body,open){
    open=open||row.id===expandedId;
    const article=element('article','quest-card');
    article.dataset.questId=row.id;
-   article.dataset.state=row.done?'complete':row.pending?'pending':row.active?'active':'available';
+   article.dataset.state=row.locked?'locked':row.done?'complete':row.pending?'pending':row.active?'active':'available';
    const heading=element('h4','quest-journal-row');
    const toggle=element('button','quest-journal-toggle');
    toggle.type='button';
@@ -85,7 +119,7 @@ function mount(tasks){
    body.id='quest-journal-order-'+row.id;
    body.hidden=!open;
    toggle.setAttribute('aria-controls',body.id);
-   toggle.append(element('span','quest-journal-case-number',row.id.toUpperCase()),
+   toggle.append(element('span','quest-journal-case-number',row.number||row.id.toUpperCase()),
     element('span','quest-journal-case-title',row.title),element('span','quest-journal-status',row.status));
    toggle.addEventListener('click',()=>{
     const next=body.hidden;
@@ -107,9 +141,9 @@ function mount(tasks){
  };
 }
 
-function nextStep(guide,room){
+function nextStep(guide,room,klara=false){
  const section=element('div','quest-journal-next');
- const location=element('span','quest-journal-place',room+(guide.mode?' · '+modes[guide.mode]:''));
+ const location=element('span','quest-journal-place',room+(guide.mode?' · '+(klara?'Пацієнт':modes[guide.mode]):''));
  section.append(element('p','quest-journal-instruction',guide.text),location);
  return section;
 }

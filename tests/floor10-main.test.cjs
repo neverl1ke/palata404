@@ -11,6 +11,7 @@ fixture._compile(harness+'\nmodule.exports=game;',fixture.filename);
 const E=require('../quest-engine.js');
 const W=require('../quest-job-model.js');
 const {nextOperation}=require('./quest-workbench-solver.cjs');
+const {issuedLinenRepeat}=require('./quest-issued-v4.cjs');
 function game(saves={},options={}){
  const g=fixture.exports(saves);
  if(options.withSpecialization)g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
@@ -58,6 +59,11 @@ function interaction(g,id){
  for(const step of E.interactions[id].steps)a.equal(act(g,{type:'interact',id,choice:step.answer}),true);
 }
 function move(g,room){if(state(g).room===room)return;a.equal(act(g,{type:'move',room}),true);}
+function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
+function completeIntake(g){accept(g,'k1');move(g,'procedure');interaction(g,'job:tag');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k1'}),true);}
+function acceptLinen(g){completeIntake(g);accept(g,'k2');}
+function finishLinen(g){move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);}
+function complete(g){acceptLinen(g);finishLinen(g);}
 test('earned version 11 stairs carry ninth-floor progress across return and reload',()=>{
  const options={withFloor09:true}, start=game({},options), key=progressKey(start);
  const legacy={...state(start),room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,route:true,doctorWon:true}};
@@ -276,7 +282,6 @@ test('Fixator’s reaction is consumed only by a dialogue that can open and save
  a.equal(g.run('line'),'Сідай. Підберемо опору й перевіримо рівновагу.');
  a.equal(g.storage.get(key),before);
 });
-function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
 function finishCallCycle(g){
  if(state(g).jobs.d1.revision<4)return;
  for(let i=0;i<8&&!E.ready(state(g),'d1');i++){const route=E.jobStage(state(g),'d1');a.ok(route?.action,'Call cycle provides a next real action');move(g,route.room);interaction(g,route.action);}
@@ -293,7 +298,6 @@ function issueHistorical(g,id,revision){
  a.ok(E.supportsSave(raw),'Legacy contract fixture must validate before adapter load');
  return game({...Object.fromEntries(g.storage),[progressKey(g)]:JSON.stringify(raw)});
 }
-function complete(g){accept(g,'k2');move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);}
 
 test('Main entry loads work model before engine and never loads a sandbox',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -305,10 +309,14 @@ test('Legacy profile keeps money and mode; isolated test profile ignored',()=>{
  const g=game({'palata404_stats':JSON.stringify({silver:777,exp:42,madness:100}),'palata404_quest_test_v1:quest_progress':JSON.stringify({...E.initial(),room:'doctor',flags:{unlockB:true,unlockC:true}})});
  a.equal(g.run('stats.silver'),777);a.equal(g.run('stats.exp'),42);a.equal(state(g).mode,'trip');a.equal(state(g).room,'ward404');a.ok(!state(g).flags.unlockC);
 });
-test('Actual profile receives repeat cargo rewards exactly once across reload',()=>{
- let g=game();complete(g);a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),1);
- g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);complete(g);
- a.equal(g.run('stats.silver'),166);a.equal(g.run('stats.exp'),30);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);a.equal(state(g).cargo.length,0);
+test('Actual profile pays each linen order once, including a repeat already issued in a v11 save',()=>{
+ let g=game();complete(g);a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);
+ g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);
+ const repeat=issuedLinenRepeat(state(g));
+ g=game({...Object.fromEntries(g.storage),[progressKey(g)]:JSON.stringify(repeat)});
+ a.equal(state(g).jobs.k2.variant,1);finishLinen(g);
+ g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(state(g).jobs.k2.count,2);
+ a.equal(g.run('stats.silver'),171);a.equal(g.run('stats.exp'),40);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),3);a.equal(state(g).cargo.length,0);
 });
 test('Failed mid-work journal write restores selections, progress, stock and inventory',()=>{
  const g=game();accept(g,'k1');move(g,'procedure');const before=economicSnapshot(g);
@@ -317,26 +325,26 @@ test('Failed mid-work journal write restores selections, progress, stock and inv
  a.deepEqual(economicSnapshot(g),before);a.equal(g.storage.has(journalKey(g)),false);
 });
 test('Failed final packing journal cannot grant the parcel or lose selected linen',()=>{
- const g=game();accept(g,'k2');move(g,'linen');const final=untilSubmit(g,'job:linen');const before=economicSnapshot(g);
+ const g=game();acceptLinen(g);move(g,'linen');const final=untilSubmit(g,'job:linen');const before=economicSnapshot(g);
  g.failedKeys.add(journalKey(g));a.equal(act(g,{type:'work',id:'job:linen',...final}),false);
  a.deepEqual(economicSnapshot(g),before);a.ok(!state(g).cargo.includes('linen'));
 });
 test('Interrupted profile write restores the same work variant and selection before one reward',()=>{
- let g=game();accept(g,'k2');move(g,'linen');g.failedKeys.add('palata404_stats');operation(g,'job:linen');
+ let g=game();acceptLinen(g);move(g,'linen');g.failedKeys.add('palata404_stats');operation(g,'job:linen');
  const savedJob=state(g).jobs.k2;const before=economicSnapshot(g);a.ok(g.storage.has(journalKey(g)));
  const next=nextOperation(board(g,'job:linen'));a.equal(act(g,{type:'work',id:'job:linen',...next}),false);a.deepEqual(economicSnapshot(g),before);
- g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).jobs.k2,savedJob);a.equal(g.run('stats.silver'),150);a.equal(g.storage.has(journalKey(g)),false);
+ g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).jobs.k2,savedJob);a.equal(g.run('stats.silver'),155);a.equal(g.storage.has(journalKey(g)),false);
  interaction(g,'job:linen');g=game(Object.fromEntries(g.storage));a.ok(state(g).cargo.includes('linen'));
  move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
- g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),1);
+ g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);
 });
 test('Interrupted reward profile write recovers receipt without duplicate payout',()=>{
- let g=game();accept(g,'k2');move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');
+ let g=game();acceptLinen(g);move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');
  g.failedKeys.add('palata404_stats');act(g,{type:'action',id:'claim:k2'});a.ok(g.storage.has(journalKey(g)));
- g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.storage.has(journalKey(g)),false);
+ g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.storage.has(journalKey(g)),false);
 });
 test('Existing parcel must also exist in actual inventory before delivery work',()=>{
- const g=game();accept(g,'k2');move(g,'linen');interaction(g,'job:linen');move(g,'ward406');
+ const g=game();acceptLinen(g);move(g,'linen');interaction(g,'job:linen');move(g,'ward406');
  g.run('inventory=inventory.filter(i=>i.questCargo!=="linen")');const before=economicSnapshot(g);
  a.equal(act(g,{type:'work',id:'job:deliver',op:'deliver'}),false);a.deepEqual(economicSnapshot(g),before);a.ok(!state(g).cargo.includes('delivery'));
 });
@@ -360,13 +368,13 @@ test('Failed baseline journal cannot grant a card or advance the fresh-Trip chec
  a.deepEqual(economicSnapshot(g),before);a.ok(!state(g).cargo.includes('baseline'));
  g.failedKeys.delete(journalKey(g));a.equal(act(g,{type:'work',id:'job:baseline',op:'record'}),true);a.ok(state(g).cargo.includes('baseline'));
 });
-test('An active old parcel can be delivered and claimed before the next revised assignment',()=>{
+test('An active old parcel can be delivered and claimed once without reissue',()=>{
  let g=game();const saves=Object.fromEntries(g.storage),key=progressKey(g);
  saves[key]=JSON.stringify({...E.initial(),version:6,room:'ward406',flags:{unlockB:true,unlockC:true},cargo:['linen'],jobs:{k2:{active:true,done:{linen:true},count:3,startTrip:0}},interactions:{'job:linen':1}});
  g=game(saves);a.equal(state(g).jobs.k2.revision,1);a.equal(state(g).jobs.k2.count,3);a.equal(board(g,'job:deliver'),null);a.ok(state(g).cargo.includes('linen'));
  interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);a.equal(state(g).jobs.k2.count,4);
  a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);a.ok(state(g).flags.unlockB&&state(g).flags.unlockC);
- a.equal(act(g,{type:'action',id:'accept:k2'}),true);a.equal(state(g).jobs.k2.revision,5);a.equal(state(g).jobs.k2.count,4);
+ a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(state(g).jobs.k2.revision,1);a.equal(state(g).jobs.k2.count,4);
 });
 test('Repeated call reports retain their observed diagnosis rather than a fixed old item label',()=>{
  const g=game();
@@ -380,12 +388,12 @@ test('Repeated call reports retain their observed diagnosis rather than a fixed 
  a.equal(state(g).jobs.d1.count,2);a.equal(g.run('stats.silver'),170);a.equal(g.run('stats.exp'),40);
 });
 test('Unrecognized pending journal blocks work and retains its exact bytes',()=>{
- let g=game();accept(g,'k2');move(g,'linen');const final=untilSubmit(g,'job:linen');const saves=Object.fromEntries(g.storage),key=journalKey(g),raw='{"version":99,"future":"keep"}';saves[key]=raw;
+ let g=game();acceptLinen(g);move(g,'linen');const final=untilSubmit(g,'job:linen');const saves=Object.fromEntries(g.storage),key=journalKey(g),raw='{"version":99,"future":"keep"}';saves[key]=raw;
  g=game(saves);const before=economicSnapshot(g);a.equal(act(g,{type:'work',id:'job:linen',...final}),false);a.deepEqual(economicSnapshot(g),before);a.equal(g.storage.get(key),raw);
 });
 test('Unknown future floor save remains byte-for-byte and refuses new economic actions',()=>{
  let g=game();const key=progressKey(g),saves=Object.fromEntries(g.storage),raw='{"version":99,"future":"keep"}';saves[key]=raw;
- g=game(saves);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(act(g,{type:'work',id:'job:linen',op:'submit'}),false);a.equal(g.storage.get(key),raw);a.equal(g.run('stats.silver'),150);
+ g=game(saves);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k1'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(act(g,{type:'work',id:'job:linen',op:'submit'}),false);a.equal(g.storage.get(key),raw);a.equal(g.run('stats.silver'),150);
 });
 test('A future work-order revision inside supported floor versions cannot be migrated away',()=>{
  for(const version of [7,8,9,10,11]){let g=game();const key=progressKey(g),saves=Object.fromEntries(g.storage);
@@ -400,9 +408,9 @@ test('Recovery refuses a future work revision without applying its profile snaps
  g=game(saves);a.equal(g.run('stats.silver'),150);a.equal(g.storage.get(key),raw);
 });
 test('Missing work-model resource cannot downgrade a saved work order',()=>{
- let g=game();accept(g,'k2');move(g,'linen');operation(g,'job:linen');const key=progressKey(g),raw=g.storage.get(key),savedJob=state(g).jobs.k2;
+ let g=game();acceptLinen(g);move(g,'linen');operation(g,'job:linen');const key=progressKey(g),raw=g.storage.get(key),savedJob=state(g).jobs.k2;
  g=game(Object.fromEntries(g.storage),{withoutModel:true});a.equal(g.storage.get(key),raw);a.equal(act(g,{type:'work',id:'job:linen',op:'submit'}),false);a.equal(g.storage.get(key),raw);
- g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).jobs.k2,savedJob);a.equal(g.run('stats.silver'),150);
+ g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).jobs.k2,savedJob);a.equal(g.run('stats.silver'),155);
 });
 test('A stale work-model API preserves supported floor saves and a valid pending reward without applying it',()=>{
  for(const version of [7,8,9,10,11]){
@@ -417,13 +425,14 @@ test('A stale work-model API preserves supported floor saves and a valid pending
   g=game(saves,{staleModel:true});
   a.deepEqual(JSON.parse(g.run('JSON.stringify({silver:stats.silver,pills:stats.pills,exp:stats.exp})')),before);
   a.equal(g.storage.get(floorKey),floorRaw);a.equal(g.storage.get(rewardKey),rewardRaw);
-  a.equal(act(g,{type:'action',id:'collect'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k2'}),false);
+  a.equal(act(g,{type:'action',id:'collect'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k1'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);
   a.equal(g.storage.get(floorKey),floorRaw);a.equal(g.storage.get(rewardKey),rewardRaw);
   a.match(g.run('document.getElementById("quest-save").textContent'),/Не удалось загрузить рабочие листы/);
  }
 });
 
 function parcelForBed(g,revision=5){
+ completeIntake(g);
  if(revision===4)g=issueHistorical(g,'k2',revision);
  else accept(g,'k2');
  move(g,'linen');interaction(g,'job:linen');move(g,'ward406');
@@ -454,17 +463,17 @@ for(const revision of [4,5])test('K2 revision '+revision+' partial placement rel
  const prepared=state(g).world.linen406;a.equal(prepared.order,'k2:1');a.equal(prepared.prepared,true);a.equal(prepared.delivered,true);a.equal(prepared.revision,revision);
  a.deepEqual(prepared.items.map(x=>x.type).sort(),['Наволочка','Простыня']);a.ok(!state(g).cargo.includes('linen'));a.ok(state(g).cargo.includes('delivery'));
  move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);const reviewed={...prepared,reviewed:true};a.deepEqual(state(g).world.linen406,reviewed);
- a.equal(act(g,{type:'action',id:'accept:k2'}),true);a.equal(state(g).jobs.k2.variant,1);a.deepEqual(state(g).world.linen406,reviewed);
- g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).world.linen406,reviewed);a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);
+ a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(state(g).jobs.k2.variant,0);a.deepEqual(state(g).world.linen406,reviewed);
+ g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).world.linen406,reviewed);a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);
 });
 for(const revision of [4,5])test('K2 revision '+revision+' interrupted final write recovers one prepared world and one receipt',()=>{
  let g=parcelForBed(game(),revision);bedFirstPiece(g);a.equal(act(g,{type:'work',id:'job:deliver',op:'selectPiece',value:'pillowcase'}),true);
  g.failedKeys.add('palata404_stats');a.equal(act(g,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'}),true);
- const prepared=state(g).world.linen406;a.equal(prepared.prepared,true);a.ok(g.storage.has(journalKey(g)));a.equal(g.run('stats.silver'),150);a.equal(g.run('stats.exp'),0);
+ const prepared=state(g).world.linen406;a.equal(prepared.prepared,true);a.ok(g.storage.has(journalKey(g)));a.equal(g.run('stats.silver'),155);a.equal(g.run('stats.exp'),10);
  g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).world.linen406,prepared);a.equal(g.storage.has(journalKey(g)),false);
  a.deepEqual(state(g).cargo,['delivery']);a.equal(g.run('inventory.filter(i=>i.questCargo==="delivery").reduce((n,i)=>n+i.count,0)'),1);
  a.equal(act(g,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
- g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),158);a.equal(g.run('stats.exp'),15);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),1);
+ g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);
  a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.deepEqual(state(g).world.linen406,{...prepared,reviewed:true});a.equal(state(g).jobs.k2.count,1);
 });
 test('Issued revision3 call observations and doctor review remain factual and atomic during migration',()=>{
@@ -488,12 +497,12 @@ test('An issued version-7 revision-2 parcel retains old delivery and records no 
  let g=game();const key=progressKey(g),saves=Object.fromEntries(g.storage);const raw={...E.initial(),version:7,room:'ward406',flags:{unlockB:true,unlockC:true},cargo:['linen'],jobs:{k2:{active:true,revision:2,variant:2,work:{selected:['linen-0','linen-1']},done:{linen:true},count:2,startTrip:0}}};delete raw.world;saves[key]=JSON.stringify(raw);
  g=game(saves);a.equal(state(g).jobs.k2.revision,2);a.equal(board(g,'job:deliver').kind,'delivery');a.equal(state(g).world.linen406,null);
  interaction(g,'job:deliver');a.equal(state(g).world.linen406.delivered,true);a.equal(state(g).world.linen406.prepared,false);a.equal(state(g).world.linen406.revision,2);a.equal(state(g).world.linen406.order,'k2:3');
- move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);a.equal(state(g).jobs.k2.count,3);a.equal(act(g,{type:'action',id:'accept:k2'}),true);a.equal(state(g).jobs.k2.revision,5);
+ move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);a.equal(state(g).jobs.k2.count,3);a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(state(g).jobs.k2.revision,2);
 });
 test('Unknown next floor and world formats protect their original bytes and cannot apply rewards',()=>{
  for(const change of [{version:12},{world:{version:99,future:'keep'}}]){
   let g=game();const saves=Object.fromEntries(g.storage),key=progressKey(g),raw=JSON.stringify({...E.initial(),...change,room:'nurse'});saves[key]=raw;
-  g=game(saves);a.equal(g.storage.get(key),raw);a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(g.storage.get(key),raw);a.equal(g.run('stats.silver'),150);
+  g=game(saves);a.equal(g.storage.get(key),raw);a.equal(act(g,{type:'action',id:'accept:k1'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(g.storage.get(key),raw);a.equal(g.run('stats.silver'),150);
  }
  let g=game();const saves=Object.fromEntries(g.storage),key=journalKey(g),progress={...E.initial(),transaction:1,world:{version:99,future:'keep'}},profile=JSON.parse(g.run('JSON.stringify(stats)'));profile.silver=999;
  const raw=JSON.stringify({version:2,owner:g.run('raidArchiveOwnerId'),receipt:{kind:'quest',id:'transaction:1'},progress,stats:profile,inventory:[]});saves[key]=raw;
@@ -604,7 +613,7 @@ test('Failed explicit bed start cannot remove the current bedding or persist an 
  const g=game();parcelForBed(g);const before=economicSnapshot(g);
  g.failedKeys.add(journalKey(g));a.equal(act(g,{type:'work',id:'job:deliver',op:'startBedPreparation'}),false);a.deepEqual(economicSnapshot(g),before);
  g.failedKeys.delete(journalKey(g));a.equal(act(g,{type:'work',id:'job:deliver',op:'selectPiece',value:'sheet'}),false);a.deepEqual(economicSnapshot(g),before);
- a.equal(act(g,{type:'work',id:'job:deliver',op:'startBedPreparation'}),true);a.equal(state(g).jobs.k2.work.preparationStarted,true);a.equal(g.run('stats.silver'),150);
+ a.equal(act(g,{type:'work',id:'job:deliver',op:'startBedPreparation'}),true);a.equal(state(g).jobs.k2.work.preparationStarted,true);a.equal(g.run('stats.silver'),155);
 });
 
 for(const revision of [4,5])test('D1 revision '+revision+' call-cycle stages roll back a denied journal and resume before one payout',()=>{
@@ -642,7 +651,7 @@ test('A mixed cached old engine and new work model cannot overwrite progress or 
   const normal=game(saves);a.equal(normal.run('stats.silver'),before.silver+15);a.equal(normal.storage.has(rewardKey),false);
   g=game(saves,{staleEngine});a.deepEqual(JSON.parse(g.run('JSON.stringify({silver:stats.silver,pills:stats.pills,exp:stats.exp})')),before);
   a.equal(g.storage.get(floorKey),floorRaw);a.equal(g.storage.get(rewardKey),rewardRaw);
-  a.equal(act(g,{type:'action',id:'collect'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k2'}),false);
+  a.equal(act(g,{type:'action',id:'collect'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'accept:k1'}),false);a.equal(act(g,{type:'action',id:'accept:k2'}),false);
   a.equal(g.storage.get(floorKey),floorRaw);a.equal(g.storage.get(rewardKey),rewardRaw);a.match(g.run('document.getElementById("quest-save").textContent'),/Не удалось загрузить рабочие листы/);
  }
 });

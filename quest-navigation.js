@@ -80,6 +80,11 @@
 
  function jobGuide(E,s,id){
   const spec=E.jobs[id],job=s.jobs?.[id];
+  const block=E.klaraBlock(s,id);
+  if(block){
+   const step=jobGuide(E,s,block.prerequisite);
+   return {...step,locked:true,prerequisite:block.prerequisite,text:block.text+' '+step.text};
+  }
   if(!job?.active){
    const complete=!!job?.count&&!spec.repeat;
    return target(E,s,spec.giver,'patient',

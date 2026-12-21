@@ -1,7 +1,7 @@
 """Real scaled-shell navigation and durable floor-consequence presentation.
 
-Fresh gameplay uses real controls and public workbench evidence. Pure/legacy
-state fixtures are deliberately confined to quest-state-view.test.cjs.
+Fresh gameplay uses real controls and public workbench evidence. Only the
+previously issued second linen order uses an explicit compatibility save.
 """
 from pathlib import Path
 import json
@@ -9,7 +9,9 @@ import unittest
 
 from tests import test_compact_map as compact
 from tests import test_game
-from tests.quest_ui_support import action, complete, inspect_passage_object, operate
+from tests.quest_ui_support import (
+    action, complete, finish_klara_order, inspect_passage_object, load_legacy_klara_order, operate,
+)
 
 
 OUT = Path('/dev/shm/floor10-orientation-world-20261117/independent-tests')
@@ -447,10 +449,16 @@ class Floor10OrientationTests(unittest.TestCase):
                         self.assertEqual(self.progress(), before)
                         self.assertEqual(self.ledger(), economic)
                 journal.locator('[data-quest-tab="nurse"]').tap()
-                card = journal.locator('.quest-card[data-quest-id="k2"]')
-                card.locator('.quest-journal-toggle').tap()
-                target = card.get_by_role('button', name='Показать на карте')
-                self.assert_touch_target(target, 'journal-show-k2-on-map')
+                for identifier in ('k2', 'k3'):
+                    locked = journal.locator(f'.quest-card[data-quest-id="{identifier}"]')
+                    self.assertEqual(locked.get_attribute('data-state'), 'locked')
+                    self.assertEqual(locked.locator('.quest-journal-primary').count(), 0)
+                card = journal.locator('.quest-card[data-quest-id="k1"]')
+                toggle = card.locator('.quest-journal-toggle')
+                if toggle.get_attribute('aria-expanded') != 'true':
+                    toggle.tap()
+                target = card.get_by_role('button', name='Показати на плані')
+                self.assert_touch_target(target, 'journal-show-k1-on-map')
                 target.tap()
                 self.plan()
                 self.assertEqual(self.progress(), before)
@@ -512,7 +520,7 @@ class Floor10OrientationTests(unittest.TestCase):
 
     def test_k2_assistance_keeps_headings_and_slider_visible_on_short_touch_screen(self):
         self.open_game(667, 375)
-        self.room('nurse')
+        finish_klara_order(self.game, 'k1')
         action(self.game, 'accept:k2')
         self.room('linen')
         complete(self.game, 'job:linen')
@@ -542,7 +550,7 @@ class Floor10OrientationTests(unittest.TestCase):
         for destination in ['ward406', 'ward407', 'ward408']:
             self.assertEqual(self.game.locator(f'.quest-map-pin[data-room="{destination}"] .quest-map-outcome').count(), 0,
                 'Unobserved fresh seeds are not player discoveries')
-        self.room('nurse')
+        finish_klara_order(self.game, 'k1')
         action(self.game, 'accept:k2')
         self.room('linen')
         complete(self.game, 'job:linen')
@@ -564,7 +572,8 @@ class Floor10OrientationTests(unittest.TestCase):
         self.room('nurse')
         action(self.game, 'claim:k2')
         prior = self.progress()['world']['linen406']
-        action(self.game, 'accept:k2')
+        # A repeat can only exist if the old build issued it before the change.
+        self.game = load_legacy_klara_order(self.page, self.game, 'k2')
         self.map_outcome('ward406', 'linen406', 'prepared')
         self.room('linen')
         complete(self.game, 'job:linen')

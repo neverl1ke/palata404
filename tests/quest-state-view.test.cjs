@@ -2,9 +2,9 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
 const E=require('../quest-engine.js');
-const {loadIssuedV4}=require('./quest-issued-v4.cjs');
+const {loadIssuedV4,issuedLinenRepeat}=require('./quest-issued-v4.cjs');
 const V=require('../quest-state-view.js');
-const {nextOperation}=require('./quest-workbench-solver.cjs');
+const {nextOperation,stateBeforeJob}=require('./quest-workbench-solver.cjs');
 const clone=value=>JSON.parse(JSON.stringify(value));
 function apply(s,event){const r=E.apply(s,event);a.equal(r.ok,true,r.message);return r;}
 function move(s,room){if(s.room!==room)apply(s,{type:'move',room});}
@@ -63,12 +63,12 @@ test('legacy completion counts and delivered parcels never become prepared beds'
 });
 
 test('a new bed preparation supersedes the old finished record only after explicit start',()=>{
- const s=E.initial();accept(s,'k2');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
+ let s=stateBeforeJob(E,'k2');accept(s,'k2');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
  a.deepEqual(V.forRoom(E,s,'ward406'),[]);work(s,'job:deliver','startBedPreparation');
  a.equal(outcome(s,'ward406','linen').status,'preparing');a.equal(outcome(s,'ward406','linen').mark,'0/2');
  work(s,'job:deliver','chooseMethod','assistance');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  a.equal(outcome(s,'ward406','linen').mark,'1/2');solve(s,'job:deliver');a.equal(outcome(s,'ward406','linen').status,'prepared');
- move(s,'nurse');apply(s,{type:'action',id:'claim:k2'});const prior=clone(s.world.linen406);accept(s,'k2');
+ move(s,'nurse');apply(s,{type:'action',id:'claim:k2'});const prior=clone(s.world.linen406);s=issuedLinenRepeat(s);
  a.equal(outcome(s,'ward406','linen').status,'prepared');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
  a.equal(outcome(s,'ward406','linen').status,'prepared');work(s,'job:deliver','startBedPreparation');
  a.deepEqual(s.world.linen406,prior);a.equal(outcome(s,'ward406','linen').status,'preparing');a.equal(outcome(s,'ward406','linen').mark,'0/2');

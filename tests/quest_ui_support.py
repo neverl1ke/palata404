@@ -25,10 +25,10 @@ def klara_jobs(game):
     dialogue = game.locator(KLARA_DIALOGUE)
     if dialogue.is_hidden():
         game.locator('button[data-klara-talk]').click()
-    first_topic = dialogue.locator('button[data-action]').first
-    if not first_topic.is_visible():
+    if dialogue.get_attribute('data-beat') != 'jobs':
         dialogue.locator('[data-klara-jobs]').click()
-    first_topic.wait_for(state='visible')
+    # A completed story still has a conversation, but no more work buttons.
+    game.locator(KLARA_DIALOGUE + '[data-beat="jobs"]').wait_for(state='visible')
     return dialogue
 
 
@@ -137,3 +137,62 @@ def complete_call_cycle(game):
         room(game, route['room'])
         complete(game, route['action'])
     raise AssertionError('Authorized call cycle did not reach final verified submission')
+
+
+def finish_klara_order(game, identifier):
+    """Perform a prerequisite through Klara and the actual work surfaces."""
+    steps = {
+        'k1': [('procedure', 'job:tag')],
+        'k2': [('linen', 'job:linen'), ('ward406', 'job:deliver')],
+    }
+    room(game, 'nurse')
+    action(game, 'accept:' + identifier)
+    for destination, work in steps[identifier]:
+        room(game, destination)
+        complete(game, work)
+    room(game, 'nurse')
+    action(game, 'claim:' + identifier)
+    job = game.evaluate('id => PalataQuestPrototype.snapshot().jobs[id]', identifier)
+    if job['active'] or job['count'] != 1:
+        raise AssertionError(f'Klara did not receive {identifier}: {job}')
+
+
+def load_legacy_klara_order(page, game, identifier):
+    """Reload one previously issued v11 order, preserving the real prior play."""
+    raw = game.evaluate('PalataQuestPrototype.snapshot()')
+    jobs = raw['jobs']
+    if identifier == 'k2' and jobs['k2']['count'] and not jobs['k2']['active']:
+        # A previous build had already issued another order after the receipt.
+        count = jobs['k2']['count']
+        revision = 5
+        work = {
+            'selected': [], 'shortageNoted': False, 'reserveGranted': False,
+            'selectedReserve': [], 'selectedPiece': None, 'placed': [],
+            'preparationStarted': False,
+            'draftScene': {'required': False, 'phase': 'pending', 'method': None,
+                           'spread': False, 'windowState': 'open'},
+        }
+        raw['interactions'].update({'job:linen': 0, 'job:deliver': 0})
+    elif identifier == 'k3' and jobs['k1']['active'] and 'k3' not in jobs:
+        # Previously K1 and K3 could both be active in the procedure room.
+        count, revision = 0, 3
+        work = {'sourcesRead': False, 'conclusions': {}}
+        raw['interactions']['job:copies'] = 0
+    else:
+        raise AssertionError(f'Invalid legacy order scenario for {identifier}: {jobs}')
+    raw['version'] = 11
+    jobs[identifier] = {'active': True, 'count': count, 'startTrip': raw['trip'],
+                        'revision': revision, 'variant': count % 3, 'done': {}, 'work': work}
+    if not game.evaluate('progress => PalataQuestEngine.supportsSave(progress)', raw):
+        raise AssertionError('Legacy order is not a supported v11 save')
+    key = game.evaluate("'palata404_floor10_progress:' + encodeURIComponent(raidArchiveOwnerId)")
+    # Seed once on the next navigation, after the departing game has saved.
+    page.add_init_script('if (window === top && !sessionStorage.getItem("oldKlaraOrder")) {'
+                         f'localStorage.setItem({json.dumps(key)}, JSON.stringify({json.dumps(raw)}));'
+                         'sessionStorage.setItem("oldKlaraOrder", "1"); }')
+    page.reload(wait_until='networkidle')
+    restored = page if page is game else page.locator('#game-canvas').element_handle().content_frame()
+    restored.wait_for_function("document.querySelector('.hospital-hud')?.dataset.assetsReady === 'true'")
+    if restored.evaluate('id => PalataQuestPrototype.snapshot().jobs[id]', identifier) != jobs[identifier]:
+        raise AssertionError(f'The previously issued {identifier} did not survive reload')
+    return restored

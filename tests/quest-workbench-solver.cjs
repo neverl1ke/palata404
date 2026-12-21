@@ -112,4 +112,26 @@ function nextOperation(b){
   default:throw Error('Unknown workbench kind '+b.kind);
  }
 }
-module.exports={nextOperation};
+// Play the prerequisites of a fresh order through the same public boards.
+function stateBeforeJob(E,id){
+ const s=E.initial();
+ const apply=event=>{const result=E.apply(s,event);if(!result.ok)throw Error(result.message);};
+ const move=room=>{if(s.room!==room)apply({type:'move',room});};
+ const prerequisites={k2:['k1'],k3:['k1','k2']};
+ const rooms={tag:'procedure',linen:'linen',deliver:'ward406'};
+ for(const job of prerequisites[id]||[]){
+  move('nurse');apply({type:'action',id:'accept:'+job});
+  for(const step of E.jobs[job].steps){
+   move(rooms[step]);
+   const action='job:'+step;
+   for(let i=0;i<40&&!s.jobs[job].done[step];i++){
+    const op=nextOperation(E.workbench(s,action));
+    if(!op||op.navigate)throw Error('Missing work operation for '+action);
+    apply({type:'work',id:action,...op});
+   }
+  }
+  move('nurse');apply({type:'action',id:'claim:'+job});
+ }
+ return s;
+}
+module.exports={nextOperation,stateBeforeJob};

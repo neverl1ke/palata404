@@ -6,45 +6,6 @@
     const staff = {nurse: 'Клара', doctor: 'Дежурный врач'};
 
     const conversations = {
-        k1: {
-            giver: 'nurse',
-            title: 'Комплект для процедурної',
-            offer: 'На посту чекають один комплект. Звіримося із заявкою? Там на полиці їх легко переплутати.',
-            active: 'Зазирни до процедурної. Сумніваєшся — ще раз звір номер партії.',
-            ready: 'Є бирка? Дай гляну, з якого вона контейнера.',
-            complete: 'Маркування й партія збігаються. Пломба ціла. Дякую, можна передавати на пост.',
-            accept: 'Перевірю комплект',
-            claim: 'Передати бирку',
-            motive: 'Контейнери схожі. Візьмемо чужу партію — і на посту даремно чекатимуть на свою.',
-            details: 'У процедурній прочитай заявку й оглянь контейнери. Принеси мені бирку з того, який підходить.',
-            hint: 'Самого маркування замало. Перевір партію й пломбу.'
-        },
-        k2: {
-            giver: 'nurse',
-            title: 'Чиста постіль для палати 406',
-            offer: 'У чотириста шостій треба перестелити ліжко. Візьмеш у білизняній простирадло й наволочку?',
-            active: 'Коли ліжко буде готове, принеси квитанцію. Якщо чогось бракує, повернись до мене.',
-            ready: 'Ліжко готове? Давай квитанцію, я відмічу заміну.',
-            complete: 'Дякую. Білизна на місці, запис у журналі є.',
-            accept: 'Займуся постіллю',
-            claim: 'Передати квитанцію',
-            motive: 'У шостій чекають на чисте ліжко. Краще змінимо все за раз.',
-            details: 'Збери комплект за заявкою. Якщо чогось бракує, запиши, чого саме, і підійди до мене.',
-            hint: 'Перевір маркування й розмір на упаковці.'
-        },
-        k3: {
-            giver: 'nurse',
-            title: 'Записи з процедурної',
-            offer: 'Допоможеш звірити записи з процедурної? Мені не дає спокою один рядок у копії.',
-            active: 'Папери в процедурній. Познач тільки те, що видно на самих аркушах.',
-            ready: 'Покажеш, що вдалося підтвердити?',
-            complete: 'Гаразд. Підтверджене залишу, решту перевірю окремо.',
-            accept: 'Звірю записи',
-            claim: 'Передати аркуш звірки',
-            motive: 'Копію підшиють до історії хвороби. Одна помилка в номері палати — і запис опиниться в чужій картці.',
-            details: 'Звір час, палату, підпис і комплект. Порожній рядок теж має значення.',
-            hint: 'Нерозбірливе ім’я залиш невідомим. Плановий час і фактичний можуть різнитися.'
-        },
         d1: {
             giver: 'doctor',
             title: 'Вызовы из палат 407 и 408',
@@ -86,7 +47,6 @@
         }
     };
 
-    const nurseTopics = [['motive', 'Навіщо?'], ['details', 'Що робити?'], ['hint', 'На що зважати?']];
     const topics = [['motive', 'Зачем?'], ['details', 'Что делать?'], ['hint', 'Подсказка']];
     const phases = ['offer', 'active', 'ready', 'complete'];
     let dialog;
@@ -110,12 +70,6 @@
         const {id, outcome} = conversation;
         if (!outcome) return '';
         if (typeof outcome === 'string') return outcome;
-        if (id === 'k2' && outcome.method === 'assistance') {
-            return 'Ми разом притримали край. Тепер простирадло лежить рівно.';
-        }
-        if (id === 'k2' && outcome.method === 'window') {
-            return 'Щойно прикрили вікно, простирадло перестало задиратися.';
-        }
         return typeof outcome.result === 'string' ? outcome.result : '';
     }
 
@@ -123,9 +77,6 @@
         const {id, revision} = conversation;
         if (id === 'd1' && revision >= 5 && key === 'details') {
             return 'Проверьте первый узел на месте. Если нужен техник, сверим с ним запись обслуживания там же. Контрольный вызов сделайте до перехода в другую палату.';
-        }
-        if (id === 'k3' && revision < 3 && key === 'hint') {
-            return 'Звір час, палату, підпис і комплект. Порожній рядок відрізняється від підписаного.';
         }
         if (id === 'd2' && revision < 3) {
             if (key === 'details') return revision === 1
@@ -234,15 +185,90 @@
         render(conversation);
     }
 
+    function renderKlara(conversation) {
+        const {id, phase, revision, outcome, stage, onPlan, onNext, onJournal} = conversation;
+        const {art, order, rewardLine} = root.PalataKlara;
+        const request = order(id, revision);
+        const {story, payout, method} = outcome;
+        const complete = phase === 'complete';
+        const end = complete && story.finished;
+        const image = end ? 'tea' : complete ? 'listen' : phase === 'ready' ? 'quiet' : request.shot;
+        dialog.dataset.giver = 'nurse';
+        dialog.style.setProperty('--kl-portrait', 'url("' + art[image] + '")');
+        const paper = element('article', 'kl-shift');
+        paper.lang = 'uk';
+        const speaker = element('p', 'kl-name', 'Клара');
+        speaker.id = 'quest-dialogue-character';
+        let speech = request[phase];
+        if (complete && id === 'k2' && method === 'assistance') speech = 'Удвох ми з тим простирадлом таки впорались. Дякую, тепер у 406-й можна відпочити.';
+        if (complete && id === 'k2' && method === 'window') speech = 'Добре, що ти причинив вікно. У 406-й уже сплять.';
+        if (end) speech += ' Я заварила чай. Посидиш зі мною?';
+        const line = element('p', 'quest-dialogue-line', speech);
+        line.id = 'kl-request';
+        const slip = element('section', 'kl-slip');
+        const label = element('div', 'kl-folio');
+        const number = story.ids.indexOf(id) + 1;
+        label.append(element('span', '', 'Зміна Клари   /   ' + number + ' з ' + story.total));
+        const state = {offer:'Прохання', active:'Прийнято', ready:'До здачі', complete:'Виконано'};
+        label.append(element('b', 'kl-mark', end ? 'Зміну закрито' : state[phase]));
+        const heading = element('h2', '', request.title);
+        heading.id = 'quest-dialogue-title';
+        heading.tabIndex = -1;
+        const text = {
+            offer: request.task,
+            active: stage?.text || request.task,
+            ready: request.proof + '. Передай Кларі, щоб закрити доручення й отримати нагороду.',
+            complete: request.record
+        };
+        const preview = element('p', phase === 'offer' ? 'quest-order-preview' : 'quest-dialogue-guidance', text[phase]);
+        preview.id = 'quest-offer-' + id;
+        const payment = rewardLine(payout, complete);
+        payment.id = 'kl-pay';
+        slip.append(label, heading, preview, payment);
+        const footer = element('footer', 'kl-responses');
+        const error = element('p', 'quest-dialogue-error');
+        error.setAttribute('role', 'alert');
+        error.hidden = true;
+        if (phase === 'offer' || phase === 'ready') {
+            const primary = control(phase === 'offer' ? 'Взяти доручення' : request.receive, () => confirm(conversation, primary, error));
+            primary.dataset.dialogueConfirm = phase;
+            primary.setAttribute('aria-describedby', [line.id, preview.id, payment.id].join(' '));
+            primary.className = 'quest-dialogue-primary';
+            footer.append(primary);
+        } else {
+            const follow = end ? onJournal : complete ? onNext : onPlan;
+            if (follow) {
+                const label = end ? 'Журнал зміни' : complete ? (story.next ? 'Що далі?' : 'Інші справи') : 'Показати на плані';
+                const go = control(label, () => { close('continue'); follow(); });
+                go.className = 'quest-dialogue-primary';
+                go.dataset.klaraContinue = phase;
+                footer.append(go);
+            }
+        }
+        const cancel = control(end ? 'Дякую за чай' : complete ? 'Зайду пізніше' : phase === 'active' ? 'До медпункту' : 'Іншим разом',
+            () => close(complete ? 'done' : 'defer'));
+        cancel.dataset.dialogueClose = '';
+        footer.append(cancel);
+        paper.append(speaker, line, slip, error, footer);
+        showFrame({paper, heading});
+        if (image === 'tag') {
+            const note = element('div', 'kl-tag-note');
+            note.setAttribute('aria-hidden', 'true');
+            note.append(element('span', '', 'Палата 406'), element('span', '', 'Перев’язка'), element('b', '', 'Б-17'));
+            dialog.append(note);
+        }
+    }
+
     function render(conversation) {
         const {id, phase, stage, outcome, revision} = conversation;
         const script = conversations[id];
 
-        const nurse = script.giver === 'nurse';
         dialog.dataset.job = id;
         dialog.dataset.phase = phase;
         delete dialog.dataset.character;
         delete dialog.dataset.quiet;
+        if (root.PalataKlara?.order(id)) return renderKlara(conversation);
+        delete dialog.dataset.giver;
         const portraitPath = root.PalataFloorArt?.resolve(script.giver, 'patient').portrait;
         const frame = dialogueFrame(staff[script.giver], script.title, portraitPath);
         const {body, footer} = frame;
@@ -250,17 +276,7 @@
         if (phase === 'complete' && id === 'd2' && revision < 3) {
             line = 'Порядок принят. Листы снова на своих местах.';
         }
-        if (phase === 'complete' && id === 'k3' && revision === 3) {
-            line = 'Перенесу уточнення в картку. Номер палати позначу для виправлення, час залишу. А про підпис спитаю в тих, хто тоді чергував.';
-        }
         body.append(element('p', 'quest-dialogue-line', line));
-        const brief = phase === 'offer' && nurse && root.PalataQuestEngine?.jobBrief(id);
-        if (brief) {
-            const preview = element('p', 'quest-order-preview');
-            preview.id = 'quest-offer-' + id;
-            preview.append(element('span', '', brief.purpose), element('small', '', 'Передати — ' + brief.deliverable));
-            body.append(preview);
-        }
         const stageText = typeof stage === 'string' ? stage : stage?.text;
         if (phase === 'active' && stageText) {
             body.append(element('p', 'quest-dialogue-guidance', stageText));
@@ -275,11 +291,11 @@
 
         if (phase !== 'complete') {
             const nav = element('nav', 'quest-dialogue-topics');
-            nav.setAttribute('aria-label', nurse ? 'Запитання' : 'Вопросы');
+            nav.setAttribute('aria-label', 'Вопросы');
             const reply = element('p', 'quest-dialogue-reply');
             reply.id = 'quest-dialogue-reply';
             reply.setAttribute('role', 'status');
-            for (const [key, title] of nurse ? nurseTopics : topics) {
+            for (const [key, title] of topics) {
                 const topic = control(title, () => {
                     const expanded = topic.getAttribute('aria-expanded') === 'true';
                     for (const other of nav.children) other.setAttribute('aria-expanded', 'false');
@@ -302,12 +318,11 @@
         if (phase === 'offer' || phase === 'ready') {
             const primary = control(phase === 'offer' ? script.accept : script.claim, () => confirm(conversation, primary, error));
             primary.dataset.dialogueConfirm = phase;
-            if (brief) primary.setAttribute('aria-describedby', 'quest-offer-' + id);
             primary.className = 'quest-dialogue-primary';
             footer.append(primary);
         }
         const finish = phase === 'complete';
-        const back = nurse ? (finish ? 'Закрити' : 'Повернуся пізніше') : (finish ? 'Закрыть' : 'Вернусь позже');
+        const back = finish ? 'Закрыть' : 'Вернусь позже';
         const cancel = control(back, () => close(finish ? 'done' : 'defer'));
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);
@@ -315,7 +330,7 @@
     }
 
     function open(options) {
-        if (!options || !Object.hasOwn(conversations, options.id) || !phases.includes(options.phase)) return false;
+        if (!options || !(Object.hasOwn(conversations, options.id) || root.PalataKlara?.order(options.id)) || !phases.includes(options.phase)) return false;
         ensureDialog();
         current = {...options, anchor: options.anchor || document.activeElement};
         render(current);
@@ -327,6 +342,7 @@
         ensureDialog();
         current = {anchor: options.anchor || current?.anchor || document.activeElement};
         delete dialog.dataset.job;
+        delete dialog.dataset.giver;
         dialog.dataset.character = 'fixator';
         dialog.dataset.phase = 'line';
         dialog.dataset.quiet = String(options.quiet === true);

@@ -640,8 +640,19 @@ function sync(){
 }
 function renderTasks(){
  const list=journal.list,mode=taskMode||state.mode,openNotes=new Set([...list.querySelectorAll('details[data-quest-notes][open]')].map(note=>note.dataset.questNotes));list.replaceChildren();
+ const shift=tab==='nurse'&&mode==='patient'?E.klaraStory(state):null;
  const rows=tab==='story'?(navigation?navigation.story(E,state):E.story(state)).filter(r=>r.mode===mode):Object.entries(E.jobs).filter(([,j])=>j.giver===tab).filter(([id])=>mode==='patient'||id==='d3').map(([id,j])=>{
   const p=state.jobs[id],tripStep=mode==='trip';
+  if(shift){
+   const ready=E.ready(state,id),active=!!p?.active,done=!!p?.count&&!active;
+   const blocked=E.klaraBlock(state,id),order=window.PalataKlara?.order(id,p?.revision);
+   const number=shift.ids.indexOf(id)+1;
+   const status=blocked?'Закрито':done?'Виконано':ready?'Готово до здачі':active?'У роботі':'Можна взяти';
+   const title=blocked?(number===shift.total?'Останнє доручення':'Наступне доручення'):order?.title||j.title;
+   const prerequisite=blocked&&(window.PalataKlara?.order(blocked.prerequisite)?.title||E.jobs[blocked.prerequisite].title);
+   const detail=blocked?'Спочатку здай Кларі «'+prerequisite+'».':status+' · '+(done?order?.record:order?.task);
+   return {id,title,number:'0'+number,status,detail,active,done,ready,locked:!!blocked,order};
+  }
   let detail,progress;
   if(tripStep){
    if(!p?.active)detail=p?.count?'Предыдущая карточка сдана. Новое поручение можно получить у врача в Пациенте.':'Сначала получите поручение у врача.';
@@ -665,26 +676,36 @@ function renderTasks(){
   }
   return {id,title:j.title+(id==='d3'?(tripStep?' · наблюдение':' · карточка и сдача'):''),done:!!p?.count&&!p.active,detail,repeat:j.repeat,active:!!p?.active,progress};
  });
- const ordered=journal.prepare(tab,mode,rows,focusQuest);
+ const ordered=journal.prepare(tab,mode,rows,focusQuest,shift);
  ordered.forEach((r,index)=>{
   const body=document.createElement('div');body.className='quest-journal-order';
+  if(r.locked){
+   const reason=document.createElement('p');reason.className='quest-shift-reason';reason.textContent=r.detail;body.append(reason);
+   journal.append(r,body,r.show);
+   return;
+  }
   const detail=document.createElement('details'),summary=document.createElement('summary');
-  detail.className='quest-journal-conditions';summary.textContent='Условия поручения';detail.append(summary);
+  detail.className='quest-journal-conditions';summary.textContent=shift?'Умови доручення':'Условия поручения';detail.append(summary);
   const p=document.createElement('p');p.textContent=r.detail;detail.append(p);
-  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);if(brief){const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;const proof=document.createElement('p');proof.className='quest-order-deliverable';proof.textContent='Подтверждение для сдачи: '+brief.deliverable;detail.append(purpose,proof);}
-  if(r.pending||r.done&&!r.repeat){const stateText=document.createElement('p');stateText.textContent=r.pending?'Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.':'Завершено. Повторять эти действия не нужно.';detail.append(stateText);}
+  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);if(brief){const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;const proof=document.createElement('p');proof.className='quest-order-deliverable';proof.textContent=(shift?'Принести Кларі — ':'Подтверждение для сдачи: ')+brief.deliverable;detail.append(purpose,proof);}
+  if(r.pending||r.done&&!r.repeat){const stateText=document.createElement('p');stateText.textContent=shift?'Доручення здано. Повторна видача закрита.':r.pending?'Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.':'Завершено. Повторять эти действия не нужно.';detail.append(stateText);}
 
   const actions=document.createElement('div');actions.className='quest-journal-actions';
   const more=document.createElement('div');more.className='quest-journal-more';
   if(!r.pending&&(!r.done||r.repeat)){
-   const g=guideFor(r.id);body.append(window.PalataQuestJournal.nextStep(g,E.rooms[g.room]?.[1]||'продолжение маршрута'));
+   const g=guideFor(r.id);
+   if(shift&&r.order){
+    const place={nurse:'Медпункт',procedure:'Процедурна',linen:'Білизняна',ward406:'Палата 406'};
+    const text=r.ready?r.order.proof+' у тебе. Повернися до Клари.':r.active?g.text:'Поговори з Кларою в медпункті, щоб узяти доручення.';
+    body.append(window.PalataQuestJournal.nextStep({...g,text},place[g.room]||E.rooms[g.room]?.[1],true));
+   }else body.append(window.PalataQuestJournal.nextStep(g,E.rooms[g.room]?.[1]||'продолжение маршрута'));
    if(g.room){
     const activeJob=Boolean(state.jobs[r.id]?.active);
-    const control=button('Показать на карте',()=>showQuestTarget(r.id,activeJob));control.className='quest-journal-primary';
-    if(activeJob)control.title='Сохранить закладку и показать текущую точку поручения.';
+    const control=button(shift?'Показати на плані':'Показать на карте',()=>showQuestTarget(r.id,activeJob));control.className='quest-journal-primary';
+    if(activeJob)control.title=shift?'Закріпити доручення й показати наступну точку.':'Сохранить закладку и показать текущую точку поручения.';
     const icon=document.createElement('img');icon.src='assets/icons/map.svg';icon.alt='';control.prepend(icon);actions.append(control);
     if(r.id===state.bookmarkedJob){
-     const unpin=button('Снять закладку',()=>{
+     const unpin=button(shift?'Зняти закладку':'Снять закладку',()=>{
       if(!saveJobBookmark(null)){showCustomToast('Не удалось сохранить изменение закладки.');return;}
       if(focusQuest===r.id)focusQuest=null;
       renderTasks();
@@ -696,16 +717,17 @@ function renderTasks(){
     }
    }
    if(g.needsModeChange){const change=document.createElement('div');change.className='quest-journal-mode-change';switchHint(change,g);more.append(change);}
-   if(g.hint){const hint=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');label.textContent='Дополнительная подсказка';text.textContent=g.hint;hint.append(label,text);more.append(hint);}
+   if(g.hint){const hint=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');label.textContent=shift?'Підказка':'Дополнительная подсказка';text.textContent=g.hint;hint.append(label,text);more.append(hint);}
   }
   if(r.id==='d1')appendCallPlan(more);
   if(!r.pending)appendCollectedNotes(more,r.id,openNotes.has(r.id),r.done);
   const materials=more.querySelector('[data-open-dossier]');
-  if(materials){materials.textContent='Материалы дела';actions.append(materials);}
+  if(materials){materials.textContent=shift?'Матеріали справи':'Материалы дела';actions.append(materials);}
   more.append(detail);
+  if(shift&&r.order)body.append(window.PalataKlara.rewardLine(E.payouts[r.id],r.done));
   body.append(actions,more);
-  const status=r.pending?'Продолжение':r.done?'Поручение выполнено':r.active&&E.ready(state,r.id)?'Готово к сдаче':r.active&&r.progress?'В работе · '+r.progress:r.active||tab==='story'?'В работе':'Можно взять';
-  journal.append({...r,status:r.id===state.bookmarkedJob?'Закладка · '+status:status},body,index===0&&!r.done&&!r.pending);
+  const status=shift?r.status:r.pending?'Продолжение':r.done?'Поручение выполнено':r.active&&E.ready(state,r.id)?'Готово к сдаче':r.active&&r.progress?'В работе · '+r.progress:r.active||tab==='story'?'В работе':'Можно взять';
+  journal.append({...r,status:r.id===state.bookmarkedJob?'Закладка · '+status:status},body,r.show??(index===0&&!r.done&&!r.pending));
  });
  tasks.querySelectorAll('[data-quest-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.questTab===tab)));
  tasks.querySelectorAll('[data-task-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.taskMode===mode)));
@@ -721,9 +743,10 @@ function appendCollectedNotes(host,id,open,complete){
  const launch=button('Дело поручения · '+records.length,()=>openDossier(id));launch.dataset.openDossier=id;launch.className='quest-dossier-launch';host.append(launch);
  const detail=document.createElement('details'),summary=document.createElement('summary');
  detail.dataset.questNotes=id;detail.open=open;
- summary.textContent='Собранные записи · '+records.length;detail.append(summary);
- const scope=document.createElement('p');scope.textContent='Копии сохранённых осмотров и актов. Текущая или последняя заявка.';detail.append(scope);
- if(!records.length){const empty=document.createElement('p');empty.textContent=complete?'Подробные источники в этом сохранении не зафиксированы. Отметка о выполнении остаётся в журнале.':id==='k3'&&state.jobs.k3?.active?'Здесь сохраняются отмеченные поля и итог сверки. Исходные записи находятся в процедурной.':'Записи появятся после осмотра предмета или работы с документом.';detail.append(empty);}
+ const nurse=E.jobs[id]?.giver==='nurse';
+ summary.textContent=(nurse?'Зібрані записи · ':'Собранные записи · ')+records.length;detail.append(summary);
+ const scope=document.createElement('p');scope.textContent=nurse?'Копії оглядів та актів за цим дорученням.':'Копии сохранённых осмотров и актов. Текущая или последняя заявка.';detail.append(scope);
+ if(!records.length){const empty=document.createElement('p');empty.textContent=nurse?(complete?'Доручення закрито. У цьому збереженні немає окремих записів.':'Записи з’являться після огляду предмета чи роботи з документами.'):complete?'Подробные источники в этом сохранении не зафиксированы. Отметка о выполнении остаётся в журнале.':'Записи появятся после осмотра предмета или работы с документом.';detail.append(empty);}
  for(const record of records){
   const entry=document.createElement('section');entry.dataset.questNote=record.id;
   const title=document.createElement('h4');title.textContent=record.title;
@@ -952,16 +975,19 @@ function mountKlara(scene,message){
  const figure=scene.querySelector('.medpoint-figure');
  if(!figure)return;
  message.textContent='Щоб обговорити доручення, звернися до Клари.';
- const talk=button('',()=>window.PalataKlara.open({
-  memory:state.klara,remember:rememberKlara,actions:()=>E.actions(state),
-  nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
-  priority:focusQuest,onAction:beginAction
- }));
+ const talk=button('',()=>talkToKlara());
  talk.dataset.klaraTalk='';
  talk.setAttribute('aria-label','Поговорити з Кларою');
  figure.append(talk);
 }
 
+function talkToKlara(startJobs=false){
+ window.PalataKlara.open({
+  memory:state.klara,remember:rememberKlara,actions:()=>E.actions(state),
+  nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
+  priority:focusQuest,onAction:beginAction,startJobs,story:E.klaraStory(state)
+ });
+}
 function talkToStaff(action){
  const [verb,id]=action.split(':');
  const job=E.jobs[id];
@@ -971,7 +997,8 @@ function talkToStaff(action){
  const stage=()=>E.jobStage(state,id)||guideFor(id);
  const outcome=()=>{
   const order=state.jobs[id];
-  return {method:order?.work?.draftScene?.method||order?.work?.draftMethod,
+  return {story:job.giver==='nurse'?E.klaraStory(state):null,payout:E.payouts[id],
+          method:order?.work?.draftScene?.method||order?.work?.draftMethod,
           result:verb==='claim'&&order?.active===false?state.lastReceipt:'',
           reward:E.rewardText(id)};
  };
@@ -980,6 +1007,9 @@ function talkToStaff(action){
   id,phase,revision:state.jobs[id]?.revision||PalataQuestJobModel.make(id,state.jobs[id]?.count||0,state.world.callEquipment,state).revision,
   stage:stage(),getStage:stage,outcome:outcome(),getOutcome:outcome,
   anchor:document.activeElement,
+  onPlan:()=>showQuestTarget(id),
+  onNext:()=>talkToKlara(true),
+  onJournal:()=>openTasks('nurse'),
   restoreFocus:()=>Array.from(locationScreen.querySelectorAll(selector)).find(el=>el.getClientRects().length)||
     locationScreen.querySelector('[data-klara-talk]')||locationScreen.querySelector('.quest-room-tools button'),
   onConfirm:()=>{
@@ -988,7 +1018,7 @@ function talkToStaff(action){
    else if(verb==='claim'&&focusQuest===id)focusQuest=state.bookmarkedJob===id?null:state.bookmarkedJob||null;
    const ok=dispatch({type:'action',id:action});
    if(!ok)focusQuest=previous;
-   return ok?{ok:true}:{ok:false,message:'Действие не подтверждено. Проверьте сообщение о сохранении и повторите.'};
+   return ok?{ok:true}:{ok:false,message:job.giver==='nurse'?'Доручення не збережено. Перевір збереження й спробуй ще раз.':'Действие не подтверждено. Проверьте сообщение о сохранении и повторите.'};
   }
  });
 }
@@ -1426,13 +1456,19 @@ function dispatch(event){
  // The medpoint paper already announces the room. Keep Klara's face clear.
  if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
  if(result.ok&&event.type==='switch')lastModeNotice=result.message;
+ // The signed slip already displays acceptance or the actual hand-in reward.
+ if(result.ok&&isKlaraRoom()&&event.type==='action'&&/^(accept|claim):k[123]$/.test(event.id))return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
 }
 
 updateUI=refresh;
-openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor09();return true;}if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);
+openTasks=function(section){if(travelling)return false;if(floor09Active()){renderFloor09();return true;}if(closeOtherModals(['tasks-modal'])===false)return false;if(dossierId)closeDossier(false);
  const pinned=state.bookmarkedJob;
- if(pinned){
+ if(section==='nurse'){
+  tab='nurse';
+  taskMode='patient';
+  journal.openBookmarked(null);
+ }else if(pinned){
   tab=E.jobs[pinned].giver;
   taskMode=pinned==='d3'?guideFor(pinned).mode:'patient';
   focusQuest=pinned;

@@ -2,12 +2,13 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
 const E=require('../quest-engine.js');
+const {stateBeforeJob}=require('./quest-workbench-solver.cjs');
 const W=require('../quest-job-model.js');
 const N=require('../quest-notes.js');
 const clone=value=>JSON.parse(JSON.stringify(value));
 function apply(s,event){const result=E.apply(s,event);a.equal(result.ok,true,result.message);return result;}
 function go(s,room){if(s.room!==room)apply(s,{type:'move',room});}
-function accepted(){const s=E.initial();go(s,'nurse');apply(s,{type:'action',id:'accept:k3'});go(s,'procedure');a.equal(s.jobs.k3.revision,3);return s;}
+function accepted(){const s=stateBeforeJob(E,'k3');go(s,'nurse');apply(s,{type:'action',id:'accept:k3'});go(s,'procedure');a.equal(s.jobs.k3.revision,3);return s;}
 function work(s,op,value){const result=apply(s,{type:'work',id:'job:copies',op,value});a.equal(result.reward,undefined);return result;}
 function notes(s){const before=JSON.stringify(s),out=N.forQuest(E,W,s,'k3');a.equal(JSON.stringify(s),before,'copying sources must not alter progress');return out;}
 function confirmed(s){work(s,'readSources');for(const [field,choice]of Object.entries({room:'differs',time:'matchesActual',author:'unknown'}))work(s,'conclude',{field,choice});work(s,'submit');}

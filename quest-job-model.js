@@ -234,6 +234,7 @@ function d3Available(s,id) {
   if(!openB)return {available:false,reason:'Чтобы повторить осмотр в Трипе, откройте проход в секцию B.'};
   const pending=s.jobs?.k2;
   if(pending?.active&&pending.work?.preparationStarted&&!pending.done?.deliver)return {available:false,reason:'Закончите смену белья в палате 406 и сдайте квитанцию Кларе.'};
+  if(pending?.count&&!pending.active&&(!linen?.prepared||!linen.reviewed))return {available:false,reason:'Стара заявка не підтверджує, що ліжко застелено. Оберіть табличку в коридорі A.'};
   if(!linen?.prepared||!linen.reviewed)return {available:false,reason:'Смените бельё в палате 406 по поручению Клары и передайте ей квитанцию.'};
   return {available:true,reason:'Можно осмотреть внутренний подгиб, не перестилая кровать.'};
  }

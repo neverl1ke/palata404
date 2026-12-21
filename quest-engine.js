@@ -9,7 +9,23 @@ const pins={"ward404": [265, 650], "ward405": [465, 650], "collector": [244, 960
 const roomBounds={ward404:[100,430,330,690],ward405:[330,430,600,690],collector:[100,790,320,1050],quartermaster:[110,300,315,418],gym:[320,790,500,1050],toilet:[500,790,600,1050],nurse:[600,310,850,550],procedure:[850,310,1100,550],technical:[600,550,750,690],linen:[600,790,850,1050],ward406:[850,650,1100,1050],ward407:[1100,310,1250,550],doctor:[1250,310,1650,550],ward408:[1100,650,1250,950],stairs:[1350,650,1650,950]};
 const labelNames={ward404:'404',ward405:'405',collector:'Ординат.',quartermaster:'Комора',gym:'Реабил.',toilet:'Туалет',nurse:'Медпункт',procedure:'Процед.',technical:'Тех.',linen:'Бельевая',ward406:'406',ward407:'407',doctor:'Врач',ward408:'408',stairs:'Лестница'};
 const mapLabels=Object.fromEntries(Object.entries(roomBounds).map(([id,[l,t,r,b]])=>[id,{text:labelNames[id],full:rooms[id][1],box:id==='toilet'?[l+20,t+25,r-20,t+145]:id==='technical'?[l+20,640,r-20,680]:[l+20,t+25,r-20,t+85]}]));
-const jobs={k1:{giver:'nurse',title:'Сверить комплект процедурной',steps:['tag'],repeat:false},k2:{giver:'nurse',title:'Вернуть чистое белье',steps:['linen','deliver'],repeat:true},k3:{giver:'nurse',title:'Сверить медицинские записи',steps:['copies'],repeat:false},d1:{giver:'doctor',title:'Проверить вызовы палат',steps:['bell407','bell408'],repeat:true},d2:{giver:'doctor',title:'Упорядочить журнал обхода',steps:['log'],repeat:false},d3:{giver:'doctor',title:'Повторное наблюдение',steps:['difference'],repeat:true}};
+const jobs={k1:{giver:'nurse',title:'Сверить комплект процедурной',steps:['tag'],repeat:false},k2:{giver:'nurse',title:'Вернуть чистое белье',steps:['linen','deliver'],repeat:false},k3:{giver:'nurse',title:'Сверить медицинские записи',steps:['copies'],repeat:false},d1:{giver:'doctor',title:'Проверить вызовы палат',steps:['bell407','bell408'],repeat:true},d2:{giver:'doctor',title:'Упорядочить журнал обхода',steps:['log'],repeat:false},d3:{giver:'doctor',title:'Повторное наблюдение',steps:['difference'],repeat:true}};
+const klaraIds=Object.freeze(['k1','k2','k3']);
+function klaraStory(s){
+ // Old profiles can hold concurrent orders and an unfinished repeat of K2.
+ // Only the hand-in count proves completion, regardless of the work revision.
+ const active=klaraIds.filter(id=>s.jobs[id]?.active);
+ const outstanding=klaraIds.filter(id=>!s.jobs[id]?.count);
+ return {ids:klaraIds,completed:klaraIds.length-outstanding.length,total:klaraIds.length,active,
+  next:active.length?null:outstanding[0]||null,finished:!active.length&&!outstanding.length};
+}
+function klaraBlock(s,id){
+ if(jobs[id]?.giver!=='nurse'||s.jobs[id]?.active||s.jobs[id]?.count)return null;
+ const {active,next}=klaraStory(s);
+ if(next===id)return null;
+ const prerequisite=active.find(key=>ready(s,key))||active[0]||next;
+ return {prerequisite,text:'Спершу здайте Кларі доручення «'+jobs[prerequisite].title+'».'};
+}
 const interactions={
  inspectDoor:{title:'Как устроена дверь A/B',steps:[
   {text:'Пациент · коридор A. Дверь исправна. Нажмите ручку и осмотрите механизм: обычная ручка убирает язычок, но при заевшем доводчике створку удерживает отдельный засов.',choices:[['door','Осмотреть ручку и засов'],['bench','Осмотреть скамью']],answer:'door',failure:'Скамья не связана с дверным приводом. На исправной двери видны ручка и отдельный засов.'},
@@ -223,7 +239,15 @@ function ready(s,id){const j=s.jobs[id];return j?.active&&jobs[id].steps.every(x
 function actions(s,now=Date.now()){if(s.battle)return [];const a=[];const add=(id,label)=>a.push({id,label});const patient=s.mode==='patient',r=s.room,f=s.flags;
 if(patient){if(r==='gym')add('exercise','Практика на мате · выполнено '+s.exerciseCount);if(r==='A'&&!f.doorKnown)add('inspectDoor','Осмотреть исправный механизм двери A/B');if(r==='collector'&&!f.reserveKnown)add('supplyNote','Проверить хозяйственный резерв для двери A/B');if(r==='stairs'&&!f.stairsSeen)add('stairsPatient','Осмотреть лестницу');if(r==='A'&&s.jobs.d3?.active&&[2,3].includes(s.jobs.d3.revision)&&!s.jobs.d3.work?.baselineCaptured)add('job:baseline','Записать первичное наблюдение');if(r==='procedure'&&!f.cKeyKnown&&!f.unlockC)add('record','Найти в описи место хранения ключа C');if(r==='doctor'&&!f.cLockKnown&&!f.unlockC)add('observation','Прочитать у врача памятку о замке C');
 if(r==='nurse'&&s.jobs.k2?.active&&s.jobs.k2.revision>=3&&s.jobs.k2.variant===1&&s.jobs.k2.work?.shortageNoted&&!s.jobs.k2.work?.reserveGranted&&!s.jobs.k2.done.linen)add('job:linenReserve','Уточнить замену белья для 406');
-for(const [id,j] of Object.entries(jobs)){const p=s.jobs[id];if(j.giver===r){if(!p?.active&&(!p?.count||j.repeat))add('accept:'+id,'Обсудить: '+j.title);if(ready(s,id))add('claim:'+id,'Передать результат: '+j.title);else if(p?.active)add('talk:'+id,'Обсудить ход: '+j.title);}}
+const nextKlara=r==='nurse'?klaraStory(s).next:null;
+for(const [id,j] of Object.entries(jobs)){
+ if(j.giver!==r)continue;
+ const p=s.jobs[id];
+ if(p?.active){
+  if(ready(s,id))add('claim:'+id,'Передать результат: '+j.title);
+  else add('talk:'+id,'Обсудить ход: '+j.title);
+ }else if(j.giver==='nurse'?id===nextKlara:!p?.count||j.repeat)add('accept:'+id,'Обсудить: '+j.title);
+}
 const events={procedure:[['tag','Сверить контейнер и забрать бирку'],['copies','Сопоставить записи процедурной']],linen:[['linen','Взять помеченное белье']],ward406:[['deliver','Передать бельё в 406']],ward407:[['bell407','Проверить вызов палаты 407']],ward408:[['bell408','Проверить вызов палаты 408']],doctor:[['log','Восстановить журнал обхода']]};
 for(const [step,label] of events[r]||[]){const current=Object.entries(jobs).find(([id,j])=>s.jobs[id]?.active&&j.steps.includes(step)&&!s.jobs[id].done[step]&&(step!=='deliver'||s.jobs[id].done.linen&&s.cargo.includes('linen')));if(current){const revised=s.jobs[current[0]].revision>=2;add('job:'+step,revised?({tag:'Проверить контейнеры по заявке',linen:'Собрать комплект белья для 406',deliver:s.jobs[current[0]].revision>=4?(s.jobs[current[0]].work.preparationStarted?'Продолжить смену белья в 406':'Начать смену белья на кровати 406'):label,copies:s.jobs[current[0]].revision===3?'Сверить три документа процедуры':'Сверить две записи'}[step]||label):label);}}
 const observationJob=s.jobs.d3;
@@ -293,6 +317,10 @@ if(event.type==='move'){if(!destinations(s).includes(event.room))return fail('П
 if(event.type==='unlockAll'){if(s.battle)return fail('Сначала завершите рейд.');s.allSectionsUnlocked=!s.allSectionsUnlocked;if(!accessible(s,rooms[s.room][0]))s.room='ward404';return {ok:true,message:s.allSectionsUnlocked?'Все секции открыты. Задания и награды не изменены.':'Доступ снова зависит от прогресса.'};}
 if(event.type==='switch'){if(s.battle)return fail('Сначала завершите рейд.');s.mode=s.mode==='patient'?'trip':'patient';if(s.mode==='trip')s.trip++;if(!roomAvailable(s,s.room))s.room=s.room==='quartermaster'?'A':'ward404';recordRoomObservation(s);return {ok:true,message:s.mode==='trip'?'Трип: доступны только открытые секции.':'Пациент: весь этаж доступен; спуск запрещен.'};}
 if(event.type==='battleEnd'){if(!s.battle)return fail('Нет активного рейда.');if(event.victory&&s.battle==='doctor')s.flags.doctorWon=true;s.battle=null;if(!event.victory)s.room='ward404';return {ok:true,message:event.victory?'Контакт завершён. Рейд можно повторить.':'Возвращение в 404 без боевой награды. Режим сохранён.'};}
+if(event.type==='action'&&event.id?.startsWith('accept:')&&s.room==='nurse'&&s.mode==='patient'&&!s.battle){
+ const block=klaraBlock(s,event.id.slice(7));
+ if(block)return fail(block.text);
+}
 if(event.type!=='action'||event.id?.startsWith('talk:')||!actions(s,now).some(a=>a.id===event.id))return fail('Сейчас это действие недоступно.');const id=event.id,f=s.flags;if(workOwner(s,id))return fail('Сначала завершите рабочий лист поручения.');if(interactions[id]&&(s.interactions[id]||0)<interactions[id].steps.length)return fail('Сначала выполните взаимодействие с предметами.');let reward=null,message='Запись добавлена в задания.';
 if(id==='exercise'){s.exerciseCount++;s.interactions.exercise=0;message='Практика завершена. Повтор доступен без затрат энергии.';}else if(['inspectDoor','supplyNote','takeHandle'].includes(id))f[{inspectDoor:'doorKnown',supplyNote:'reserveKnown',takeHandle:'tripHandle'}[id]]=true;else if(['record','observation'].includes(id))f[{record:'cKeyKnown',observation:'cLockKnown'}[id]]=true;
 else if(id==='stairsPatient'){f.stairsSeen=true;message='Персонал не разрешает спуск. Маршрут лестницы записан.';}
@@ -329,6 +357,11 @@ function story(s){const f=s.flags;return [
 ];}
 // Progress-aware directions are advisory; they never mutate position or bypass locks.
 function guide(s,id){
+ const block=klaraBlock(s,id);
+ if(block){
+  const step=guide(s,block.prerequisite);
+  return {...step,locked:true,prerequisite:block.prerequisite,text:block.text+' '+step.text};
+ }
  const f=s.flags;let room,mode='patient',text;
  const target=(r,m,t)=>({room:r,mode:m,text:t});
  const route=()=>!f.doorKnown?target('A','patient','Осмотрите исправную дверь A/B: прижать створку → отвести засов рукоятью → потянуть дверь.'):target('collector','patient','Откройте шкаф хозяйственного резерва и найдите отсек аварийной рукояти.');
@@ -368,5 +401,5 @@ function routePoints(s,target){if(!destinations(s).includes(target))return [];co
  return [...a,...ap,...middle,...bp.slice().reverse(),...b.slice().reverse()].filter((p,i,all)=>!i||p[0]!==all[i-1][0]||p[1]!==all[i-1][1]);}
 const sectionPolygons={B:[[600,310],[1100,310],[1100,1050],[600,1050]],C:[[1100,310],[1650,310],[1650,950],[1100,950]]};
 
-return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,roomAvailable,destinations,actions,apply,ready,story};
+return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock};
 });

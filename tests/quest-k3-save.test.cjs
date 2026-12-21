@@ -4,11 +4,12 @@ const {test}=require('node:test');
 const a=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),Module=require('node:module');
 const E=require('../quest-engine.js');
+const {stateBeforeJob}=require('./quest-workbench-solver.cjs');
 const W=require('../quest-job-model.js');
 const clone=value=>JSON.parse(JSON.stringify(value));
 function apply(s,event){const result=E.apply(s,event);a.equal(result.ok,true,result.message);return result;}
 function go(s,room){if(s.room!==room)apply(s,{type:'move',room});}
-function accept(s){go(s,'nurse');apply(s,{type:'action',id:'accept:k3'});go(s,'procedure');return s;}
+function accept(){const s=stateBeforeJob(E,'k3');go(s,'nurse');apply(s,{type:'action',id:'accept:k3'});go(s,'procedure');return s;}
 function work(s,op,value){const result=apply(s,{type:'work',id:'job:copies',op,value});a.equal(result.reward,undefined);return result;}
 function rejected(s,event){const before=JSON.stringify(s),result=E.apply(s,event);a.equal(result.ok,false);a.equal(JSON.stringify(s),before);return result;}
 function conclude(s){work(s,'readSources');for(const [field,choice]of Object.entries({room:'differs',time:'matchesActual',author:'unknown'}))work(s,'conclude',{field,choice});work(s,'submit');}
@@ -26,7 +27,7 @@ test('save version11 is current while versions1 through10 retain their supported
 });
 
 test('new K3 orders persist the approved revision and source-backed partial conclusions',()=>{
- let s=accept(E.initial());a.equal(s.jobs.k3.revision,3);a.deepEqual(s.jobs.k3.work,{sourcesRead:false,conclusions:{}});a.equal(E.cargoDescription(s,'copies'),null);
+ let s=accept();a.equal(s.jobs.k3.revision,3);a.deepEqual(s.jobs.k3.work,{sourcesRead:false,conclusions:{}});a.equal(E.cargoDescription(s,'copies'),null);
  rejected(s,{type:'work',id:'job:copies',op:'conclude',value:{field:'room',choice:'differs'}});
  rejected(s,{type:'work',id:'job:copies',op:'mark',value:'signature'});
  work(s,'readSources');work(s,'conclude',{field:'room',choice:'differs'});
@@ -36,7 +37,8 @@ test('new K3 orders persist the approved revision and source-backed partial conc
 });
 
 test('K3 revision3 is rejected under every downgraded schema including pre-model save versions',()=>{
- const source=accept(E.initial());work(source,'readSources');work(source,'conclude',{field:'room',choice:'differs'});
+ // Isolate K3 so an unrelated K2 revision 5 cannot cause the downgrade refusal.
+ const source=restoreSupported(historical(10,3,{sourcesRead:false,conclusions:{}}));work(source,'readSources');work(source,'conclude',{field:'room',choice:'differs'});
  for(let version=1;version<10;version++){
   const raw={...clone(source),version,world:worldAt(version)},bytes=JSON.stringify(raw);
   a.equal(E.supportsSave(raw),false,'K3r3 may not masquerade as v'+version);
@@ -45,7 +47,7 @@ test('K3 revision3 is rejected under every downgraded schema including pre-model
 });
 
 test('malformed source flags, conclusions and forged completion fail closed without changing raw bytes',()=>{
- const source=accept(E.initial());
+ const source=accept();
  const cases=[
   {work:{sourcesRead:'true',conclusions:{}}},
   {work:{sourcesRead:false,conclusions:{room:'differs'}}},
@@ -66,7 +68,7 @@ test('malformed source flags, conclusions and forged completion fail closed with
 });
 
 test('new K3 result qualifies room, actual time and unknown authorship, with the existing cargo and one payout',()=>{
- let s=accept(E.initial());conclude(s);a.equal(E.ready(s,'k3'),true);a.deepEqual(s.cargo,['copies']);a.deepEqual(E.requiredCargo.k3,['copies']);
+ let s=accept();conclude(s);a.equal(E.ready(s,'k3'),true);a.deepEqual(s.cargo,['copies']);a.deepEqual(E.requiredCargo.k3,['copies']);
  const description=E.cargoDescription(s,'copies');a.match(description,/406\/407/);a.match(description,/09:25.*верно/);a.match(description,/не подтверждено оригиналом/);a.match(description,/неразборчива/);a.doesNotMatch(description,/подписала Клара|Клара подписала/);
  s=restoreSupported(clone(s));go(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k3'});a.deepEqual(paid.reward,{kind:'job',job:'k3',id:'k3:1',exp:15,silver:8});
  a.equal(s.jobs.k3.active,false);a.equal(s.jobs.k3.count,1);a.deepEqual(s.cargo,[]);a.equal(E.cargoDescription(s,'copies'),description);
@@ -94,7 +96,7 @@ test('issued K3 revision1 and previously completed nonrepeat orders never migrat
 
 test('new K2 D1 D2 D3 contracts require schema11 and retain their exact issued work',()=>{
  for(const id of ['k2','d1','d2','d3']){
-  const s=E.initial();go(s,E.jobs[id].giver);apply(s,{type:'action',id:'accept:'+id});
+  const s=stateBeforeJob(E,id);go(s,E.jobs[id].giver);apply(s,{type:'action',id:'accept:'+id});
   const issued=clone(s.jobs[id]);
   a.deepEqual(restoreSupported(clone(s)).jobs[id],issued);
   for(const version of [6,10]){
@@ -123,18 +125,18 @@ test('existing D2 D3 revision3 and K2 D1 revision4 retain their previous minimum
 // Reuse the existing real profile adapter VM setup, stopping before any tests
 // are registered. This fixture is intentionally not a browser-play claim.
 function adapterFixture(){
- const source=fs.readFileSync(path.join(__dirname,'floor10-main.test.cjs'),'utf8');const end=source.indexOf("test('Main entry");a.ok(end>0);
+ const source=fs.readFileSync(path.join(__dirname,'floor10-main.test.cjs'),'utf8');const end=source.indexOf("\ntest(");a.ok(end>0);
  const fixture=new Module(path.join(__dirname,'quest-k3-save-adapter-fixture.cjs'),module);fixture.filename=path.join(__dirname,'quest-k3-save-adapter-fixture.cjs');fixture.paths=module.paths;
- fixture._compile(source.slice(0,end)+'\nmodule.exports={game,state,act,move,accept,progressKey,economicSnapshot};',fixture.filename);return fixture.exports;
+ fixture._compile(source.slice(0,end)+'\nmodule.exports={game,state,act,move,accept,complete,progressKey,economicSnapshot};',fixture.filename);return fixture.exports;
 }
 
 test('the actual profile adapter preserves downgraded or malformed K3 save bytes and cannot pay them',()=>{
- const F=adapterFixture();let healthy=F.game();F.accept(healthy,'k3');a.equal(F.state(healthy).jobs.k3.revision,3,'first prove current adapter/model are ready');
- const valid=accept(E.initial());work(valid,'readSources');
+ const F=adapterFixture();let healthy=F.game();F.complete(healthy);F.accept(healthy,'k3');a.equal(F.state(healthy).jobs.k3.revision,3,'first prove current adapter/model are ready');
+ const valid=restoreSupported(historical(10,3,{sourcesRead:false,conclusions:{}}));work(valid,'readSources');
  for(const change of ['downgraded','malformed']){
   const raw=clone(valid);if(change==='downgraded')raw.version=9;else{raw.jobs.k3.work.conclusions={room:'differs',time:'matchesActual',author:'clara'};raw.jobs.k3.done.copies=true;raw.cargo=['copies'];}
   const bytes=JSON.stringify(raw),saves=Object.fromEntries(healthy.storage),key=F.progressKey(healthy);saves[key]=bytes;
-  let g=F.game(saves);const before=F.economicSnapshot(g);a.equal(g.storage.get(key),bytes);a.equal(F.act(g,{type:'action',id:'accept:k3'}),false);a.equal(F.act(g,{type:'action',id:'claim:k3'}),false);a.deepEqual(F.economicSnapshot(g),before);a.equal(g.storage.get(key),bytes);
+  let g=F.game(saves);const before=F.economicSnapshot(g);a.equal(g.storage.get(key),bytes);a.equal(F.act(g,{type:'action',id:'accept:k1'}),false);a.equal(F.act(g,{type:'action',id:'accept:k3'}),false);a.equal(F.act(g,{type:'action',id:'claim:k3'}),false);a.deepEqual(F.economicSnapshot(g),before);a.equal(g.storage.get(key),bytes);
   g=F.game(Object.fromEntries(g.storage));a.equal(g.storage.get(key),bytes);a.equal(F.state(g).jobs.k3,undefined);a.equal(g.run('stats.silver'),healthy.run('stats.silver'));
  }
 });

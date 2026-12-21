@@ -2,7 +2,8 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
 const E=require('../quest-engine.js');
-const {nextOperation}=require('./quest-workbench-solver.cjs');
+const {issuedLinenRepeat}=require('./quest-issued-v4.cjs');
+const {nextOperation,stateBeforeJob}=require('./quest-workbench-solver.cjs');
 const clone=x=>JSON.parse(JSON.stringify(x));
 function apply(s,event){const r=E.apply(s,event);a.equal(r.ok,true,r.message);return r;}
 function move(s,room){if(s.room!==room)apply(s,{type:'move',room});}
@@ -18,7 +19,7 @@ test('version11 world starts unknown and preserves facts without accepting futur
 });
 
 test('new bed preparation needs the right item and zone, survives a partial reload, and consumes one parcel once',()=>{
- let s=E.initial();accept(s,'k2');a.equal(s.jobs.k2.revision,5);
+ let s=stateBeforeJob(E,'k2');accept(s,'k2');a.equal(s.jobs.k2.revision,5);
  a.doesNotMatch(E.jobStage(s,'k2').text,/недостач|окно/);
  move(s,'linen');solve(s,'job:linen');move(s,'ward406');a.equal(E.workbench(s,'job:deliver').kind,'bedmaking');
  a.match(E.jobStage(s,'k2').text,/Начните смену/);
@@ -33,13 +34,13 @@ test('new bed preparation needs the right item and zone, survives a partial relo
  work(s,'job:deliver','selectPiece','pillowcase');const result=work(s,'job:deliver','place','pillowZone');a.equal(result.completed,'deliver');a.equal(result.reward,undefined);
  a.ok(!s.cargo.includes('linen'));a.deepEqual(s.cargo.filter(x=>x==='delivery'),['delivery']);a.equal(s.world.linen406.prepared,true);a.equal(s.world.linen406.order,'k2:1');a.equal(s.world.linen406.items.length,2);a.equal(E.supportsSave(s),true);
  rejected(s,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'});move(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k2'});a.deepEqual(paid.reward,{kind:'job',job:'k2',id:'k2:1',...E.payouts.k2});a.match(paid.message,/Клара: подготовку кровати/);
- const fact=clone(s.world.linen406);accept(s,'k2');a.deepEqual(s.world.linen406,fact);s=E.restore(clone(s));a.deepEqual(s.world.linen406,fact);a.equal(E.roomEffects(s,'ward406')[0].prepared,true);a.deepEqual(E.roomEffects(s,'ward406','trip'),[]);
+ const fact=clone(s.world.linen406);rejected(s,{type:'action',id:'accept:k2'});s=issuedLinenRepeat(s);a.deepEqual(s.world.linen406,fact);s=E.restore(clone(s));a.deepEqual(s.world.linen406,fact);a.equal(E.roomEffects(s,'ward406')[0].prepared,true);a.deepEqual(E.roomEffects(s,'ward406','trip'),[]);
  const previous=E.roomEffects(s,'nurse').find(effect=>effect.id==='linenReview');
  a.equal(previous.order,'k2:1');a.match(previous.title,/Предыдущее поручение/);a.doesNotMatch(previous.text,/подтверждаю/);
 });
 
 test('missing linen requires a recorded shortage and an explicitly matching authorized reserve',()=>{
- const s=E.initial();s.jobs.k2={active:false,revision:2,count:1,done:{},startTrip:0,variant:0,work:{selected:[]}};accept(s,'k2');a.equal(s.jobs.k2.variant,1);move(s,'linen');let b=E.workbench(s,'job:linen');a.equal(b.request.missingComponent,'Наволочка с маркировкой Л');a.equal(b.authorizedSubstitution,undefined);
+ const s=issuedLinenRepeat(E.restore({version:6,mode:'patient',room:'nurse',jobs:{k2:{active:false,count:1,done:{linen:true,deliver:true}}}}));a.equal(s.jobs.k2.variant,1);move(s,'linen');let b=E.workbench(s,'job:linen');a.equal(b.request.missingComponent,'Наволочка с маркировкой Л');a.equal(b.authorizedSubstitution,undefined);
  rejected(s,{type:'work',id:'job:linen',op:'select',value:'linen-1'});move(s,'nurse');a.equal(E.workbench(s,'job:linenReserve'),null);move(s,'linen');work(s,'job:linen','noteShortage');a.equal(E.jobStage(s,'k2').room,'nurse');a.ok(E.workbench(s,'job:linen'));
  move(s,'nurse');b=E.workbench(s,'job:linenReserve');a.equal(b.kind,'clarification');work(s,'job:linenReserve','select','reserve-small');rejected(s,{type:'work',id:'job:linenReserve',op:'submit'});a.equal(s.jobs.k2.work.reserveGranted,false);
  work(s,'job:linenReserve','select','reserve-same-size');const granted=work(s,'job:linenReserve','submit');a.equal(granted.completed,'linenReserve');a.equal(granted.reward,undefined);a.deepEqual(s.cargo,[]);a.equal(s.world.linen406,null);
@@ -59,7 +60,7 @@ test('issued revision3 diagnostic facts and doctor review retain their old contr
 
 test('issued version7 work stays revision2 and only records what its old delivery proves',()=>{
  let s=E.restore({version:7,mode:'patient',room:'ward406',jobs:{k2:{active:true,revision:2,count:2,startTrip:0,variant:2,done:{linen:true},work:{selected:['linen-0','linen-1']}}},cargo:['linen']});a.equal(s.jobs.k2.revision,2);a.equal(E.workbench(s,'job:deliver').kind,'delivery');work(s,'job:deliver','deliver');a.equal(s.world.linen406.prepared,false);a.equal(s.world.linen406.order,'k2:3');a.equal(s.world.linen406.revision,2);a.equal(E.supportsSave(s),true);
- move(s,'nurse');apply(s,{type:'action',id:'claim:k2'});const fact=clone(s.world.linen406);accept(s,'k2');a.equal(s.jobs.k2.revision,5);a.deepEqual(s.world.linen406,fact);
+ move(s,'nurse');apply(s,{type:'action',id:'claim:k2'});const fact=clone(s.world.linen406);rejected(s,{type:'action',id:'accept:k2'});a.equal(s.jobs.k2.revision,2);a.deepEqual(s.world.linen406,fact);
 });
 
 test('world facts reject malformed future data instead of silently converting it into a positive result',()=>{
@@ -90,9 +91,10 @@ test('container intake isolates a verified broken seal, keeps it across reload, 
 });
 
 test('case 46 files the right room after hand-in and keeps the redirect distinct from older two-document cases',()=>{
- let s=E.initial();accept(s,'k3');move(s,'procedure');work(s,'job:copies','readSources');
+ let s=stateBeforeJob(E,'k3');const bedding=E.roomEffects(s,'ward406');a.deepEqual(bedding.map(item=>item.id),['linen406']);
+ accept(s,'k3');move(s,'procedure');work(s,'job:copies','readSources');
  rejected(s,{type:'work',id:'job:copies',op:'submit',value:'407'});
- solve(s,'job:copies');a.deepEqual(E.roomEffects(s,'ward406'),[]);
+ solve(s,'job:copies');a.deepEqual(E.roomEffects(s,'ward406'),bedding);
  move(s,'nurse');apply(s,{type:'action',id:'claim:k3'});s=E.restore(clone(s));
  a.equal(E.roomEffects(s,'nurse').find(e=>e.id==='case46Register').route,'ward406');
  a.equal(E.roomEffects(s,'ward407').find(e=>e.id==='case46Redirect').route,'ward406');

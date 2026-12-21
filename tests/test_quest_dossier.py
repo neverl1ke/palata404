@@ -1,7 +1,8 @@
 """Actual UI lifecycle for the approved case and read-only quest dossier.
 
-Native controls, no forced clicks, seeded saves, solver, engine dispatch or
-storage write. DOM facts determine the three approved case conclusions.
+Native controls, no forced clicks, seeded saves, engine dispatch or storage
+write. The shared UI driver handles prerequisites. Only DOM facts determine
+the three approved case conclusions.
 """
 from pathlib import Path
 import json
@@ -11,7 +12,7 @@ from tests import test_game
 from tests import test_floor10_orientation as orientation
 from tests import test_floor10_quest_revisions as revisions
 from tests import test_quest_player_guidance as guidance
-from tests.quest_ui_support import action, klara_jobs, operate
+from tests.quest_ui_support import action, finish_klara_order, klara_jobs, operate
 
 OUT = Path('/dev/shm/quest-depth-20261117/k3-save/browser')
 
@@ -97,7 +98,8 @@ class QuestDossierTests(unittest.TestCase):
 
     def test_new_k3_case_wrong_conclusions_partial_reload_dossier_and_single_original_reward(self):
         self.open_game(844, 390)
-        self.room('nurse')
+        finish_klara_order(self.game, 'k1')
+        finish_klara_order(self.game, 'k2')
         action(self.game, 'accept:k3')
         self.assertEqual(self.progress()['jobs']['k3']['revision'], 3)
         before = self.ledger()
@@ -187,12 +189,13 @@ class QuestDossierTests(unittest.TestCase):
         self.assertEqual(self.progress()['jobs']['k3']['count'], 1)
         self.room('nurse')
         topics = klara_jobs(self.game)
-        self.assertEqual(topics.locator('[data-action="accept:k3"],[data-action="claim:k3"]').count(), 0)
+        self.assertEqual(topics.locator('[data-action]').count(), 0)
         self.capture('nonrepeat-reload-no-extra-reward')
 
     def test_cta_contrast_and_case_source_reference_remain_view_only(self):
         self.open_game(640, 320)
-        self.room('nurse')
+        finish_klara_order(self.game, 'k1')
+        finish_klara_order(self.game, 'k2')
         action(self.game, 'accept:k3')
         dossier = self.open_dossier('k3')
         target = dossier.locator('[data-dossier-map]')

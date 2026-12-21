@@ -6,7 +6,8 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
 const E=require('../quest-engine.js');
-const {loadIssuedV4}=require('./quest-issued-v4.cjs');
+const {stateBeforeJob}=require('./quest-workbench-solver.cjs');
+const {loadIssuedV4,issuedLinenRepeat}=require('./quest-issued-v4.cjs');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const rooms=['ward407','ward408'];
 
@@ -191,12 +192,12 @@ test('K2 revision4 requires an explicit start and preserves partial placement th
  a.equal(s.world.linen406.prepared,true);a.equal(s.world.linen406.revision,4);a.ok(!s.cargo.includes('linen'));a.ok(s.cargo.includes('delivery'));
 });
 
-test('a repeated K2 order does not dirty the last prepared bed before explicit preparation starts',()=>{
- let s=E.initial();accept(s,'k2');packLinen(s);go(s,'ward406');work(s,'job:deliver','startBedPreparation');
+test('an already issued K2 repeat does not dirty the last prepared bed before explicit preparation starts',()=>{
+ let s=stateBeforeJob(E,'k2');accept(s,'k2');packLinen(s);go(s,'ward406');work(s,'job:deliver','startBedPreparation');
  work(s,'job:deliver','chooseMethod','window');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  work(s,'job:deliver','selectPiece','pillowcase');work(s,'job:deliver','place','pillowZone');
  go(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k2'});a.deepEqual(paid.reward,{kind:'job',job:'k2',id:'k2:1',...E.payouts.k2});
- const prepared=clone(s.world.linen406);accept(s,'k2');a.deepEqual(s.world.linen406,prepared);a.equal(s.jobs.k2.work.preparationStarted,false);
+ const prepared=clone(s.world.linen406);s=issuedLinenRepeat(s);a.deepEqual(s.world.linen406,prepared);a.equal(s.jobs.k2.work.preparationStarted,false);
  go(s,'ward406');a.equal(E.bedPresentation(s).prepared,true);rejected(s,{type:'work',id:'job:deliver',op:'startBedPreparation'});a.deepEqual(s.world.linen406,prepared);
  packLinen(s);go(s,'ward406');a.deepEqual(s.world.linen406,prepared);work(s,'job:deliver','startBedPreparation');a.deepEqual(s.world.linen406,prepared);
  const presentation=E.bedPresentation(s);a.equal(presentation.preparationStarted,true);a.equal(presentation.previousPrepared,true);a.equal(presentation.prepared,false);
@@ -209,6 +210,6 @@ test('old revision2 and revision3 linen parcels retain their issued delivery rul
   let s=E.restore(raw);a.equal(s.jobs.k2.revision,revision);
   if(revision===2){a.equal(board(s,'job:deliver').kind,'delivery');work(s,'job:deliver','deliver');a.equal(s.world.linen406.prepared,false);}
   else{a.equal(board(s,'job:deliver').kind,'bedmaking');for(const [piece,zone]of [['sheet','sheetZone'],['pillowcase','pillowZone']]){work(s,'job:deliver','selectPiece',piece);work(s,'job:deliver','place',zone);}a.equal(s.world.linen406.prepared,true);}
-  go(s,'nurse');apply(s,{type:'action',id:'claim:k2'});s=restore(s);accept(s,'k2');a.equal(s.jobs.k2.revision,5);
+  go(s,'nurse');apply(s,{type:'action',id:'claim:k2'});s=restore(s);rejected(s,{type:'action',id:'accept:k2'});a.equal(s.jobs.k2.revision,revision);
  }
 });

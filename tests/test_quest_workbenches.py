@@ -112,11 +112,10 @@ class QuestWorkbenchTests(unittest.TestCase):
         else:
             self.fail('Unknown job '+id)
 
-    def assert_klara_handoff_closed(self, identifier):
+    def assert_klara_requests(self, expected):
         topics = ui.klara_jobs(self.page)
-        self.assertEqual(topics.locator(f'[data-action="claim:{identifier}"]').count(), 0)
-        self.assertEqual(topics.locator(f'[data-action="accept:{identifier}"]').count(),
-                         1 if identifier == 'k2' else 0)
+        actions = topics.locator('[data-action]').evaluate_all('els=>els.map(el=>el.dataset.action)')
+        self.assertEqual(actions, expected)
         topics.locator('[data-klara-close]').click()
 
     def test_all_six_jobs_complete_real_work_and_pay_once_with_existing_rewards(self):
@@ -148,7 +147,7 @@ class QuestWorkbenchTests(unittest.TestCase):
                 job=self.progress()['jobs'][id]
                 self.assertFalse(job['active']);self.assertEqual(job['count'],1)
                 if id.startswith('k'):
-                    self.assert_klara_handoff_closed(id)
+                    self.assert_klara_requests({'k1': ['accept:k2'], 'k2': ['accept:k3'], 'k3': []}[id])
                 else:
                     self.assertEqual(self.page.locator(f'[data-action="claim:{id}"]').count(),0)
                 results.append({'job':id,'exp':exp,'silver':silver,'medkits':medkits,'proofConsumed':True})
@@ -158,7 +157,9 @@ class QuestWorkbenchTests(unittest.TestCase):
         (OUT/'six-jobs-results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
 
     def test_parcel_survives_mid_delivery_reload_then_becomes_receipt(self):
-        self.load();self.accept('k2')
+        self.load()
+        ui.finish_klara_order(self.page, 'k1')
+        self.accept('k2')
         before=self.ledger()
         ui.room(self.page,'linen')
         self.assertEqual(self.page.locator('[data-world-item="linen"]').count(),0)
@@ -259,6 +260,8 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(ui.board(self.page,'job:tag'),saved_board)
         ui.complete(self.page,'job:tag',open_board=False)
         self.assertIn('tag',self.ledger()['cargo'])
+        ui.room(self.page, 'nurse')
+        ui.action(self.page, 'claim:k1')
         self.accept('k2');ui.room(self.page,'linen');ui.action(self.page,'job:linen')
         packing=ui.board(self.page,'job:linen')
         bad=next(x for x in packing['items'] if x['condition']!='чистая упаковка')
@@ -293,7 +296,10 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(self.progress()['jobs']['k1']['count'],1)
 
     def test_mobile_keyboard_focus_escape_and_controls_remain_accessible(self):
-        self.load();self.accept('k3');ui.room(self.page,'procedure');ui.action(self.page,'job:copies')
+        self.load()
+        ui.finish_klara_order(self.page, 'k1')
+        ui.finish_klara_order(self.page, 'k2')
+        self.accept('k3');ui.room(self.page,'procedure');ui.action(self.page,'job:copies')
         self.assertEqual(self.page.evaluate('document.activeElement.hasAttribute("data-work-heading")'),True)
         for viewport in [{'width':390,'height':844},{'width':844,'height':390}]:
             self.page.set_viewport_size(viewport)
@@ -314,6 +320,9 @@ class QuestWorkbenchTests(unittest.TestCase):
             self.assertEqual(self.page.locator('.quest-workbench').count(),0)
             self.assertEqual(self.page.evaluate('document.activeElement.dataset.sceneAction||document.activeElement.dataset.action'),'job:copies')
             self.assertFalse(self.page.locator('.scene-paper').evaluate('e=>e.inert'))
+
+    def test_k1_keyboard_escape_returns_focus_to_the_control_used(self):
+        self.load()
         self.page.set_viewport_size({'width':1280,'height':800})
         self.accept('k1');ui.room(self.page,'procedure')
         ui.action(self.page,'job:tag')
@@ -349,7 +358,7 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.page.keyboard.press('Tab')
         self.assertEqual(self.page.evaluate('document.activeElement.dataset.workFocus'),'move:'+second+':down')
 
-    def test_legacy_v6_parcel_finishes_old_flow_then_repeat_uses_workbench(self):
+    def test_legacy_v6_parcel_and_previously_issued_v11_repeat_can_both_finish(self):
         self.load()
         # Explicit compatibility fixture: an existing v6 player already carrying
         # linen on their fourth accepted run. No new mechanics are bypassed.
@@ -381,9 +390,12 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(claimed['exp']-before['exp'],15)
         self.assertEqual(claimed['medkits']-before['medkits'],1)
         self.assertEqual(self.progress()['jobs']['k2']['count'],4)
-        self.assert_klara_handoff_closed('k2')
+        # This old profile completed K2 but had never accepted K1.
+        self.assert_klara_requests(['accept:k1'])
         self.reload_home();self.assertEqual(self.ledger(),claimed)
-        self.accept('k2')
+        ui.room(self.page, 'nurse')
+        self.assert_klara_requests(['accept:k1'])
+        ui.load_legacy_klara_order(self.page, self.page, 'k2')
         repeated=self.progress()['jobs']['k2']
         self.assertEqual(repeated['revision'],5);self.assertEqual(repeated['count'],4)
         self.assertEqual(repeated['variant'],1);self.assertEqual(repeated['done'],{})
@@ -399,6 +411,8 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(after['medkits']-claimed['medkits'],1)
         self.assertEqual(self.progress()['jobs']['k2']['count'],5)
         self.reload_home();self.assertEqual(self.ledger(),after)
+        ui.room(self.page, 'nurse')
+        self.assert_klara_requests(['accept:k1'])
 
     def test_order_purpose_precedes_acceptance_and_partial_work_keeps_last_receipt(self):
         self.load();self.page.locator('.hud-task').click()
@@ -417,9 +431,14 @@ class QuestWorkbenchTests(unittest.TestCase):
         confirm = dialogue.locator('[data-dialogue-confirm]')
         preview = dialogue.locator('.quest-order-preview')
         preview.wait_for(state='visible')
-        self.assertIn(preview.get_attribute('id'), (confirm.get_attribute('aria-describedby') or '').split())
-        self.assertIn(brief['purpose'], preview.inner_text())
-        self.assertIn(brief['deliverable'], preview.inner_text())
+        self.assertTrue(dialogue.locator('#quest-dialogue-title').inner_text().strip())
+        described_by = (confirm.get_attribute('aria-describedby') or '').split()
+        for selector in ('.quest-order-preview', '.quest-dialogue-line', '.quest-dialogue-payout'):
+            item = dialogue.locator(selector)
+            self.assertTrue(item.is_visible() and item.inner_text().strip(), selector)
+            self.assertIn(item.get_attribute('id'), described_by)
+        self.assertIn('Перевір у процедурній маркування, партію й пломбу.', preview.inner_text())
+        self.assertIn('Принеси мені бирку з потрібного контейнера.', preview.inner_text())
         self.assertFalse(self.progress()['jobs'].get('k1', {}).get('active', False))
         confirm.click()
         dialogue.locator('[data-dialogue-close]').click()
@@ -533,7 +552,9 @@ class QuestWorkbenchTests(unittest.TestCase):
                 self.assertNotIn('copies',self.ledger()['cargo'])
 
     def test_linen_labels_dimensions_and_unvalidated_bundle_remain_auditable(self):
-        self.load();self.accept('k2');ui.room(self.page,'linen');ui.action(self.page,'job:linen')
+        self.load()
+        ui.finish_klara_order(self.page, 'k1')
+        self.accept('k2');ui.room(self.page,'linen');ui.action(self.page,'job:linen')
         board=ui.board(self.page,'job:linen');before=self.ledger()
         self.assertIn('Маркировка комплекта',self.page.locator('.workbench-request').inner_text())
         note=self.page.locator('.workbench-marking-note').evaluate('e=>({width:e.getBoundingClientRect().width,request:e.parentElement.getBoundingClientRect().width})')

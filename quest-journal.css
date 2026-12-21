@@ -410,3 +410,70 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
     button.filter-btn, button.nav-icon-btn, button[data-floor09-panel]) {
     border-image-width: 3px 5px !important;
 }
+
+/* Three entries in the nurse's shift log. The hand-in counts sign the ledger. */
+#tasks-modal .quest-shift {
+    margin-left: auto;
+    color: #783c2c;
+    font: bold 19px/1.2 Georgia, serif !important;
+    white-space: nowrap;
+}
+#tasks-modal .quest-shift b { font: inherit !important; }
+#tasks-modal .quest-shift-track { display: flex; gap: 5px; margin-top: 7px; }
+#tasks-modal .quest-shift-track i {
+    flex: 1;
+    height: 5px;
+    border: 1px solid #977653;
+    transform: skew(-14deg);
+    background: #b5905e4f;
+}
+#tasks-modal .quest-shift-track .signed { background: #535b38; border-color: #43452d; }
+#tasks-modal .quest-shift-track .current { background: #a65a3c; border-color: #85432c; }
+#tasks-modal .quest-shift[data-finished=true] { color: #354527; }
+#tasks-modal .quest-shift-reason { padding: 5px 8px 10px; font-size: 16px; }
+#tasks-modal [data-state=locked] .quest-journal-toggle { color: #725640; }
+#tasks-modal [data-state=locked] .quest-journal-status::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    display: inline-block;
+    vertical-align: -.12em;
+    margin-right: .3em;
+    background: currentColor;
+    mask: url(assets/icons/lock.svg) center/contain no-repeat;
+}
+#tasks-modal .quest-journal-order .quest-dialogue-payout {
+    font-size: 16px !important;
+    padding: 6px 0;
+    margin-top: 6px;
+}
+#tasks-modal .quest-journal-order .quest-dialogue-payout > *,
+.kl-shift .quest-dialogue-payout span { font-family: Georgia,serif !important; }
+@container quest-journal (width <= 800px) or (height <= 510px) {
+    #tasks-modal .quest-shift { font-size: 15px !important; }
+    #tasks-modal .quest-journal-order .quest-dialogue-payout { font-size: 14px !important; }
+    #tasks-modal .quest-journal-identity[data-category=nurse] ~ #quest-list .quest-journal-next p { font-size: 15px; }
+}
+#tasks-modal .quest-journal-identity[data-category=nurse] ~ .quest-journal-end {
+    margin-top: 5px;
+}
+#tasks-modal .quest-journal-scroll:has(.quest-shift[data-finished=true]:not([hidden])) .quest-journal-end .quest-note {
+    margin: 0;
+}
+
+#tasks-modal .quest-shift-signoff {
+    width: fit-content;
+    margin: 32px 10% 22px auto;
+    color: #354450;
+    font: 29px/1.1 'Palata Hand', cursive !important;
+    transform: rotate(-3deg);
+}
+#tasks-modal .quest-shift-signoff span {
+    display: block;
+    text-align: right;
+    padding-right: 1.6em;
+    font: inherit !important;
+}
+@container quest-journal (height <= 540px) {
+    #tasks-modal .quest-shift-signoff { display: none; }
+}
