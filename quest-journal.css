@@ -479,12 +479,12 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
 }
 
 /* Personal notes on the shift sheet, separated from the interactive entries. */
-#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) {
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea,.marko-journal) {
     margin: 10px 0 12px;
     color: #403421;
     font: 16px/1.3 Georgia,serif;
 }
-#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) h5 {
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea,.marko-journal) h5 {
     display: flex;
     align-items: center;
     gap: .8em;
@@ -492,7 +492,7 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
     font: bold 14px/1.3 var(--document-font,monospace);
     color: #763c2b;
 }
-#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) h5::after {
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea,.marko-journal) h5::after {
     content: '';
     flex: 1;
     border-top: 1px solid var(--journal-rule);
@@ -518,7 +518,7 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
     color:#73331c;
 }
 @container quest-journal (width <= 800px) or (height <= 510px) {
-    #tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) {
+    #tasks-modal :is(.quest-shift-meetings,.quest-shift-tea,.marko-journal) {
         margin-block: 6px;
         font-size: 14px;
     }

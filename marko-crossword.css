@@ -1,0 +1,271 @@
+.marko-crossword {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse, #30180525, #180e07a3 85%);
+    container-type: size;
+}
+
+/* The same folded edge and pencil are visible on the bench and close up. */
+.mc-paper {
+    --newsprint: var(--paper-material-landscape, url('assets/ui/documents/weapon-paper-fine-landscape.webp'));
+    --ink: #37291e;
+    --pencil: #983323;
+    position: relative;
+    display: block;
+    container-type: inline-size;
+    isolation: isolate;
+    text-shadow: none;
+    color: var(--ink);
+    text-align: center;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+}
+.mc-paper *, .mc-paper *::before, .mc-paper *::after { box-sizing: border-box; }
+.mc-paper .mc-stock, .mc-paper::before, .mc-paper::after {
+    position: absolute;
+    inset: 0;
+    background: #dec89f var(--newsprint) center / cover;
+    clip-path: polygon(0 0, 17% .3%, 43% 0, 43.4% .35%, 63% .15%, 99.9% .6%, 99.7% 46%, 100% 90%, 99.4% 99.8%, 77% 99.5%, 43% 99.8%, 42.6% 99.2%, 15% 100%, .3% 99.6%, 0 94%, .2% 67%);
+}
+.mc-paper::before, .mc-paper::after {
+    content: '';
+    z-index: -1;
+    transform: translate(-.35%, 1.25%) rotate(.85deg);
+    filter: saturate(.5) brightness(.74);
+}
+.mc-paper::after {
+    transform: translate(.45%, .6%) rotate(-.62deg);
+    filter: saturate(.5) brightness(.9);
+}
+.mc-paper .mc-stock {
+    background:
+        linear-gradient(91deg, #7e460e31, transparent 1.3%, #fff5cd4d 3%, transparent 12%, #7b4a2115 40%, #60371135 43%, #fffde0b8 43.35%, transparent 46%, #ffffea3b 68%, #6c47211c 98%, #6135083d),
+        linear-gradient(179deg, #fff8da4d, transparent 57%, #74401317 95%, #aa835626 99%, #fff4c899),
+        #f4e8d489 var(--newsprint) center / cover;
+    background-blend-mode: normal, normal, luminosity;
+    box-shadow: inset 0 0 2em #78440440;
+}
+.mc-stock::before {
+    content: '';
+    position: absolute;
+    width: 21%;
+    aspect-ratio: 1;
+    right: -5%;
+    top: -13%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 90%, #9054110d 92%, #9054112c 95%, transparent 99%);
+    transform: scaleY(.93);
+}
+.mc-paper .mc-pencil {
+    display: block;
+    position: absolute;
+    width: 41%;
+    aspect-ratio: 15;
+    left: 1%;
+    bottom: 5%;
+    transform: rotate(-5deg);
+    filter: drop-shadow(.14cqw .22cqw .1cqw #371800cb) drop-shadow(.3cqw .6cqw .42cqw #47240696);
+    pointer-events: none;
+}
+.mc-pencil::before, .mc-pencil::after, .mc-pencil i {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+.mc-pencil::before {
+    background:
+        linear-gradient(90deg, #7b2719 2%, transparent 2.5%),
+        linear-gradient(164deg, #915322, #fddea1 41%, #dfa468 47%, #9d5f2e 68%, #6f4822);
+    clip-path: polygon(0 49%, 14% 0, 15% 100%, 0 57%);
+}
+.mc-pencil::after {
+    inset: 0 0 0 11%;
+    border-radius: 0 1.5% 1.5% 0;
+    background:
+        linear-gradient(90deg, transparent 92%, #ffe59797 92.3%, transparent 93% 94%, #ffe597c9 94.5%, transparent 95% 99%, #4b1b0e),
+        linear-gradient(#6d170d, #c2402a 9%, #d35333 25%, #feaf73 28%, #b13320 31%, #862113 69%, #b85d3b 72%, #6c180e 76%, #330d07);
+    clip-path: polygon(2% 0, 100% 0, 100% 100%, 2% 100%, 3.4% 86%, 1% 72%, 2.4% 55%, 2% 40%, 0 29%, 2.6% 19%);
+}
+.mc-pencil i {
+    inset: 37% 12% 36% auto;
+    width: 13%;
+    z-index: 1;
+    background: repeating-linear-gradient(90deg, #f7cd7c85 0 2%, transparent 3% 6%);
+}
+.mc-paper .mc-grid {
+    position: absolute;
+    left: 5.25%;
+    top: 25.5%;
+    width: 35.8%;
+    aspect-ratio: 1;
+    display: grid;
+    grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+    border: .29cqw solid var(--ink);
+    background: #ffffdc26;
+}
+.mc-grid > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 .115cqw var(--ink);
+}
+.mc-grid .mc-block {
+    background: repeating-linear-gradient(139deg, #362d24f2 0 .18cqw, #3f342adc .18cqw .28cqw);
+}
+.mc-grid small {
+    position: absolute;
+    top: 4%;
+    left: 6%;
+    font: bold 1.67cqw/1 Georgia, serif !important;
+}
+.mc-grid i {
+    font: normal 5.6cqw/1 'Palata Hand', cursive !important;
+    transform: translate(3%, 6%) rotate(-5deg);
+    color: #2e4249;
+}
+.mc-grid :nth-child(3n) i { transform: translate(3%, 9%) rotate(4deg); }
+.mc-grid :nth-child(4n) i { transform: translate(-4%, 5%) rotate(-10deg); }
+.mc-grid :nth-child(5n) i { transform: translate(2%, 9%) rotate(1deg); }
+.mc-grid svg { position: absolute; inset: 0; width: 100%; overflow: visible; color: var(--pencil); }
+.mc-blank path {
+    stroke-dasharray: 1;
+    animation: mc-write .28s ease-out both;
+}
+.mc-blank:nth-child(14) path { animation-delay: .26s; }
+@keyframes mc-write { from { stroke-dashoffset: 1; } }
+
+.mc-folded {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-6deg);
+    filter: drop-shadow(1px 2px 1px #251306de) drop-shadow(2px 3px 3px #2f16069e);
+    pointer-events: none;
+}
+.mc-folded .mc-stock { box-shadow: inset 0 0 7cqw #70340485; }
+.mc-folded .mc-stock > b {
+    position: absolute;
+    inset: 6% 5% auto;
+    font: bold 10cqw/1.1 Georgia, serif !important;
+    border-block: 1cqw solid;
+}
+.mc-folded .mc-grid { top: 30%; }
+.mc-folded .mc-columns {
+    position: absolute;
+    inset: 30% 6% 9% 46%;
+    background: repeating-linear-gradient(#4b3b2ae8 0 2%, transparent 2% 6%);
+    mask: linear-gradient(90deg, black 46%, transparent 46% 50%, black 50%);
+}
+.mc-folded .mc-pencil { width: 70%; left: 34%; bottom: 21%; transform: rotate(-23deg); }
+
+.mc-open {
+    width: min(81cqw, 148cqh);
+    aspect-ratio: 5 / 3;
+    transform: rotate(-1.4deg);
+    filter: drop-shadow(.3vw .4vw .45vw #100603b5) drop-shadow(1vw 2vw 3vw #100603a6);
+}
+.mc-masthead {
+    position: absolute;
+    inset: 5% 5% auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    border-top: .18cqw solid;
+    border-bottom: .65cqw double;
+    padding-bottom: .36cqw;
+}
+.mc-masthead b {
+    font: bold 8.1cqw/1.06 Georgia, serif !important;
+    letter-spacing: -.04em;
+}
+.mc-masthead span {
+    font: bold 2cqw/1 Georgia, serif !important;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+}
+.mc-clue {
+    position: absolute;
+    inset: 25.5% 5.1% auto 46%;
+}
+.mc-clue .mc-label {
+    display: flex;
+    align-items: center;
+    gap: 1.4cqw;
+    font: bold 2.25cqw/1.2 Georgia, serif !important;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.mc-label::before, .mc-label::after {
+    content: '';
+    height: .14cqw;
+    flex: 1;
+    background: currentColor;
+}
+.mc-clue h2 {
+    font: bold 4.75cqw/1 Georgia, serif !important;
+    color: inherit;
+    margin: 1.45cqw 0 2.1cqw;
+    text-align: inherit;
+    letter-spacing: -.025em;
+}
+.mc-choices { display: flex; gap: 1.1cqw; }
+.marko-crossword .mc-choices button {
+    position: relative;
+    flex: 1 1 0;
+    height: max(7.4cqw, min(10.1cqw, 44px * var(--touch-ui-scale, 1)));
+    border: .22cqw solid #5e3e2a;
+    border-radius: 0;
+    background: #fff1c450;
+    color: #542615;
+    padding: 0;
+    margin: 0;
+    letter-spacing: .015em;
+    text-shadow: none;
+    text-transform: none;
+    font: bold 3cqw/1.1 Georgia, serif !important;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.marko-crossword .mc-choices button:is(:enabled:hover, :focus-visible, [data-crossword=done]) {
+    color: #fff1d5;
+    background: #74301fb0 var(--newsprint) center / cover;
+    background-blend-mode: multiply;
+}
+.marko-crossword .mc-choices button:focus-visible {
+    outline: .25cqw dashed var(--ink);
+    outline-offset: .22cqw;
+}
+.marko-crossword .mc-choices button:disabled {
+    background: transparent;
+    color: #796556;
+    border-color: #8b715e61;
+    cursor: default;
+}
+.mc-choices button:disabled::after {
+    content: '';
+    position: absolute;
+    inset: 49% 3% auto;
+    height: .27cqw;
+    background: var(--pencil);
+    transform: rotate(-10deg);
+}
+.mc-clue p {
+    font: normal 3.62cqw/1 'Palata Hand', cursive !important;
+    color: #2e4249;
+    transform: rotate(-2deg);
+    margin: 2.1cqw -.8cqw 0;
+}
+.mc-down {
+    position: absolute;
+    inset: auto 5% 6.5% 46%;
+    border-top: .15cqw solid;
+    font: normal 2.15cqw/1.12 Georgia, serif !important;
+    text-align: left;
+    padding-top: .9cqw;
+}
+.mc-down b { font-family: inherit !important; }
+@media (prefers-reduced-motion: reduce) {
+    .mc-blank path { animation: none; }
+}

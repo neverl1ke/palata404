@@ -61,3 +61,312 @@ html[data-touch-ui=true] #map-modal[data-compact-view=plan] .floor-map-goal:not(
 .floor-map-goal:is([data-side=left],[data-side=right])::after{height:1px;width:6px;top:calc(var(--tick-offset) - 1px)}
 .floor-map-goal[data-side=left]::after{left:100%}
 .floor-map-goal[data-side=right]::after{right:100%}
+
+/* Printed evacuation sheet. Its frame sits outside the authored crop so
+   percentage-based doors and the overview stay in one coordinate system. */
+#map-modal .quest-map-sheet {
+    --plan-green:#075943;
+    --plan-door:#126149;
+    --plan-blue:#155693;
+    --plan-gold:#b26604;
+    --plan-paper:#fff9e2a8;
+    --plan-hatch:repeating-linear-gradient(135deg,#7a251b22 0 2px,transparent 2px 9px),#9e41201c;
+}
+#map-modal :is(.plan-title,.plan-floor,.plan-key-entry,.plan-key-heading,.plan-mode,
+               .plan-hall,.plan-section-caption,.quest-blueprint .quest-plan-label) {
+    font-family:Arial,sans-serif!important;
+}
+#map-modal .quest-blueprint {
+    background:var(--plan-paper);
+    color:#1b322c;
+    box-shadow:inset 0 0 0 2px var(--plan-green),inset 0 0 0 5px #fff7e1, inset 0 0 0 6px #37684e88;
+    container-type:inline-size;
+}
+#map-modal .quest-blueprint-image {
+    opacity:.97;
+    filter:none;
+    mix-blend-mode:multiply;
+}
+#map-modal .quest-blueprint .quest-plan-label {
+    color:#162a25;
+    font-size:clamp(14px,1.62cqw,19px);
+    letter-spacing:-.02em;
+    text-shadow:none;
+    z-index:2;
+}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room^=ward] {
+    font-size:clamp(24px,3cqw,35px);
+    font-weight:700;
+}
+#map-modal .quest-blueprint .quest-plan-label:is([data-label-room=ward404],[data-label-room=ward405]) {
+    translate:0 4.5cqw;
+}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room=ward407] {translate:1.15cqw 1.5cqw}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room=ward406] {translate:0 3.2cqw}
+#map-modal .quest-blueprint .quest-plan-label:is([data-label-room=collector],[data-label-room=gym],[data-label-room=linen]) {
+    translate:0 1cqw;
+}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room=quartermaster] {translate:0 -1.05cqw}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room=technical] {translate:-2.1cqw -.4cqw}
+#map-modal .quest-blueprint .quest-plan-label[data-label-room=toilet] {translate:0 1.8cqw}
+#map-modal .quest-quartermaster-room {fill:#f2e9d2;stroke:#23362e;stroke-width:7}
+#map-modal .quest-quartermaster-passage {stroke:#00764c}
+#map-modal .quest-locked-zone {background:var(--plan-hatch)}
+#map-modal .plan-section-caption {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    color:var(--plan-green);
+    text-transform:uppercase;
+    font-size:clamp(13px,1.5cqw,18px);
+    letter-spacing:.12em;
+    border:0;
+    padding:0;
+    bottom:2%;
+}
+#map-modal .plan-section-caption::before,#map-modal .plan-section-caption::after {
+    content:"";
+    flex:1;
+    height:1px;
+    background:currentColor;
+}
+#map-modal .plan-section-caption.is-locked {color:#893c2d}
+
+#map-modal .quest-blueprint .quest-map-pin {
+    width:32px;
+    height:32px;
+    min-height:32px;
+    border:2px solid #fff9e4;
+    border-radius:4px;
+    padding:4px!important;
+    box-sizing:border-box;
+    color:#fffef4;
+    background:#736e5f;
+    box-shadow:0 0 0 1px #24362e,0 2px 3px #37221360;
+    z-index:3;
+    cursor:pointer;
+}
+#map-modal .quest-blueprint .quest-map-pin.is-reachable,.plan-key-mark.is-reachable {background:var(--plan-door)}
+#map-modal .quest-blueprint .quest-map-pin.is-locked {
+    color:#fbebd5;
+    background:#783b2f;
+    opacity:1;
+}
+#map-modal .quest-blueprint .quest-map-pin.is-current,.plan-key-mark.is-current {
+    background:var(--plan-blue);
+    border-radius:50%;
+    outline:2px solid var(--plan-blue);
+    outline-offset:0;
+}
+#map-modal .quest-blueprint .quest-map-pin.is-target,.plan-key-mark.is-target {
+    outline:3px solid var(--plan-gold);
+    outline-offset:2px;
+    box-shadow:0 0 0 3px #fff0b2,0 0 0 6px #ffec8c;
+}
+#map-modal .plan-hall {font-weight:bold;font-size:20px;line-height:1}
+#map-modal .quest-blueprint .quest-map-pin:focus-visible {
+    outline:3px dashed #183354;
+    outline-offset:4px;
+}
+@media (hover:hover) {
+    #map-modal .quest-blueprint .quest-map-pin:hover {filter:brightness(1.15);box-shadow:0 0 0 2px #223932}
+}
+
+/* The key mirrors the game markers first, then the printed safety symbols. */
+#map-modal .quest-map-sidebar .quest-map-legend {
+    display:grid;
+    gap:6px;
+    padding:0 12px 10px;
+    border:2px solid var(--plan-green);
+    background:var(--plan-paper);
+    color:#212e24;
+}
+#map-modal .plan-key-heading {
+    padding:7px 10px;
+    margin:0 -12px 3px;
+    background:var(--plan-green);
+    color:#fff6d8;
+    text-transform:uppercase;
+    text-align:center;
+    font:bold 14px/1.1 Arial,sans-serif;
+    letter-spacing:.05em;
+}
+#map-modal .plan-key-entry {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:14px;
+    line-height:1.2;
+}
+#map-modal .plan-key-entry>svg,.plan-key-mark {flex:none;width:22px;height:22px}
+#map-modal .plan-key-mark {
+    display:grid;
+    place-items:center;
+    border:2px solid #fff8e0;
+    border-radius:2px;
+    box-sizing:border-box;
+    color:#fffef4;
+}
+#map-modal .plan-key-mark.is-current {width:16px;height:16px;margin:3px}
+#map-modal .plan-key-mark.is-target {width:14px;height:14px;margin:4px;outline-width:2px;background:var(--plan-door)}
+#map-modal .plan-key-mark.is-locked {background:var(--plan-hatch);border:1px solid #783b2f}
+#map-modal .plan-key-mark svg {width:14px;height:15px}
+#map-modal .quest-map-sidebar {scrollbar-width:thin;scrollbar-color:#715e43 #79522622}
+#map-modal .quest-map-sidebar>p {font-size:14px}
+#map-modal .plan-mode {
+    color:var(--plan-green);
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    border-right:1px solid currentColor;
+    padding-right:.65em;
+    margin-right:.65em;
+}
+#map-modal #map-floors-view>h3 {
+    color:#163e66;
+    font:bold 17px/1.35 Arial,sans-serif!important;
+    letter-spacing:0;
+    text-transform:none;
+    text-align:center;
+    border:0;
+}
+#map-modal #map-title-text svg {width:45px;height:45px;flex:none}
+#map-modal #map-title-text .plan-title {letter-spacing:.05em;text-transform:uppercase}
+#map-modal #map-title-text .plan-floor {
+    flex:none;
+    padding-left:.7em;
+    border-left:2px solid currentColor;
+    text-transform:uppercase;
+    font-size:.72em;
+}
+html:not([data-touch-ui=true]) #map-modal #map-title-text {
+    position:static;
+    display:flex;
+    gap:.5em;
+    align-items:center;
+    justify-content:center;
+    color:var(--plan-green);
+    font:bold clamp(17px,2.2vw,29px)/1.1 Arial,sans-serif!important;
+    letter-spacing:.03em;
+}
+
+@media (min-width:901px) {
+    html:not([data-touch-ui=true]) #map-modal .map-clipboard-header {
+        display:grid;
+        grid-template-columns:minmax(0,1fr) auto auto 44px;
+        gap:24px;
+        padding:0 0 4px!important;
+        border-bottom:2px solid var(--plan-green);
+    }
+    html:not([data-touch-ui=true]) #map-modal .quest-official-header {display:contents}
+    html:not([data-touch-ui=true]) #map-modal .quest-official-header document-header {grid-area:1/1;max-width:100%}
+    html:not([data-touch-ui=true]) #map-modal .quest-official-header [data-type=service] {display:none}
+    html:not([data-touch-ui=true]) #map-modal .quest-official-header [data-type=seal] {grid-area:1/3;width:64px}
+    html:not([data-touch-ui=true]) #map-modal #map-title-text {grid-area:1/2}
+    html:not([data-touch-ui=true]) #map-modal .btn-close-map {position:static;grid-area:1/4}
+    html:not([data-touch-ui=true]) #map-modal #map-floors-view {
+        grid-template-columns:minmax(800px,1fr) 260px;
+        grid-template-rows:auto minmax(0,1fr);
+        gap:8px 16px;
+    }
+    html:not([data-touch-ui=true]) #map-modal #map-floors-view>h3 {grid-area:1/2}
+    html:not([data-touch-ui=true]) #map-modal .quest-map-sidebar {grid-area:2/2}
+    html:not([data-touch-ui=true]) #map-modal .quest-blueprint-viewport>.quest-blueprint {
+        grid-area:1/1/-1;
+        justify-self:center;
+        align-self:center;
+        width:min(100%,calc((100dvh - 237px)*1.894117647));
+    }
+}
+html[data-touch-ui=true] #map-modal #map-title-text :is(svg,.plan-title) {display:none}
+html[data-touch-ui=true] #map-modal #map-title-text .plan-floor {font-size:14px;padding:0;border:0}
+html[data-touch-ui=true] #map-modal .compact-map-tabs button,
+html[data-touch-ui=true] #map-modal .floor-map-overview-toggle {
+    font:bold 14px/1.15 Arial,sans-serif!important;
+    padding:4px 6px;
+    border-color:var(--plan-green);
+}
+html[data-touch-ui=true] #map-modal .compact-map-tabs button[aria-pressed=true],
+html[data-touch-ui=true] #map-modal .floor-map-overview-toggle[aria-expanded=true] {
+    background:var(--plan-green);
+    color:#fff9df;
+}
+html[data-touch-ui=true] #map-modal .quest-blueprint-viewport {border-color:var(--plan-green)}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-map-pin {
+    width:44px;
+    height:44px;
+    padding:7px!important;
+    scroll-margin-block-start:48px;
+}
+html[data-touch-ui=true] #map-modal[data-compact-view=plan] #map-floors-view>p.compact-map-help {
+    font:14px/1.15 Arial,sans-serif!important;
+}
+html[data-touch-ui=true] #map-modal .quest-map-sidebar .quest-map-legend {grid-template-columns:1fr 1fr}
+html[data-touch-ui=true] #map-modal .quest-map-sidebar .plan-key-heading {grid-column:1/-1}
+
+/* The name block leaves the footprint of the Trip annex free. */
+#map-modal :is(.plan-department,.plan-fire,.plan-call,.plan-here,.floor-map-goal,.floor-map-goal b) {
+    font-family:Arial,sans-serif!important;
+}
+#map-modal .plan-department,#map-modal .plan-fire {
+    position:absolute;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:clamp(12px,1.55cqw,18px);
+    line-height:1.2;
+    text-transform:uppercase;
+    font-weight:bold;
+    color:var(--plan-green);
+    letter-spacing:.06em;
+    text-align:center;
+    pointer-events:none;
+}
+#map-modal .plan-department {left:3%;width:28%;top:3.5%;height:10%;border-block:1px solid currentColor}
+#map-modal .quest-blueprint:has(.quest-quartermaster-plan) .plan-department {left:16.5%;width:15%}
+#map-modal .plan-fire {right:3%;width:30%;top:80.5%;height:9%;gap:1.2cqw;color:#962d22}
+#map-modal .plan-call {font-size:1.55em;border:2px solid currentColor;padding:.05em .3em;letter-spacing:.04em}
+#map-modal .plan-key-mark.is-current {border-radius:50%}
+#map-modal .plan-here {
+    position:absolute;
+    right:calc(100% + 5px);
+    top:50%;
+    translate:0 -50%;
+    width:max-content;
+    background:var(--plan-blue);
+    color:#fff;
+    padding:4px 6px;
+    border-radius:2px;
+    font-size:13px;
+    font-weight:bold;
+    pointer-events:none;
+}
+#map-modal [data-room=technical] .plan-here,
+#map-modal [data-room=ward407] .plan-here,
+#map-modal [data-room=toilet] .plan-here,
+#map-modal [data-room=ward408] .plan-here,
+#map-modal [data-room=gym] .plan-here,
+#map-modal [data-room=C] .plan-here,
+#map-modal [data-room=B] .plan-here,
+#map-modal [data-room=A] .plan-here {
+    right:50%;
+    top:auto;
+    bottom:calc(100% + 6px);
+    translate:50% 0;
+}
+#map-modal [data-room=quartermaster] .plan-here {
+    left:calc(100% + 5px);
+    right:auto;
+    font-size:12px;
+    padding:3px;
+}
+#map-modal [data-room=A] .plan-here {translate:calc(50% - 11px) 0}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-plan-label[data-label-room^=ward] {font-size:24px}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-plan-label:is([data-label-room=ward404],[data-label-room=ward405]) {
+    translate:-2.7cqw 8cqw;
+    font-size:28px;
+}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-plan-label[data-label-room=ward405] {translate:-4.5cqw 8cqw}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-plan-label[data-label-room=stairs] {translate:4cqw 2.1cqw}
+html[data-touch-ui=true] #map-modal .quest-blueprint .quest-plan-label[data-label-room=ward408] {translate:-.6cqw 1.8cqw}

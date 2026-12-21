@@ -781,6 +781,11 @@ function appendCallPlan(host){
  detail.append(summary,steps,note);host.append(detail);
 }
 
+function markoGuide(){
+ if(focusQuest||focusRoom||state.bookmarkedJob||!window.PalataMarko)return null;
+ const stage=E.markoStage(state);
+ return stage?.room?{room:stage.room,mode:'patient',text:window.PalataMarko.note(stage.step)}:null;
+}
 function earlyStoryGuide(){
  if(state.flags.unlockB||state.flags.exit||focusRoom||(focusQuest&&focusQuest!=='С1'))return null;
  return guideFor(state.flags.doorKnown&&state.flags.reserveKnown?'С2':'С1');
@@ -793,7 +798,7 @@ function centerMapTarget(keyboard=false){
   if(keyboard)pin?.focus({preventScroll:true});
  });
 }
-function centerGuidedTarget(keyboard=false){if(earlyStoryGuide()||state.bookmarkedJob)centerMapTarget(keyboard);}
+function centerGuidedTarget(keyboard=false){if(markoGuide()||earlyStoryGuide()||state.bookmarkedJob)centerMapTarget(keyboard);}
 function visitVerifiedRoom(id){
  if(travelling||isBattleActive||!E.roomAvailable(state,id)||!E.destinations(state).includes(id))return;
  leaveRoomForMap();
@@ -934,7 +939,7 @@ function renderQuartermasterPlan(figure){
 }
 function renderRoomDescriptions(host){
  const details=document.createElement('details');details.className='quest-map-descriptions';
- const summary=document.createElement('summary');summary.textContent='Описания помещений';
+ const summary=document.createElement('summary');summary.textContent='Описи приміщень';
  const list=document.createElement('div');list.className='quest-map-description-list';
  for(const [id,room] of Object.entries(E.rooms)){
   if(!roomShownOnMap(id))continue;
@@ -970,6 +975,18 @@ function selectRoomDoor(id){openRoom(id);}
 function isKlaraRoom(room=state.room){
  return room==='nurse'&&state.mode==='patient'&&!!window.PalataKlara;
 }
+function meetMarko(step){
+ if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
+ const before=state.marko;
+ if(!E.apply(state,{type:'marko',step}).ok)return false;
+ if(save())return true;
+ if(before)state.marko=before;else delete state.marko;
+ return false;
+}
+function markoHere(room){
+ const stage=E.markoStage(state);
+ return window.PalataMarko&&stage&&(room==='ward406'||room==='B'&&stage.room===room);
+}
 function rememberKlara(step){
  if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
  const before=state.klara,returns=state.klaraReturns,tea=state.klaraTea;
@@ -1003,6 +1020,7 @@ function mountKlara(scene,message){
 function talkToKlara(startJobs=false){
  window.PalataKlara.open({
   memory:state.klara,returns:state.klaraReturns,remember:rememberKlara,actions:()=>E.actions(state),
+  marko:window.PalataMarko?.klara(E.markoStage(state),meetMarko),
   tea:state.klaraTea,returnRequired:state.jobs.k2?.work?.returnRequired,
   nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
   priority:focusQuest,onAction:beginAction,startJobs,story:E.klaraStory(state)
@@ -1055,13 +1073,13 @@ function hasKlaraStation(room){
   E.actions({...state,room}).some(({id})=>window.PalataKlaraProps?.applies(room,state.mode,id));
 }
 function initialRoomPaperCollapsed(room){
- if(hasKlaraStation(room))return true;
+ if(hasKlaraStation(room)||markoHere(room))return true;
  if(isKlaraRoom(room)||quartermaster&&isQuartermasterRoom(room))return true;
  const c1Action=c1ActionInRoom(room);
  return room==='gym'||!!c1Action&&E.actions({...state,room}).some(action=>action.id===c1Action);
 }
 function focusRoomArrival(){
- const primary=locationScreen.querySelector('.round-target,[data-klara-talk],.painted-target[data-c1-direct]')||locationScreen.querySelector('[data-quartermaster-character]');
+ const primary=locationScreen.querySelector('.round-target,[data-klara-talk],[data-marko-target],.painted-target[data-c1-direct]')||locationScreen.querySelector('[data-quartermaster-character]');
  (primary||locationScreen.querySelector('[data-room-info-toggle]'))?.focus({preventScroll:true});
 }
 function isC1Inspection(id){return !!id&&id===c1ActionInRoom();}
@@ -1221,7 +1239,10 @@ function roomActions(host){if(interaction){renderInteraction(host);return;}if(is
   issue.dataset.action='issue:outfit';
   host.append(issue);
  }
- if(state.room==='collector'){const p=document.createElement('p');p.textContent='Сборщик: 15 серебра и 1 таблетка в ваш профиль. Следующая выдача через '+Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000))+' с. Частота выдачи пока тестовая; запас за время отсутствия не накапливается.';host.append(p);}const continued=renderRoomContinuation(host);if(!host.children.length&&!continued)host.textContent='Сейчас тут нет новых действий. Открытые записи и поручения доступны в журнале.';}
+ if(state.room==='collector'){const p=document.createElement('p');p.textContent='Сборщик: 15 серебра и 1 таблетка в ваш профиль. Следующая выдача через '+Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000))+' с. Частота выдачи пока тестовая; запас за время отсутствия не накапливается.';host.append(p);}const continued=renderRoomContinuation(host);if(!host.children.length&&!continued&&markoHere(state.room)){
+  host.textContent=window.PalataMarko.note(E.markoStage(state).step);return;
+ }
+ if(!host.children.length&&!continued)host.textContent='Сейчас тут нет новых действий. Открытые записи и поручения доступны в журнале.';}
 // Choose the less obstructive side using actual rendered hit regions. The
 // remembered side belongs to this room/interaction only and never enters saves.
 function positionRoomPaper(scene,info){
@@ -1233,7 +1254,7 @@ function positionRoomPaper(scene,info){
   if(action!==interaction||!scene.isConnected||!info.isConnected||info.inert||info.classList.contains('is-collapsed')){info.dataset.paperPosition='inactive';return;}
   const roomActions=scene.querySelector('.painted-target[data-action]:not([hidden])');
   const selector=action?'.painted-target.choice-object,.scene-key-object.choice-object'
-   :roomActions?'.painted-target[data-action]':'.painted-target,[data-klara-talk],[data-klara-seat]';
+   :roomActions?'.painted-target[data-action]':'.painted-target,[data-marko-target],[data-klara-talk],[data-klara-seat]';
   const targets=[...scene.querySelectorAll(selector)]
    .filter(target=>!target.hidden&&target.getClientRects().length).map(target=>target.getBoundingClientRect());
   if(!targets.length){info.dataset.paperPosition='no-targets';return;}
@@ -1253,7 +1274,9 @@ function positionRoomPaper(scene,info){
   const scores={left:score({left,right:left+paper.width,top:paper.top,bottom:paper.bottom}),
    right:score({left:right-paper.width,right,top:paper.top,bottom:paper.bottom})};
   const other=current==='right'?'left':'right';
-  const side=scores[other]+.01<scores[current]?other:current;
+  // The nurse and the seat occupy the centre and right even before the
+  // portrait finishes decoding. Never place the card across the seat.
+  const side=isKlaraRoom()?'left':scores[other]+.01<scores[current]?other:current;
   info.dataset.paperSide=side;info.dataset.paperPosition='ready';info.dataset.paperScores=JSON.stringify(scores);paperPlacement={key,side};
   const closeup=scene.querySelector('.scene-key-detail');
   if(closeup){
@@ -1277,10 +1300,13 @@ function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actio
  allowed:()=>!protectedSave&&!rewardRecoveryError&&state.room==='gym'&&locationView&&!locationScreen.classList.contains('hidden')&&!interaction&&!isBattleActive&&!travelling&&!wardrobeSession,
  refresh:()=>renderMap()
 });const tools=document.createElement('nav');tools.className='quest-room-tools';tools.setAttribute('aria-label','Управление комнатой');
-const rounds=isKlaraRoom()||state.mode==='patient'&&['procedure','linen','ward406'].includes(state.room);
+const rounds=isKlaraRoom()||state.mode==='patient'&&(['procedure','linen','ward406'].includes(state.room)||state.room==='B'&&E.markoStage(state));
 const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
+if(!interaction&&markoHere(state.room)){
+ window.PalataMarko.room(scene,state.room,E.markoStage(state).step,safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap());
+}
 // Required answers must not remain hidden after an interaction advances.
 if(interaction && info.querySelector('[data-choice],.scene-document-actions'))roomInfoCollapsed=false;
 info.classList.toggle('is-collapsed',roomInfoCollapsed);
@@ -1363,7 +1389,7 @@ function renderMap(){if(travelling)return;if(floor09Active()){renderFloor09();re
 const img=document.createElement('img');img.src='quest-plan.svg';img.alt='Общий план Пациента и Трипа: секции A, B, C; палаты 404–408, медпункт, процедурная, кабинет врача и лестница.';img.className='quest-blueprint-image';figure.append(img);renderQuartermasterPlan(figure);
 for(const [id,spec] of Object.entries(E.mapLabels)){const [l,t,r,b]=spec.box;const label=document.createElement('span');label.className='quest-plan-label';label.dataset.labelRoom=id;label.lang='ru';label.textContent=spec.text;label.title=spec.full;label.setAttribute('aria-label',spec.full);label.style.left=((l-70)/1610*100)+'%';label.style.top=((t-280)/850*100)+'%';label.style.width=((r-l)/1610*100)+'%';label.style.height=((b-t)/850*100)+'%';figure.append(label);}const origin=document.createElement('span');origin.className='quest-plan-origin-mask';origin.setAttribute('aria-hidden','true');figure.append(origin);
 for(const sec of ['B','C'])if(!E.accessible(state,sec)){const shade=document.createElement('div');shade.className='quest-locked-zone';shade.dataset.section=sec;shade.style.clipPath='polygon('+E.sectionPolygons[sec].map(p=>((p[0]-70)/1610*100)+'% '+((p[1]-280)/850*100)+'%').join(',')+')';shade.setAttribute('aria-label','Секция '+sec+' закрыта');figure.append(shade);}
-const reachable=E.destinations(state),guidance=earlyStoryGuide()||(focusQuest?guideFor(focusQuest):null),target=guidance?.room||focusRoom;
+const reachable=E.destinations(state),guidance=markoGuide()||earlyStoryGuide()||(focusQuest?guideFor(focusQuest):null),target=guidance?.room||focusRoom;
 
 for(const [id,point] of Object.entries(E.pins)){
  if(!roomShownOnMap(id))continue;
@@ -1376,11 +1402,11 @@ for(const [id,point] of Object.entries(E.pins)){
  const outcomes=window.PalataQuestStateView?.forRoom(E,state,id)||[];if(outcomes.length){const outcome=outcomes[0],mark=document.createElement('span');mark.className='quest-map-outcome';mark.dataset.roomOutcome=outcome.id;mark.dataset.outcomeStatus=outcome.status;mark.setAttribute('aria-hidden','true');mark.textContent=outcome.mark;pin.append(mark);pin.title+=' · '+outcomes.map(item=>item.label).join('; ');}
  pin.setAttribute('aria-label',pin.title);if(current)pin.setAttribute('aria-current','location');figure.append(pin);
 }
-for(const [sec,x] of [['A',16],['B',49],['C',81]]){const label=document.createElement('span');label.className='plan-section-caption';label.textContent='СЕКЦИЯ '+sec;label.style.left=x+'%';figure.append(label);}const planViewport=document.createElement('div');planViewport.className='quest-blueprint-viewport';planViewport.setAttribute('role','region');planViewport.setAttribute('aria-label','План этажа · прокрутка по горизонтали и вертикали');planViewport.tabIndex=0;planViewport.addEventListener('scroll',()=>{if(planViewport.getClientRects().length){planScrollLeft=planViewport.scrollLeft;planScrollTop=planViewport.scrollTop;}},{passive:true});planViewport.append(figure);map.append(planViewport);planViewport.scrollLeft=planLeft;planViewport.scrollTop=planTop;if(planFocused)planViewport.focus({preventScroll:true});const legend=document.createElement('p');legend.className='quest-map-legend';legend.textContent='УСЛОВНЫЕ ОБОЗНАЧЕНИЯ\nДверь с синей меткой — вы здесь\nЗелёная дверь — проход доступен\nОдно нажатие — войти\nОписания помещений — в панели «Описание и действия»\n× Штриховка — закрыто в Трипе\n◎ Золотой контур — цель задания\nМетка у двери — подтверждённое состояние; подробности в описании.';const sidebar=document.createElement('aside');sidebar.className='quest-map-sidebar';sidebar.setAttribute('aria-label','Действия и подсказка карты');sidebar.tabIndex=0;const names=document.createElement('p');names.className='quest-room-key';names.textContent='КОМНАТЫ\n'+Object.entries(E.mapLabels).filter(([id])=>roomShownOnMap(id)).map(([,x])=>x.text+' — '+x.full).join('\n');sidebar.append(legend);renderRoomDescriptions(sidebar);map.append(sidebar);
-const heading=document.createElement('h4');heading.textContent='Действия в этой комнате';sidebar.append(heading);const acts=document.createElement('div');acts.className='quest-actions';for(const a of isKlaraRoom()?[]:E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;acts.append(b);}acts.append(button('Войти в текущую комнату',()=>{
- if(hasKlaraStation(state.room)||quartermaster&&isQuartermasterRoom(state.room)){openRoom(state.room);return;}
+for(const [sec,x] of [['A',16],['B',49],['C',81]]){const label=document.createElement('span');label.className='plan-section-caption';label.textContent='СЕКЦИЯ '+sec;label.style.left=x+'%';figure.append(label);}const planViewport=document.createElement('div');planViewport.className='quest-blueprint-viewport';planViewport.setAttribute('role','region');planViewport.setAttribute('aria-label','План этажа · прокрутка по горизонтали и вертикали');planViewport.tabIndex=0;planViewport.addEventListener('scroll',()=>{if(planViewport.getClientRects().length){planScrollLeft=planViewport.scrollLeft;planScrollTop=planViewport.scrollTop;}},{passive:true});planViewport.append(figure);map.append(planViewport);planViewport.scrollLeft=planLeft;planViewport.scrollTop=planTop;if(planFocused)planViewport.focus({preventScroll:true});const legend=document.createElement('p');legend.className='quest-map-legend';const sidebar=document.createElement('aside');sidebar.className='quest-map-sidebar';sidebar.setAttribute('aria-label','Действия и подсказка карты');sidebar.tabIndex=0;const names=document.createElement('p');names.className='quest-room-key';names.textContent='КОМНАТЫ\n'+Object.entries(E.mapLabels).filter(([id])=>roomShownOnMap(id)).map(([,x])=>x.text+' — '+x.full).join('\n');sidebar.append(legend);renderRoomDescriptions(sidebar);map.append(sidebar);
+const heading=document.createElement('h4');heading.textContent='Дії в цій кімнаті';sidebar.append(heading);const acts=document.createElement('div');acts.className='quest-actions';for(const a of isKlaraRoom()?[]:E.actions(state)){const b=button(a.label,()=>beginAction(a.id));b.dataset.action=a.id;acts.append(b);}acts.append(button('Увійти до кімнати',()=>{
+ if(markoHere(state.room)||hasKlaraStation(state.room)||quartermaster&&isQuartermasterRoom(state.room)){openRoom(state.room);return;}
  locationView=true;renderMap();
-}));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Открыть задания',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map);}
+}));if(state.room==='collector'){const p=document.createElement('p');const seconds=Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000));p.textContent='Сборщик: 15 серебра и 1 таблетка за выдачу. '+(seconds?'До следующего сбора: '+seconds+' с. Обновите карту.':'Нажмите «Получить припасы сборщика».')+' Частота — тестовая: раз в минуту, без накопления.';acts.append(p);}if(!acts.children.length)acts.textContent=state.room==='ward404'?'Закройте карту и нажмите красный переключатель в палате 404.':'Нет новых действий. Журнал подскажет следующий шаг.';sidebar.append(acts,button('Відкрити завдання',openTasks));const history=document.createElement('p');history.className='quest-note';history.setAttribute('role','status');history.textContent=notice+(guidance?guidance.text+' '+E.directions(state,guidance.room):focusRoom?E.directions(state,focusRoom):(navigation?navigation.mapHint(E,state):E.mapHint(state)));sidebar.append(history,names);if(guidance)switchHint(sidebar,guidance);if(selectedRoom)showRoomPreview(selectedRoom);map.scrollTop=mapTop;window.PalataCompactUI?.mapRendered();window.PalataMapNavigation?.render(map,{floor:10,mode:state.mode,rooms:E.rooms,current:state.room});}
 function scheduleCollector(){clearTimeout(collectorWake);const remaining=state.collectorAt+60000-Date.now();if(remaining>0)collectorWake=setTimeout(()=>{if(state.room==='collector'&&!interaction&&!travelling&&!isBattleActive)renderMap();},remaining);}
 const trailInvite=byId('room-trail-invite');
 function trailDestination(){

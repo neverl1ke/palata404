@@ -18,29 +18,134 @@
         return node;
     }
 
+    // Printed captions are independent of the room IDs, titles and travel
+    // rules. A future floor can supply its own captions and safety signs.
+    const floor10 = {
+        department: 'Блок ізоляторів',
+        names: {
+            collector: 'Ординаторська', quartermaster: 'Комора', gym: 'Реабілітація',
+            toilet: 'Туалет', nurse: 'Медпункт', procedure: 'Процедурна',
+            technical: 'Тех.', linen: 'Білизняна', doctor: 'Кабінет лікаря', stairs: 'Сходи'
+        },
+        signs: [
+            ['direction', 'Шлях евакуації'], ['exit', 'Вихід до сходів'],
+            ['first-aid', 'Медпункт'], ['extinguisher', 'Вогнегасник']
+        ]
+    };
+    function caption(className, text) {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        return span;
+    }
+    function safetySign(name) {
+        const svg = svgNode('svg', {viewBox: '0 0 48 48', 'aria-hidden': 'true'});
+        svg.append(svgNode('use', {href: 'quest-plan.svg#' + name}));
+        return svg;
+    }
+    function printPlan(modal, map, {floor, current, rooms, mode, names = floor10.names, signs = floor10.signs, department = floor10.department}) {
+        const figure = map.querySelector('.quest-blueprint');
+        if (!figure) return;
+        const title = modal.querySelector('#map-title-text');
+        const heading = 'План евакуації';
+        title.lang = 'uk';
+        title.replaceChildren(safetySign('exit'), caption('plan-title', heading), caption('plan-floor', floor + ' поверх'));
+        figure.lang = 'uk';
+        figure.dataset.floor = floor;
+        figure.setAttribute('aria-label', heading + ' · ' + floor + ' поверх');
+        const titleBlock = caption('plan-department', department);
+        const fire = caption('plan-fire', 'У разі пожежі');
+        fire.append(caption('plan-call', '101'));
+        figure.append(titleBlock, fire);
+        const detail = modal.querySelector('[data-compact-map-view="details"]');
+        if (detail) {
+            detail.lang = 'uk';
+            detail.textContent = 'Опис і дії';
+        }
+        const toggle = modal.querySelector('[data-compact-map-view="plan"]');
+        if (toggle) {
+            toggle.lang = 'uk';
+            toggle.textContent = heading + ' · ' + floor;
+        }
+        const help = map.querySelector('.compact-map-help');
+        if (help) {
+            help.lang = 'uk';
+            help.textContent = 'Посуньте план пальцем. Торкніться дверей, щоб увійти.';
+        }
+        const pins = new Map([...figure.querySelectorAll('.quest-map-pin')].map(pin => [pin.dataset.room, pin]));
+        for (const label of figure.querySelectorAll('[data-label-room]')) {
+            const id = label.dataset.labelRoom;
+            if (!pins.has(id)) {
+                label.remove();
+                continue;
+            }
+            if (names[id]) label.textContent = names[id];
+            label.lang = 'uk';
+        }
+        for (const section of figure.querySelectorAll('.plan-section-caption')) {
+            const id = section.textContent.split(' ').pop();
+            section.textContent = 'Секція ' + id;
+            const pin = pins.get(id);
+            if (pin) pin.querySelector('svg')?.replaceWith(caption('plan-hall', id));
+            if (pin?.classList.contains('is-locked')) section.classList.add('is-locked');
+        }
+
+        const here = caption('plan-here', 'Ви тут');
+        here.setAttribute('aria-hidden', 'true');
+        pins.get(current)?.append(here);
+        const status = map.querySelector('h3');
+        const room = names[current] || rooms[current][1];
+        status.lang = 'uk';
+        status.replaceChildren(caption('plan-mode', mode === 'trip' ? 'Трип' : 'Пацієнт'), room);
+        const goal = figure.querySelector('.quest-map-pin.is-target');
+        if (goal && names[goal.dataset.room]) goal.dataset.goalName = names[goal.dataset.room];
+        const legend = map.querySelector('.quest-map-legend');
+        legend.lang = 'uk';
+        legend.replaceChildren(caption('plan-key-heading', 'Умовні позначення'));
+        function key(symbol, text) {
+            const row = caption('plan-key-entry', text);
+            row.prepend(symbol);
+            legend.append(row);
+        }
+        const symbol = kind => caption('plan-key-mark ' + kind, '');
+        key(symbol('is-current'), 'Ви тут');
+        const door = symbol('is-reachable');
+        const icon = figure.querySelector('.quest-map-pin svg');
+        if (icon) door.append(icon.cloneNode(true));
+        key(door, 'Натисніть, щоб увійти');
+        key(symbol('is-target'), 'Ціль завдання');
+        if (figure.querySelector('.quest-locked-zone')) key(symbol('is-locked'), 'Секцію зачинено');
+        for (const [id, text] of signs) key(safetySign(id), text);
+
+        // Keep the original economy and mode notes available with the
+        // descriptions, outside the drawing's finite height.
+        const sidebar = legend.parentNode;
+        const note = map.querySelector(':scope > p:not(.compact-map-help)');
+        if (note) sidebar.append(note);
+    }
+
     function create(modal) {
         const header = modal.querySelector('.map-clipboard-header');
         if (!header) return null;
         const root = document.createElement('div');
-        root.className = 'floor-map-navigation'; root.hidden = true;
-        const toggle = button('Обзор', 'floor-map-overview-toggle');
+        root.className = 'floor-map-navigation'; root.lang = 'uk'; root.hidden = true;
+        const toggle = button('Огляд', 'floor-map-overview-toggle');
         toggle.setAttribute('aria-expanded', 'false');
         toggle.setAttribute('aria-controls', 'floor-map-overview');
         const panel = document.createElement('section');
         panel.id = 'floor-map-overview'; panel.className = 'floor-map-overview'; panel.hidden = true;
-        panel.setAttribute('aria-label', 'Обзор этажа');
+        panel.setAttribute('aria-label', 'Огляд поверху');
         const hint = document.createElement('p');
         hint.id = 'floor-map-overview-hint'; hint.className = 'floor-map-overview-hint';
-        hint.textContent = 'Перемещайте рамку по плану';
+        hint.textContent = 'Пересувайте рамку на плані';
         const mini = svgNode('svg', {
             viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT,
             class: 'floor-map-overview-plan', tabindex: '0', role: 'region',
-            'aria-label': 'Обзор плана. Стрелки перемещают видимую область.',
+            'aria-label': 'Огляд плану. Пересувайте рамку стрілками.',
             'aria-describedby': hint.id,
             'aria-keyshortcuts': 'ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown'
         });
-        // The original drawing and its authored crop are the same as the main
-        // plan. No new illustration, pin layout, or separate tiny doors.
+        // The overview shares the main sheet and its crop.
         const crop = svgNode('svg', {x: 0, y: 0, width: WIDTH, height: HEIGHT, viewBox: '70 280 1610 850'});
         const image = svgNode('image', {x: 0, y: 0, width: 2200, height: 1400, href: 'quest-plan.svg'});
         crop.append(image); mini.append(crop);
@@ -49,7 +154,7 @@
         const target = svgNode('path', {class: 'floor-map-target-marker', d: 'M0 -25 25 0 0 25 -25 0Z'});
         const current = svgNode('circle', {class: 'floor-map-current-marker', r: 23});
         markers.append(visible, target, current); mini.append(markers);
-        const recenter = button('Текущая комната', 'floor-map-recenter');
+        const recenter = button('Поточна кімната', 'floor-map-recenter');
         panel.append(hint, mini, recenter); root.append(toggle, panel); header.append(root);
 
         const state = {modal, root, toggle, panel, mini, image, current, target, visible,
@@ -263,13 +368,13 @@
             if (state.viewport && state.figure) {
                 state.goal = state.figure.querySelector('.quest-map-pin.is-target[data-goal-name]:not(.is-locked)');
                 if (state.goal) {
-                    state.doors = [...state.figure.querySelectorAll('.quest-map-pin')];
+                    state.doors = [...state.figure.querySelectorAll('.quest-map-pin,.plan-here')];
                     const ticket = document.createElement('span');
                     ticket.className = 'floor-map-goal';
                     ticket.hidden = true;
                     ticket.setAttribute('aria-hidden', 'true');
                     const prefix = document.createElement('b');
-                    prefix.textContent = 'Цель';
+                    prefix.textContent = 'Ціль';
                     ticket.append(prefix, document.createTextNode(state.goal.dataset.goalName));
                     state.figure.append(ticket);
                     state.ticket = ticket;
@@ -283,10 +388,11 @@
         };
         return state;
     }
-    function render(map) {
+    function render(map, view) {
         const modal = document.getElementById('map-modal');
         if (!modal) return;
         if (!control || control.modal !== modal) control = create(modal);
+        if (view) printPlan(modal, map, view);
         control?.bind(map);
     }
     window.PalataMapNavigation = Object.freeze({render});

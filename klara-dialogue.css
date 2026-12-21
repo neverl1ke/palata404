@@ -1,5 +1,5 @@
 /* The conversation is composed in the same 16:9 frame as the room. */
-#klara-dialogue {
+:is(#klara-dialogue,#marko-dialogue) {
     position: fixed;
     inset: 0;
     box-sizing: border-box;
@@ -18,7 +18,7 @@
     --touch: var(--touch-ui-scale, 1);
 }
 #klara-dialogue::backdrop { background: #170f09; }
-#klara-dialogue :is(.kl-scene,.kl-view,.kl-view img) {
+:is(#klara-dialogue,#marko-dialogue) :is(.kl-scene,.kl-view,.kl-view img) {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -26,12 +26,12 @@
 }
 #klara-dialogue .kl-view img { object-fit: fill; }
 #klara-dialogue .kl-view img:last-of-type { animation: kl-in .32s ease-out; }
-#klara-dialogue .kl-scene {
+:is(#klara-dialogue,#marko-dialogue) .kl-scene {
     background: linear-gradient(90deg, #120d09de, #170d08a6 32%, #25140900 58%);
     perspective: 180vh;
 }
 #klara-dialogue:is([data-beat=folded],[data-beat=read]) .kl-scene { background: none; }
-#klara-dialogue button {
+#klara-dialogue button, #marko-dialogue button:where(.kl-answer,.kl-close) {
     cursor: pointer;
     touch-action: manipulation;
     margin: 0;
@@ -46,8 +46,8 @@
     font: normal 2vw/1.24 Georgia, serif !important;
     text-shadow: 0 .1em .2em #150a04;
 }
-#klara-dialogue button:focus-visible { outline: 2px solid #ffe19e; outline-offset: -2px; }
-#klara-dialogue .kl-close {
+:is(#klara-dialogue,#marko-dialogue) button:focus-visible { outline: 2px solid #ffe19e; outline-offset: -2px; }
+:is(#klara-dialogue,#marko-dialogue) .kl-close {
     position: absolute;
     right: 1.6vw;
     top: 2.5vh;
@@ -59,8 +59,8 @@
     font-size: max(2.4vw, 24px * var(--touch)) !important;
     line-height: 1 !important;
 }
-#klara-dialogue .kl-close:hover { background: #4b2c1a; }
-#klara-dialogue .kl-talk {
+:is(#klara-dialogue,#marko-dialogue) .kl-close:hover { background: #4b2c1a; }
+:is(#klara-dialogue,#marko-dialogue) .kl-talk {
     position: absolute;
     left: 5.6%;
     top: 49%;
@@ -74,7 +74,7 @@
     text-shadow: 0 2px 5px #130c08;
     animation: kl-in .28s ease-out;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name {
+:is(#klara-dialogue,#marko-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name {
     display: flex;
     gap: 1.2vw;
     align-items: center;
@@ -84,7 +84,7 @@
     text-transform: uppercase;
     color: #f7d199;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::before {
+:is(#klara-dialogue,#marko-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::before {
     content: "";
     width: .93em;
     aspect-ratio: 1;
@@ -97,22 +97,22 @@
     box-shadow: inset 0 0 0 2px #604226, 0 2px 4px #130a04;
     margin: .08em 0;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::after {
+:is(#klara-dialogue,#marko-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::after {
     content: "";
     height: 3px;
     flex: 1;
     background: linear-gradient(90deg,#d8a667a6, transparent);
     clip-path: polygon(0 0,100% 0,100% 33%,0 33%,0 67%,100% 67%,100% 100%,0 100%);
 }
-#klara-dialogue .kl-line {
+:is(#klara-dialogue,#marko-dialogue) .kl-line {
     font: normal 2.36vw/1.32 Georgia, serif !important;
     letter-spacing: normal;
     margin: 1.7vh 0 5.6vh;
     text-wrap: pretty;
     color: #fff3df;
 }
-#klara-dialogue .kl-answers { background: linear-gradient(#daa86685,#daa86600) top left/1px 100% no-repeat; }
-#klara-dialogue .kl-answer {
+:is(#klara-dialogue,#marko-dialogue) .kl-answers { background: linear-gradient(#daa86685,#daa86600) top left/1px 100% no-repeat; }
+:is(#klara-dialogue,#marko-dialogue) .kl-answer {
     display: block;
     position: relative;
     width: 100%;
@@ -124,7 +124,7 @@
     font-size: 1.85vw !important;
     border-top: 1px solid #deb07138;
 }
-#klara-dialogue .kl-answer::before {
+:is(#klara-dialogue,#marko-dialogue) .kl-answer::before {
     content: "";
     position: absolute;
     width: .52vw;
@@ -134,18 +134,18 @@
     border: 1px solid var(--accent);
     transform: rotate(45deg);
 }
-#klara-dialogue .kl-answer:is(:hover,:focus-visible) {
+:is(#klara-dialogue,#marko-dialogue) .kl-answer:is(:hover,:focus-visible) {
     background: linear-gradient(90deg, #c68c4247,transparent);
     color: #fff9ed;
 }
-#klara-dialogue .kl-answer:is(:hover,:focus-visible)::before { background: var(--accent); }
+:is(#klara-dialogue,#marko-dialogue) .kl-answer:is(:hover,:focus-visible)::before { background: var(--accent); }
 #klara-dialogue .kl-take {
     position: absolute;
     inset: 65% 27% 3% 42%;
     transform: perspective(45vw) rotateX(21deg) rotate(-1deg);
 }
 #klara-dialogue .kl-take:is(:hover,:focus-visible) { box-shadow: inset 0 0 2vw #ffe198a1; }
-#klara-dialogue .kl-warning:not(:empty) {
+:is(#klara-dialogue,#marko-dialogue) .kl-warning:not(:empty) {
     position: absolute;
     left: 50%;
     top: 2%;
@@ -515,10 +515,10 @@
     min-height: max(7.8vh, 40px * var(--touch));
 }
 #klara-dialogue .kl-after:hover { background: #4d2c14; }
-html[data-touch-ui=true] #klara-dialogue .kl-answer { font-size: 2.36vw !important; }
-html[data-touch-ui=true] #klara-dialogue .kl-line { font-size: 2.68vw !important; margin-bottom: 3.6vh; }
-html[data-touch-ui=true] #klara-dialogue .kl-talk { left: 3.6%; width: 42%; }
-html[data-touch-ui=true] :is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-name { font-size: 3.45vw !important; }
+html[data-touch-ui=true] :is(#klara-dialogue,#marko-dialogue) .kl-answer { font-size: 2.36vw !important; }
+html[data-touch-ui=true] :is(#klara-dialogue,#marko-dialogue) .kl-line { font-size: 2.68vw !important; margin-bottom: 3.6vh; }
+html[data-touch-ui=true] :is(#klara-dialogue,#marko-dialogue) .kl-talk { left: 3.6%; width: 42%; }
+html[data-touch-ui=true] :is(#klara-dialogue,#marko-dialogue,#quest-staff-dialogue .kl-shift) .kl-name { font-size: 3.45vw !important; }
 html[data-touch-ui=true] #klara-dialogue .kl-order { --inset: 26%; width: 85vw; height: 81vh; top: 42.4%; transform: translate(-50%, -50%) rotate(-.55deg); }
 html[data-touch-ui=true] #klara-dialogue .kl-masthead { height: 68%; padding-top: 1.4vh; grid-template-rows: 21% 19% 23% 19% 18%; }
 html[data-touch-ui=true] #klara-dialogue .kl-portrait { height: 83%; top: 9%; }

@@ -19,6 +19,20 @@ function klaraStory(s){
  return {ids:klaraIds,completed:klaraIds.length-outstanding.length,total:klaraIds.length,active,
   next:active.length?null:outstanding[0]||null,finished:!active.length&&!outstanding.length};
 }
+// A separate optional story. Only the current beat is persisted, never the
+// contents of a dialogue, a nickname copy or a second per-room set of flags.
+const markoRoute={
+ arrival:['B','warning'], warning:['nurse','first'], first:['ward406','space'],
+ space:['nurse','paper'], paper:['B','carrying'], carrying:['ward406','friends'],
+ friends:['ward406','bench'], bench:['B','issue'], issue:['nurse','missing'],
+ missing:['ward406','asking'], asking:['nurse','gone'], gone:[null,null]
+};
+function markoStage(s){
+ if(s.mode!=='patient'||s.battle||s.floor09?.active||!klaraStory(s).finished)return null;
+ const step=s.marko||'arrival';
+ const [room,next]=markoRoute[step];
+ return {step,room,next};
+}
 function klaraBlock(s,id){
  if(jobs[id]?.giver!=='nurse'||s.jobs[id]?.active||s.jobs[id]?.count)return null;
  const {active,next}=klaraStory(s);
@@ -213,6 +227,7 @@ else if(raw.klara===undefined&&Object.entries(s.jobs).some(([id,j])=>jobs[id].gi
 // Prior hand-ins also establish a return to the post on older profiles.
 if(s.klara)s.klaraReturns=raw.klaraReturns===undefined?klaraStory(s).completed:integer(raw.klaraReturns);
 s.klaraTea=raw.klaraTea===true&&klaraStory(s).finished;
+if(typeof raw.marko==='string'&&Object.hasOwn(markoRoute,raw.marko)&&klaraStory(s).finished)s.marko=raw.marko;
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
 }
@@ -315,6 +330,12 @@ function finishJobStep(s,step){
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
+if(event.type==='marko'){
+ const stage=markoStage(s);
+ if(!stage?.next||stage.room!==s.room||stage.step!==event.step)return fail('Ця зустріч зараз недоступна.');
+ s.marko=stage.next;
+ return {ok:true,message:''};
+}
 if(event.type==='klara'){
  if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen','return','tea'].includes(event.step)||event.step==='return'&&!s.klara)
   return fail('Розмова з Кларою зараз недоступна.');
@@ -444,5 +465,5 @@ function routePoints(s,target){if(!destinations(s).includes(target))return [];co
  return [...a,...ap,...middle,...bp.slice().reverse(),...b.slice().reverse()].filter((p,i,all)=>!i||p[0]!==all[i-1][0]||p[1]!==all[i-1][1]);}
 const sectionPolygons={B:[[600,310],[1100,310],[1100,1050],[600,1050]],C:[[1100,310],[1650,310],[1650,950],[1100,950]]};
 
-return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock};
+return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage};
 });

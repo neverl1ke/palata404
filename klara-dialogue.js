@@ -230,7 +230,7 @@
         fit();
     }
 
-    function open({memory, returns = 0, remember, tea, returnRequired, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
+    function open({memory, returns = 0, remember, tea, marko, returnRequired, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
         if (document.getElementById('klara-dialogue')) return;
         const revisiting = memory === 'seen' && !!nickname;
         // Resuming an unfinished introduction or following a hand-off isn't a new visit.
@@ -439,6 +439,11 @@
         function show(key, agreed = false) {
             keyboard?.abort();
             if (key === 'leave') return dialog.close();
+            if (key === 'markoDone') {
+                if (marko.save()) dialog.close();
+                else warning.textContent = 'Не вдалося зберегти розмову. Спробуй ще раз.';
+                return;
+            }
             if (key === 'call' || key === 'jobs') checkpoint('met');
             dialog.dataset.beat = key;
             scene.replaceChildren();
@@ -451,7 +456,7 @@
                     tea = remember('tea');
                     if (!tea) warning.textContent = 'Не вдалося зберегти розмову.';
                 }
-                const [pose, line, replies] = jobs ? [offer.pose, offer.line, []] : scenes[key];
+                const [pose, line, replies] = jobs ? [offer.pose, offer.line, []] : marko?.lines?.[key] || scenes[key];
                 shot(pose);
                 const text = node('section', 'kl-talk');
                 const invitation = story.next === 'k1' && firstRequest[key];
@@ -490,6 +495,7 @@
                     if (next === 'jobs') button.dataset.klaraJobs = '';
                     options.append(button);
                 };
+                if (marko?.ask && (key === 'seen' || key === 'met' || key === 'intro')) choice(marko.ask, 'marko');
                 for (const [label, next] of replies) choice(label, next);
                 if (invitation && key !== 'stay') choice(defer, 'leave');
                 if (jobs) {
@@ -508,7 +514,8 @@
                     else if (story.finished && !offer.options.length) {
                         choice('Ти давно в цій лікарні?', 'history');
                         choice('Як мене сюди привезли?', 'lamp');
-                        if (returnRequired) choice('А той хлопець із третьої роти?', 'company');
+                        if (marko?.ask) choice(marko.ask, 'marko');
+                        else if (!marko && returnRequired) choice('А той хлопець із третьої роти?', 'company');
                         choice('Дякую за чай, Кларо.', 'leave');
                     } else choice('Зайду пізніше.', 'leave');
                 }

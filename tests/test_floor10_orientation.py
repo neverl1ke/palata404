@@ -259,7 +259,21 @@ class Floor10OrientationTests(unittest.TestCase):
         self.open_map()
         goal = self.game.locator('.floor-map-goal')
         goal.wait_for(state='visible')
+        self.assertIn('Ціль', goal.inner_text())
         self.assertIn('Коридор A', goal.inner_text())
+        self.assertEqual(self.game.locator('.plan-here').inner_text(), 'Ви тут')
+        self.assertEqual(self.game.locator('[data-label-room="quartermaster"]').count(), 0)
+        self.assertTrue(self.game.locator('.quest-blueprint-viewport').evaluate('''view=>{
+            const bounds=view.getBoundingClientRect();
+            return ['.plan-here','.quest-map-pin.is-current','[data-label-room=ward404]',
+                    '[data-label-room=ward405]'].every(selector=>{
+                const node=view.querySelector(selector), range=document.createRange();
+                range.selectNodeContents(node);
+                const r=node.hasAttribute('data-label-room')?range.getBoundingClientRect():node.getBoundingClientRect();
+                return r.width>0 && r.left>=bounds.left && r.right<=bounds.right &&
+                    r.top>=bounds.top && r.bottom<=bounds.bottom;
+            });
+        }'''), 'Initial view must expose the current door and the nearest room numbers')
         self.assertTrue(goal.evaluate("""ticket => {
             const a=ticket.getBoundingClientRect(), view=ticket.closest('.quest-blueprint-viewport').getBoundingClientRect();
             return a.left>=view.left && a.right<=view.right && a.top>=view.top && a.bottom<=view.bottom &&
@@ -281,7 +295,7 @@ class Floor10OrientationTests(unittest.TestCase):
         self.show_map()
         self.assertEqual(self.game.locator('.quest-map-pin.is-target').get_attribute('data-room'), 'collector')
         goal.wait_for(state='visible')
-        self.assertIn('Ординаторская', goal.inner_text())
+        self.assertIn('Ординаторська', goal.inner_text())
         self.game.locator('[data-compact-map-view=details]').tap()
         goal.wait_for(state='hidden')
         self.plan()

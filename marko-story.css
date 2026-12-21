@@ -1,0 +1,112 @@
+/* Place the actors in painting coordinates. Only the marked area takes input. */
+#quest-location-screen [data-marko] {
+    & :is(.mk-man,.mk-nurse,.mk-sitting,.mk-paper) {
+        position:absolute;
+        z-index:3;
+        pointer-events:none;
+        user-select:none;
+    }
+    & :is(.mk-man,.mk-sitting) {
+        width:auto;
+        max-width:none;
+        filter:brightness(.91) drop-shadow(.3vw .4vw .25vw #1d100882);
+    }
+    & .mk-man { height:73%; left:74%; bottom:7%; transform:translateX(-45%); }
+    & .mk-target {
+        position:absolute;
+        z-index:5;
+        cursor:pointer;
+        touch-action:manipulation;
+        border:0;
+        padding:0;
+        border-radius:0;
+        box-shadow:none;
+        background:none;
+        left:66%; top:21%; width:16%; height:62%;
+        & .round-label { position:absolute; left:50%; white-space:nowrap; }
+    }
+    & .mk-target::after { top:21%; right:0; }
+    & .mk-target[data-marko-target=missing] { left:18%; top:55%; width:42%; height:22%; }
+    & .mk-target[data-marko-target=missing]::after { right:50%; top:50%; }
+    & .mk-paper {
+        width:12%; aspect-ratio:1.65; top:58%; left:34%;
+        transform:rotate(4deg) skew(-33deg) scaleY(.59);
+        filter:brightness(.93) drop-shadow(0 .55vw .3vw #160b03ab);
+    }
+}
+#quest-location-screen [data-marko=arrival] {
+    & .mk-man { height:66%; left:55%; bottom:14%; filter:brightness(.8) drop-shadow(.4vw .2vw .26vw #1309047a); }
+    & .mk-nurse {
+        left:58%; bottom:8%; height:74%; aspect-ratio:400/887;
+        background:url(assets/quest-scenes/rounds/klara-ward.webp) 102% center / 443.5% 100% no-repeat;
+        filter:brightness(.86) saturate(.84) drop-shadow(.4vw .3vw .35vw #150d09a6);
+    }
+    & .mk-target { left:60%; top:20%; width:15%; height:63%; }
+}
+#quest-location-screen [data-marko=bench] {
+    & .mk-sitting { height:47%; left:15%; bottom:20%; transform:scaleX(-1); }
+    & .mk-target { top:32%; left:16%; width:20%; height:49%; }
+}
+#quest-location-screen [data-marko=paper] {
+    & .mk-paper { top:61%; left:20%; width:10%; transform:rotate(2deg) skew(-17deg) scaleY(.53); }
+    & .mk-target { top:55%; left:16%; width:18%; height:22%; }
+    & .mk-target::after { right:50%; top:28%; }
+}
+#quest-location-screen [data-marko]:has(.mk-man,.mk-sitting)::after {
+    content:""; pointer-events:none; position:absolute; z-index:2;
+    top:88%; left:62%; width:24%; height:10%;
+    background:radial-gradient(ellipse closest-side,#230f05be,transparent);
+}
+#quest-location-screen [data-marko=arrival]:has(.mk-man)::after {
+    top:78%; left:44%; width:38%; height:19%;
+    background:radial-gradient(ellipse 26% 22% at 27% 34%,#180d05da,transparent),
+        radial-gradient(ellipse 32% 24% at 63% 66%,#180d05e0,transparent);
+}
+#quest-location-screen [data-marko=bench]:has(.mk-sitting)::after { top:75%; left:16%; width:18%; }
+
+/* Keep the real ward or corridor in view through the dialogue. */
+body #marko-dialogue.kl-stage { background:none; }
+#marko-dialogue::backdrop { background:transparent; }
+body:has(#marko-dialogue[open]) #quest-location-screen :is(.quest-room-tools,.scene-paper,.mk-target,.painted-prop) { visibility:hidden; opacity:0; }
+body:has(#marko-dialogue[open]:not([data-visit=arrival])) #quest-location-screen :is(.mk-man,.mk-sitting) { visibility:hidden; }
+#marko-dialogue.kl-stage .kl-scene {
+    background:linear-gradient(90deg,#150e08f5,#1c100bd4 35%,#180d0740 65%,#180e0942);
+}
+#marko-dialogue.kl-stage .kl-talk { width:40%; }
+#marko-dialogue .mk-portrait {
+    position:absolute; top:3.5%; left:72%; transform:translateX(-50%);
+    width:auto; max-width:none; pointer-events:none;
+    filter:drop-shadow(-1vw .4vw 2vw #150b06a8);
+}
+#marko-dialogue .mk-tense { height:209%; }
+#marko-dialogue .mk-warm { height:115%; }
+#marko-dialogue[data-visit=missing] .kl-scene {
+    background:linear-gradient(-90deg,#150e08f5,#1c100bdd 35%,transparent 68%);
+}
+#marko-dialogue[data-visit=missing] .kl-talk { left:auto; right:5%; }
+#marko-dialogue:not([data-visit=arrival]) .kl-talk .kl-name::before { display:none; }
+#marko-dialogue[data-beat=puzzle] .kl-scene { background:transparent; }
+#marko-dialogue:is([data-beat=signal],[data-beat=knock],[data-beat=fear]) .kl-scene {
+    background:linear-gradient(90deg,#120a06dc,transparent 60%),
+        url(assets/quest-living/marko/knock.webp) center / cover;
+}
+#marko-dialogue .mk-time, #marko-dialogue .mk-rhythm {
+    color:#e5ba85;
+    font:2vw/1.4 Georgia,serif!important;
+    margin:0 0 2.5vh;
+}
+#marko-dialogue .mk-rhythm { margin-top:-2vh; }
+@media (prefers-reduced-motion:no-preference) {
+    #marko-dialogue .mk-rhythm i { animation:mk-tap .45s .12s backwards; }
+    #marko-dialogue .mk-rhythm i:nth-child(2) { animation-delay:.37s; }
+    #marko-dialogue .mk-rhythm i:nth-child(3) { animation-delay:1.14s; }
+    @keyframes mk-tap {
+        from { opacity:0; }
+        20% { color:#fff5e2; text-shadow:0 0 8px #ffb961; }
+    }
+}
+#quest-location-screen .mk-error {
+    position:absolute; z-index:6; bottom:4%; left:50%;
+    transform:translateX(-50%); color:#ffedcc; background:#52251b;
+    font:2.2vw/1.3 Georgia,serif; padding:.4em .6em;
+}

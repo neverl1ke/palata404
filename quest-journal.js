@@ -41,6 +41,7 @@ function mount(tasks){
       <div><h4 id="quest-journal-section"></h4><span></span></div>
      </header>
      <section class="quest-shift-meetings" hidden></section>
+     <section class="marko-journal" hidden></section>
      <div id="quest-list"></div>
      <section class="quest-shift-tea" hidden></section>
      <p id="quest-save" role="status"></p>
@@ -65,6 +66,10 @@ function mount(tasks){
  function history(story,state){
   meetings.hidden=!(story&&state?.klara);
   tea.hidden=!(story?.finished&&state?.klaraTea);
+  const entry=tasks.querySelector('.marko-journal');
+  const hint=story?.finished&&window.PalataMarko?.note(state.marko||'arrival');
+  entry.hidden=!hint;
+  if(hint)entry.replaceChildren(element('h5','','Олівцем · 406'),element('span','',hint));
   signoff.hidden=!story?.finished;
   if(!meetings.hidden){
    const intro=state.klara==='seen'?'Клара показала мені витяг із наказу про звільнення зі служби.':
