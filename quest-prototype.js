@@ -971,14 +971,26 @@ function rememberKlara(step){
  state.klara=before;
  return false;
 }
+// The room can be redrawn while a request is open. Remember the control, not its DOM node.
+let klaraReturnTarget='[data-klara-talk]';
 function mountKlara(scene,message){
  const figure=scene.querySelector('.medpoint-figure');
  if(!figure)return;
- message.textContent='Щоб обговорити доручення, звернися до Клари.';
- const talk=button('',()=>talkToKlara());
+ message.textContent='Натисни на Клару або сядь за стіл, щоб поговорити з нею.';
+ const approach=event=>{
+  klaraReturnTarget=event.currentTarget===seat?'[data-klara-seat]':'[data-klara-talk]';
+  talkToKlara();
+ };
+ const talk=button('',approach);
  talk.dataset.klaraTalk='';
  talk.setAttribute('aria-label','Поговорити з Кларою');
+ talk.setAttribute('aria-haspopup','dialog');
  figure.append(talk);
+ const seat=button('',approach);
+ seat.dataset.klaraSeat='';
+ seat.setAttribute('aria-label','Сісти за стіл і поговорити з Кларою');
+ seat.setAttribute('aria-haspopup','dialog');
+ scene.append(seat);
 }
 
 function talkToKlara(startJobs=false){
@@ -1011,7 +1023,7 @@ function talkToStaff(action){
   onNext:()=>talkToKlara(true),
   onJournal:()=>openTasks('nurse'),
   restoreFocus:()=>Array.from(locationScreen.querySelectorAll(selector)).find(el=>el.getClientRects().length)||
-    locationScreen.querySelector('[data-klara-talk]')||locationScreen.querySelector('.quest-room-tools button'),
+    locationScreen.querySelector(klaraReturnTarget)||locationScreen.querySelector('.quest-room-tools button'),
   onConfirm:()=>{
    const previous=focusQuest;
    if(verb==='accept')focusQuest=state.bookmarkedJob||id;
@@ -1198,7 +1210,7 @@ function positionRoomPaper(scene,info){
   if(action!==interaction||!scene.isConnected||!info.isConnected||info.inert||info.classList.contains('is-collapsed')){info.dataset.paperPosition='inactive';return;}
   const roomActions=scene.querySelector('.painted-target[data-action]:not([hidden])');
   const selector=action?'.painted-target.choice-object,.scene-key-object.choice-object'
-   :roomActions?'.painted-target[data-action]':'.painted-target,[data-klara-talk]';
+   :roomActions?'.painted-target[data-action]':'.painted-target,[data-klara-talk],[data-klara-seat]';
   const targets=[...scene.querySelectorAll(selector)]
    .filter(target=>!target.hidden&&target.getClientRects().length).map(target=>target.getBoundingClientRect());
   if(!targets.length){info.dataset.paperPosition='no-targets';return;}
@@ -1296,7 +1308,7 @@ function mountWorkbench(scene,info){
    }else (restored||current?.querySelector('[data-work-heading]'))?.focus({preventScroll:true});
   }
   return ok;
- },close:()=>{workNotice='';interaction=null;renderMap();const candidates=['[data-klara-talk]','[data-scene-action="'+id+'"]','[data-action="'+id+'"]','[data-room-info-toggle]'].flatMap(selector=>[...locationScreen.querySelectorAll(selector)]);candidates.find(e=>e.getClientRects().length&&!e.closest('[inert]'))?.focus({preventScroll:true});}});
+ },close:()=>{workNotice='';interaction=null;renderMap();const candidates=[klaraReturnTarget,'[data-scene-action="'+id+'"]','[data-action="'+id+'"]','[data-room-info-toggle]'].flatMap(selector=>[...locationScreen.querySelectorAll(selector)]);candidates.find(e=>e.getClientRects().length&&!e.closest('[inert]'))?.focus({preventScroll:true});}});
 }
 
 async function travel(id){if(travelling||isBattleActive)return;const keyboard=document.activeElement?.matches('.quest-map-pin:focus-visible,[data-enter-room]:focus-visible');const points=E.routePoints(state,id);if(!points.length)return;travelling=true;const figure=map.querySelector('.quest-blueprint'),marker=document.createElement('span');marker.className='quest-traveller';marker.textContent='●';marker.setAttribute('aria-label','Движение персонажа');figure.append(marker);map.setAttribute('aria-busy','true');const keyframes=points.map(p=>({left:((p[0]-70)/1610*100)+'%',top:((p[1]-280)/850*100)+'%'}));try{if(marker.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){await marker.animate(keyframes,{duration:Math.max(700,Math.min(2400,points.length*230)),fill:'forwards',easing:'linear'}).finished;}}catch(_){}finally{travelling=false;map.setAttribute('aria-busy','false');}interaction=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);locationView=true;if(dispatch({type:'move',room:id})&&keyboard)focusRoomArrival();}

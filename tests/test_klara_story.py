@@ -19,17 +19,27 @@ class KlaraStoryTests(unittest.TestCase):
         text = ' '.join(dialogue.inner_text().split())
         self.assertNotRegex(text, r'Покажи мені заявку|Дай глянути на запис|Ось такий комплект')
 
-    def check_dialogue(self, phase, expected):
+    def check_dialogue(self, phase, expected, number):
         dialogue = self.game.locator(ui.STAFF_DIALOGUE)
+        expect(dialogue).to_have_attribute('data-job', f'k{number}')
         expect(dialogue).to_have_attribute('data-phase', phase)
+        slip = dialogue.locator('.kl-slip')
+        expect(slip).to_be_visible()
+        expect(slip.locator('.kl-folio span')).to_have_text(f'Зміна Клари / {number} з 3')
+        final = phase == 'complete' and number == 3
+        marks = {'offer': 'Прохання', 'active': 'Прийнято', 'ready': 'До здачі', 'complete': 'Виконано'}
+        expect(slip.locator('.kl-mark')).to_have_text('Зміну закрито' if final else marks[phase])
+        expect(dialogue.locator('.kl-tag-note')).to_have_count(0)
+        portrait = dialogue.evaluate("el => getComputedStyle(el).getPropertyValue('--kl-portrait')")
         if phase in ('offer', 'active'):
             self.check_spoken_lines(dialogue)
-            portrait = dialogue.evaluate("el => getComputedStyle(el).getPropertyValue('--kl-portrait')")
             self.assertIn('assets/quest-living/klara/quiet.webp', portrait)
-            expect(dialogue.locator('.kl-tag-note, .kl-slip')).to_have_count(0)
-        expect(dialogue.locator('.quest-dialogue-payout')).to_contain_text(expected[0])
-        expect(dialogue.locator('.quest-dialogue-payout')).to_contain_text(expected[1])
-        expect(dialogue.locator('.kl-kit')).to_have_count(int(expected[2]))
+        if final:
+            self.assertIn('assets/quest-living/klara/tea.webp', portrait)
+            expect(dialogue.locator('.quest-dialogue-line')).to_contain_text('чай')
+        expect(slip.locator('.quest-dialogue-payout')).to_contain_text(expected[0])
+        expect(slip.locator('.quest-dialogue-payout')).to_contain_text(expected[1])
+        expect(slip.locator('.kl-kit')).to_have_count(int(expected[2]))
         panel = dialogue.locator('.kl-shift')
         self.assertTrue(panel.evaluate('e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1'),
                         (phase, panel.inner_text()))
@@ -53,6 +63,15 @@ class KlaraStoryTests(unittest.TestCase):
             button = self.game.locator(selector)
             (button.tap if touch else button.click)()
 
+        talk = self.game.locator(ui.KLARA_DIALOGUE)
+
+        def ask_klara(entry='[data-klara-talk]'):
+            expect(talk).to_be_hidden()
+            choose(entry)
+            expect(talk).to_be_visible()
+            choose('[data-klara-jobs]')
+            expect(talk).to_have_attribute('data-beat', 'jobs')
+
         choose('.hud-task')
         choose('[data-quest-tab=nurse]')
         journal = self.check_journal(0)
@@ -60,32 +79,30 @@ class KlaraStoryTests(unittest.TestCase):
         expect(journal.locator('.quest-shift-reason').first).to_be_visible()
         choose('.quest-journal-head > button')
         ui.room(self.game, 'nurse')
-        choose('[data-klara-talk]')
-        choose('[data-klara-jobs]')
+        ask_klara('[data-klara-seat]')
         cases = [
             ('k1', [('procedure', 'job:tag')], ('10 EXP', '5 срібла', True)),
             ('k2', [('linen', 'job:linen'), ('ward406', 'job:deliver')], ('15 EXP', '8 срібла', True)),
             ('k3', [('procedure', 'job:copies')], ('15 EXP', '8 срібла', False)),
         ]
         for i, (identifier, route, payout) in enumerate(cases):
-            talk = self.game.locator(ui.KLARA_DIALOGUE)
             expect(talk.locator('button[data-action]')).to_have_count(1)
             self.check_spoken_lines(talk)
             before = self.money()
             choose(f'[data-action="accept:{identifier}"]')
-            offer = self.check_dialogue('offer', payout)
+            offer = self.check_dialogue('offer', payout, i + 1)
             if identifier == 'k1':
                 self.assertIn('Б-17', offer.inner_text())
                 choose('[data-dialogue-close]')
+                expect(self.game.locator('[data-klara-seat]')).to_be_focused()
                 self.assertFalse(self.game.evaluate('PalataQuestPrototype.snapshot().jobs.k1?.active'))
-                choose('[data-klara-talk]')
-                choose('[data-klara-jobs]')
+                ask_klara()
                 choose('[data-action="accept:k1"]')
-                self.check_dialogue('offer', payout)
+                self.check_dialogue('offer', payout, i + 1)
             elif identifier == 'k2':
                 self.assertIn('білизнян', offer.inner_text().casefold())
             choose('[data-dialogue-confirm=offer]')
-            self.check_dialogue('active', payout)
+            self.check_dialogue('active', payout, i + 1)
             self.assertEqual(self.money(), before)
             choose('[data-klara-continue=active]')
             expect(self.game.locator('.quest-map-pin.is-target')).to_have_attribute('data-room', route[0][0])
@@ -99,14 +116,13 @@ class KlaraStoryTests(unittest.TestCase):
             expect(journal.locator(f'[data-quest-id={identifier}] .quest-journal-status')).to_contain_text('Готово до здачі')
             choose('.quest-journal-head > button')
             ui.room(self.game, 'nurse')
-            choose('[data-klara-talk]')
-            choose('[data-klara-jobs]')
+            ask_klara()
             expect(talk.locator('button[data-action]')).to_have_count(1)
             choose(f'[data-action="claim:{identifier}"]')
-            self.check_dialogue('ready', payout)
+            self.check_dialogue('ready', payout, i + 1)
             self.assertEqual(self.money(), before)
             choose('[data-dialogue-confirm=ready]')
-            self.check_dialogue('complete', payout)
+            self.check_dialogue('complete', payout, i + 1)
             self.assertEqual(self.money(), [a + int(b.split()[0]) for a, b in zip(before, payout[:2])])
             choose('[data-klara-continue=complete]')
         self.check_journal(3)

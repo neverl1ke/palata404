@@ -205,24 +205,27 @@
         if (end) speech += ' Я заварила чай. Посидиш зі мною?';
         const line = element('p', 'quest-dialogue-line', speech);
         line.id = 'kl-request';
+        const slip = element('section', 'kl-slip');
+        const label = element('div', 'kl-folio');
         const number = story.ids.indexOf(id) + 1;
+        label.append(element('span', '', 'Зміна Клари   /   ' + number + ' з ' + story.total));
         const state = {offer:'Прохання', active:'Прийнято', ready:'До здачі', complete:'Виконано'};
-        const heading = element('h2', 'kl-subject');
-        heading.append(element('span', '', (end ? 'Зміну закрито' : state[phase]) + ' ' + number + '/' + story.total),
-            document.createTextNode(request.title));
+        label.append(element('b', 'kl-mark', end ? 'Зміну закрито' : state[phase]));
+        const heading = element('h2', '', request.title);
         heading.id = 'quest-dialogue-title';
         heading.tabIndex = -1;
         const text = {
             offer: request.task,
             active: stage?.text || request.task,
-            ready: request.proof + ' у тебе. Після передачі отримаєш нагороду.',
+            ready: request.proof + '. Передай Кларі, щоб закрити доручення й отримати нагороду.',
             complete: request.record
         };
         const preview = element('p', phase === 'offer' ? 'quest-order-preview' : 'quest-dialogue-guidance', text[phase]);
         preview.id = 'quest-offer-' + id;
         const payment = rewardLine(payout, complete);
         payment.id = 'kl-pay';
-        const footer = element('footer', 'kl-answers');
+        slip.append(label, heading, preview, payment);
+        const footer = element('footer', 'kl-responses');
         const error = element('p', 'quest-dialogue-error');
         error.setAttribute('role', 'alert');
         error.hidden = true;
@@ -230,24 +233,23 @@
             const primary = control(phase === 'offer' ? request.accept : request.receive, () => confirm(conversation, primary, error));
             primary.dataset.dialogueConfirm = phase;
             primary.setAttribute('aria-describedby', [line.id, preview.id, payment.id].join(' '));
-            primary.className = 'kl-answer';
+            primary.className = 'quest-dialogue-primary';
             footer.append(primary);
         } else {
             const follow = end ? onJournal : complete ? onNext : onPlan;
             if (follow) {
                 const label = end ? 'Журнал зміни' : complete ? (story.next ? 'Що далі?' : 'Інші справи') : 'Показати на плані';
                 const go = control(label, () => { close('continue'); follow(); });
-                go.className = 'kl-answer';
+                go.className = 'quest-dialogue-primary';
                 go.dataset.klaraContinue = phase;
                 footer.append(go);
             }
         }
         const cancel = control(end ? 'Дякую за чай' : complete ? 'Зайду пізніше' : phase === 'active' ? 'До медпункту' : 'Іншим разом',
             () => close(complete ? 'done' : 'defer'));
-        cancel.className = 'kl-answer';
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);
-        paper.append(speaker, line, preview, heading, payment, error, footer);
+        paper.append(speaker, line, slip, error, footer);
         showFrame({paper, heading});
     }
 

@@ -3,7 +3,6 @@
     'use strict';
 
     const art = {
-        listen: 'assets/quest-living/klara/listen.webp',
         reading: 'assets/quest-living/klara/reading.webp',
         offer: 'assets/quest-living/klara/offer.webp',
         quiet: 'assets/quest-living/klara/quiet.webp',
@@ -24,7 +23,7 @@
     }
 
     const scenes = {
-        intro: ['listen', 'Привіт. Я Клара. Сідай ближче до лампи. Як ти сьогодні?', [
+        intro: ['quiet', 'Привіт. Я Клара. Сідай ближче до лампи. Як ти сьогодні?', [
             ['У голові порожньо. Що зі мною?', 'call'],
             ['Ми вже знайомі?', 'again'],
             ['Я щодо доручень.', 'jobs']
@@ -40,7 +39,7 @@
             ['Можеш показати мені цей папірець?', 'offer'],
             ['Давай іншим разом. Чим тобі допомогти?', 'jobs']
         ]],
-        met: ['listen', 'Сідай. Твою картку я далеко не ховала.', [
+        met: ['quiet', 'Сідай. Твою картку я далеко не ховала.', [
             ['Можна глянути, що там записано?', 'file'],
             ['Я щодо доручень.', 'jobs']
         ]],
@@ -54,11 +53,11 @@
         where: ['quiet', 'А хто так тебе кликав?', [
             ['Свої. Чую голоси, а облич не пам’ятаю…', 'stay']
         ]],
-        stay: ['listen', 'Посидь зі мною. Я поки розберу ці картки.', [
+        stay: ['quiet', 'Посидь зі мною. Я поки розберу ці картки.', [
             ['Кларо, дай мені щось робити.', 'jobs'],
             ['Дякую. Я зайду пізніше.', 'leave']
         ]],
-        seen: ['listen', 'Заходь. Що в тебе?', [
+        seen: ['quiet', 'Заходь. Що в тебе?', [
             ['Я щодо доручень.', 'jobs'],
             ['Можна ще раз побачити той витяг?', 'offer']
         ]]
@@ -182,6 +181,7 @@
         let keyboard;
         const dialog = node('dialog', 'kl-stage');
         dialog.id = 'klara-dialogue';
+        if (!startJobs) dialog.classList.add('kl-arrival');
         dialog.lang = 'uk';
         dialog.setAttribute('aria-label', 'Розмова з Кларою');
         const view = node('div', 'kl-view');

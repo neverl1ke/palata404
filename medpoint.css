@@ -129,3 +129,59 @@ html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figu
     outline: 2px dashed #f8dcaa;
     outline-offset: 6px;
 }
+
+/* Chair and near edge of the desk in the Patient painting. */
+#quest-location-screen [data-klara-seat] {
+    position: absolute;
+    inset: 54% 13% 9% 70%;
+    z-index: 2;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    pointer-events: auto;
+    border: none;
+    transform: none;
+    background: transparent;
+    box-shadow: none;
+}
+#quest-location-screen [data-klara-seat]::before {
+    content: "Сісти за стіл";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -75%) rotate(-2deg);
+    white-space: nowrap;
+    font: 1.62vw/1.15 'Palata Typewriter', monospace;
+    padding: .6em .95em;
+    color: #352310;
+    background: url('assets/quest-living/klara/stock.webp') center/125% 130%;
+    border-radius: .14em .18em .58em .17em;
+    box-shadow: 0 4px 9px #160a0399;
+    pointer-events: none;
+    opacity: 0;
+}
+#quest-location-screen [data-klara-seat]:focus-visible {
+    outline: 2px dashed #f8dcaa;
+    outline-offset: 5px;
+}
+#quest-location-screen [data-klara-seat]:focus-visible::before { opacity: 1; }
+@media (hover:hover) {
+    #quest-location-screen [data-klara-seat]:hover { background: radial-gradient(#ffcd6d33,transparent 70%); }
+    #quest-location-screen [data-klara-seat]:hover::before { opacity: 1; }
+}
+
+/* Both entry points go straight into the same modal. The room stays inert
+   during the move towards the lamp, with no delay in the dialogue logic. */
+@media (prefers-reduced-motion:no-preference) {
+    body:has(> #klara-dialogue.kl-arrival[open]) #quest-location-screen .painted-room[data-scene-room=nurse] {
+        transform-origin: 84% 61%;
+        animation: medpoint-sit .54s ease-in-out;
+    }
+    #klara-dialogue.kl-arrival[open] { animation: medpoint-greeting .54s ease-out; }
+    #klara-dialogue.kl-arrival[open]::backdrop { background: transparent; }
+}
+@keyframes medpoint-sit { to { transform: scale(1.28); } }
+@keyframes medpoint-greeting {
+    0%, 38% { opacity: 0; pointer-events: none; }
+    100% { opacity: 1; }
+}

@@ -49,11 +49,22 @@ class KlaraRoomTests(unittest.TestCase):
         expect(paper).to_be_hidden()
         expect(scene.locator('[data-action],.painted-prop,.painted-target')).to_have_count(0)
         expect(scene.locator('[data-klara-talk]')).to_be_visible()
+        seat = scene.locator('[data-klara-seat]')
+        expect(seat).to_be_visible()
+        expect(seat).to_have_accessible_name('Сісти за стіл і поговорити з Кларою')
+        dialogue = self.game.locator('#klara-dialogue[open]')
+        if not touch:
+            seat.hover()
+            self.game.wait_for_function("() => getComputedStyle(document.querySelector('[data-klara-seat]'), '::before').opacity === '1'", timeout=2500)
+        expect(dialogue).to_have_count(0)
         activate('[data-room-info-toggle]')
         expect(paper).to_be_visible()
         expect(paper).to_have_attribute('data-paper-position', 'ready')
         npc.evaluate('img => img.decode()')
         room, sprite, sheet = scene.bounding_box(), npc.bounding_box(), paper.bounding_box()
+        chair = seat.bounding_box()
+        self.assertGreaterEqual(min(chair['width'], chair['height']), 44)
+        self.assertLessEqual(sheet['x'] + sheet['width'], chair['x'])
         # The 2:3 Sprite_Normal.png has transparent margins beyond x=21–76%.
         height = min(sprite['height'], sprite['width'] * 1.5)
         center = sprite['x'] + sprite['width'] / 2
@@ -84,14 +95,24 @@ class KlaraRoomTests(unittest.TestCase):
         animated = """el => [null, '::before', '::after'].some(
             part => getComputedStyle(el, part).animationName !== 'none')"""
         self.assertFalse(light.evaluate(animated))  # open_game starts with reduced motion
+        # The chair remains usable while the room card is open.
+        activate('[data-klara-seat]')
+        expect(dialogue).to_have_attribute('data-beat', 'intro')
+        expect(dialogue.locator('.kl-view')).to_have_attribute('data-shot', 'quiet')
+        self.assertFalse(scene.evaluate(animated))
+        activate('[data-klara-close]')
+        expect(dialogue).to_have_count(0)
+        expect(seat).to_be_focused()
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
         self.page.emulate_media(reduced_motion='no-preference')
         self.assertTrue(light.evaluate(animated))
 
         activate('[data-room-info-toggle]')
         expect(paper).to_be_hidden()
         activate('[data-klara-talk]')
-        dialogue = self.game.locator('#klara-dialogue[open]')
         expect(dialogue).to_have_attribute('data-beat', 'intro')
+        self.assertTrue(scene.evaluate(animated))
+        expect(dialogue.locator('.kl-view')).to_have_attribute('data-shot', 'quiet')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
         # Both Klara's lines and the player's answers precede the revelation.
         spoilers = re.compile(r'Крук|Круче|вою[вює]|війн|військ|майже все життя|звільнити', re.I)
@@ -172,7 +193,7 @@ class KlaraRoomTests(unittest.TestCase):
         self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().jobs.k1.active'))
 
         expect(scene.locator('[data-klara-talk]')).to_be_focused()
-        activate('[data-klara-talk]')
+        activate('[data-klara-seat]')
         expect(dialogue).to_have_attribute('data-beat', 'seen')
         expect(dialogue).to_contain_text('Сивий Яструб')
         activate('[data-klara-next="offer"]')
