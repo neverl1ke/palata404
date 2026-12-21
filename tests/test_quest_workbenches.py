@@ -112,6 +112,13 @@ class QuestWorkbenchTests(unittest.TestCase):
         else:
             self.fail('Unknown job '+id)
 
+    def assert_klara_handoff_closed(self, identifier):
+        topics = ui.klara_jobs(self.page)
+        self.assertEqual(topics.locator(f'[data-action="claim:{identifier}"]').count(), 0)
+        self.assertEqual(topics.locator(f'[data-action="accept:{identifier}"]').count(),
+                         1 if identifier == 'k2' else 0)
+        topics.locator('[data-klara-close]').click()
+
     def test_all_six_jobs_complete_real_work_and_pay_once_with_existing_rewards(self):
         self.load()
         rewards={'k1':(10,5,1),'k2':(15,8,1),'k3':(15,8,0),'d1':(20,10,0),'d2':(10,5,0),'d3':(20,10,0)}
@@ -140,7 +147,10 @@ class QuestWorkbenchTests(unittest.TestCase):
                 for item in evidence[id]:self.assertNotIn(item,after['cargo'])
                 job=self.progress()['jobs'][id]
                 self.assertFalse(job['active']);self.assertEqual(job['count'],1)
-                self.assertEqual(self.page.locator(f'[data-action="claim:{id}"]').count(),0)
+                if id.startswith('k'):
+                    self.assert_klara_handoff_closed(id)
+                else:
+                    self.assertEqual(self.page.locator(f'[data-action="claim:{id}"]').count(),0)
                 results.append({'job':id,'exp':exp,'silver':silver,'medkits':medkits,'proofConsumed':True})
         before=self.ledger();self.reload_home()
         self.assertEqual(self.ledger(),before)
@@ -371,7 +381,7 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(claimed['exp']-before['exp'],15)
         self.assertEqual(claimed['medkits']-before['medkits'],1)
         self.assertEqual(self.progress()['jobs']['k2']['count'],4)
-        self.assertEqual(self.page.locator('[data-action="claim:k2"]').count(),0)
+        self.assert_klara_handoff_closed('k2')
         self.reload_home();self.assertEqual(self.ledger(),claimed)
         self.accept('k2')
         repeated=self.progress()['jobs']['k2']
@@ -402,11 +412,18 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertFalse(self.progress()['jobs'].get('k1',{}).get('active',False))
         self.page.locator('#tasks-modal').get_by_role('button', name='Закрыть задания', exact=True).click()
         ui.room(self.page,'nurse')
-        offer=self.page.locator('[data-action="accept:k1"]')
-        description=offer.get_attribute('aria-describedby')
-        self.assertTrue(description)
-        self.assertIn(brief['purpose'],self.page.locator('#'+description).inner_text())
-        ui.action(self.page,'accept:k1');ui.room(self.page,'procedure')
+        ui.action(self.page, 'accept:k1', confirm_dialogue=False)
+        dialogue = self.page.locator(ui.STAFF_DIALOGUE)
+        confirm = dialogue.locator('[data-dialogue-confirm]')
+        preview = dialogue.locator('.quest-order-preview')
+        preview.wait_for(state='visible')
+        self.assertIn(preview.get_attribute('id'), (confirm.get_attribute('aria-describedby') or '').split())
+        self.assertIn(brief['purpose'], preview.inner_text())
+        self.assertIn(brief['deliverable'], preview.inner_text())
+        self.assertFalse(self.progress()['jobs'].get('k1', {}).get('active', False))
+        confirm.click()
+        dialogue.locator('[data-dialogue-close]').click()
+        ui.room(self.page,'procedure')
         self.page.locator('[data-room-info-toggle]').click()
         self.assertEqual(self.page.locator('[data-room-info-toggle]').get_attribute('aria-expanded'),'false')
         self.page.locator('[data-action="job:tag"]').click()
@@ -581,6 +598,10 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.page.locator('[data-enter-room="nurse"]').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="nurse"&&!document.getElementById("quest-location-screen").classList.contains("hidden")')
         paper=self.page.locator('.scene-paper')
+        self.assertTrue(paper.is_hidden())
+        self.page.locator('[data-room-info-toggle]').click()
+        paper.wait_for(state='visible')
+        self.assertEqual(paper.locator('[data-action="accept:k1"],[data-scene-action="accept:k1"]').count(), 0)
         self.assertLessEqual(paper.evaluate('e=>e.scrollWidth'),paper.evaluate('e=>e.clientWidth'))
         for control in paper.locator('h3,button').all():
             if not control.is_visible():continue

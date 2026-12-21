@@ -11,7 +11,7 @@ from tests import test_game
 from tests import test_floor10_orientation as orientation
 from tests import test_floor10_quest_revisions as revisions
 from tests import test_quest_player_guidance as guidance
-from tests.quest_ui_support import action, operate
+from tests.quest_ui_support import action, klara_jobs, operate
 
 OUT = Path('/dev/shm/quest-depth-20261117/k3-save/browser')
 
@@ -186,7 +186,8 @@ class QuestDossierTests(unittest.TestCase):
         self.assertEqual(self.game.evaluate('({exp:stats.exp,silver:stats.silver})'), expected)
         self.assertEqual(self.progress()['jobs']['k3']['count'], 1)
         self.room('nurse')
-        self.assertEqual(self.game.locator('[data-action="accept:k3"],[data-scene-action="accept:k3"],[data-action="claim:k3"],[data-scene-action="claim:k3"]').count(), 0)
+        topics = klara_jobs(self.game)
+        self.assertEqual(topics.locator('[data-action="accept:k3"],[data-action="claim:k3"]').count(), 0)
         self.capture('nonrepeat-reload-no-extra-reward')
 
     def test_cta_contrast_and_case_source_reference_remain_view_only(self):

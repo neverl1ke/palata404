@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../quest-engine.js');
+
+const remember = (s, step) => E.apply(s, {type: 'klara', step});
+const reload = s => E.restore(JSON.parse(JSON.stringify(s)));
+
+test('Klara remembers meeting and reading independently of orders, receipts and rewards', () => {
+  let s = E.initial();
+  assert.ok(E.apply(s, {type: 'move', room: 'nurse'}).ok);
+  assert.equal(s.klara, '');
+  const actions = E.actions(s);
+  for (const [step, klara] of [['met', 'met'], ['met', 'met'], ['seen', 'seen'], ['met', 'seen'], ['seen', 'seen']]) {
+    const before = {...structuredClone(s), klara};
+    const result = remember(s, step);
+    assert.ok(result.ok);
+    assert.equal(result.reward, undefined);
+    assert.deepEqual(s, before);
+    s = reload(s);
+    assert.equal(s.klara, klara);
+    assert.deepEqual(E.actions(s), actions);
+  }
+});
+
+test('Reading implies meeting, but invalid steps and other rooms or modes leave no trace', () => {
+  const s = {...E.initial(), room: 'nurse'};
+  for (const patch of [{room: 'ward404'}, {mode: 'trip'}, {battle: 'nurse'}, {floor09: {active: true}}]) {
+    for (const step of ['met', 'seen']) {
+      const other = {...s, ...patch};
+      assert.equal(remember(other, step).ok, false);
+      assert.deepEqual(other, {...s, ...patch});
+    }
+  }
+  assert.equal(remember(s, 'unknown').ok, false);
+  assert.equal(s.klara, '');
+  assert.ok(remember(s, 'seen').ok);
+  assert.equal(reload(s).klara, 'seen');
+});
+
+test('Legacy nurse orders imply a meeting only, never a viewed extract', () => {
+  for (const [jobs, expected] of [[{}, ''], [{d1: {active: true}}, ''], [{k2: {active: true}}, 'met'], [{k3: {count: 1}}, 'met']]) {
+    const raw = {version: 6, jobs, transaction: 9};
+    assert.ok(E.supportsSave(raw));
+    const restored = reload(raw);
+    assert.equal(restored.klara, expected);
+    assert.equal(restored.transaction, 9);
+    assert.equal(reload(restored).klara, expected);
+  }
+  assert.equal(reload({...E.initial(), klara: 'unknown'}).klara, '');
+});

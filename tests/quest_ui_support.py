@@ -4,6 +4,7 @@ from pathlib import Path
 
 SOLVER = (Path(__file__).parent / 'quest-workbench-solver.cjs').read_text()
 STAFF_DIALOGUE = '#quest-staff-dialogue[open]'
+KLARA_DIALOGUE = '#klara-dialogue[open]'
 
 
 def room(game, destination):
@@ -19,10 +20,25 @@ def room(game, destination):
     )
 
 
+def klara_jobs(game):
+    """Reach the current offers and handoffs through Klara on any visit."""
+    dialogue = game.locator(KLARA_DIALOGUE)
+    if dialogue.is_hidden():
+        game.locator('button[data-klara-talk]').click()
+    first_topic = dialogue.locator('button[data-action]').first
+    if not first_topic.is_visible():
+        dialogue.locator('[data-klara-jobs]').click()
+    first_topic.wait_for(state='visible')
+    return dialogue
+
+
 def action(game, id, *, confirm_dialogue=True):
-    mirror = game.locator(f'.scene-document-actions [data-scene-action="{id}"]')
-    visible = next((item for item in mirror.all() if item.is_visible()), None)
-    target = visible if visible is not None else game.locator(f'[data-action="{id}"]').first
+    if game.locator('button[data-klara-talk]').is_visible() or game.locator(KLARA_DIALOGUE).is_visible():
+        target = klara_jobs(game).locator(f'button[data-action="{id}"]')
+    else:
+        mirror = game.locator(f'.scene-document-actions [data-scene-action="{id}"]')
+        visible = next((item for item in mirror.all() if item.is_visible()), None)
+        target = visible if visible is not None else game.locator(f'[data-action="{id}"]').first
     target.click()
     if confirm_dialogue and id.startswith(('accept:', 'claim:')):
         dialogue = game.locator(STAFF_DIALOGUE)

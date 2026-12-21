@@ -155,7 +155,7 @@ function roomEffects(s,room,mode=s.mode){
  return effects;
 }
 function syncRoute(s){s.flags.route=s.flags.route===true||!!(s.visited.A&&s.visited.B&&s.visited.C&&s.flags.stairsSeen);}
-function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
+function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',klara:'',flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
 function minimumSaveVersion(id, revision) {
  if(revision===5)return 11;
  if(revision===4)return ['d2','d3'].includes(id)?11:9;
@@ -182,6 +182,9 @@ if(raw.version===12){
  s.version=12;s.floor09=floor;
 }
 if(raw.jobs?.k3?.revision===3&&(raw.version<10||!Work?.supportsRevision?.('k3',3)||!Work.validRecord?.('k3',raw.jobs.k3)))return s;s.world=raw.version>=8?restoreWorld(raw.world):emptyWorld(true);s.allSectionsUnlocked=raw.allSectionsUnlocked===true;for(const f of flags)s.flags[f]=raw.flags?.[f]===true;for(const sec of ['A','B','C'])s.visited[sec]=raw.visited?.[sec]===true;for(const id of Object.keys(jobs)){const j=raw.jobs?.[id];if(j)s.jobs[id]={active:j.active===true,done:Object.fromEntries(jobs[id].steps.filter(x=>j.done?.[x]===true).map(x=>[x,true])),count:integer(j.count),startTrip:integer(j.startTrip),...(raw.version>=7&&Work?.supportsRevision?.(id,j.revision)&&raw.version>=minimumSaveVersion(id,j.revision)?Work.restore(id,j):{revision:1})};}s.interactions=Object.fromEntries(Object.keys(interactions).map(id=>[id,Math.min(interactions[id].steps.length,integer(raw.interactions?.[id]))]));if(raw.version<3&&!s.flags.unlockB)s.interactions.unlockB=0;if(raw.version<4&&!s.flags.unlockC)for(const id of ['record','observation','unlockC'])s.interactions[id]=0;if(raw.version===4&&s.interactions.unlockC>0)s.interactions.unlockC=Math.min(4,s.interactions.unlockC+1);s.exerciseCount=integer(raw.exerciseCount);s.materials=integer(raw.materials);s.trip=integer(raw.trip);s.mode=raw.mode==='trip'?'trip':'patient';s.collectorCount=integer(raw.collectorCount);s.collectorAt=Number.isFinite(raw.collectorAt)?raw.collectorAt:0;s.log=[];s.transaction=integer(raw.transaction);s.lastReceipt=typeof raw.lastReceipt==='string'?raw.lastReceipt.slice(0,500):'';s.cargo=raw.version<6?cargoFromJobs(s):[...new Set((Array.isArray(raw.cargo)?raw.cargo:[]).filter(x=>Object.hasOwn(cargoCatalog,x)))];if(raw.version<6){for(const [id,j] of Object.entries(s.jobs))for(const step of jobs[id].steps)if(!j.done[step])s.interactions['job:'+step]=0;}
+// An old assignment proves a conversation, never that the extract was read.
+if(raw.klara==='met'||raw.klara==='seen')s.klara=raw.klara;
+else if(raw.klara===undefined&&Object.entries(s.jobs).some(([id,j])=>jobs[id].giver==='nurse'&&(j.active||j.count>0)))s.klara='met';
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
 }
@@ -264,6 +267,12 @@ function finishJobStep(s,step){
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
+if(event.type==='klara'){
+ if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen'].includes(event.step))
+  return fail('Розмова з Кларою зараз недоступна.');
+ if(s.klara!=='seen')s.klara=event.step;
+ return {ok:true,message:''};
+}
 if(event.type==='work'){
  const key=workOwner(s,event.id);if(!key||!actions(s,now).some(a=>a.id===event.id))return fail('Рабочий лист недоступен в этой комнате или состоянии.');
  const result=Work.operate(s,event.id,event.op,event.value);if(!result.ok)return result;

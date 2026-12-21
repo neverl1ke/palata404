@@ -10,7 +10,7 @@ import unittest
 from tests import test_game
 from tests import test_floor10_orientation as orientation
 from tests import test_floor10_quest_revisions as revisions
-from tests.quest_ui_support import action, complete
+from tests.quest_ui_support import action, complete, klara_jobs
 
 OUT = Path('/dev/shm/quest-playability-audit-20261117/technical/guidance-tests')
 
@@ -101,10 +101,11 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
         self.assertEqual(record['nestedPan'], {'x': 0, 'y': 0})
 
     def giver_actions(self):
-        # The room keeps both mirrored physical actions and original paper
-        # actions. Priority may promote an original before the mirror group.
-        # Compare their complete visible document order, preserving handlers.
-        controls = self.game.locator('.scene-paper button[data-action],.scene-paper button[data-scene-action]')
+        # Compare handoff priority on the surface the player actually uses.
+        if self.game.locator('button[data-klara-talk]').is_visible():
+            controls = klara_jobs(self.game).locator('button[data-action]')
+        else:
+            controls = self.game.locator('.scene-paper button[data-action],.scene-paper button[data-scene-action]')
         evidence = controls.evaluate_all('''buttons=>buttons.map(button=>({
             id:button.dataset.action||button.dataset.sceneAction,
             text:button.textContent.trim(),parent:button.parentElement.className,

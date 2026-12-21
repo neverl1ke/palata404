@@ -109,21 +109,23 @@ html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figu
 html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) + .scene-paper .quest-cargo-panel p:last-child {
     text-wrap: balance;
 }
-/* The caption extends past the little open book. Make the full label tappable. */
-#quest-location-screen .painted-room:has(.medpoint-figure) .active-object span {
+/* Use the painted figure itself. Its outer fifths are transparent. */
+#quest-location-screen [data-klara-talk] {
+    position: absolute;
+    inset: 0 19%;
+    z-index: 2;
     pointer-events: auto;
+    cursor: pointer;
+    border: none;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    transform: none;
 }
-html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) .active-object {
-    min-height: calc(44px * var(--touch-ui-scale));
+.medpoint-figure:has([data-klara-talk]:is(:hover,:focus-visible)) .quest-npc {
+    filter: brightness(1.05) drop-shadow(0 0 8px #ffdb8c59);
 }
-html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) .active-object span {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    min-height: calc(44px * var(--touch-ui-scale));
-    max-width: min(31vw, 218px * var(--touch-ui-scale));
-    font-size: calc(13px * var(--touch-ui-scale));
-    padding: calc(5px * var(--touch-ui-scale));
-    top: 72%;
-    bottom: auto;
+#quest-location-screen [data-klara-talk]:focus-visible {
+    outline: 2px dashed #f8dcaa;
+    outline-offset: 6px;
 }
