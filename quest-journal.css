@@ -402,8 +402,8 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
     #item-action-btn, .rehab-training button, .rehab-exercise button,
     .wardrobe-view-switch button, .wardrobe-gender-switch button, .tablet-actions button,
     .quest-journal-index button, .quest-journal-modes button, .quest-card button,
-    .raid-medkits button, .weapon-battle-state button, .room-tasks-action,
-    .room-trip-switch, .quest-dossier-launch, .wardrobe-tabs button) {
+    .raid-medkits button, .weapon-battle-state button,
+    .quest-dossier-launch, .wardrobe-tabs button) {
     border-image: url("assets/ui/clinical-brass.webp") 22 25 / 5px 7px stretch !important;
 }
 :is([data-staff-tab], [data-task-mode], [data-quartermaster-tab],
