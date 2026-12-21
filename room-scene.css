@@ -118,7 +118,15 @@
 .room-trip-switch[aria-pressed="true"]:hover .room-switch-art::after,.room-trip-switch[aria-pressed="true"]:focus-visible .room-switch-art::after{opacity:1}
 .room-trip-switch.is-pressing .room-switch-art{transform:translateY(1px) scale(.96)}
 .room-trip-switch:disabled{cursor:default;opacity:.75}
-.hospital-hud .room-tasks-action{position:absolute;left:60.586%;top:35.494%;width:4.127%;height:10.84%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;z-index:4;pointer-events:auto;outline:0}
+.room-task-board,
+.hospital-hud .room-tasks-action {
+    position: absolute;
+    left: 60.586%;
+    top: 35.494%;
+    width: 4.127%;
+    height: 10.84%;
+}
+.hospital-hud .room-tasks-action{min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;z-index:4;pointer-events:auto;outline:0}
 .hospital-hud :is(.room-trip-switch,.room-tasks-action) {
     -webkit-tap-highlight-color: transparent;
 }
@@ -132,7 +140,7 @@
     opacity: 0;
     transform-origin: center top;
     transform: perspective(16cqw) rotateX(0);
-    filter: brightness(calc(.64 + var(--room-light) * .49)) drop-shadow(.13cqw .21cqw .22cqw #2b190fb5);
+    filter: brightness(1.13) drop-shadow(.13cqw .21cqw .22cqw #2b190fb5);
     transition: transform .26s ease-out, opacity .16s ease-out;
 }
 .room-task-sheet::before {
@@ -157,11 +165,12 @@
     clip-path: polygon(100% 0, 91% 34%, 68% 61%, 35% 84%, 0 100%, 60% 94%, 86% 75%, 100% 53%);
     transition: opacity .22s ease-out;
 }
-.room-tasks-action:is(:hover,:focus-visible) .room-task-sheet {
+.hud-main:has(> .room-tasks-action:is(:hover,:focus-visible)) :is(.room-task-sheet,.room-task-corner) {
     opacity: 1;
+}
+.hud-main:has(> .room-tasks-action:is(:hover,:focus-visible)) .room-task-sheet {
     transform: perspective(16cqw) rotateX(18deg) skewX(-1.8deg);
 }
-.room-tasks-action:is(:hover,:focus-visible) .room-task-corner { opacity: 1; }
 .room-tasks-action > .room-action-label {
     bottom: 105%;
     padding: .38cqw .7cqw .35cqw;
