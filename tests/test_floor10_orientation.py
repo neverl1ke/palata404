@@ -592,6 +592,8 @@ class Floor10OrientationTests(unittest.TestCase):
         self.map_outcome('ward406', 'linen406', 'preparing', '1/2')
         self.room('ward406')
         complete(self.game, 'job:deliver')
+        # The room stays unobstructed while Klara helps with the sheet.
+        self.game.locator('[data-room-info-toggle][aria-expanded="false"]').tap()
         self.assertTrue(self.game.locator('.quest-world-effect[data-world-effect="linen406"][data-world-prepared="true"]').is_visible())
         self.map_outcome('ward406', 'linen406', 'prepared', '✓')
         return_laundry(self.game)
