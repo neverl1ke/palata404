@@ -117,15 +117,86 @@
 .room-trip-switch[aria-pressed="true"] .room-switch-art::after{opacity:.42}
 .room-trip-switch[aria-pressed="true"]:hover .room-switch-art::after,.room-trip-switch[aria-pressed="true"]:focus-visible .room-switch-art::after{opacity:1}
 .room-trip-switch.is-pressing .room-switch-art{transform:translateY(1px) scale(.96)}
-.room-trip-switch:focus-visible{outline:1px solid #e9c18a99;outline-offset:2px}
 .room-trip-switch:disabled{cursor:default;opacity:.75}
-.hospital-hud .room-tasks-action{position:absolute;left:60.586%;top:35.494%;width:4.127%;height:10.84%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;z-index:4;pointer-events:auto;outline:0}
-.room-task-corner{position:absolute;right:14%;bottom:11%;width:23%;height:17%;pointer-events:none;transform-origin:100% 100%;transform:scale(.01);opacity:0;transition:transform .32s ease,opacity .15s}
-.room-task-corner::before{content:'';position:absolute;inset:0;background:#796044;clip-path:polygon(100% 0,0 100%,100% 100%)}
-.room-task-corner::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#e7cea2,#bc9664 76%);clip-path:polygon(0 0,100% 0,0 100%);filter:drop-shadow(1px 1px 1px #4a311dbb)}
-.room-tasks-action:hover .room-task-corner,.room-tasks-action:focus-visible .room-task-corner{transform:scale(1);opacity:1}
-.room-tasks-action:hover>.room-action-label,.room-tasks-action:focus-visible>.room-action-label{opacity:1}
-.room-tasks-action:focus-visible{outline:1px solid #d5b584;outline-offset:1px}
+.room-task-board,
+.hospital-hud .room-tasks-action {
+    position: absolute;
+    left: 60.586%;
+    top: 35.494%;
+    width: 4.127%;
+    height: 10.84%;
+}
+.hospital-hud .room-tasks-action{min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;z-index:4;pointer-events:auto;outline:0}
+.hospital-hud :is(.room-trip-switch,.room-tasks-action) {
+    -webkit-tap-highlight-color: transparent;
+}
+.room-task-sheet {
+    position: absolute;
+    left: 11.6%;
+    top: 14.7%;
+    width: 73.9%;
+    height: 74.5%;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: center top;
+    transform: perspective(16cqw) rotateX(0);
+    filter: brightness(1.13) drop-shadow(.13cqw .21cqw .22cqw #2b190fb5);
+    transition: transform .26s ease-out, opacity .16s ease-out;
+}
+.room-task-sheet::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* The 51 × 76 paper section begins just below the clip in the room artwork. */
+    background-image: url('hud-art/warm-ward-room.webp');
+    background-repeat: no-repeat;
+    background-size: calc(1672 / 51 * 100%) calc(941 / 76 * 100%);
+    background-position: calc(1021 / 1621 * 100%) calc(349 / 865 * 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 91%, 95% 96%, 84% 100%, 0 100%);
+}
+.room-task-corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 25%;
+    height: 18%;
+    opacity: 0;
+    background: linear-gradient(139deg, #f0d2a0, #d1ad78 58%, #85603d);
+    clip-path: polygon(100% 0, 91% 34%, 68% 61%, 35% 84%, 0 100%, 60% 94%, 86% 75%, 100% 53%);
+    transition: opacity .22s ease-out;
+}
+.hud-main:has(> .room-tasks-action:is(:hover,:focus-visible)) :is(.room-task-sheet,.room-task-corner) {
+    opacity: 1;
+}
+.hud-main:has(> .room-tasks-action:is(:hover,:focus-visible)) .room-task-sheet {
+    transform: perspective(16cqw) rotateX(18deg) skewX(-1.8deg);
+}
+.room-tasks-action > .room-action-label {
+    bottom: 105%;
+    padding: .38cqw .7cqw .35cqw;
+    border: 0;
+    border-radius: 2px 2px 6px 2px;
+    background: #e4cfab url('assets/ui/boss-dossiers/case-sheet.webp') center / 13cqw auto;
+    color: #432b19;
+    font-size: .98cqw;
+    box-shadow: .08cqw .21cqw .32cqw #2d1a10a6;
+    transform: translate(-50%, .22cqw) rotate(-3deg);
+    transition: opacity .18s ease-out, transform .22s ease-out;
+}
+.room-tasks-action > .room-action-label::before {
+    content: '';
+    position: absolute;
+    top: -.14cqw;
+    right: .46cqw;
+    width: .88cqw;
+    height: .3cqw;
+    background: #c6a874ba;
+    transform: rotate(8deg);
+}
+.room-tasks-action:is(:hover,:focus-visible) > .room-action-label {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-3deg);
+}
 .room-mode-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hospital-hud[data-scene-paused="true"] .room-scene *,.hospital-hud[data-scene-paused="true"] .room-light-veil{animation-play-state:paused!important}
 .hospital-hud[data-scene-paused="true"]{animation-play-state:paused!important}
@@ -134,7 +205,8 @@
  .room-scene *,.room-light-veil{animation:none!important}
  .room-corridor-scene{--corridor-light:1}
  .room-glass-mark,.room-floor-print{opacity:0!important}
- .room-door-leaf,.room-door-portal,.room-cabinet-leaf,.room-action-label,.room-switch-art,.room-switch-art::after,.room-task-corner,.room-door-handle{transition:none}
+ .room-door-leaf,.room-door-portal,.room-cabinet-leaf,.room-action-label,.room-switch-art,.room-switch-art::after,.room-task-sheet,.room-task-corner,.room-door-handle{transition:none}
+ .room-tasks-action > .room-action-label{transition:none}
 }
 
 /* Same modal manager, keyboard controls and unsaved-wardrobe guard as other screens. */
