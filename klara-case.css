@@ -1,0 +1,500 @@
+/* Case 46. The room lives in a scaled 1280×720 frame, so size the desk to
+   the physical work surface rather than the page's media queries. */
+html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
+    container: case-desk / size;
+    inset: 0;
+    max-width: none;
+    margin: 0;
+    border: none;
+    --sheet: url('assets/ui/boss-dossiers/case-sheet.webp');
+    --ink: #1d3448;
+    --wine: #842f23;
+    --lift: 1px 2px 2px #1b0c04a6, 5px 8px 12px #1309018a;
+    background: #382012 url('assets/quest-living/klara/desk.webp') center/cover;
+    color: #2f2317;
+    .workbench-toolbar {
+        position: relative;
+        z-index: 3;
+        gap: 16px;
+        padding: 10px 3%;
+        border: 0;
+        color: #ffedc6;
+        background: linear-gradient(#1d0f09db, #1d0f0975 70%, transparent);
+    }
+    .workbench-back, .workbench-brief-summary, .workbench-case-jump, .workbench-case-return {
+        display: grid;
+        place-items: center;
+        padding: 8px 16px;
+        min-height: 46px;
+        font: 16px/1.1 var(--document-font);
+        background: transparent;
+        border: none;
+        border-image: var(--ward-enamel);
+        color: #332413;
+        filter: drop-shadow(2px 3px 2px #180703a6);
+        box-shadow: none;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .workbench-heading {
+        flex: 1;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 14px;
+        margin: 0;
+        color: inherit;
+        font: 24px/1.2 Georgia, serif;
+        text-shadow: 0 2px 3px #1c1009;
+        outline: none;
+    }
+    .workbench-heading strong {
+        order: -1;
+        color: #ffda8f;
+        font: 23px/1 var(--document-font);
+    }
+    .case-caption::before { content: '· '; }
+    .workbench-case-jump, .workbench-case-return {
+        background: #343c31;
+        color: #fff1d1;
+        border: 1px solid #b39666;
+        box-shadow: 0 0 0 2px #282d23, inset 0 0 0 2px #282d23, inset 0 0 0 3px #dfc27a52;
+    }
+    .workbench-back:hover, .workbench-brief-summary:hover,
+    .workbench-case-jump:hover, .workbench-case-return:hover {
+        filter: brightness(1.12) drop-shadow(2px 3px 3px #180703aa);
+    }
+    .workbench-brief {
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+    .workbench-brief-summary {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        border-image: var(--ward-tab);
+        padding: 7px 16px 3px 23px;
+    }
+    .workbench-brief-summary::before { color: #714530; }
+    .workbench-brief-purpose { display: none; }
+    .case-memo {
+        position: absolute;
+        right: 6%;
+        top: 95%;
+        width: min(550px, 87%);
+        max-height: 70cqh;
+        padding: 20px;
+        overflow: auto;
+        color: #322518;
+        background: #f2dfb9 var(--sheet) center/cover;
+        box-shadow: var(--lift);
+    }
+    .case-memo :is(p,small.workbench-brief-deliverable) { font-size: 16px; line-height: 1.4; }
+    .workbench-scroll {
+        scrollbar-color: #cfac76 #271408b5;
+        scroll-padding-block: 8px;
+    }
+    .workbench-paper {
+        display: grid;
+        align-items: center;
+        padding: 13px 6.8% 15px;
+    }
+    .workbench-paper::before, .workbench-paper::after { display: none; }
+    .workbench-area { gap: 24px; }
+    .workbench-case-sources { gap: 2.6%; }
+    .workbench-case-source {
+        position: relative;
+        padding: 12px 21px 17px;
+        background: #f2dfb9 var(--sheet) center/cover;
+        box-shadow: var(--lift), inset 0 0 12px #87571936;
+        color: #3b281b;
+        border: 0;
+        outline-offset: 4px;
+    }
+    .workbench-case-source:focus { outline-color: #f8d08a; }
+    .workbench-case-source-number {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 29px;
+        margin: 0;
+        font-size: 13px;
+        color: #624929;
+    }
+    .workbench-case-source-number span:last-child { margin-left: auto; }
+    .case-crest { width: 28px; height: 28px; object-fit: contain; mix-blend-mode: multiply; }
+    .workbench-case-source h3 {
+        margin: 4px 0;
+        border-bottom: 3px double currentColor;
+        text-align: center;
+        font: bold 22px/1.1 var(--document-font);
+        padding-bottom: 7px;
+    }
+    .workbench-case-source .workbench-facts {
+        grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+        gap: 0;
+    }
+    .workbench-case-source .workbench-facts :is(dt,dd) {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        min-height: 35px;
+        padding: 3px 0 0;
+        border-bottom: 1px solid #755d3b6b;
+        color: #473829;
+        line-height: 1.14;
+        font-size: 16px;
+    }
+    .workbench-case-source .workbench-facts dd {
+        position: relative;
+        color: var(--ink);
+        font-size: 19px;
+    }
+    .case-cited::after {
+        content: '';
+        position: absolute;
+        inset: 0 -2px;
+        border: 2px solid #942d1fba;
+        border-radius: 48% 42% 60% 31%;
+        transform: rotate(-2deg);
+        box-shadow: 1px -1px #90231054;
+    }
+    /* A clipped referral, a hand-filled procedure slip and a bound carbon copy. */
+    [data-case-source=source-1] { transform: rotate(-1.3deg); }
+    [data-case-source=source-1]::before {
+        content: '';
+        position: absolute;
+        top: -13px;
+        right: 26%;
+        width: 38px;
+        height: 64px;
+        background: url('assets/ui/documents/paperclip.png') center/contain no-repeat;
+        pointer-events: none;
+    }
+    [data-case-entry=status] {
+        justify-content: center;
+        color: var(--wine) !important;
+        border: 3px double currentColor !important;
+        transform: rotate(-3deg);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        opacity: .88;
+    }
+    [data-case-source=source-2] {
+        transform: rotate(.6deg);
+        background: linear-gradient(#eaf3e126,#53766c27), var(--paper-material-landscape) center/cover;
+        color: #433720;
+        box-shadow: var(--lift), 2px 3px #bb9762, 3px 4px #805634;
+    }
+    [data-case-source=source-2] .workbench-facts dd:not([data-case-entry=signature]),
+    [data-case-source=source-3] [data-case-entry=signature] {
+        font: 25px/1 'Palata Hand', Georgia, serif !important;
+    }
+    [data-case-source=source-2] [data-case-entry=signature] {
+        font: italic 18px/1.1 Georgia, serif;
+        color: #5c392d;
+    }
+    [data-case-source=source-3] {
+        transform: rotate(1.4deg);
+        background: linear-gradient(90deg,#4821139c,#8e5c1522 5%,transparent 10%),
+                    linear-gradient(90deg, transparent 15px,#9c3b2969 15px 16px,transparent 16px),
+                    var(--sheet) center/cover;
+        border-left: 9px solid #3e3729;
+        border-radius: 3px 7px 6px 2px;
+        box-shadow: 2px 2px #c5a378,3px 4px #8d6943,4px 6px #33251a,var(--lift);
+        padding-left: 24px;
+    }
+    .case-copy { position: absolute; left: 50%; translate: -50%; color: var(--wine); font-size: 14px; padding: 2px 6px; }
+    .workbench-case-return {
+        position: absolute;
+        top: 0;
+        right: 0;
+        transform: translateY(-15%);
+        z-index: 2;
+        width: auto;
+        padding: 5px 8px;
+    }
+    .workbench-case-source:has(.workbench-case-return) .workbench-case-source-number { visibility: hidden; }
+
+    /* All three conclusions belong on a single sheet. Links are the original
+       excerpts. Only the checkboxes below each excerpt change the draft. */
+    .workbench-case-decisions {
+        padding: 14px 11px 12px;
+        gap: 0;
+        background: #dfca9e var(--paper-material-landscape) center/cover;
+        box-shadow: 0 2px #b39065,0 3px #684220,0 6px #433328,var(--lift);
+    }
+    .workbench-case-decision {
+        position: relative;
+        margin: 0;
+        padding: 4px 14px 0;
+        border: 0;
+        background: none;
+        color: #342515;
+    }
+    .workbench-case-decision + .workbench-case-decision { border-left: 1px solid #70563771; }
+    .workbench-case-decision:focus { outline: none; }
+    .workbench-case-decision:focus-visible { outline: 2px dashed #5a4930; }
+    .workbench-case-decision legend {
+        margin: auto;
+        text-align: center;
+        padding: 0;
+        font: bold 18px/1.18 Georgia, serif;
+    }
+    .case-ordinal { display: none; }
+    .workbench-case-evidence {
+        display: flex;
+        gap: 4px;
+        margin: 4px 0;
+        padding: 0 0 6px;
+        border-bottom: 1px solid #8259378f;
+    }
+    .workbench-case-evidence li { flex: 1; min-width: 0; }
+    .workbench-case-source-link {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 50px;
+        padding: 3px 2px;
+        background: #fff2d486;
+        border: 1px solid #85634259;
+        color: #3d3327;
+        text-align: center;
+        line-height: 1.1;
+        font: 14px/1.12 Georgia, serif;
+    }
+    .workbench-case-ref { font: 13px/1.1 var(--document-font); color: var(--wine); }
+    .workbench-case-excerpt { font-family: Georgia,serif !important; }
+    .workbench-case-source-link:hover { background: #fff3cc; }
+    button.workbench-case-choice {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        min-height: 46px;
+        padding: 4px;
+        background: transparent;
+        border: none;
+        border-bottom: 1px dotted #74543491;
+        box-shadow: none;
+        font: 16px/1.14 Georgia, serif;
+    }
+    button.workbench-case-choice::before {
+        content: '';
+        flex: 0 0 18px;
+        height: 18px;
+        border: 1px solid #614527;
+        box-shadow: inset 0 1px 2px #472d194f;
+    }
+    button.workbench-case-choice:hover { background: #fff1c156; }
+    button.workbench-case-choice[aria-pressed=true] {
+        background: #3b653519;
+        box-shadow: none;
+        color: #143e32;
+        text-shadow: 0 0 .4px currentColor;
+    }
+    button.workbench-case-choice[aria-pressed=true]::after {
+        content: '';
+        position: absolute;
+        left: 12px;
+        top: calc(50% - 14px);
+        width: 7px;
+        height: 18px;
+        border: solid var(--ink);
+        border-width: 0 3px 3px 0;
+        transform: rotate(40deg);
+    }
+}
+
+/* The handle, slots and labels keep their own hit boxes even when the stamp
+   is being dragged. The same silhouette follows the pointer outside the desk. */
+:is(.klara-case .workbench-filing-stamp,.workbench-carried-object) img[src$="/stamp.webp"] {
+    clip-path: polygon(5% 35%,7% 29%,10% 24%,15% 21%,20% 20%,25% 21%,30% 25%,34% 34%,37% 42%,43% 49%,48% 50%,55% 49%,61% 52%,64% 58%,65% 65%,64% 72%,60% 78%,53% 82%,47% 84%,40% 82%,35% 76%,31% 72%,28% 65%,28% 60%,24% 55%,18% 52%,11% 48%,7% 43%);
+    transform: scale(1.4) translateX(10%);
+}
+.workbench-carried-object:has(img[src$="/stamp.webp"]) {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    filter: drop-shadow(3px 4px 3px #170902b8);
+}
+html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
+    .workbench-footer {
+        grid-template-columns: minmax(0,1fr) max-content;
+        gap: 2px 24px;
+        padding: 6px 5% 10px;
+        background: linear-gradient(transparent,#190b05bf 35%,#190b05e6);
+        border: none;
+        box-shadow: none;
+        color: #fff1d0;
+    }
+    .workbench-case-progress {
+        align-self: end;
+        display: flex;
+        gap: 10px;
+        font-size: 17px;
+        color: #ffd68f;
+    }
+    .workbench-status { align-self: start; font: 16px/1.23 Georgia,serif !important; }
+    .workbench-filing {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        grid-template-columns: 74px 206px repeat(2,138px);
+        gap: 12px;
+    }
+    .workbench-filing-label { color: #fff1d0; font: 16px/1.2 Georgia,serif; gap: 3px; }
+    .workbench-filing-label small { font-size: 15px; color: #e6d2ac; }
+    .workbench-filing-stamp {
+        background: none;
+        border: none;
+        box-shadow: none;
+        filter: drop-shadow(2px 5px 3px #130802da);
+    }
+    .workbench-filing-stamp img { width: 100%; height: auto; aspect-ratio: 1; }
+    .workbench-filing-stamp:hover { filter: brightness(1.25) drop-shadow(3px 6px 3px #130802da); }
+    .workbench-filing button[data-route-tray] {
+        position: relative;
+        display: grid;
+        justify-items: stretch;
+        gap: 5px;
+        padding: 6px 8px;
+        border: 1px solid #332416;
+        box-shadow: inset 0 1px 1px #fff4d598, inset 0 -4px 3px #1a0f08ae, 2px 4px 4px #1408049e;
+        border-radius: 4px;
+        background: linear-gradient(110deg,#91836e73,#40302044),url('assets/ui/documents/quartermaster-ledger-cover.webp') center/cover;
+        color: #352419;
+    }
+    .workbench-file-tray::before {
+        content: '';
+        height: 9px;
+        margin: 0 2px;
+        background: #160f0a;
+        box-shadow: inset 0 -2px #443223, 0 1px 1px #f6cda2ad,0 -1px #27180c;
+    }
+    .case-tray-label {
+        padding: 4px 1px;
+        background: #edd5ad var(--sheet) center/cover;
+        border: 3px ridge #b69155;
+        box-shadow: 0 1px 2px #210d04;
+    }
+    .workbench-filing button[data-route-tray]:is(:hover,:focus-visible,.is-over) {
+        outline: 2px solid #ffdc9f;
+        filter: brightness(1.13);
+    }
+}
+@container case-desk (width < 1020px) {
+    html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
+        .workbench-toolbar { min-height: 46px; gap: 9px; padding: 3px 9px; }
+        .workbench-heading { gap: 4px; }
+        .workbench-heading strong { font-size: 18px; }
+        .case-caption { display: none; }
+        .workbench-back, .workbench-brief-summary, .workbench-case-jump, .workbench-case-return {
+            min-height: 44px;
+            min-width: 44px;
+            font-size: 14px;
+            padding: 4px 8px;
+        }
+        .workbench-brief-summary { padding-left: 21px; }
+        .case-memo { padding: 12px; }
+        .case-memo :is(p,small.workbench-brief-deliverable) { font-size: 14px; }
+        .workbench-paper { padding: 9px 2.1% 12px; align-items: start; }
+        .workbench-area { gap: 16px; }
+        .workbench-case-sources { gap: 2%; }
+        .workbench-case-source { padding: 5px 9px 10px; }
+        .workbench-case-source h3 { font-size: 16px; padding-bottom: 4px; margin: 2px 0; }
+        .workbench-case-source-number { min-height: 20px; gap: 3px; font-size: 11px; }
+        .case-crest { width: 18px; height: 18px; }
+        .case-copy { left: 48%; font-size: 10px; padding: 1px 2px; border-width: 1px; }
+        [data-case-source=source-1]::before { height: 39px; width: 24px; right: 35%; top: -9px; }
+        [data-case-source=source-3] { padding-left: 9px; border-left-width: 5px; background-position: 0,-9px 0,0; }
+        .workbench-case-source .workbench-facts { grid-template-columns: max-content minmax(0,1fr); gap: 0 4px; }
+        .workbench-case-source .workbench-facts :is(dt,dd) {
+            font-family: Georgia, serif !important;
+            font-size: 14px;
+            line-height: 1.12;
+            min-height: clamp(24px,7.8cqh,33px);
+            padding: 1px 0;
+        }
+        .workbench-case-source .workbench-facts dd { font-size: 15px; justify-content: center; }
+        .workbench-case-source .workbench-facts [data-case-entry=status] { font-size: 12px; letter-spacing: 0; }
+        [data-case-source=source-2] .workbench-facts dd:not([data-case-entry=signature]),
+        [data-case-source=source-3] [data-case-entry=signature] { font-size: 19px !important; }
+        [data-case-source=source-2] [data-case-entry=signature] { font: 14px/1 Georgia, serif; }
+        .workbench-case-return { transform: translateY(-5%); padding: 4px; }
+        .workbench-case-source:has(.workbench-case-return) { padding-top: 24px; }
+        .workbench-case-decisions { grid-template-columns: minmax(0,1fr); padding: 11px; gap: 22px; }
+        .workbench-case-decision {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            padding: 2px;
+            gap: 6px;
+        }
+        .workbench-case-decision + .workbench-case-decision { border: 0; }
+        .workbench-case-decision legend { font-size: 17px; }
+        .case-ordinal { display: inline; color: var(--wine); margin-right: 14px; font-size: 14px; }
+        .workbench-case-evidence { grid-column: 1 / -1; padding: 0 0 4px; margin: 0; }
+        .workbench-case-source-link { min-height: 45px; }
+        button.workbench-case-choice {
+            height: 100%;
+            min-height: 55px;
+            padding: 5px 3px;
+            gap: 6px;
+            font-size: 14px;
+            border: 1px solid #95704788;
+        }
+        .workbench-footer {
+            grid-template-columns: minmax(0,1fr) max-content;
+            padding: 4px 12px 7px;
+            gap: 2px 12px;
+        }
+        .workbench-case-progress { grid-column: 1; grid-row: 1; font-size: 14px; gap: 6px; }
+        .workbench-status { grid-column: 1; grid-row: 2; max-height: 48px; font: 14px/1.12 Georgia,serif !important; }
+        .workbench-filing { grid-template-columns: 52px repeat(2,92px); gap: 4px; }
+        .workbench-filing-label { grid-column: 1/-1; grid-row: 1; font: 14px/1.1 Georgia,serif; text-align: center; }
+        .workbench-filing-label small { display: none; }
+        .workbench-filing-stamp img { height: auto; }
+        .workbench-filing button[data-route-tray] { padding: 4px; gap: 3px; }
+        .workbench-file-tray::before { height: 6px; }
+        .case-tray-label { font: 15px/1.1 Georgia,serif !important; padding: 3px 1px; }
+    }
+}
+
+/* On a narrow upright screen, keep the three controls in the same tab order
+   and read the original records one below the other. */
+@container case-desk (width < 515px) {
+    html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
+        .workbench-toolbar {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 4px 10px;
+            padding: 5px 10px;
+        }
+        .workbench-back, .workbench-case-jump { max-width: none; width: 100%; }
+        .workbench-brief-summary { justify-content: center; }
+        .workbench-case-sources {
+            grid-template-columns: minmax(0,1fr);
+            gap: 14px;
+        }
+        .workbench-case-decision { grid-template-columns: minmax(0,1fr); }
+        .workbench-case-source-link { padding-inline: 2px; overflow-wrap: anywhere; }
+        .workbench-footer {
+            grid-template-columns: minmax(0,1fr);
+            gap: 4px;
+            padding: 5px 10px 8px;
+        }
+        .workbench-filing {
+            grid-column: 1;
+            grid-row: 3;
+            grid-template-columns: 48px repeat(2,minmax(0,1fr));
+        }
+        .workbench-filing-label { display: none; }
+        .workbench-filing button[data-route-tray] { min-width: 0; }
+    }
+}

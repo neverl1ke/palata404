@@ -1,0 +1,251 @@
+/* Scale the trolley and the loose inspection tags with the painting. */
+#quest-location-screen .painted-target.round-target {
+    z-index:5;
+    border:0;
+    outline:none!important;
+    box-shadow:none!important;
+    background:none!important;
+}
+#quest-location-screen .round-target .round-label {
+    bottom:auto;
+    top:0;
+    transform:translate(-50%,-102%) rotate(-2deg);
+    background:#efdab1 url(assets/quest-living/klara/stock.webp) center/124% 128%;
+    color:#342014;
+    box-shadow:1px 3px 7px #150b04a8;
+    border-radius:2px 4px 12px 2px;
+    padding:.42em .8em;
+    font:1.6vw/1.18 'Palata Typewriter',monospace!important;
+    max-width:none;
+    opacity:0;
+    visibility:hidden;
+}
+#quest-location-screen .round-target:is(:hover,:focus-visible) .round-label {visibility:visible;opacity:1}
+#quest-location-screen .round-target:focus-visible {outline:2px dashed #fff0c4!important}
+#quest-location-screen .round-target::after {
+    content:"";
+    position:absolute;
+    width:1.1vw;height:1.1vw;
+    top:28%;right:9%;
+    background:#ffe6a4;
+    border-radius:50%;border:.16vw solid #533818;
+    box-shadow:0 0 0 .29vw #fff3d7b0,0 0 1.3vw .45vw #f9d693ad;
+}
+#quest-location-screen .round-target:is(:hover,:focus-visible)::after {opacity:0}
+#quest-location-screen .round-docket {
+    position:absolute;inset:9% 14% 3% 12%;
+    background:repeating-linear-gradient(transparent 0 9%,#734b292b 9% 10%),
+        #dbbd84 url(assets/quest-living/klara/stock.webp) center/cover;
+    transform:skewX(-7deg) rotate(7deg);
+    box-shadow:.14vw .2vw #513718,.3vw .35vw #e9d3a4,.35vw .62vw #92632b,.46vw .76vw .48vw #1e0d0696;
+    color:#764639;
+    display:grid;
+    place-items:center;
+}
+.round-docket b {font:1.36vw/1.3 'Palata Typewriter',monospace;transform:rotate(-14deg);border:.12vw solid;padding:0 .4vw}
+.round-docket::before {
+    content:"";position:absolute;left:10%;top:-10%;
+    width:6%;height:36%;border:.14vw solid #886840;border-radius:1vw;box-shadow:1px 2px 1px #23140685
+}
+.round-distance {
+    position:absolute;inset:0;pointer-events:none;
+}
+.round-distance .round-box {
+    position:absolute;top:auto;left:9.75%;bottom:42.8%;height:9.15%;width:12.05%;container-type:size;
+}
+.round-distance .round-box:nth-child(even){left:22.45%}
+.round-distance .round-box:nth-child(n+3){bottom:22.7%}
+.round-distance .round-ticket{font-size:3.7cqw}
+.round-distance .round-ticket.is-back {left:32%;top:26%;width:51%}
+.round-distance .round-ticket b,.round-distance .round-ticket small{display:none}
+.round-distance .round-ticket::after{content:"";width:55%;border-block:.8cqw solid #70563280;height:5%}
+.round-distance .ticket-cross{font-size:12cqw}
+.painted-room:has(.round-target[data-round=tray]:is(:hover,:focus-visible)) .round-distance {
+    filter:brightness(1.15) drop-shadow(0 0 .45vw #ffda8bb0);
+}
+.painted-room:has(.round-target[data-round=case46]:is(:hover,:focus-visible)) .round-docket {
+    filter:brightness(1.13) drop-shadow(0 0 .65vw #ffda8b);
+}
+@media(prefers-reduced-motion:no-preference){
+    #quest-location-screen .round-target::after{animation:round-gleam 2.9s ease-in-out infinite}
+    @keyframes round-gleam {50%{transform:scale(.76);filter:brightness(.9)}}
+}
+/* Real objects on the two shelves. No underlying work sheet in this scene. */
+#quest-location-screen .quest-workbench[data-work-kind=inspection] {
+    inset:0;margin:0;max-width:none;max-height:none;display:block;overflow:hidden;
+    border:none;box-shadow:none;
+    background:#54422e url(assets/quest-scenes/rounds/trolley.webp) center/100% 100% no-repeat;
+    container-type:size;
+}
+#quest-location-screen .round-top,
+#quest-location-screen .round-foot {
+    position:absolute;inset:0 0 auto;height:14%;
+    display:flex;justify-content:space-between;align-items:center;
+    gap:1.4cqw;padding:0 2cqw;
+    color:#ffeed1;z-index:4;
+    background:linear-gradient(#231507cc,transparent);
+}
+#quest-location-screen .round-top :is(.workbench-back,summary),#quest-location-screen .round-foot .round-take{
+    font:clamp(14px,1.66cqw,26px)/1.12 Georgia,serif!important;
+    display:grid;place-items:center;
+    height:clamp(44px,8.6cqh,66px);min-height:0;min-width:0;width:auto;
+    padding:0 1.65cqw;
+    cursor:pointer;
+    border-radius:3px; color:#372315;
+    background:#cfab7b url(assets/quest-living/klara/stock.webp) center/114% 128%;
+    box-shadow:0 .24cqw .72cqw #120e07bc,inset 0 0 0 2px #a47c4869;
+    border:1px solid #503017;
+    letter-spacing:normal;text-transform:none;
+}
+#quest-location-screen .round-top .round-order {
+    color:#fff0ca; text-shadow:0 1px 2px #100b04;
+    margin:0; border:0; box-shadow:0 0 1vw #28150663;
+    font:bold 2.12cqw/1.16 Georgia,serif!important;
+    background:#35261dec;
+    padding:.37em .94em;
+    border-radius:.2em;
+    outline:none;
+}
+#quest-location-screen .round-top .workbench-brief{
+    position:relative;display:block;max-width:none;margin:0;padding:0;background:none;border:none;
+}
+#quest-location-screen .round-top .workbench-brief summary::marker{content:''}
+#quest-location-screen .round-top .workbench-brief summary::after,
+#quest-location-screen .round-top .workbench-brief summary::before{display:none}
+#quest-location-screen .round-top .workbench-brief p{
+    background:#efd3a1 url(assets/quest-living/klara/stock.webp) center/105% 118%;
+    font:clamp(14px,1.7cqw,24px)/1.26 Georgia,serif!important; color:#32200f;
+    padding:1em;box-shadow:0 .5vw 1vw #1d100cb0;
+    position:absolute;right:0;top:90%;width:min(48cqw,480px);margin:0;
+}
+.round-shelves {position:absolute;inset:0}
+.round-bin {position:absolute;width:39.8%;height:32.4%;bottom:51.6%;left:8%;container-type:size}
+.round-bin:nth-child(even){left:auto;right:8%}
+.round-bin:nth-child(n+3){bottom:14.2%}
+.round-box {position:absolute;inset:0;filter:drop-shadow(0 .4cqh .5cqh #190f06c7)}
+.round-box::before {
+    content:"";position:absolute;left:-2%;right:-3%;bottom:-2%;
+    height:8%;border-radius:50%;background:#170c03c4;filter:blur(.55cqw);
+}
+.round-steel {position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
+.round-box[data-number="2"] .round-steel {filter:brightness(.90) sepia(.12)}
+.round-box[data-number="3"] .round-steel {filter:brightness(.84) saturate(.7)}
+.round-box[data-number="4"] .round-steel {filter:brightness(.79) sepia(.1)}
+.round-serial {
+    position:absolute;bottom:13%;left:5%;color:#342516aa;
+    font:normal bold 5.4cqw/1 'Palata Typewriter',monospace!important;
+    text-shadow:0 .1em .05em #fff2;
+}
+.round-cord {
+    position:absolute;top:24%;left:84%;width:7%;height:1.6%;transform:rotate(-42deg);
+    z-index:1;pointer-events:none;
+    background:#b0976c;box-shadow:0 .2cqw .22cqw #160800d9;
+}
+.round-wax {
+    position:absolute;top:53%;left:17%;width:15%;aspect-ratio:1;
+    background:url(assets/quest-scenes/rounds/wax.webp) 0 center/201% 100% no-repeat;
+    filter:drop-shadow(.2cqw .36cqw .25cqw #170603a3);
+}
+.round-wax.broken{background-position:right}
+#quest-location-screen .round-bin button.round-object {
+    position:absolute;inset:0;width:100%;height:100%;max-width:none;min-height:0;
+    outline-offset:0;padding:0;border:none;background:none;box-shadow:none;opacity:1;
+    border-radius:4%;overflow:visible;
+}
+#quest-location-screen .round-bin .round-object::before {display:none}
+.round-ticket {
+    position:absolute;top:17%;left:34%;width:56%;height:73%;
+    background:#e5cb92 url(assets/quest-living/klara/stock.webp) center/115% 130%;
+    border-radius:1cqw 1cqw 2.5cqw 1cqw;
+    box-shadow:0 .7cqw 1cqw #1b0e06cc,inset 0 0 .42cqw #67331892;
+    transform:rotate(-3deg);
+    color:#412811;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    line-height:1.06;gap:4%;
+    pointer-events:none;
+}
+.round-ticket::before {
+    content:"";position:absolute;top:8%;right:4%;width:4.6%;aspect-ratio:1;
+    background:#422818;border:.5cqw solid #9a773e;border-radius:50%;
+    box-shadow:0 .2cqw .12cqw #fff8;
+}
+.round-ticket.is-back{width:59%;left:20%;transform:rotate(2deg)}
+.round-box:has(+ .round-object .is-back) .round-cord{left:74%;width:16%;top:24%;transform:rotate(-23deg)}
+.round-distance .round-cord{display:none}
+.round-bin:nth-child(even) .round-ticket{transform:rotate(2.6deg)}
+.round-bin:nth-child(even) .round-ticket.is-back{transform:rotate(-3deg)}
+.round-ticket .ticket-cross{font:normal 8.2cqw/1 Georgia!important;color:#843b2c}
+.round-ticket.is-back b {font:5.3cqw/1.15 'Palata Typewriter',monospace!important}
+.round-ticket b {font:bold 5.12cqw/1.14 Georgia,serif!important}
+.round-ticket strong {font:700 8.15cqw/1 'Palata Typewriter',monospace!important;letter-spacing:.03em}
+.round-ticket small {font:bold 4.78cqw/1.18 Georgia,serif!important;color:#354b33}
+.is-broken .round-ticket small {color:#882c1c}
+.round-grip {
+    position:absolute;top:16%;right:10%;width:11%;height:29%;touch-action:none;
+    cursor:grab;color:transparent;user-select:none;
+}
+#quest-location-screen .round-bin .round-hold {
+    position:absolute;top:2%;left:.4%;padding:0;min-height:0;height:max(22%,44px);width:32%;
+    background:#561f12f5;box-shadow:0 .2cqw 1cqw #170d06a8;border:1px solid #debd92;
+    font:5.25cqw/1 Georgia,serif!important;color:#ffefdc;
+}
+.is-held .round-steel{filter:brightness(.68)!important}
+.round-bin.is-held .round-ticket{filter:brightness(.73)}
+.is-chosen .round-ticket,.round-bin .round-object:not(:disabled):is(:hover,:focus-visible) .round-ticket {
+    box-shadow:0 1cqw 2cqw #1b0e06a6,0 0 .38cqw .37cqw #ffe6ae;
+    translate:0 -4%;
+}
+.round-bin.is-chosen .round-ticket::after {
+    content:'✓';position:absolute;right:-5.3%;bottom:-7%;width:9cqw;aspect-ratio:1;
+    font:bold 6cqw/1.5 Georgia!important;color:#fffceb;background:#344c39;
+    border:.42cqw solid #e6d3a7;border-radius:50%;
+}
+#quest-location-screen .round-foot {
+    inset:auto 0 0;height:12.8%;min-height:44px;
+    background:linear-gradient(#272016e6,#19130dfa);
+    box-shadow:0 -.2cqw .8cqw #29180867;
+}
+#quest-location-screen .round-foot .workbench-status{
+    flex:1 1 0;min-width:0;max-height:none;overflow:visible;
+    margin:0;padding:0;letter-spacing:normal;color:#faecd0;
+    font:clamp(13px,1.77cqw,27px)/1.18 Georgia,serif!important;
+}
+#quest-location-screen .round-foot .round-take {
+    background:linear-gradient(#8d392edb,#4d140d),url(assets/quest-living/klara/stock.webp) center/cover;
+    color:#fff0cc;border-color:#cd9661;min-height:44px;
+    font-weight:bold!important;white-space:nowrap;
+}
+.round-receiver:not(:empty){
+    background:#e4cd9a url(assets/quest-living/klara/stock.webp) center/120% 130%;
+    color:#361d10;transform:rotate(-2deg);padding:.35em .64em;white-space:nowrap;
+    font:bold 1.9cqw/1.1 'Palata Typewriter',monospace!important;
+}
+.round-receiver:empty{display:none}
+.round-foot.is-over{outline:2px dashed #ebd68b;outline-offset:-4px}
+#quest-location-screen .round-foot .round-take:is(:hover,:focus-visible):enabled,
+#quest-location-screen .round-top :is(button,summary):hover{filter:brightness(1.14)}
+@media(prefers-reduced-motion:no-preference){
+    .round-ticket.just-turned {animation:turn-ticket .33s ease-out}
+    @keyframes turn-ticket {from{transform:perspective(300px) rotateY(84deg);opacity:.5}}
+}
+
+/* Only the object in hand and the next stop, without opening the room ledger. */
+#quest-location-screen .round-result {
+    position:absolute;
+    inset:auto 3% 4% auto;
+    z-index:7;
+    display:grid;
+    background:#dac092 url(assets/quest-living/klara/stock.webp) center/115% 120%;
+    box-shadow:.15vw .45vw 1vw #180d05cf;
+    color:#402514;
+    padding:.6em 1.3em .7em;
+    text-align:center;
+    border-radius:.1em .1em .7em .15em;
+    font:clamp(13px,1.43vw,26px)/1.35 Georgia,serif!important;
+    transform:rotate(-2deg);
+    pointer-events:none;
+    outline:none;
+}
+.round-result strong {font-size:1.16em;border-bottom:1px solid #78491c77}
+.painted-room:has(.round-target,.round-result) .active-object:not(.round-target,:hover,:focus-visible) span {visibility:hidden}
+.quest-location:has(.scene-paper:not(.is-collapsed)) .round-result {display:none!important}

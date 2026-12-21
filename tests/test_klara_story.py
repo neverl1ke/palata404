@@ -80,6 +80,8 @@ class KlaraStoryTests(unittest.TestCase):
         choose('.quest-journal-head > button')
         ui.room(self.game, 'nurse')
         ask_klara('[data-klara-seat]')
+        expect(talk.locator('.kl-line')).to_contain_text('Допоможеш мені?')
+        expect(talk.locator('[data-action="accept:k1"]')).to_have_text('Так, допоможу. Що потрібно?')
         cases = [
             ('k1', [('procedure', 'job:tag')], ('10 EXP', '5 срібла', True)),
             ('k2', [('linen', 'job:linen'), ('ward406', 'job:deliver')], ('15 EXP', '8 срібла', True)),
@@ -93,10 +95,14 @@ class KlaraStoryTests(unittest.TestCase):
             offer = self.check_dialogue('offer', payout, i + 1)
             if identifier == 'k1':
                 self.assertIn('Б-17', offer.inner_text())
+                expect(offer.locator('.quest-dialogue-line')).to_contain_text('звірю партію на посту')
+                expect(offer.locator('.kl-slip')).to_contain_text('пломбу залиш цілою')
                 choose('[data-dialogue-close]')
                 expect(self.game.locator('[data-klara-seat]')).to_be_focused()
                 self.assertFalse(self.game.evaluate('PalataQuestPrototype.snapshot().jobs.k1?.active'))
                 ask_klara()
+                expect(talk.locator('.kl-line')).not_to_contain_text('Допоможеш мені?')
+                expect(talk.locator('[data-action="accept:k1"]')).to_have_text('Що принести на пост?')
                 choose('[data-action="accept:k1"]')
                 self.check_dialogue('offer', payout, i + 1)
             elif identifier == 'k2':
@@ -108,7 +114,24 @@ class KlaraStoryTests(unittest.TestCase):
             expect(self.game.locator('.quest-map-pin.is-target')).to_have_attribute('data-room', route[0][0])
             for room, work in route:
                 ui.room(self.game, room)
-                ui.complete(self.game, work)
+                expect(self.game.locator('[data-room-info-toggle]')).to_have_attribute('aria-expanded', 'false')
+                target = f'.round-target[data-action="{work}"]'
+                if work == 'job:tag':
+                    boxes = self.game.locator('.round-distance .round-box')
+                    expect(boxes).to_have_count(4)
+                    self.assertTrue(self.game.locator(target).evaluate("""anchor=>{
+                        const r=anchor.getBoundingClientRect();
+                        return [...document.querySelectorAll('.round-distance .round-box')].every(box=>{
+                            const p=box.getBoundingClientRect();
+                            return p.x>=r.x && p.right<=r.right && p.y>=r.y && p.bottom<=r.bottom;
+                        });
+                    }"""))
+                choose(target)
+                if work == 'job:tag':
+                    expect(self.game.locator('.round-bin .round-ticket.is-back:visible')).to_have_count(4)
+                ui.complete(self.game, work, open_board=False)
+                if work == 'job:tag':
+                    expect(self.game.locator('.round-distance .round-ticket')).to_have_count(3)
             ui.return_home(self.game)
             choose('.hud-task')
             choose('[data-quest-tab=nurse]')

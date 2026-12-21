@@ -26,18 +26,18 @@
         intro: ['quiet', 'Привіт. Я Клара. Сідай ближче до лампи. Як ти сьогодні?', [
             ['У голові порожньо. Що зі мною?', 'call'],
             ['Ми вже знайомі?', 'again'],
-            ['Я щодо доручень.', 'jobs']
+            ['А ти як? Важка зміна?', 'jobs']
         ]],
         again: ['quiet', 'Так. Учора ми довго сиділи тут, поки не згасла лампа.', [
             ['Навіть цього не пам’ятаю.', 'call'],
-            ['Я щодо доручень.', 'jobs']
+            ['А як твоя зміна?', 'jobs']
         ]],
         call: ['quiet', 'Не поспішай. Щось із того, що було до лікарні, пригадується?', [
             ['Нічого. А що там у моїй картці?', 'file']
         ]],
         file: ['reading', 'Лікар написав «амнезія». Стривай… Тут під обкладинкою витяг із наказу.', [
             ['Можеш показати мені цей папірець?', 'offer'],
-            ['Давай іншим разом. Чим тобі допомогти?', 'jobs']
+            ['Давай іншим разом. А як ти?', 'jobs']
         ]],
         met: ['quiet', 'Сідай. Твою картку я далеко не ховала.', [
             ['Можна глянути, що там записано?', 'file'],
@@ -54,7 +54,7 @@
             ['Свої. Чую голоси, а облич не пам’ятаю…', 'stay']
         ]],
         stay: ['quiet', 'Посидь зі мною. Я поки розберу ці картки.', [
-            ['Кларо, дай мені щось робити.', 'jobs'],
+            ['А як твоя зміна?', 'jobs'],
             ['Дякую. Я зайду пізніше.', 'leave']
         ]],
         seen: ['quiet', 'Заходь. Що в тебе?', [
@@ -62,17 +62,25 @@
             ['Можна ще раз побачити той витяг?', 'offer']
         ]]
     };
+    // A patient can decline before seeing the work slip, even on a later visit.
+    const firstRequest = {
+        stay: 'Не квапся. Можемо просто посидіти. А якщо маєш сили, допоможеш мені? Я сама на посту.',
+        met: 'Твоя картка тут. Я зараз сама на посту. Якщо маєш сили, допоможеш мені?',
+        seen: 'Я сьогодні сама на посту. Якщо маєш сили, допоможеш мені?'
+    };
+    const agree = 'Так, допоможу. Що потрібно?';
+    const defer = 'Вибач, мені треба відпочити.';
     // Klara gives each request in person. The journal keeps the details.
     const orders = {
         k1: {
             accept: 'Добре, принесу бирку.', title: 'Комплект для поста',
-            lead: 'Можна тебе на хвилинку? У 406-й чекають на перев’язку, а я не можу відійти від поста.',
-            ask: 'Чим я можу допомогти?',
-            offer: 'Потрібен перев’язувальний комплект із партії Б-17. Учора нам ледь не видали чужий.',
-            task: 'Перевір у процедурній маркування, партію й пломбу. Принеси мені бирку з потрібного контейнера.',
-            active: 'Зніми лише бирку. Пломбу залиш цілою, її перевірить чергова.',
-            ready: 'Знайшовся наш комплект? Дай гляну, яка там партія.',
-            complete: 'Б-17. Усе сходиться. Дякую, тепер у 406-й зроблять перев’язку.',
+            lead: 'У процедурній стоять металеві контейнери. В одному з них перев’язувальний комплект для 406-ї.',
+            ask: 'Що принести на пост?',
+            offer: 'Лише бирку. Я звірю партію на посту. Учора замість Б-17 мало не видали Б-71.',
+            task: 'У процедурній знайди перев’язувальний комплект Б-17. Зніми бирку, пломбу залиш цілою.',
+            active: 'Контейнер не відкривай. Якщо пломба пошкоджена, шукай інший.',
+            ready: 'Дай гляну на бирку. Сімнадцять чи сімдесят один?',
+            complete: 'Б-17. Саме та партія. Дякую, тепер у 406-й зроблять перев’язку.',
             receive: 'Передати бирку', proof: 'Бирка з контейнера', place: 'Процедурна',
             record: 'Комплект перевірили. Пост отримав бирку.'
         },
@@ -351,7 +359,7 @@
             followKeyboard(form, keyboard.signal);
         }
 
-        function show(key) {
+        function show(key, agreed = false) {
             keyboard?.abort();
             if (key === 'leave') return dialog.close();
             if (key === 'call' || key === 'jobs') checkpoint('met');
@@ -365,7 +373,14 @@
                 const [pose, line, replies] = jobs ? [offer.pose, offer.line, []] : scenes[key];
                 shot(pose);
                 const text = node('section', 'kl-talk');
-                const greeting = key === 'seen' && recorded ? '«' + nickname + '»… Я запам’ятала. Що в тебе?' : line;
+                const invitation = story.next === 'k1' && firstRequest[key];
+                let greeting = invitation || line;
+                if (key === 'seen' && recorded) {
+                    greeting = '«' + nickname + '»… ' + (invitation || 'Я запам’ятала. Що в тебе?');
+                }
+                // The introductory shortcut reaches this point without the invitation.
+                const askHere = jobs && story.next === 'k1' && !agreed;
+                if (askHere) greeting += ' Допоможеш мені?';
                 const speech = node('p', 'kl-line', greeting);
                 speech.id = 'kl-line';
                 speech.setAttribute('aria-live', 'polite');
@@ -374,15 +389,18 @@
                 scene.append(text);
                 const choice = (label, next) => {
                     if (next === 'jobs' && story.finished) label = 'Як ти після зміни?';
-                    const button = control('kl-answer', label.replace('{name}', () => nickname), () => show(next));
+                    if (next === 'jobs' && invitation) label = agree;
+                    const button = control('kl-answer', label.replace('{name}', () => nickname), () => show(next, !!invitation));
                     button.dataset.klaraNext = next;
                     if (next === 'jobs') button.dataset.klaraJobs = '';
                     options.append(button);
                 };
                 for (const [label, next] of replies) choice(label, next);
+                if (invitation && key !== 'stay') choice(defer, 'leave');
                 if (jobs) {
                     for (const {id, label} of offer.options) {
-                        const response = id.startsWith('accept:') ? orders[id.slice(7)].ask : topics[id] || label;
+                        const response = askHere && id === 'accept:k1' ? agree :
+                            id.startsWith('accept:') ? orders[id.slice(7)].ask : topics[id] || label;
                         const topic = control('kl-answer', response, () => {
                             dialog.close();
                             onAction(id);
@@ -390,7 +408,8 @@
                         topic.dataset.action = id;
                         options.append(topic);
                     }
-                    if (story.finished && !offer.options.length) choice('Дякую за чай, Кларо.', 'leave');
+                    if (story.next === 'k1') choice(defer, 'leave');
+                    else if (story.finished && !offer.options.length) choice('Дякую за чай, Кларо.', 'leave');
                     else choice('Повернуся пізніше.', memory || 'intro');
                 }
                 if (key === 'offer') {
