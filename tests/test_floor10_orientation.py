@@ -10,8 +10,9 @@ import unittest
 from tests import test_compact_map as compact
 from tests import test_game
 from tests.quest_ui_support import (
-    action, board, complete, confirm_ward_goodbye, finish_klara_order, finish_ward_talk,
-    inspect_passage_object, load_legacy_klara_order, operate, return_laundry,
+    LINEN_PICKUP, action, board, complete, confirm_ward_goodbye, finish_klara_order,
+    finish_ward_talk, inspect_passage_object, load_legacy_klara_order, operate,
+    pickup_linen, return_laundry,
 )
 
 
@@ -559,14 +560,18 @@ class Floor10OrientationTests(unittest.TestCase):
         self.assertEqual(self.ledger()['cargo'], ['linen'])
         self.room('ward406')
         tap_object('deliver')
-        # Exercise the walk and the moving linen on touch, in addition to
+        # Exercise the camera and the moving linen on touch, in addition to
         # the reduced-motion path covered by the full shift tests.
         self.page.emulate_media(reduced_motion="no-preference")
         self.assert_touch_target(self.game.locator('[data-work-focus=close]'),'back')
+        pillow_focus = self.game.locator('.painted-room.k2-pillow-focus')
         for step in ['strip','pillowcase','sheet']:
             scope=self.game.locator(f'[data-bed-step="{step}"]')
             scope.wait_for(state='visible')
-            if step == 'sheet':
+            if step == 'pillowcase':
+                pillow_focus.wait_for(state='visible')
+            elif step == 'sheet':
+                pillow_focus.wait_for(state='hidden')
                 self.game.locator('.k2-visitor').wait_for(state='visible')
                 finish_ward_talk(self.game, tap_ward)
                 self.assertTrue(self.progress()['jobs']['k2']['work']['wardTalk'])
@@ -580,15 +585,33 @@ class Floor10OrientationTests(unittest.TestCase):
         self.assertTrue(self.game.locator('[data-ward-goodbye]').is_hidden())
         self.assertTrue(self.progress()['world']['linen406']['prepared'])
         self.assertEqual(self.game.locator('.quest-bed-service-tag').count(),0)
-        self.assertEqual(self.ledger()['cargo'], ['dirtyLinen'])
+        self.assertEqual(self.ledger()['cargo'], [])
         self.game.locator('[data-ward-goodbye]').wait_for(state='visible')
         self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
         self.assertTrue(self.game.locator('.k2-companion[data-pose=smile]').is_visible())
         confirm_ward_goodbye(self.game, tap_ward)
-        self.assertTrue(self.game.locator('.k2-used-linen,.k2-companion').count() == 0)
+        self.assertTrue(self.game.locator('.k2-companion').is_hidden())
+        self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
+        self.assertTrue(self.progress()['jobs']['k2']['work']['linenOnChair'])
+        self.assertEqual(self.ledger()['cargo'], [])
         self.page.emulate_media(reduced_motion="reduce")
+        self.reload_home()
         self.room('linen')
+        self.assertTrue(self.game.locator('.round-target[data-action="job:laundry"]').is_hidden())
+        self.assertTrue(self.game.locator('.k2-hamper-full').is_hidden())
+        self.assertTrue(self.progress()['jobs']['k2']['work']['linenOnChair'])
+        self.room('ward406')
+        self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
+        self.assert_touch_target(self.game.locator(LINEN_PICKUP), 'pickupLinen')
+        pickup_linen(self.game, touch=True)
+        hands = self.game.locator('.k2-carrying')
+        self.assertTrue(hands.is_visible())
+        self.assertTrue(self.game.locator('.k2-used-linen').is_hidden())
+        self.assertEqual(self.ledger()['cargo'], ['dirtyLinen'])
+        self.room('linen')
+        self.assertTrue(hands.is_visible())
         tap_object('laundry')
+        self.assertTrue(hands.is_hidden())
         self.game.locator('.k2-hamper-full').wait_for(state='visible')
         self.assertTrue(self.progress()['jobs']['k2']['work']['returned'])
         self.assertEqual(self.ledger()['cargo'], ['delivery'])
@@ -620,6 +643,7 @@ class Floor10OrientationTests(unittest.TestCase):
         self.map_outcome('ward406', 'linen406', 'preparing', '1/2')
         self.room('ward406')
         complete(self.game, 'job:deliver')
+        pickup_linen(self.game, touch=True)
         # Room navigation is restored after the goodbye.
         self.game.locator('[data-room-info-toggle][aria-expanded="false"]').tap()
         self.assertTrue(self.game.locator('.quest-world-effect[data-world-effect="linen406"][data-world-prepared="true"]').is_visible())

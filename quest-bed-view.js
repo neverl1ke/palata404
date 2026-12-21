@@ -45,8 +45,9 @@ function interactionImage(name,width,height,alt){
  image.alt=alt;image.decoding='async';image.draggable=false;return image;
 }
 const used='assets/quest-scenes/rounds/used-linen.webp';
+const carried='assets/quest-scenes/rounds/carry-linen.webp';
 function preloadRoom(room){
- for(const src of room==='ward406'?[used,...window.PalataKlaraWard.assets]:[used]){
+ for(const src of room==='ward406'?[used,carried,...window.PalataKlaraWard.assets]:[used,carried]){
   const image=new Image();
   image.src=src;
   image.decode().catch(()=>{});
@@ -62,10 +63,17 @@ function bundle(css){
 }
 function dressRoom(scene,state){
  const job=state.jobs.k2;
- if(state.room==='ward406'&&job?.active&&job.work?.preparationStarted&&!job.done.deliver){
+ if(state.room==='ward406'&&job?.active&&job.work?.preparationStarted&&(!job.done.deliver||job.work.linenOnChair)){
   const chair=bundle('k2-used-linen');
   chair.alt='Знята постіль на стільці';
   scene.append(chair);
+ }
+ if((state.room==='ward406'||state.room==='linen')&&state.cargo.includes('dirtyLinen')){
+  const hands=new Image();
+  hands.className='k2-carrying';
+  hands.alt='Знята постіль у руках';
+  hands.src=carried;
+  scene.append(hands);
  }
  if(state.room!=='linen')return;
  if(job?.work?.returned){
@@ -102,6 +110,8 @@ function prepare(section,board,operation,heard,failure){
   const legacy=createRoomLayer({mode:'patient',preparationStarted:true,placed:board.placed});
   if(legacy)scene.append(legacy);
  }
+ if(section.dataset.bedStep==='pillowcase')scene.classList.add('k2-pillow-focus');
+ if(operation==='wardTalk')scene.classList.add('k2-take-edge');
  if(operation==='startBedPreparation')scene.classList.add('k2-just-stripped');
  if(operation==='fitLinen'&&board.placed.includes('pillowcase')&&matchMedia('(prefers-reduced-motion:no-preference)').matches){
   const before=createRoomLayer({mode:'patient',preparationStarted:true,placed:['sheet']});
@@ -114,14 +124,18 @@ function prepare(section,board,operation,heard,failure){
  if(section.dataset.bedStep==='sheet')window.PalataKlaraWard.arrive(scene,section,board,heard,failure);
 }
 function showMadeBed(scene,board,returnRequired){
- // Placement and the laundry transfer are already committed. Reloading during
- // the insert cannot issue a second bundle or replay a completed action.
+ // Placement only leaves the bundle on the chair. The room owns the pickup
+ // even if this presentation is interrupted by a reload.
  function ready(){
+  if(returnRequired){
+   scene.querySelector('[data-round=chair]')?.focus({preventScroll:true});
+   return;
+  }
   const home=document.createElement('p');
   home.className='k2-made';
   home.setAttribute('role','status');
   home.tabIndex=-1;
-  home.textContent=returnRequired?'Брудна постіль у тебе. Кошик у білизняній, праворуч від шафи.':'Постіль змінено. Повернись до Клари на пост.';
+  home.textContent='Постіль змінено. Повернись до Клари на пост.';
   scene.append(home);
   home.focus({preventScroll:true});
  }

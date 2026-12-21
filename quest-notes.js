@@ -88,7 +88,8 @@
     'Размещено: '+w.placed.map(piece=>pieceNames[piece]).filter(Boolean).join(', ')+'.');
    if(done.linen)add('result:linen','Комплект собран','Лист комплектации','confirmed',
     'Чистые простыня и наволочка собраны для палаты 406.');
-   if(w.returnRequired&&!w.returned)receipt('deliver','dirtyLinen','Постіль змінено · здай брудну білизну');
+   if(w.returnRequired&&!w.returned)receipt('deliver','dirtyLinen',
+    w.linenOnChair?'Ліжко застелено · білизна на стільці':'Постіль змінено · здай брудну білизну');
    else receipt('deliver','delivery',w.returned?'Брудну білизну здано':'Подготовка завершена');
   }
   if(id==='k3'){

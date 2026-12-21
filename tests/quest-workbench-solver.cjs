@@ -23,6 +23,7 @@ function nextOperation(b){
    if(b.revision>=4&&!b.preparationStarted)return{op:'startBedPreparation'};
    const value=['pillowcase','sheet'].find(id=>!b.placed.includes(id));
    if(!b.items.some(item=>item.id===value))throw Error('No matching clean linen for the empty part of the bed.');
+   if(value==='sheet'&&b.returnRequired&&!b.wardTalk)return {op:'wardTalk'};
    return {op:'fitLinen',value};
   }
   case 'clarification':{
@@ -128,7 +129,10 @@ function stateBeforeJob(E,id){
     apply({type:'work',id:action,...op});
    }
   }
-  if(job==='k2'){move('linen');apply({type:'action',id:'job:laundry'});}
+  if(job==='k2'){
+   apply({type:'action',id:'job:pickupLinen'});
+   move('linen');apply({type:'action',id:'job:laundry'});
+  }
   move('nurse');apply({type:'action',id:'claim:'+job});
  }
  return s;

@@ -81,8 +81,8 @@ function rewardText(id){const p=payouts[id];return p.exp+' EXP + '+p.silver+' с
 function laundryPending(j){
  return !!(j?.active&&j.done?.deliver&&j.work?.returnRequired&&!j.work.returned);
 }
-function stepResult(s,step){
- return step==='deliver'&&laundryPending(s.jobs.k2)?'dirtyLinen':stepCargo[step];
+function carryingLaundry(j){
+ return laundryPending(j)&&!j.work.linenOnChair;
 }
 function cargoFromJobs(s){const out=[];for(const [id,j] of Object.entries(s.jobs)){if(!j.active)continue;for(const step of jobs[id].steps)if(j.done[step])out.push(stepCargo[step]);if(id==='d3'&&!j.done.difference)out.push('baseline');}return [...new Set(out.filter(x=>!(x==='linen'&&out.includes('delivery'))))];}
 const flags=['doorKnown','reserveKnown','tripHandle','route','markerA','markerB','stairsSeen','unlockB','record','observation','cKeyKnown','cLockKnown','unlockC','doctorWon','exit'];
@@ -230,7 +230,7 @@ function supportsSave(raw){
  // A pending basket and a completed hand-in are mutually exclusive.
  const linenJob=raw.jobs?.k2;
  const cargo=Array.isArray(raw.cargo)?raw.cargo:[];
- if(cargo.includes('dirtyLinen')!==laundryPending(linenJob))return false;
+ if(cargo.includes('dirtyLinen')!==carryingLaundry(linenJob))return false;
  if(linenJob?.work?.returnRequired&&(linenJob.revision!==5||
     cargo.includes('delivery')!==!!(linenJob.active&&linenJob.work.returned)||
     cargo.includes('linen')!==!!(linenJob.active&&linenJob.done?.linen&&!linenJob.done?.deliver)))return false;
@@ -257,7 +257,8 @@ function destinations(s){if(s.battle||!rooms[s.room])return [];const from=rooms[
 function ready(s,id){const j=s.jobs[id];return j?.active&&jobs[id].steps.every(x=>j.done[x])&&(id!=='k2'||!laundryPending(j))&&requiredCargo[id].every(x=>s.cargo.includes(x))&&(id!=='d1'||j.revision<4||Work.serviceReady(s));}
 function actions(s,now=Date.now()){if(s.battle)return [];const a=[];const add=(id,label)=>a.push({id,label});const patient=s.mode==='patient',r=s.room,f=s.flags;
 if(patient){if(r==='gym')add('exercise','Практика на мате · выполнено '+s.exerciseCount);if(r==='A'&&!f.doorKnown)add('inspectDoor','Осмотреть исправный механизм двери A/B');if(r==='collector'&&!f.reserveKnown)add('supplyNote','Проверить хозяйственный резерв для двери A/B');if(r==='stairs'&&!f.stairsSeen)add('stairsPatient','Осмотреть лестницу');if(r==='A'&&s.jobs.d3?.active&&[2,3].includes(s.jobs.d3.revision)&&!s.jobs.d3.work?.baselineCaptured)add('job:baseline','Записать первичное наблюдение');if(r==='procedure'&&!f.cKeyKnown&&!f.unlockC)add('record','Найти в описи место хранения ключа C');if(r==='doctor'&&!f.cLockKnown&&!f.unlockC)add('observation','Прочитать у врача памятку о замке C');
-if(r==='linen'&&laundryPending(s.jobs.k2)&&s.cargo.includes('dirtyLinen'))add('job:laundry','Покласти брудну білизну в кошик');
+if(r==='ward406'&&laundryPending(s.jobs.k2)&&s.jobs.k2.work.linenOnChair&&!s.cargo.includes('dirtyLinen'))add('job:pickupLinen','Забрати брудну постіль зі стільця');
+if(r==='linen'&&carryingLaundry(s.jobs.k2)&&s.cargo.includes('dirtyLinen'))add('job:laundry','Покласти брудну білизну в кошик');
 if(r==='nurse'&&s.jobs.k2?.active&&s.jobs.k2.revision>=3&&s.jobs.k2.variant===1&&s.jobs.k2.work?.shortageNoted&&!s.jobs.k2.work?.reserveGranted&&!s.jobs.k2.done.linen)add('job:linenReserve','Уточнить замену белья для 406');
 const nextKlara=r==='nurse'?klaraStory(s).next:null;
 for(const [id,j] of Object.entries(jobs)){
@@ -305,9 +306,10 @@ function jobStage(s,id){return Work?.route?.(s,id)||null;}
 function finishJobStep(s,step){
  for(const [key,j]of Object.entries(jobs))if(s.jobs[key]?.active&&j.steps.includes(step))s.jobs[key].done[step]=true;
  if(step==='deliver')s.cargo=s.cargo.filter(x=>x!=='linen');if(step==='difference')s.cargo=s.cargo.filter(x=>x!=='baseline');
- const cargo=stepResult(s,step);
- if(!s.cargo.includes(cargo))s.cargo.push(cargo);
  recordWorldStep(s,step);
+ if(step==='deliver'&&s.jobs.k2.work?.linenOnChair)return jobStage(s,'k2').text;
+ const cargo=stepCargo[step];
+ if(!s.cargo.includes(cargo))s.cargo.push(cargo);
  if(s.jobs.k2?.revision>=3&&['linen','deliver'].includes(step))return (cargo==='delivery'?'Запис у журналі «':'При собі «')+cargoName(s,cargo)+'».';
  return(step==='deliver'?'Использовано: комплект белья. ':'')+'Получено: '+cargoName(s,cargo)+'. Предмет доступен в инвентаре.';
 }
@@ -333,7 +335,11 @@ if(event.type==='work'){
  if(['callRetestObserved','callRetestConfirmed'].includes(result.effect?.kind)){const room=result.effect.room,confirmed=result.effect.kind==='callRetestConfirmed';s.world.callEquipment[room].verified=confirmed;s.world.calls[room]={order:s.jobs.d1.work.order,room,tested:true,connected:true,indicator:'on',responseCode:'acknowledged',report:confirmed?'working':null,reviewed:false,revision:s.jobs.d1.revision};}
 
  if(result.complete==='baseline'){s.jobs.d3.startTrip=s.trip;if(!s.cargo.includes('baseline'))s.cargo.push('baseline');message+=' '+Work.description(s,'baseline')+' Получено: '+cargoCatalog.baseline.name+'. Предмет доступен в инвентаре.';}
- else if(result.complete&&result.complete!=='linenReserve'){const receipt=finishJobStep(s,result.complete);message+=' '+(Work.description(s,stepResult(s,result.complete))||'')+' '+receipt;}
+ else if(result.complete&&result.complete!=='linenReserve'){
+  const receipt=finishJobStep(s,result.complete),cargo=stepCargo[result.complete];
+  if(s.cargo.includes(cargo))message+=' '+(Work.description(s,cargo)||'');
+  message+=' '+receipt;
+ }
  if(result.complete)s.interactions[event.id]=interactions[event.id]?.steps.length||1;
  s.log.push(message);s.log=s.log.slice(-12);return{ok:true,message,completed:result.complete||result.effect?.kind||null};
 }
@@ -368,6 +374,11 @@ if(key==='d1'&&j.revision===5){
  s.world.doctorReview={order,calls,maintenance,commentCode:maintenance.length?'maintenance':'allWorking'};
 }else if(key!=='d1'||j.revision!==4)reviewWorld(s,key);
 else for(const room of ['ward407','ward408'])if(s.world.calls[room]?.order===j.work.order)s.world.calls[room].reviewed=true;s.cargo=s.cargo.filter(x=>!requiredCargo[key].includes(x));j.active=false;j.count++;reward={kind:'job',job:key,id:key+':'+j.count,...payouts[key]};message='Поручение сдано. Получено: '+rewardText(key)+'. Предметы подтверждения переданы.';const reply=roomEffects(s,jobs[key].giver,'patient').find(x=>x.kind==='review');if(reply?.order===key+':'+j.count)message+=' '+reply.text;}
+else if(id==='job:pickupLinen'){
+ delete s.jobs.k2.work.linenOnChair;
+ s.cargo.push('dirtyLinen');
+ message=cargoName(s,'dirtyLinen')+'. '+Work.description(s,'dirtyLinen');
+}
 else if(id==='job:laundry'){
  s.jobs.k2.work.returned=true;
  s.cargo=s.cargo.filter(item=>item!=='dirtyLinen'&&item!=='delivery');

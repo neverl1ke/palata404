@@ -281,7 +281,7 @@ function render(host,options){
   const next=!started?'strip':board.placed.includes('pillowcase')?'sheet':'pillowcase';
   const [action,hint]={
    strip:['Зняти стару білизну','Склади зняту постіль на стілець. Ліжко має бути готове до приїзду пацієнта.'],
-   pillowcase:['Надіти наволочку','Стара постіль на стільці. Тепер надінь чисту наволочку.'],
+   pillowcase:['Надіти наволочку','Стара постіль на стільці. Надінь чисту наволочку.'],
    sheet:['Застелити разом','Клара  ·  «Тримай свій край. На три…»']
   }[next];
   section.dataset.bedStep=next;

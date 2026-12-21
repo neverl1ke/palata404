@@ -170,8 +170,10 @@ class KlaraStoryTests(unittest.TestCase):
             if identifier == 'k2':
                 pending = self.game.evaluate('PalataQuestPrototype.snapshot()')
                 self.assertTrue(pending['jobs']['k2']['work']['wardTalk'])
-                self.assertIn('dirtyLinen', pending['cargo'])
+                self.assertTrue(pending['jobs']['k2']['work']['linenOnChair'])
+                self.assertNotIn('dirtyLinen', pending['cargo'])
                 self.assertNotIn('delivery', pending['cargo'])
+                ui.pickup_linen(self.game, touch=touch)
                 ui.return_laundry(self.game)
             ui.return_home(self.game)
             choose('.hud-task')

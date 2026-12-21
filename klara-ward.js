@@ -1,8 +1,8 @@
 /* Ward 406. Only the workbench can commit a conversation or place linen.
-   The walk, the insert and the exit are local to this visit. */
+   The bedside camera and close-ups are local to this visit. */
 (function () {
     'use strict';
-    const walk = 'assets/quest-scenes/rounds/klara-ward.webp';
+    const portrait = 'assets/quest-scenes/rounds/klara-ward.webp';
     const bedside = 'assets/quest-scenes/rounds/klara-bedside.webp';
     const cloth = [
         'assets/quest-scenes/rounds/sheet-lift.webp',
@@ -11,15 +11,15 @@
     ];
     const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
     const talk = [
-        ['Встигла! Давай допоможу. Я візьмуся за той край, біля вікна.',
-         'Кларо, а кого сюди привезуть?'],
-        ['Тільки між нами. У нього в направленні той самий номер частини, що й у твоєму витягу. Він теж із третьої роти.',
+        ['А ось і я. Давай допоможу з простирадлом. Я візьмуся за край біля вікна.',
+         'Кларо, кого сюди привезуть?'],
+        ['Раз ти мені так допомагаєш, скажу по секрету. У нього в направленні та сама частина, що й у твоєму витягу. Він теж із третьої роти.',
          'А раптом він пам’ятає, як мене звати?', 'пошепки'],
         ['Може, й пам’ятає. Дамо йому трохи оговтатися з дороги. Хочеш, я спитаю, чи він готовий з тобою зустрітись?',
          'Спитай, будь ласка.']
     ];
     const farewell = [
-        ['Готово. Я піду на пост, там уже чекають. Віднеси, будь ласка, брудну постіль у кошик у білизняній. А тоді зайди до мене.',
+        ['Дякую. Я побіжу на пост. Забери, будь ласка, брудну постіль зі стільця й віднеси в кошик у білизняній. А потім зайди до мене.',
          'Добре. Занесу й зайду.']
     ];
 
@@ -30,8 +30,8 @@
         return el;
     }
 
-    // The atlas has four strides and a standing pose. Keep the feet registered
-    // to the floor; the screen and bed rail occlude the walk in room space.
+    // Reuse only the standing portrait from the last cell. Klara is already
+    // on the far side of the bed when the player looks up from the pillow.
     function nurse(scene, entering) {
         const layer = element('div', 'k2-nurse '+(entering ? 'k2-visitor' : 'k2-companion'));
         layer.setAttribute('role', 'img');
@@ -40,7 +40,8 @@
         const pose = element('div', 'k2-pose');
         const strip = new Image();
         strip.alt = '';
-        strip.src = walk;
+        strip.src = portrait;
+        strip.style.left = '-351%';
         pose.append(strip);
         const still = element('div', 'k2-pose k2-still');
         const poses = new Image();
@@ -51,14 +52,6 @@
         actor.append(pose, still);
         layer.append(actor);
         scene.append(layer);
-        const centres = [205, 552, 905, 1265, 1604];
-        const stand = centres.length - 1;
-        const crops = ['none','inset(0 12%)','none','inset(0 1% 0 10%)','none'];
-        function frame(index) {
-            pose.style.clipPath = crops[index];
-            strip.style.left = (200 - centres[index]) / 4 + '%';
-        }
-        frame(stand);
         function face(name) {
             const centre = {whisper:275, reach:752, smile:1250}[name];
             still.hidden = !centre;
@@ -66,26 +59,7 @@
             if (centre) poses.style.left = (231 - centre) / 4.62 + '%';
             layer.dataset.pose = name;
         }
-        function crossRoom(leaving, finished) {
-            if (reduced()) { queueMicrotask(finished); return; }
-            face('walk');
-            const duration = 2040;
-            const start = performance.now() + (leaving ? 0 : 410);
-            pose.style.transform = leaving ? 'scaleX(-1)' : '';
-            function step(now) {
-                if (!layer.isConnected) return;
-                const t = Math.min(1, Math.max(0, (now - start) / duration));
-                const distance = leaving ? t : 1 - t;
-                actor.style.left = (51 + distance * 48) + '%';
-                actor.style.bottom = (16.4 - 1.6 * distance + .52 * Math.sin(t * Math.PI * 8) ** 2) + '%';
-                frame(Math.floor(t * 16) % stand);
-                if (t < 1) requestAnimationFrame(step);
-                else { frame(stand); finished(); }
-            }
-            if (!leaving) actor.style.left = '99%';
-            requestAnimationFrame(step);
-        }
-        return {layer, crossRoom, face};
+        return {layer, face};
     }
 
     function converse(host, klara, lines, onComplete) {
@@ -136,9 +110,21 @@
             });
             return;
         }
-        klara.crossRoom(false, () => {
+        // The workbench rerenders on every action. Hold the exact previous
+        // framing until the pillowcase has slid on, then pan right and up.
+        scene.classList.add('k2-at-window');
+        const reveal = () => {
             if (section.isConnected) converse(section, klara, talk, heard);
+        };
+        if (reduced() || !scene.querySelector('.k2-pillow-transition')) {
+            queueMicrotask(reveal);
+            return;
+        }
+        const pillow = getComputedStyle(scene).getPropertyValue('--k2-pillow');
+        const pan = scene.animate([{transform:pillow}, {transform:getComputedStyle(scene).transform}], {
+            delay:740, duration:1030, easing:'cubic-bezier(.4,0,.18,1)', fill:'backwards'
         });
+        pan.finished.then(reveal, reveal);
     }
 
     // Material coordinates on the two 1672 x 941 plates. The far pair of
@@ -185,29 +171,31 @@
 
     function playInsert(insert, frames, done) {
         // The stills also provide a reduced-motion and canvas-free path.
-        if (reduced()) { setTimeout(done,760); return; }
+        if (reduced()) { insert.dataset.grip = 'pull'; setTimeout(done,760); return; }
         const canvas = document.createElement('canvas');
         canvas.width = 1672;
         canvas.height = 941;
         const ctx = canvas.getContext('2d', {alpha:false});
         if (!ctx) {
-            insert.classList.add('k2-stills');
+            setTimeout(() => { insert.dataset.grip = 'pull'; }, 1320);
+            setTimeout(() => { insert.dataset.grip = 'tuck'; }, 2930);
             setTimeout(done,3950);
             return;
         }
         canvas.setAttribute('aria-hidden','true');
-        insert.append(canvas);
+        insert.firstElementChild.append(canvas);
         drawSheet(ctx, frames[0], grips[0], 0);
         let start;
         function draw(now) {
             if (!insert.isConnected) return;
             start ??= now;
             const ms = now-start;
+            if (ms>=1320 && !insert.dataset.grip) insert.dataset.grip = 'pull';
             if (ms<1320) drawSheet(ctx,frames[0],grips[0],ms/1320);
             else if (ms<2930) drawSheet(ctx,frames[1],grips[1],(ms-1320)/1610);
             else {
                 canvas.remove();
-                insert.classList.add('k2-smoothed');
+                insert.dataset.grip = 'tuck';
                 setTimeout(done,1100);
                 return;
             }
@@ -218,11 +206,13 @@
 
     function spread(scene, finished) {
         const insert = element('div', 'k2-together');
+        const plate = element('div', 'k2-plate');
+        insert.append(plate);
         const frames = cloth.map((src, i) => {
             const img = new Image();
             img.src = src;
             img.alt = i ? '' : 'Клара тримає дальні кінці простирадла. Разом ви піднімаєте його, натягуєте й розправляєте на матраці.';
-            insert.append(img);
+            plate.append(img);
             return img;
         });
         scene.append(insert);
@@ -244,13 +234,12 @@
         host.tabIndex = -1;
         const klara = nurse(scene, false);
         klara.face('smile');
-        const pile = window.PalataQuestBedView.bundle('k2-used-linen');
-        if (returnRequired) scene.append(pile);
+        // The bed view already drew the persistent bundle. Never take it as
+        // a side effect of the farewell, or let its target show through it.
         scene.inert = true;
         scene.parentElement.append(host);
         host.focus({preventScroll:true});
         function leave() {
-            pile.remove();
             klara.layer.remove();
             host.remove();
             scene.inert = false;
@@ -260,11 +249,15 @@
             if (!returnRequired) { leave(); return; }
             converse(host, klara, farewell, box => {
                 box.remove();
-                pile.classList.add('k2-picked-up');
                 host.focus({preventScroll:true});
-                klara.crossRoom(true, leave);
+                if (reduced()) { leave(); return; }
+                // A short cut back to the chair, with no walking loop.
+                scene.animate([{opacity:1},{opacity:0}], 180).finished.then(() => {
+                    leave();
+                    if (scene.isConnected) scene.animate([{opacity:0},{opacity:1}], 280);
+                }, leave);
             });
         });
     }
-    window.PalataKlaraWard = Object.freeze({arrive, finish, assets:[walk, bedside, ...cloth]});
+    window.PalataKlaraWard = Object.freeze({arrive, finish, assets:[portrait, bedside, ...cloth]});
 })();

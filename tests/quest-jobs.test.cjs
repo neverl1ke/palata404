@@ -22,7 +22,7 @@ function solve(s,id){
 }
 function complete(s,id){
  if(id==='k1'){go(s,'procedure');solve(s,'job:tag');}
- if(id==='k2'){go(s,'linen');solve(s,'job:linen');go(s,'ward406');solve(s,'job:deliver');if(s.jobs.k2.work.returnRequired){go(s,'linen');a.ok(act(s,'job:laundry').ok);}}
+ if(id==='k2'){go(s,'linen');solve(s,'job:linen');go(s,'ward406');solve(s,'job:deliver');if(s.jobs.k2.work.returnRequired){a.ok(act(s,'job:pickupLinen').ok);go(s,'linen');a.ok(act(s,'job:laundry').ok);}}
  if(id==='k3'){go(s,'procedure');solve(s,'job:copies');}
  if(id==='d1'){
   go(s,'ward407');solve(s,'job:bell407');go(s,'ward408');solve(s,'job:bell408');
@@ -51,7 +51,8 @@ test('partial packing is restored exactly and the parcel is consumed only by del
  let s=stateBeforeJob(E,'k2');accept(s,'k2');go(s,'linen');const b=E.workbench(s,'job:linen'),item=b.items.find(x=>x.type==='Простыня'&&x.size===b.request.size&&x.condition==='чистая упаковка');step(s,'job:linen','select',item.id);
  const before=JSON.stringify(s);a.equal(work(s,'job:linen','submit').ok,false);a.equal(JSON.stringify(s),before);s=E.restore(JSON.parse(before));a.deepEqual(E.workbench(s,'job:linen').selected,[item.id]);
  const next=E.workbench(s,'job:linen').items.find(x=>x.type==='Наволочка'&&x.size===b.request.size&&x.condition==='чистая упаковка');step(s,'job:linen','select',next.id);step(s,'job:linen','submit');a.ok(s.cargo.includes('linen'));
- a.equal(work(s,'job:deliver','deliver').ok,false);a.ok(s.cargo.includes('linen'));go(s,'ward406');solve(s,'job:deliver');a.deepEqual(s.cargo,['dirtyLinen']);a.equal(work(s,'job:deliver','deliver').ok,false);
+ a.equal(work(s,'job:deliver','deliver').ok,false);a.ok(s.cargo.includes('linen'));go(s,'ward406');solve(s,'job:deliver');a.deepEqual(s.cargo,[]);
+ a.ok(act(s,'job:pickupLinen').ok);a.deepEqual(s.cargo,['dirtyLinen']);a.equal(work(s,'job:deliver','deliver').ok,false);
  go(s,'linen');a.ok(act(s,'job:laundry').ok);a.deepEqual(s.cargo,['delivery']);
 });
 test('diagnostics require observed connection and signal; classification is absent before testing',()=>{

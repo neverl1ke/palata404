@@ -339,7 +339,29 @@ html #quest-location-screen .k2-conversation {
 #quest-location-screen .painted-room .k2-together {
     position:absolute; inset:0; z-index:6; pointer-events:none; overflow:hidden; background:#23150b;
     & img, & canvas {display:block; position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover;}
+    container-type:size;
+    & .k2-plate {
+        position:absolute; top:50%; left:50%; translate:-50% -50%;
+        width:max(100%,177.684cqh); aspect-ratio:1672/941;
+    }
     & img:not(:first-child) { opacity:0; }
+    &[data-grip=pull] img:nth-child(2), &[data-grip=tuck] img:last-child { opacity:1; }
+}
+/* The same bundle remains on the seat through all three close-ups.
+   Cut the silhouette of the foreground sleeve and sheet out of its layer. */
+#quest-location-screen .painted-room:has(.k2-used-linen) .k2-plate::after {
+    content:""; position:absolute; left:19.55%; top:16.58%; width:14.1%; height:14.45%;
+    background:url(assets/quest-scenes/rounds/used-linen.webp) center/100% 100%;
+    filter:brightness(.73) drop-shadow(0 .15vw .16vw #33130199);
+    clip-path:polygon(40% 0,100% 0,100% 41%,65% 36%,43% 24%,40% 18%);
+}
+#quest-location-screen .painted-room .k2-together[data-grip=pull] .k2-plate::after {
+    clip-path:polygon(0 0,70% 0,52% 35%,32% 53%,26% 69%,21% 90%,23% 100%,0 100%,
+        0 0,100% 0,100% 100%,57% 95%,53% 91%,61% 78%,68% 60%,96% 22%,100% 15%,100% 0);
+}
+#quest-location-screen .painted-room .k2-together[data-grip=tuck] .k2-plate::after {
+    clip-path:polygon(0 0,61% 0,40% 48%,20% 100%,0 100%,0 0,
+        100% 0,100% 100%,53% 100%,82% 57%,100% 40%,100% 0);
 }
 #quest-location-screen .painted-room .k2-made {
     position:absolute; inset:auto 0 0; z-index:5; pointer-events:none; margin:0;
@@ -351,11 +373,8 @@ html #quest-location-screen .k2-conversation {
 @media (prefers-reduced-motion:no-preference) {
     .k2-conversation {animation:k2-dialogue .25s ease-out;}
     .k2-together { animation:k2-cut-in .16s ease-out; }
-    .k2-together.k2-smoothed { animation:k2-cut-out .38s .7s ease-in both; }
-    .k2-together.k2-smoothed img:last-child { animation:k2-tuck 1.1s ease-out both; }
-    .k2-together.k2-stills img:nth-child(2) { animation:k2-still .12s 1.3s both; }
-    .k2-together.k2-stills img:last-child { animation:k2-still .12s 2.8s both; }
-    @keyframes k2-still { from {opacity:0;} to {opacity:1;} }
+    .k2-together[data-grip=tuck] { animation:k2-cut-out .38s .7s ease-in both; }
+    .k2-together[data-grip=tuck] .k2-plate { animation:k2-tuck 1.1s ease-out both; }
     @keyframes k2-dialogue {from {opacity:0;}}
     @keyframes k2-cut-in {from {opacity:.3;}}
     @keyframes k2-cut-out {to {opacity:0;}}
@@ -363,11 +382,14 @@ html #quest-location-screen .k2-conversation {
     .k2-just-stripped .quest-bed-room-layer { animation:k2-uncover .52s ease-out both; }
     @keyframes k2-uncover { from { clip-path:inset(0 87% 0 0); } to { clip-path:inset(0 29% 0 0); } }
     .quest-bed-room-layer.k2-pillow-transition { animation:k2-cover .68s ease-in-out both; }
-    @keyframes k2-cover { from { clip-path:inset(0 62% 0 0); } to { clip-path:inset(0 87% 0 0); } }
+    /* Follow the slanted end of the pillow as the case slips over it. */
+    @keyframes k2-cover {
+        from { clip-path:polygon(0 0,34% 0,34% 54%,38% 59%,42% 66%,43% 100%,0 100%); }
+        to { clip-path:polygon(0 0,7% 0,7% 54%,10% 59%,14% 66%,15% 100%,0 100%); }
+    }
 }
 @media (prefers-reduced-motion:reduce) {
     .quest-bed-room-layer.k2-pillow-transition { display:none; }
-    #quest-location-screen .painted-room .k2-together img:nth-child(2) { opacity:1; }
 }
 
 /* The cupboard sits at (547,331)–(1023,672) in the 1536×1024 room.
@@ -443,13 +465,54 @@ html #quest-location-screen .k2-conversation {
 
 #quest-location-screen .k2-actor .k2-still img { width:332.47%; }
 #quest-location-screen .k2-nurse[data-pose=reach] .k2-actor { bottom:12%; }
+/* The camera moves the one registered room, including the pillowcase
+   stencil and the linen on the chair. Keep the controls in screen space. */
+#quest-location-screen .painted-room:is(.k2-pillow-focus,.k2-at-window) {
+    --k2-pillow:translate(-4%,-89%) scale(2.38);
+    transform-origin:0 0;
+}
+#quest-location-screen .painted-room.k2-pillow-focus {transform:var(--k2-pillow)}
+html #quest-location-screen .quest-workbench.k2-bed[data-bed-step=pillowcase] .k2-bed-touch {
+    left:29%; top:38%; width:45%; height:34%;
+}
+#quest-location-screen .painted-room.k2-at-window { transform:translate(-28%,-16%) scale(1.42); }
+#quest-location-screen .painted-room.k2-at-window:has([data-pose=whisper]) {
+    transform:translate(-41%,-22%) scale(1.67);
+}
+#quest-location-screen .painted-room .k2-carrying {
+    position:absolute; left:50%; bottom:-7%; width:37%; max-width:none; height:auto;
+    transform:translateX(-50%); pointer-events:none; z-index:6;
+    filter:brightness(.85) drop-shadow(0 .6vw 1.1vw #341a0b5c);
+}
+#quest-location-screen .painted-room:has(.k2-carrying) .round-result {
+    max-width:27%; padding:.55em .9em; right:2%;
+}
+#quest-location-screen .painted-room .round-target[data-round=chair] {
+    min-height:44px; min-width:50px;
+}
+#quest-location-screen .round-target[data-round=chair]::after {top:50%;right:50%;transform:translate(50%,-50%)}
+#quest-location-screen .round-target:is([data-round=chair],[data-round=laundry])::after {
+    border-color:#4e2610; border-width:max(1.5px,.17vw);
+    box-shadow:0 0 0 .23vw #fff3d7cf,0 0 .34vw .34vw #51210ad1,0 0 1.3vw .45vw #f9d693ad;
+}
+#quest-location-screen .painted-room:has([data-round=chair]:is(:hover,:focus-visible)) .k2-used-linen {
+    filter:drop-shadow(0 .32vw .2vw #2a1005c9) brightness(1.03);
+}
+#quest-location-screen:has(.k2-finish) .painted-room .scene-actions {visibility:hidden}
 @media (prefers-reduced-motion:no-preference) {
-    #quest-location-screen .painted-room:has(.k2-visitor) {
-        transform-origin:71% 27%; transition:transform .68s ease-in-out;
+    #quest-location-screen .painted-room.k2-pillow-focus.k2-just-stripped {
+        animation:k2-approach .95s .42s cubic-bezier(.4,0,.2,1) backwards;
     }
-    #quest-location-screen .painted-room:has(.k2-visitor[data-pose=whisper]) { transform:scale(1.26); }
+    html #quest-location-screen:has(.k2-just-stripped) .k2-bed[data-bed-step=pillowcase] .k2-bed-touch {
+        animation:k2-approach-target .95s .42s cubic-bezier(.4,0,.2,1) backwards;
+    }
+    @keyframes k2-approach-target { from {left:13.9%; top:53.36%; width:18.9%; height:14.3%;} }
+    #quest-location-screen .painted-room.k2-take-edge {
+        transform-origin:0 0; animation:k2-reframe .53s ease-out;
+    }
+    @keyframes k2-reframe { from { transform:translate(-28%,-16%) scale(1.42); } }
+    @keyframes k2-approach { from {transform:translate(0,0) scale(1)} to {transform:var(--k2-pillow)} }
+    #quest-location-screen .painted-room.k2-at-window { transition:transform .57s ease-in-out; }
     #quest-location-screen .k2-nurse[data-pose=reach] .k2-actor { animation:k2-bend .42s ease-out; }
     @keyframes k2-bend { from { transform:translate(-50%,-5%); } }
-    .k2-picked-up { animation:k2-collect .55s .25s ease-in both; }
-    @keyframes k2-collect { to {opacity:0;transform:translate(-35%,45%) scale(1.45);} }
 }

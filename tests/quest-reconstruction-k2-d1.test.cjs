@@ -64,7 +64,10 @@ test('both first K2 methods accept either placement order and keep choice throug
         job.active = false;
         job.count = 1;
         assert.equal(work.validRecord('k2', job), false, 'the basket is still pending');
+        assert.equal(job.work.linenOnChair, true);
         job.work.returned = true;
+        assert.equal(work.validRecord('k2', job), false, 'the same bundle cannot be in two places');
+        delete job.work.linenOnChair;
         assert.equal(work.validRecord('k2', job), true);
     }
 });

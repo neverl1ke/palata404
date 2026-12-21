@@ -200,8 +200,12 @@
         const speaker = element('p', 'kl-name', 'Клара');
         speaker.id = 'quest-dialogue-character';
         let speech = request[phase];
-        if (id === 'k2' && phase === 'active' && stage?.action === 'job:laundry') {
-            speech = 'Залиш зняту постіль у кошику в білизняній. Я поки на посту.';
+        if (id === 'k2' && phase === 'active') {
+            if (stage?.action === 'job:pickupLinen') {
+                speech = 'Ми залишили зняту постіль на стільці в 406-й. Забереш її, будь ласка?';
+            } else if (stage?.action === 'job:laundry') {
+                speech = 'Кошик у білизняній, праворуч від шафи. Залиш там зняту постіль і повертайся до мене.';
+            }
         }
         if (end) speech += ' Я заварила чай. Посидиш зі мною?';
         const line = element('p', 'quest-dialogue-line', speech);

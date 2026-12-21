@@ -64,6 +64,8 @@ function completeIntake(g){accept(g,'k1');move(g,'procedure');interaction(g,'job
 function acceptLinen(g){completeIntake(g);accept(g,'k2');}
 function returnLaundry(g){
  if(!state(g).jobs.k2.work.returnRequired)return;
+ a.equal(state(g).jobs.k2.work.linenOnChair,true);
+ a.equal(act(g,{type:'action',id:'job:pickupLinen'}),true);
  a.deepEqual(state(g).cargo,['dirtyLinen']);
  move(g,'linen');a.equal(act(g,{type:'action',id:'job:laundry'}),true);
  a.deepEqual(state(g).cargo,['delivery']);
@@ -369,11 +371,32 @@ test('K2 a saved bedside conversation reopens at the sheet without credit or rep
  a.deepEqual(saved.inventory,before.inventory);a.deepEqual(saved.stats,before.stats);
  a.equal(act(g,talk),false);a.deepEqual(economicSnapshot(g),saved);
  a.equal(act(g,{...bed,op:'fitLinen',value:'sheet'}),true);
- a.deepEqual(state(g).cargo,['dirtyLinen']);a.equal(state(g).jobs.k2.work.wardTalk,true);
+ a.deepEqual(state(g).cargo,[]);a.equal(state(g).jobs.k2.work.wardTalk,true);
+ a.equal(state(g).jobs.k2.work.linenOnChair,true);
+});
+test('K2 used linen stays on the chair through reload and failed pickup, then transfers exactly once',()=>{
+ let g=parcelForBed(game());
+ const pickup={type:'action',id:'job:pickupLinen'};
+ a.equal(act(g,pickup),false);
+ interaction(g,'job:deliver');
+ g=game(Object.fromEntries(g.storage));
+ const before=economicSnapshot(g);
+ a.equal(before.progress.jobs.k2.work.linenOnChair,true);
+ a.deepEqual(before.progress.cargo,[]);a.ok(!before.inventory.some(i=>i.questCargo==='dirtyLinen'));
+ g.failedKeys.add(journalKey(g));a.equal(act(g,pickup),false);
+ a.deepEqual(economicSnapshot(g),before);
+ g.failedKeys.delete(journalKey(g));g.failedKeys.add('palata404_stats');
+ a.equal(act(g,pickup),true);a.ok(g.storage.has(journalKey(g)));
+ g=game(Object.fromEntries(g.storage));
+ const saved=economicSnapshot(g);
+ a.equal(g.storage.has(journalKey(g)),false);a.equal(act(g,pickup),false);
+ a.deepEqual(economicSnapshot(g),saved);a.deepEqual(saved.stats,before.stats);
+ a.ok(!saved.progress.jobs.k2.work.linenOnChair);a.deepEqual(saved.progress.cargo,['dirtyLinen']);
+ a.equal(saved.inventory.filter(i=>i.questCargo==='dirtyLinen').reduce((n,i)=>n+i.count,0),1);
 });
 test('K2 basket requires the actual used linen in the inventory',()=>{
  const g=parcelForBed(game());
- interaction(g,'job:deliver');move(g,'linen');
+ interaction(g,'job:deliver');a.equal(act(g,{type:'action',id:'job:pickupLinen'}),true);move(g,'linen');
  g.run('inventory=inventory.filter(i=>i.questCargo!=="dirtyLinen")');
  const before=economicSnapshot(g);
  a.equal(act(g,{type:'action',id:'job:laundry'}),false);
@@ -381,7 +404,7 @@ test('K2 basket requires the actual used linen in the inventory',()=>{
 });
 test('K2 returning the laundry survives an interrupted write and cannot pay twice',()=>{
  let g=parcelForBed(game());
- interaction(g,'job:deliver');move(g,'linen');
+ interaction(g,'job:deliver');a.equal(act(g,{type:'action',id:'job:pickupLinen'}),true);move(g,'linen');
  g=game(Object.fromEntries(g.storage));
  const basket={type:'action',id:'job:laundry'};
  const before=economicSnapshot(g);

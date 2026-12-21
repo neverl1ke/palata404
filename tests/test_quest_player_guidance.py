@@ -10,7 +10,7 @@ import unittest
 from tests import test_game
 from tests import test_floor10_orientation as orientation
 from tests import test_floor10_quest_revisions as revisions
-from tests.quest_ui_support import action, complete, klara_jobs
+from tests.quest_ui_support import action, complete, klara_jobs, pickup_linen
 
 OUT = Path('/dev/shm/quest-playability-audit-20261117/technical/guidance-tests')
 
@@ -128,6 +128,13 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
             self.room(destination)
             complete(self.game, work_id)
             if identifier == 'k2':
+                on_chair = self.journal_card(identifier)
+                self.assertNotIn('Готово до здачі', on_chair.inner_text())
+                on_chair.get_by_role('button', name='Показати на плані').tap()
+                self.plan()
+                self.assert_target_exposed_without_test_scroll('ward406')
+                self.room('ward406')
+                pickup_linen(self.game, touch=True)
                 pending = self.journal_card(identifier)
                 self.assertNotIn('Готово до здачі', pending.inner_text())
                 self.assertIn('кошик', pending.inner_text().casefold())

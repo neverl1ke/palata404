@@ -98,6 +98,8 @@ function restoreWork(id,raw,v,r=2){
    if(raw.returnRequired===true){
     result.returnRequired=true;
     result.returned=raw.returned===true;
+    // A save made before the chair interaction can already be carrying the bundle.
+    if(raw.linenOnChair===true)result.linenOnChair=true;
     // Absence is a valid pre-conversation save, including completed orders.
     if(typeof raw.wardTalk==='boolean')result.wardTalk=raw.wardTalk;
    }
@@ -143,6 +145,7 @@ function validRecord(id,job){
    if(!draft.required||!!job.done.deliver!==(w.placed.length===2))return false;
    if(w.returned&&!job.done.deliver||!job.active&&!w.returned)return false;
    if(w.wardTalk&&!w.placed.includes('pillowcase'))return false;
+   if(w.linenOnChair&&(!job.active||!job.done.deliver||w.returned))return false;
   }
   if(draft.required!==(job.active?job.count===0:job.count===1))return false;
   if(w.preparationStarted&&!job.done.linen||job.done.deliver&&(!w.preparationStarted||w.placed.length!==2))return false;
@@ -477,6 +480,11 @@ function operate(s,actionId,op,value){
    return {...ok('Стару білизну знято. Надінь чисту наволочку.'),effect:{kind:'startBedPreparation'}};
   }
   if(job.revision>=4&&!w.preparationStarted)return fail('Сначала начните подготовку кровати. Новая заявка сама не снимает прежнее бельё.');
+  const finishBed=message=>{
+   if(!w.returnRequired)return ok(message,'deliver');
+   w.linenOnChair=true;
+   return ok('Постіль у 406-й змінено.','deliver');
+  };
   if(op==='wardTalk'){
    if(!w.returnRequired||w.wardTalk||!w.placed.includes('pillowcase')||w.placed.includes('sheet')){
     return fail('Зараз говорити з Кларою біля ліжка не можна.');
@@ -489,10 +497,11 @@ function operate(s,actionId,op,value){
    // have the sheet down. In that case only its missing pillowcase is needed.
    const next=['pillowcase','sheet'].find(piece=>!w.placed.includes(piece));
    if(!next||value!==next||!b.items.some(item=>item.id===next))return fail('Ця річ зараз не потрібна.');
+   if(next==='sheet'&&w.returnRequired&&!w.wardTalk)return fail('Спершу поговори з Кларою біля ліжка.');
    w.placed.push(next);
    w.selectedPiece=null;
    if(draft?.required&&!draft.spread)w.draftScene=bedDraft({required:true,method:'assistance',spread:next==='sheet'});
-   return w.placed.length===2?ok(w.returnRequired?'Постіль у 406-й змінено.':'У 406-й чиста постіль. Повернись до Клари на пост.','deliver'):ok('Наволочка на місці. Розгорни простирадло.');
+   return w.placed.length===2?finishBed('У 406-й чиста постіль. Повернись до Клари на пост.'):ok('Наволочка на місці. Розгорни простирадло.');
   }
   // Compatibility for older clients completing their existing multi-step order.
   if(op==='chooseMethod'){
@@ -505,8 +514,7 @@ function operate(s,actionId,op,value){
    w.placed.push(piece);
    w.selectedPiece=null;
    if(w.placed.length<2)return ok(piece==='sheet'?'Простыня расправлена. Наденьте наволочку.':'Наволочка на подушке. Осталась простыня.');
-   if(w.returnRequired)return ok('Постіль у 406-й змінено.','deliver');
-   return ok(job.revision>=4?'Обе вещи размещены. Квитанция для Клары заполнена.':'Кровать 406 подготовлена: чистые простыня и наволочка на своих местах. Квитанция для Клары заполнена.','deliver');
+   return finishBed('Обе вещи размещены. Квитанция для Клары заполнена.');
   };
   if(op==='selectPiece'){
    if(!b.items.some(x=>x.id===value)||w.placed.includes(value))return fail('Эта вещь недоступна или уже использована.');
@@ -679,6 +687,7 @@ function description(s,cargo){
   if(placed.includes('sheet'))return 'Простирадло вже на ліжку. Залишилося надіти наволочку в 406-й.';
   return 'Чиста наволочка й простирадло для 406-ї. Комплект '+packingData(v).request.size+'.';
  }
+ if(cargo==='dirtyLinen'&&j.work?.linenOnChair)return 'Забери брудну постіль зі стільця в палаті 406.';
  if(cargo==='dirtyLinen')return 'Віднеси зняту постіль у білизняну й поклади її в кошик для брудної білизни.';
  if(cargo==='delivery'&&j.work?.returned)return 'Брудну білизну здано. Повернись до Клари на пост.';
  if(cargo==='delivery'&&j.revision>=3)return 'Постіль у 406-й змінено. Повернись до Клари на пост.';
@@ -738,6 +747,7 @@ function route(s,id){
  }
  if(id!=='k2'||j.revision<3)return null;
  const w=j.work||{};
+ if(j.done?.deliver&&w.linenOnChair)return{room:'ward406',mode:'patient',action:'job:pickupLinen',text:description(s,'dirtyLinen')};
  if(j.done?.deliver&&w.returnRequired&&!w.returned)return{room:'linen',mode:'patient',action:'job:laundry',text:description(s,'dirtyLinen')};
  if(j.done?.deliver)return{room:'nurse',mode:'patient',action:'claim:k2',text:description(s,'delivery')};
  if(j.done?.linen){

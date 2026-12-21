@@ -5,6 +5,7 @@ from pathlib import Path
 SOLVER = (Path(__file__).parent / 'quest-workbench-solver.cjs').read_text()
 STAFF_DIALOGUE = '#quest-staff-dialogue[open]'
 KLARA_DIALOGUE = '#klara-dialogue[open]'
+LINEN_PICKUP = '.round-target[data-action="job:pickupLinen"]'
 
 
 def room(game, destination):
@@ -100,9 +101,14 @@ def finish_ward_talk(game, activate=None):
         reply.wait_for(state='visible')
         if sheet.is_visible() and sheet.is_enabled():
             raise AssertionError('The sheet is available during the conversation')
-        text = ' '.join(talk.inner_text().casefold().split())
-        if (step == 1 and 'роти' in text) or (step == 2 and 'третьої роти' not in text):
+        text = ' '.join(talk.locator('.k2-speech').inner_text().casefold().split())
+        if step == 1 and 'роти' in text:
             raise AssertionError(f'Unexpected bedside line {step}: {text}')
+        if step == 2:
+            if 'третьої роти' not in text or 'ти мені так допомагаєш' not in text or 'по секрету' not in text:
+                raise AssertionError(f'Missing bedside confidence or its reason: {text}')
+            if not talk.locator('.kl-whisper').is_visible():
+                raise AssertionError('The second bedside line should be whispered')
         if activate:
             activate(reply, f'ward-reply-{step}')
         else:
@@ -121,7 +127,7 @@ def confirm_ward_goodbye(game, activate=None):
     talk = game.locator('[data-ward-talk]')
     goodbye = talk.locator('[data-ward-goodbye]')
     goodbye.wait_for(state='visible')
-    if 'кошик' not in talk.inner_text().casefold():
+    if not all(word in talk.inner_text().casefold() for word in ['зі стільця','кошик']):
         raise AssertionError('Klara did not mention the basket before leaving')
     if activate:
         activate(goodbye, 'ward-goodbye')
@@ -191,6 +197,22 @@ def complete_call_cycle(game):
     raise AssertionError('Authorized call cycle did not reach final verified submission')
 
 
+def pickup_linen(game, *, touch=False):
+    """Take the bundle from the chair only after the room is interactive again."""
+    game.locator('.k2-finish').wait_for(state='hidden')
+    pile = game.locator(LINEN_PICKUP)
+    pile.wait_for(state='visible')
+    state = game.evaluate('PalataQuestPrototype.snapshot()')
+    if state['room'] != 'ward406' or not state['jobs']['k2']['work']['linenOnChair'] or 'dirtyLinen' in state['cargo']:
+        raise AssertionError('The linen should still be on the chair in 406')
+    (pile.tap if touch else pile.click)()
+    pile.wait_for(state='hidden')
+    game.locator('.k2-used-linen').wait_for(state='hidden')
+    state = game.evaluate('PalataQuestPrototype.snapshot()')
+    if state['jobs']['k2']['work'].get('linenOnChair') or state['cargo'].count('dirtyLinen') != 1:
+        raise AssertionError('The chair should yield exactly one bundle')
+
+
 def return_laundry(game):
     """Take the used linen to the basket as a separate in-room action."""
     room(game, 'linen')
@@ -210,6 +232,7 @@ def finish_klara_order(game, identifier):
         room(game, destination)
         complete(game, work)
     if identifier == 'k2':
+        pickup_linen(game)
         return_laundry(game)
     room(game, 'nurse')
     action(game, 'claim:' + identifier)

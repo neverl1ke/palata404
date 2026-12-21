@@ -1129,7 +1129,7 @@ function beginAction(id,cabinetOpen=false){
    if(door.isConnected&&locationView&&!interaction&&state.room==='linen'&&!locationScreen.classList.contains('hidden'))beginAction(id,true);
   }))return;
  }
- if(id==='job:laundry'&&locationView){
+ if(locationView&&(id==='job:laundry'||id==='job:pickupLinen')){
   if(!dispatch({type:'action',id}))return false;
   window.PalataKlaraProps.handoff(locationScreen.querySelector('.painted-room'),id);
   return true;
@@ -1503,7 +1503,7 @@ function dispatch(event){
  // Keep the view clear of location notices when hands-on work is available.
  if(result.ok&&event.type==='move'&&locationView&&hasKlaraStation(event.room))return true;
  if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
- if(result.ok&&locationView&&event.id==='job:laundry')return true;
+ if(result.ok&&locationView&&(event.id==='job:laundry'||event.id==='job:pickupLinen'))return true;
  if(result.ok&&event.type==='switch')lastModeNotice=result.message;
  // The signed slip already displays acceptance or the actual hand-in reward.
  if(result.ok&&isKlaraRoom()&&event.type==='action'&&/^(accept|claim):k[123]$/.test(event.id))return true;

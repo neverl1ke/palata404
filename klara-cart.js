@@ -13,6 +13,7 @@
         'job:tag':     ['procedure','tray',17.1,56,23.6,26,'Оглянути контейнери під вікном'],
         'job:copies':  ['procedure','case46',72.2,70.6,14,14.5,'Звірити записи · № 46'],
         'job:linen':   ['linen','linen',51.1,49,31,33.4,'Відчинити шафу'],
+        'job:pickupLinen': ['ward406','chair',36.8,57.65,13,15,'Забрати брудну постіль'],
         'job:laundry': ['linen','laundry',78.8,76.9,15,30,'Покласти білизну в кошик'],
         'job:deliver': ['ward406','bed',36,70,35,23,'Перестелити ліжко']
     };
@@ -45,6 +46,7 @@
         const [item, destination] = {
             'job:tag': ['Бирка · партія '+board.request?.lot, 'Віднеси Кларі на пост'],
             'job:linen': ['Чиста постіль', 'Віднеси в палату 406'],
+            'job:pickupLinen': ['Брудна постіль', 'Віднеси в кошик у білизняній'],
             'job:laundry': ['Білизна в кошику', 'Повернись до Клари на пост'],
             'job:deliver': ['Постіль у 406-й', 'Повернись до Клари'],
             'job:copies': ['Запис перевірено', 'Розкажи Кларі про помилку']
@@ -91,6 +93,12 @@
     function room(scene, state) {
         if (state.mode !== 'patient') return;
         root.PalataQuestBedView?.dressRoom(scene,state);
+        // Keep the bed inspection below the chair, including after pickup
+        // when the pointer is still resting over the now empty seat.
+        if (state.room==='ward406' && scene.querySelector('[data-round=chair],.k2-carrying')) {
+            const bed = scene.querySelector('.painted-target[data-object-kind=bed]');
+            if (bed) Object.assign(bed.style, {top:'74%',height:'18%'});
+        }
         const active = scene.querySelectorAll('.round-target');
         for (const target of active) {
             if (target.dataset.round === 'case46') {
