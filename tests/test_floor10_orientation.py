@@ -10,8 +10,8 @@ import unittest
 from tests import test_compact_map as compact
 from tests import test_game
 from tests.quest_ui_support import (
-    action, board, complete, finish_klara_order, inspect_passage_object, load_legacy_klara_order,
-    operate, return_laundry,
+    action, board, complete, confirm_ward_goodbye, finish_klara_order, finish_ward_talk,
+    inspect_passage_object, load_legacy_klara_order, operate, return_laundry,
 )
 
 
@@ -529,6 +529,20 @@ class Floor10OrientationTests(unittest.TestCase):
             self.assert_touch_target(target, identifier)
             target.tap()
 
+        def tap_ward(control, label):
+            self.assert_touch_target(control, label)
+            talk = self.game.locator('[data-ward-talk]')
+            self.assertTrue(talk.evaluate("""panel => {
+                const area = panel.getBoundingClientRect();
+                return [...panel.querySelectorAll('.kl-name, .kl-whisper, .k2-speech, button')].every(item => {
+                    const r = item.getBoundingClientRect();
+                    return r.left >= area.left - 1 && r.right <= area.right + 1 &&
+                        r.top >= area.top - 1 && r.bottom <= area.bottom + 1 &&
+                        item.scrollWidth <= item.clientWidth + 1 && item.scrollHeight <= item.clientHeight + 1;
+                });
+            }"""), (label, talk.inner_text()))
+            control.tap()
+
         self.room('linen')
         tap_object('linen')
         self.game.locator('.quest-workbench[data-work-kind="packing"]').wait_for(state='visible')
@@ -545,21 +559,34 @@ class Floor10OrientationTests(unittest.TestCase):
         self.assertEqual(self.ledger()['cargo'], ['linen'])
         self.room('ward406')
         tap_object('deliver')
+        # Exercise the walk and the moving linen on touch, in addition to
+        # the reduced-motion path covered by the full shift tests.
+        self.page.emulate_media(reduced_motion="no-preference")
         self.assert_touch_target(self.game.locator('[data-work-focus=close]'),'back')
         for step in ['strip','pillowcase','sheet']:
             scope=self.game.locator(f'[data-bed-step="{step}"]')
             scope.wait_for(state='visible')
+            if step == 'sheet':
+                self.game.locator('.k2-visitor').wait_for(state='visible')
+                finish_ward_talk(self.game, tap_ward)
+                self.assertTrue(self.progress()['jobs']['k2']['work']['wardTalk'])
+                self.assertEqual(self.ledger()['cargo'], ['linen'])
             self.assertEqual(scope.locator('input[type=range],.workbench-bed-diagram,[data-work-op=chooseMethod]').count(),0)
             self.assert_touch_target(scope.locator('.k2-step'),'bed-'+step)
             self.assert_touch_target(scope.locator('.k2-bed-touch'),'physical-'+step)
             self.assert_readable_font(scope.locator('.k2-step'),14,step)
-            if step == 'sheet':
-                self.game.locator('.k2-visitor').wait_for(state='visible')
             scope.locator('.k2-bed-touch').tap()
+        self.game.locator('.k2-together canvas').wait_for(state='visible')
+        self.assertTrue(self.game.locator('[data-ward-goodbye]').is_hidden())
         self.assertTrue(self.progress()['world']['linen406']['prepared'])
-        self.assertTrue(self.game.locator('.k2-together').is_visible())
         self.assertEqual(self.game.locator('.quest-bed-service-tag').count(),0)
         self.assertEqual(self.ledger()['cargo'], ['dirtyLinen'])
+        self.game.locator('[data-ward-goodbye]').wait_for(state='visible')
+        self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
+        self.assertTrue(self.game.locator('.k2-companion[data-pose=smile]').is_visible())
+        confirm_ward_goodbye(self.game, tap_ward)
+        self.assertTrue(self.game.locator('.k2-used-linen,.k2-companion').count() == 0)
+        self.page.emulate_media(reduced_motion="reduce")
         self.room('linen')
         tap_object('laundry')
         self.game.locator('.k2-hamper-full').wait_for(state='visible')
@@ -589,10 +616,11 @@ class Floor10OrientationTests(unittest.TestCase):
         self.room('ward406')
         action(self.game, 'job:deliver')
         operate(self.game, 'fitLinen', 'pillowcase')
+        finish_ward_talk(self.game)
         self.map_outcome('ward406', 'linen406', 'preparing', '1/2')
         self.room('ward406')
         complete(self.game, 'job:deliver')
-        # The room stays unobstructed while Klara helps with the sheet.
+        # Room navigation is restored after the goodbye.
         self.game.locator('[data-room-info-toggle][aria-expanded="false"]').tap()
         self.assertTrue(self.game.locator('.quest-world-effect[data-world-effect="linen406"][data-world-prepared="true"]').is_visible())
         self.map_outcome('ward406', 'linen406', 'prepared', '✓')

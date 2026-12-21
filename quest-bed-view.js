@@ -44,11 +44,9 @@ function interactionImage(name,width,height,alt){
  image.src=interactionArt+name+'.webp';image.width=width;image.height=height;
  image.alt=alt;image.decoding='async';image.draggable=false;return image;
 }
-const together='assets/quest-scenes/rounds/with-klara.webp';
-const visitor='assets/quest-scenes/rounds/klara-visits.webp';
 const used='assets/quest-scenes/rounds/used-linen.webp';
 function preloadRoom(room){
- for(const src of room==='ward406'?[used,visitor,together]:[used]){
+ for(const src of room==='ward406'?[used,...window.PalataKlaraWard.assets]:[used]){
   const image=new Image();
   image.src=src;
   image.decode().catch(()=>{});
@@ -95,7 +93,7 @@ function openCabinet(door,finished){
  setTimeout(()=>{if(closet.isConnected)finished();},matchMedia('(prefers-reduced-motion:reduce)').matches?0:680);
  return true;
 }
-function prepare(section,board,operation){
+function prepare(section,board,operation,heard,failure){
  // The live ward already paints both linen masks. The controls float above
  // that exact camera, so there is no second, cropped room over the bed.
  const scene=document.querySelector('#quest-location-screen .painted-room');
@@ -113,40 +111,22 @@ function prepare(section,board,operation){
    scene.append(before);
   }
  }
- if(section.dataset.bedStep==='sheet'){
-  const klara=new Image();
-  klara.className='k2-visitor';
-  klara.alt='Клара підійшла до ліжка й простягає руку.';
-  klara.src=visitor;
-  scene.append(klara);
-  const image=new Image();
-  image.src=together;
-  image.decode().catch(()=>{});
- }
+ if(section.dataset.bedStep==='sheet')window.PalataKlaraWard.arrive(scene,section,board,heard,failure);
 }
 function showMadeBed(scene,board,returnRequired){
- // Called only after a successful, journalled placement. Leaving or reloading
- // during this visual beat never replays an action or changes a saved step.
- const finishesWithSheet=!board.placed.includes('sheet');
- if(finishesWithSheet){
-  const moment=document.createElement('div');
-  moment.className='k2-together';
-  const image=new Image();
-  image.src=together;
-  image.alt='Клара підхоплює дальній край простирадла. Ви заправляєте ліжко разом.';
-  const speech=document.createElement('p');
-  speech.textContent=returnRequired?'Клара  ·  «Готово. Віднеси, будь ласка, зняту постіль у кошик у білизняній».':'Клара  ·  «Тримай свій край. Я з цього боку… Ось так!»';
-  moment.append(image,speech);
-  moment.addEventListener('animationend',e=>{if(e.target===moment)moment.remove();});
-  scene.append(moment);
+ // Placement and the laundry transfer are already committed. Reloading during
+ // the insert cannot issue a second bundle or replay a completed action.
+ function ready(){
+  const home=document.createElement('p');
+  home.className='k2-made';
+  home.setAttribute('role','status');
+  home.tabIndex=-1;
+  home.textContent=returnRequired?'Брудна постіль у тебе. Кошик у білизняній, праворуч від шафи.':'Постіль змінено. Повернись до Клари на пост.';
+  scene.append(home);
+  home.focus({preventScroll:true});
  }
- const home=document.createElement('p');
- home.className='k2-made';
- home.setAttribute('role','status');
- home.tabIndex=-1;
- home.textContent=returnRequired?'Знята постіль у тебе. Віднеси її в білизняну, у кошик праворуч від шафи.':'Постіль змінено. Повернись до Клари на пост.';
- scene.append(home);
- home.focus({preventScroll:true});
+ if(board.placed.includes('sheet'))ready();
+ else window.PalataKlaraWard.finish(scene,returnRequired,ready);
 }
 function createObservation({repeat,fields}){
  let phase='closed';

@@ -74,7 +74,7 @@
     text-shadow: 0 2px 5px #130c08;
     animation: kl-in .28s ease-out;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-name {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name {
     display: flex;
     gap: 1.2vw;
     align-items: center;
@@ -84,7 +84,7 @@
     text-transform: uppercase;
     color: #f7d199;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-name::before {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::before {
     content: "";
     width: .93em;
     aspect-ratio: 1;
@@ -97,7 +97,7 @@
     box-shadow: inset 0 0 0 2px #604226, 0 2px 4px #130a04;
     margin: .08em 0;
 }
-:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-name::after {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift,.k2-conversation) .kl-name::after {
     content: "";
     height: 3px;
     flex: 1;
@@ -670,7 +670,7 @@ html[data-touch-ui=true] #quest-staff-dialogue .kl-responses button { font-size:
     #quest-staff-dialogue .kl-shift { animation: none; }
 }
 
-#quest-staff-dialogue .kl-name .kl-whisper {
+.k2-conversation .kl-name .kl-whisper {
     text-transform: none;
     letter-spacing: .025em;
     font: italic .77em/1.1 Georgia, serif !important;

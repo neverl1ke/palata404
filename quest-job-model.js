@@ -18,7 +18,14 @@ const briefs={
  d2:{giver:'Врач',purpose:'Отдельные листки обхода нужно вернуть в журнал в подтверждённом порядке.',deliverable:'Лист обхода, восстановленный по времени записей.'},
  d3:{giver:'Врач',purpose:'Сначала зафиксируйте увиденное, затем сравните. Причины возможного расхождения пока неизвестны.',deliverable:'Карточка сравнения исходных и повторных показаний коридора A.'}
 };
-function brief(id,revision){if(typeof id!=='string'||!Object.hasOwn(briefs,id))return null;const result={...briefs[id]};if(id==='k3'&&(revision===undefined||revision===3)){result.purpose='Клара видала бинти для 406-ї. У журналі їх списали на іншу палату.';result.deliverable='аркуш звірки для Клари.';}if(id==='d1'&&(revision===undefined||revision===5)){result.purpose='Проверьте вызовы 407 и 408 в любом порядке. Техник уже на связи и обслужит неисправный узел здесь, после вашего акта.';result.deliverable='Два акта и контрольный ответ поста по каждому обслуженному вызову.';}if(id==='d1'&&revision===4){result.purpose='Проверьте оба вызова, получите разрешение врача для обнаруженных проблем и подтвердите результат после обслуживания персоналом.';result.deliverable='Два первичных акта и подтверждённые контрольные вызовы для обслуженных узлов. Награда одна, при окончательной сдаче.';}if(id==='d2'&&(revision===undefined||revision>=3))result.deliverable='Журнал с подтверждённым порядком событий; неразборчивое время остаётся неустановленным.';if(id==='d3'&&(revision===undefined||revision>=4)){result.purpose='Выберите один предмет и дважды выполните одно и то же наблюдение. Совпадение также является результатом.';result.deliverable='Карточка двух сохранённых наблюдений одного предмета.';}if(id==='k2'&&(revision===undefined||revision===5))result.purpose='Підготувати ліжко для нового пацієнта в палаті 406. У білизняній візьми чисте простирадло й наволочку.';if(id==='k2'&&(revision===undefined||revision>=4))result.deliverable='звістку про чисту постіль у 406-й.';return result;}
+function brief(id,revision,returnRequired){if(typeof id!=='string'||!Object.hasOwn(briefs,id))return null;const result={...briefs[id]};if(id==='k3'&&(revision===undefined||revision===3)){result.purpose='Клара видала бинти для 406-ї. У журналі їх списали на іншу палату.';result.deliverable='аркуш звірки для Клари.';}if(id==='d1'&&(revision===undefined||revision===5)){result.purpose='Проверьте вызовы 407 и 408 в любом порядке. Техник уже на связи и обслужит неисправный узел здесь, после вашего акта.';result.deliverable='Два акта и контрольный ответ поста по каждому обслуженному вызову.';}if(id==='d1'&&revision===4){result.purpose='Проверьте оба вызова, получите разрешение врача для обнаруженных проблем и подтвердите результат после обслуживания персоналом.';result.deliverable='Два первичных акта и подтверждённые контрольные вызовы для обслуженных узлов. Награда одна, при окончательной сдаче.';}if(id==='d2'&&(revision===undefined||revision>=3))result.deliverable='Журнал с подтверждённым порядком событий; неразборчивое время остаётся неустановленным.';if(id==='d3'&&(revision===undefined||revision>=4)){result.purpose='Выберите один предмет и дважды выполните одно и то же наблюдение. Совпадение также является результатом.';result.deliverable='Карточка двух сохранённых наблюдений одного предмета.';}
+ if(id==='k2'){
+  if(revision===undefined||revision===5)result.purpose='Підготувати ліжко для нового пацієнта в палаті 406. У білизняній візьми чисте простирадло й наволочку.';
+  if(revision===undefined||revision===5&&returnRequired===true)result.deliverable='звістку, що брудна постіль уже в кошику в білизняній.';
+  else if(revision>=4)result.deliverable='звістку про чисту постіль у 406-й.';
+ }
+ return result;
+}
 const callRooms=['ward407','ward408'];
 const callConditions=['working','disconnected','noResponse','unassessed'];
 const callEquipment=room=>({id:'CALL-'+room.slice(4),connector:'КС-2',postAddress:'ПОСТ-'+room.slice(4)});
@@ -91,6 +98,8 @@ function restoreWork(id,raw,v,r=2){
    if(raw.returnRequired===true){
     result.returnRequired=true;
     result.returned=raw.returned===true;
+    // Absence is a valid pre-conversation save, including completed orders.
+    if(typeof raw.wardTalk==='boolean')result.wardTalk=raw.wardTalk;
    }
   }
  }
@@ -133,6 +142,7 @@ function validRecord(id,job){
   if(w.returnRequired){
    if(!draft.required||!!job.done.deliver!==(w.placed.length===2))return false;
    if(w.returned&&!job.done.deliver||!job.active&&!w.returned)return false;
+   if(w.wardTalk&&!w.placed.includes('pillowcase'))return false;
   }
   if(draft.required!==(job.active?job.count===0:job.count===1))return false;
   if(w.preparationStarted&&!job.done.linen||job.done.deliver&&(!w.preparationStarted||w.placed.length!==2))return false;
@@ -409,12 +419,14 @@ function d3Board(s,step,w,base) {
 
 function board(s,actionId){
  const step=typeof actionId==='string'&&actionId.startsWith('job:')?actionId.slice(4):'',jobId=owner[step],job=s.jobs?.[jobId];if(!job?.active||!supportsRevision(jobId,job.revision))return null;
- const v=variant(job.variant),w=restoreWork(jobId,job.work,v,job.revision),base={jobId,actionId,revision:job.revision,brief:brief(jobId,job.revision)};
+ const v=variant(job.variant),w=restoreWork(jobId,job.work,v,job.revision),base={jobId,actionId,revision:job.revision,brief:brief(jobId,job.revision,w.returnRequired)};
  if(step==='tag')return{...base,kind:'inspection',title:'Комплект для палати 406',instruction:'Знайди потрібний комплект з цілою пломбою і віднеси Кларі його бирку.',request:inspectionData(v).request,items:trolleyItems(job),inspected:w.inspected,selected:w.selected};
  if(step==='linen')return{...base,kind:'packing',title:'Комплект для палаты 406',instruction:'Соберите чистый комплект с указанной маркировкой. Непригодные упаковки оставьте на полке.',...packingData(v,job.revision,w),selected:w.selected};
  if(step==='linenReserve'&&job.revision>=3&&v===1)return{...base,kind:'clarification',title:'Уточнение комплекта для 406',instruction:'Наволочка нужной маркировки отсутствует в доступной выдаче. Сопоставьте физический размер и запросите разрешение на замену.',request:{neededType:'Наволочка',neededMeasure:'70 × 70 см'},options:[{id:'reserve-same-size',measure:'70 × 70 см',label:'Наволочка М · резерв поста'},{id:'reserve-small',measure:'50 × 70 см',label:'Наволочка С · резерв поста'}],selected:w.selectedReserve,shortageNoted:w.shortageNoted,reserveGranted:w.reserveGranted};
  if(step==='deliver'){const parcel=s.cargo.includes('linen'),d=packingData(v,job.revision,w),kit=d.items.filter(x=>w.selected.includes(x.id)&&x.condition==='чистая упаковка').map(x=>({id:x.type==='Простыня'?'sheet':'pillowcase',type:x.type,measure:x.measure})),parcelDetails=parcel?{components:d.request.components.slice(),size:d.request.size,items:(job.revision>=3?kit:d.items.filter(x=>x.size===d.request.size&&x.condition==='чистая упаковка').map(x=>({type:x.type,measure:x.measure})))}:null;
- if(job.revision>=3)return{...base,kind:'bedmaking',title:'Палата 406',instruction:'Надінь наволочку, а тоді розгорни простирадло разом із Кларою.',request:{destination:'406'},parcel,items:parcel?kit:[],selectedPiece:w.selectedPiece,placed:w.placed,...(job.revision>=4?{preparationStarted:w.preparationStarted}:{}),...(job.revision===5?{draftScene:w.draftScene}:{}),targets:[{id:'sheetZone',label:'Матрас · постелить простыню'},{id:'pillowZone',label:'Подушка · сменить наволочку'}],...(parcelDetails?{parcelDetails}:{})};
+ if(job.revision>=3)return{...base,kind:'bedmaking',title:'Палата 406',
+  returnRequired:w.returnRequired===true,wardTalk:w.wardTalk===true,
+  instruction:'Надінь наволочку, а тоді розгорни простирадло разом із Кларою.',request:{destination:'406'},parcel,items:parcel?kit:[],selectedPiece:w.selectedPiece,placed:w.placed,...(job.revision>=4?{preparationStarted:w.preparationStarted}:{}),...(job.revision===5?{draftScene:w.draftScene}:{}),targets:[{id:'sheetZone',label:'Матрас · постелить простыню'},{id:'pillowZone',label:'Подушка · сменить наволочку'}],...(parcelDetails?{parcelDetails}:{})};
  return{...base,kind:'delivery',title:'Передача комплекта',instruction:'Передайте принесённый комплект на отмеченную кровать. Квитанция останется для сдачи поручения.',request:{destination:'406'},parcel,...(parcelDetails?{parcelDetails}:{})};}
  if(step==='copies'){if(job.revision===3)return{...base,kind:'caseCompare',title:'Перевір запис про перев’язку · справа №46',instruction:'Звір у журналі палату, час і підпис із листом перев’язки. Правильний запис залиш, помилковий виправ. Якщо підпис не прочитати, познач це.',...caseData(w.conclusions),sourcesRead:w.sourcesRead,conclusions:{...w.conclusions}};return{...base,kind:'compare',title:'Сверка записей',instruction:'Отметьте только поля, в которых записи расходятся. Не дописывайте неизвестные сведения.',...compareData(v),marked:w.marked};}
  if(step==='bell407'||step==='bell408'){const d=callDiagnosis(s,step),p=w.diagnostics[step];return{...base,kind:'diagnostic',title:'Проверка вызова '+step.slice(4),instruction:'Осмотрите подключение, проверьте вызов и запишите то, что удалось наблюдать.',...(job.revision===5?{escort:escortNotice}:{}),room:step.slice(4),inspected:p.inspected,tested:p.tested,connector:p.inspected?{connected:d.connected,text:d.connected===null?'Состояние подключения не подтверждено. Нужен осмотр персонала.':d.connected?'Разъём установлен, провод цел.':'Разъём отсоединён от кнопки.'}:null,indicator:p.tested?d.indicator:'idle',response:p.tested?d.response:null,reports:[...(job.revision>=4?[{id:'unassessed',label:'Состояние требует обследования персоналом'}]:[]),{id:'working',label:'Сигнал и ответ получены'},{id:'disconnected',label:'Нет подключения кнопки'},{id:'noResponse',label:'Сигнал есть, ответа поста нет'}],selected:p.selected};}
@@ -465,6 +477,13 @@ function operate(s,actionId,op,value){
    return {...ok('Стару білизну знято. Надінь чисту наволочку.'),effect:{kind:'startBedPreparation'}};
   }
   if(job.revision>=4&&!w.preparationStarted)return fail('Сначала начните подготовку кровати. Новая заявка сама не снимает прежнее бельё.');
+  if(op==='wardTalk'){
+   if(!w.returnRequired||w.wardTalk||!w.placed.includes('pillowcase')||w.placed.includes('sheet')){
+    return fail('Зараз говорити з Кларою біля ліжка не можна.');
+   }
+   w.wardTalk=true;
+   return ok('Клара тримає другий край. Розгорни простирадло.');
+  }
   if(op==='fitLinen'){
    // Each tap places one packed piece atomically. A prior save may already
    // have the sheet down. In that case only its missing pillowcase is needed.
@@ -723,6 +742,7 @@ function route(s,id){
  if(j.done?.deliver)return{room:'nurse',mode:'patient',action:'claim:k2',text:description(s,'delivery')};
  if(j.done?.linen){
   const text=j.revision>=4&&!w.preparationStarted?'У палаті 406 натисни на ліжко й зніми стару білизну.':
+   w.returnRequired&&!w.wardTalk&&w.placed?.includes('pillowcase')?'Поговори з Кларою в 406-й, а тоді розгорніть простирадло разом.':
    w.placed?.includes('pillowcase')?'Розгорни простирадло в 406-й. Клара підхопить другий край.':'Надінь чисту наволочку на подушку в 406-й.';
   return{room:'ward406',mode:'patient',action:'job:deliver',text};
  }

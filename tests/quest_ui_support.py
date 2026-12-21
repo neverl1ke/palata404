@@ -84,9 +84,51 @@ def operate(game, op, value=None):
             if op == 'fitLinen' and value == 'pillowcase':
                 bed = board(game, 'job:deliver')
                 if bed and 'pillowcase' in bed['placed']:
-                    game.locator('[data-work-op="fitLinen"][data-work-value="sheet"]').wait_for(state='visible')
+                    target = ('[data-ward-reply]' if bed.get('returnRequired') and not bed.get('wardTalk')
+                              else '[data-work-op="fitLinen"][data-work-value="sheet"]')
+                    game.locator(target).wait_for(state='visible')
             return
     raise AssertionError('No real UI control for ' + repr((op, value)))
+
+
+def finish_ward_talk(game, activate=None):
+    """Use each reply at the bedside before reaching the sheet control."""
+    talk = game.locator('[data-ward-talk]')
+    reply = talk.locator('[data-ward-reply]')
+    sheet = game.locator('[data-work-op="fitLinen"][data-work-value="sheet"]')
+    for step in range(1, 4):
+        reply.wait_for(state='visible')
+        if sheet.is_visible() and sheet.is_enabled():
+            raise AssertionError('The sheet is available during the conversation')
+        text = ' '.join(talk.inner_text().casefold().split())
+        if (step == 1 and 'роти' in text) or (step == 2 and 'третьої роти' not in text):
+            raise AssertionError(f'Unexpected bedside line {step}: {text}')
+        if activate:
+            activate(reply, f'ward-reply-{step}')
+        else:
+            reply.click()
+        if board(game, 'job:deliver')['wardTalk']:
+            if step < 2:
+                raise AssertionError('The conversation ended before the second line')
+            break
+    else:
+        raise AssertionError('The last bedside reply did not record the conversation')
+    reply.wait_for(state='hidden')
+    sheet.wait_for(state='visible')
+
+
+def confirm_ward_goodbye(game, activate=None):
+    talk = game.locator('[data-ward-talk]')
+    goodbye = talk.locator('[data-ward-goodbye]')
+    goodbye.wait_for(state='visible')
+    if 'кошик' not in talk.inner_text().casefold():
+        raise AssertionError('Klara did not mention the basket before leaving')
+    if activate:
+        activate(goodbye, 'ward-goodbye')
+    else:
+        goodbye.click()
+    goodbye.wait_for(state='hidden')
+    game.locator('.k2-finish').wait_for(state='hidden')
 
 
 def complete(game, id, open_board=True):
@@ -96,6 +138,10 @@ def complete(game, id, open_board=True):
         current = board(game, id)
         if current is None:
             return
+        visit = current['kind'] == 'bedmaking' and current.get('returnRequired')
+        if visit and 'pillowcase' in current['placed'] and not current.get('wardTalk'):
+            finish_ward_talk(game)
+            continue
         instruction = '(board)=>{const module={exports:{}};' + SOLVER + ';return module.exports.nextOperation(board)}'
         operation = game.evaluate(instruction, current)
         if operation.get('navigate'):
@@ -112,6 +158,8 @@ def complete(game, id, open_board=True):
             action(game, operation['resume'])
             continue
         operate(game, operation['op'], operation.get('value'))
+        if visit and operation.get('value') == 'sheet':
+            confirm_ward_goodbye(game)
     raise AssertionError('Workbench did not finish: ' + id)
 
 

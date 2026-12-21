@@ -200,7 +200,6 @@
         const speaker = element('p', 'kl-name', 'Клара');
         speaker.id = 'quest-dialogue-character';
         let speech = request[phase];
-        if (id === 'k2' && phase === 'offer') speaker.append(element('em', 'kl-whisper', 'пошепки'));
         if (id === 'k2' && phase === 'active' && stage?.action === 'job:laundry') {
             speech = 'Залиш зняту постіль у кошику в білизняній. Я поки на посту.';
         }

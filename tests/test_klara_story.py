@@ -100,6 +100,7 @@ class KlaraStoryTests(unittest.TestCase):
             self.check_spoken_lines(talk)
             if identifier == 'k2':
                 expect(talk.locator('.kl-line')).to_contain_text('Скоро привезуть')
+                self.assertNotIn('роти', talk.inner_text())
             elif identifier == 'k3':
                 expect(talk.locator('.kl-line')).to_contain_text('407-й')
                 expect(talk.locator('.kl-line')).to_contain_text('406-ї')
@@ -119,8 +120,9 @@ class KlaraStoryTests(unittest.TestCase):
                 choose('[data-action="accept:k1"]')
                 self.check_dialogue('offer', payout, i + 1)
             elif identifier == 'k2':
-                expect(offer.locator('.kl-whisper')).to_have_text('пошепки')
-                self.assertIn('третьої роти', offer.inner_text())
+                expect(offer.locator('.kl-whisper')).to_have_count(0)
+                self.assertNotIn('роти', offer.inner_text())
+                expect(offer.locator('.quest-dialogue-line')).to_contain_text('Я сама зайду в 406-ту')
                 self.assertIn('білизнян', offer.inner_text().casefold())
                 self.assertIn('Літера «М»', offer.inner_text())
                 self.assertIn('наволочку', offer.inner_text())
@@ -129,7 +131,9 @@ class KlaraStoryTests(unittest.TestCase):
                 self.assertIn('листом перев’язки', offer.inner_text())
                 self.assertIn('аркуш звірки в лоток', offer.inner_text())
             choose('[data-dialogue-confirm=offer]')
-            self.check_dialogue('active', payout, i + 1)
+            active = self.check_dialogue('active', payout, i + 1)
+            if identifier == 'k2':
+                self.assertNotIn('роти', active.inner_text())
             self.assertEqual(self.money(), before)
             choose('[data-klara-continue=active]')
             expect(self.game.locator('.quest-map-pin.is-target')).to_have_attribute('data-room', route[0][0])
@@ -155,8 +159,17 @@ class KlaraStoryTests(unittest.TestCase):
                 ui.complete(self.game, work, open_board=False)
                 if work == 'job:tag':
                     expect(self.game.locator('.round-distance .round-ticket')).to_have_count(3)
+                elif work == 'job:linen':
+                    ui.return_home(self.game)
+                    choose('.hud-task')
+                    choose('[data-quest-tab=nurse]')
+                    journal = self.check_journal(i)
+                    expect(journal.locator('.quest-shift-confidence')).to_have_count(0)
+                    self.assertNotIn('роти', journal.inner_text())
+                    choose('.quest-journal-head > button')
             if identifier == 'k2':
                 pending = self.game.evaluate('PalataQuestPrototype.snapshot()')
+                self.assertTrue(pending['jobs']['k2']['work']['wardTalk'])
                 self.assertIn('dirtyLinen', pending['cargo'])
                 self.assertNotIn('delivery', pending['cargo'])
                 ui.return_laundry(self.game)

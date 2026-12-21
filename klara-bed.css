@@ -281,24 +281,85 @@ html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
         & .k2-step { width:100%; max-width:none; }
     }
 }
+/* The curtain and footboard occlude the actor in the original ward painting. */
+#quest-location-screen .k2-nurse {
+    position:absolute; inset:0; z-index:3; pointer-events:none;
+    clip-path:polygon(0 0,90.2% 0,90.2% 100%,68.45% 100%,68.45% 71%,67.8% 64.5%,
+        67.2% 63.45%,66.4% 63.45%,63.4% 65.2%,52.7% 63.9%,47.6% 65.3%,41% 64%,0 62%);
+}
+#quest-location-screen .k2-actor {
+    position:absolute; left:51%; bottom:16.4%; height:61.5%; aspect-ratio:400/887;
+    transform:translateX(-50%);
+    &::before {
+        content:""; position:absolute; inset:91% -21% -3%;
+        background:radial-gradient(ellipse, #210e05ce 5%, #210d0666 36%, transparent 70%);
+    }
+    & .k2-pose { position:absolute; inset:0; overflow:hidden; }
+    & img {
+        position:absolute; top:0; width:443.5%; max-width:none; height:100%;
+        filter:brightness(.91) saturate(.86) drop-shadow(.26vw .3vw .36vw #371a0b6b);
+    }
+}
+#quest-location-screen:has(.k2-finish) :is(.quest-room-tools,.scene-paper),
+html #quest-location-screen .k2-listening :is(.workbench-heading,.workbench-footer,.k2-bed-touch) { display:none!important; }
+#quest-location-screen .k2-finish { container:k2 / size; pointer-events:auto; outline:0; }
+html #quest-location-screen .k2-conversation {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:stretch; justify-content:center; padding:8cqh 3cqw 3cqh 62cqw;
+    background:linear-gradient(90deg,transparent 48%,#25110421 55%,#1e0f08d9 65%,#150a04ed 100%);
+    text-shadow:0 2px 4px #170902; text-align:left; pointer-events:none;
+    & .kl-name { font-size:clamp(19px,2.4cqw,35px)!important; gap:1cqw; }
+    & .k2-speech {
+        margin:2cqh 0 4cqh; color:#fff2d9; text-wrap:pretty;
+        font:clamp(15px,1.98cqw,29px)/1.27 Georgia,serif!important;
+    }
+    & button.k2-answer {
+        text-align:left; position:relative; pointer-events:auto; min-height:44px;
+        padding:1.2cqh 1cqw 1.2cqh 3.2cqw; text-shadow:inherit; text-transform:none;
+        border:0; border-top:1px solid #e5b37480; border-left:1px solid #e5b37475;
+        box-shadow:none; border-radius:0; cursor:pointer; color:#ffdda9;
+        background:linear-gradient(90deg,#ca874b40,transparent);
+        font:clamp(14px,1.74cqw,25px)/1.23 Georgia,serif!important;
+        touch-action:manipulation; -webkit-tap-highlight-color:transparent; text-wrap:pretty;
+    }
+    & button.k2-answer::before {
+        content:""; position:absolute; left:1.2cqw; top:calc(50% - .23em);
+        border:1px solid #eac28d; width:.4em; aspect-ratio:1; transform:rotate(45deg);
+    }
+    & button.k2-answer:is(:hover,:focus-visible) {
+        color:#fff9ed; background:linear-gradient(90deg,#bc7d4178,transparent);
+    }
+    & button.k2-answer:is(:hover,:focus-visible)::before { background:#f4c791; }
+    & button.k2-answer:focus-visible { outline:2px solid #ffde9d; outline-offset:2px; }
+    @container k2 (height < 450px) {
+        & { padding:14cqh 2cqw 2cqh 61cqw; }
+        & .k2-speech { margin:1.4cqh 0 2.2cqh; line-height:1.15!important; }
+    }
+}
 #quest-location-screen .painted-room .k2-together {
-    position:absolute; inset:0; z-index:6; pointer-events:none;
-    animation:k2-help 3.8s ease-in-out both;
+    position:absolute; inset:0; z-index:6; pointer-events:none; overflow:hidden; background:#23150b;
+    & img, & canvas {display:block; position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover;}
+    & img:not(:first-child) { opacity:0; }
 }
-#quest-location-screen .k2-together>img {
-    display:block; width:100%; height:100%; max-width:none; object-fit:fill;
-}
-#quest-location-screen .painted-room :is(.k2-made, .k2-together p) {
+#quest-location-screen .painted-room .k2-made {
     position:absolute; inset:auto 0 0; z-index:5; pointer-events:none; margin:0;
     padding:4.5vh 4vw 2.3vh; text-align:center;
     background:linear-gradient(transparent,#190c04ce 53%,#190c04e8);
     color:#ffebc9; font: max(calc(15px * var(--touch-ui-scale,1)), min(1.9vw,26px))/1.2 Georgia,serif !important;
     text-shadow:1px 1px 3px #110801; outline:0;
 }
-#quest-location-screen .k2-together+.k2-made { animation:k2-home 3.8s ease-in-out both; }
-@keyframes k2-help { 0%,100% { opacity:0; } 14%,82% { opacity:1; } }
-@keyframes k2-home { 0%,90% { opacity:0; } 100% { opacity:1; } }
 @media (prefers-reduced-motion:no-preference) {
+    .k2-conversation {animation:k2-dialogue .25s ease-out;}
+    .k2-together { animation:k2-cut-in .16s ease-out; }
+    .k2-together.k2-smoothed { animation:k2-cut-out .38s .7s ease-in both; }
+    .k2-together.k2-smoothed img:last-child { animation:k2-tuck 1.1s ease-out both; }
+    .k2-together.k2-stills img:nth-child(2) { animation:k2-still .12s 1.3s both; }
+    .k2-together.k2-stills img:last-child { animation:k2-still .12s 2.8s both; }
+    @keyframes k2-still { from {opacity:0;} to {opacity:1;} }
+    @keyframes k2-dialogue {from {opacity:0;}}
+    @keyframes k2-cut-in {from {opacity:.3;}}
+    @keyframes k2-cut-out {to {opacity:0;}}
+    @keyframes k2-tuck {from {opacity:1; transform:scale(1.12);} to {opacity:1; transform:scale(1);}}
     .k2-just-stripped .quest-bed-room-layer { animation:k2-uncover .52s ease-out both; }
     @keyframes k2-uncover { from { clip-path:inset(0 87% 0 0); } to { clip-path:inset(0 29% 0 0); } }
     .quest-bed-room-layer.k2-pillow-transition { animation:k2-cover .68s ease-in-out both; }
@@ -306,11 +367,7 @@ html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
 }
 @media (prefers-reduced-motion:reduce) {
     .quest-bed-room-layer.k2-pillow-transition { display:none; }
-    /* The global animation reset must not erase the conversation. Hold one
-       still frame without interpolation and let the player leave at any time. */
-    #quest-location-screen .painted-room .k2-together { animation:k2-help-still 3.8s step-end both !important; }
-    #quest-location-screen .k2-together+.k2-made { visibility:hidden; }
-    @keyframes k2-help-still { from {opacity:1;} to {opacity:0;} }
+    #quest-location-screen .painted-room .k2-together img:nth-child(2) { opacity:1; }
 }
 
 /* The cupboard sits at (547,331)–(1023,672) in the 1536×1024 room.
@@ -363,10 +420,9 @@ html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
         --angle:40deg; opacity:1; transition:opacity .09s;
     }
 }
-#quest-location-screen .painted-room :is(.k2-used-linen,.k2-hamper-full,.k2-visitor) {
+#quest-location-screen .painted-room :is(.k2-used-linen,.k2-hamper-full) {
     position:absolute; pointer-events:none; max-width:none; object-fit:fill;
 }
-#quest-location-screen .painted-room .k2-visitor { inset:0; width:100%; height:100%; z-index:3; }
 #quest-location-screen .painted-room .k2-used-linen {
     bottom:38.35%; left:32.4%; width:8.8%; height:8%; z-index:4;
     filter:drop-shadow(0 .32vw .2vw #2a1005c9) brightness(.78);
@@ -376,13 +432,24 @@ html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
     clip-path:ellipse(51% 53% at 50% 45%); filter:brightness(.92);
 }
 @media (prefers-reduced-motion:no-preference) {
-    .k2-visitor { animation:k2-arrival .55s .22s ease-out both; }
     .k2-just-stripped .k2-used-linen { animation:k2-set-down .48s ease-out both; }
     .painted-room:has(.round-result) .k2-hamper-full { animation:k2-set-down .38s ease-out; }
 }
-@keyframes k2-arrival { from { opacity:0; } }
 @keyframes k2-set-down { from { opacity:0; transform:translateY(-35%); } }
 @media (prefers-reduced-motion:reduce) {
     #quest-location-screen .painted-room .k2-closet,
     #quest-location-screen .painted-room .k2-closet .closet-leaf { transition:none!important; }
+}
+
+#quest-location-screen .k2-actor .k2-still img { width:332.47%; }
+#quest-location-screen .k2-nurse[data-pose=reach] .k2-actor { bottom:12%; }
+@media (prefers-reduced-motion:no-preference) {
+    #quest-location-screen .painted-room:has(.k2-visitor) {
+        transform-origin:71% 27%; transition:transform .68s ease-in-out;
+    }
+    #quest-location-screen .painted-room:has(.k2-visitor[data-pose=whisper]) { transform:scale(1.26); }
+    #quest-location-screen .k2-nurse[data-pose=reach] .k2-actor { animation:k2-bend .42s ease-out; }
+    @keyframes k2-bend { from { transform:translate(-50%,-5%); } }
+    .k2-picked-up { animation:k2-collect .55s .25s ease-in both; }
+    @keyframes k2-collect { to {opacity:0;transform:translate(-35%,45%) scale(1.45);} }
 }

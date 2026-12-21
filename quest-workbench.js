@@ -282,11 +282,11 @@ function render(host,options){
   const [action,hint]={
    strip:['Зняти стару білизну','Склади зняту постіль на стілець. Ліжко має бути готове до приїзду пацієнта.'],
    pillowcase:['Надіти наволочку','Стара постіль на стільці. Тепер надінь чисту наволочку.'],
-   sheet:['Застелити разом','Клара  ·  «Давай допоможу. Тримай простирадло з того боку, а я з цього».']
+   sheet:['Застелити разом','Клара  ·  «Тримай свій край. На три…»']
   }[next];
   section.dataset.bedStep=next;
   const control=button('',started?'fitLinen':'startBedPreparation',started?next:undefined,'bed-step',{
-   className:'workbench-submit k2-step',disabled:!board.parcel
+   className:'workbench-submit k2-step',disabled:!board.parcel||(next==='sheet'&&board.returnRequired&&!board.wardTalk)
   });
   control.id='k2-bed-step';
   if(started)control.append(linenIllustration(next));
@@ -299,7 +299,8 @@ function render(host,options){
   footer.append(control);
   section.append(target);
   status.textContent=options.failed?options.feedback:board.parcel?hint:'Принеси комплект із білизняної.';
-  window.PalataQuestBedView.prepare(section,board,options.failed?null:scrollMemo?.op);
+  window.PalataQuestBedView.prepare(section,board,options.failed?null:scrollMemo?.op,
+   ()=>runWork('wardTalk'),options.failed&&options.feedback);
  }else if(board.kind==='delivery'){
   const delivery=node('div','workbench-delivery');delivery.append(icon('parcel'),node('h3','','Место передачи · палата '+String(board.request?.destination||'406')));
   delivery.append(node('p','',board.parcel?'Проверьте номер на пакете и передайте принесённое бельё.':'Принесённого комплекта нет в инвентаре.'));

@@ -61,6 +61,45 @@ test('bed preparation accepts a pillowcase before a single assisted sheet action
  a.equal(previous.order,'k2:1');a.match(previous.title,/Предыдущее поручение/);a.doesNotMatch(previous.text,/подтверждаю/);
 });
 
+test('K2 records the private conversation in 406 once, between the two pieces of linen',()=>{
+ let s=stateBeforeJob(E,'k2');
+ accept(s,'k2');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
+ const bed=()=>E.workbench(s,'job:deliver');
+ const talk={type:'work',id:'job:deliver',op:'wardTalk'};
+ a.equal(bed().returnRequired,true);a.equal(bed().wardTalk,false);
+ a.match(bed().brief.deliverable,/кошику/);
+ rejected(s,talk);
+ work(s,'job:deliver','startBedPreparation');
+ rejected(s,talk);
+ const premature=clone(s);premature.jobs.k2.work.wardTalk=true;
+ a.equal(E.supportsSave(premature),false);
+ work(s,'job:deliver','fitLinen','pillowcase');
+ a.equal(E.supportsSave(s),true);
+ const old=clone(s);delete old.jobs.k2.work.returnRequired;delete old.jobs.k2.work.returned;
+ a.equal(E.supportsSave(old),true);rejected(old,talk);
+ const legacy=E.workbench(old,'job:deliver');
+ a.equal(legacy.returnRequired,false);a.equal(legacy.wardTalk,false);
+ a.doesNotMatch(legacy.brief.deliverable,/кошику/);
+ const malformed=clone(s);malformed.jobs.k2.work.wardTalk='true';
+ a.equal(E.supportsSave(malformed),false);
+ s=E.restore(clone(s));a.equal(bed().wardTalk,false);
+ move(s,'nurse');rejected(s,talk);move(s,'ward406');
+ rejected({...s,mode:'trip'},talk);rejected({...s,cargo:[]},talk);
+ const before=clone(s.jobs.k2),result=apply(s,talk);
+ a.equal(result.completed,null);a.equal(result.reward,undefined);
+ a.deepEqual(s.jobs.k2,{...before,work:{...before.work,wardTalk:true}});
+ a.deepEqual(s.cargo,['linen']);a.equal(s.world.linen406,null);
+ a.ok(E.supportsSave(s));s=E.restore(clone(s));
+ a.equal(bed().wardTalk,true);a.deepEqual(bed().placed,['pillowcase']);
+ rejected(s,talk);
+ work(s,'job:deliver','fitLinen','sheet');rejected(s,talk);
+ a.ok(E.supportsSave(s));s=E.restore(clone(s));
+ a.equal(s.jobs.k2.work.wardTalk,true);a.equal(E.jobStage(s,'k2').action,'job:laundry');
+ move(s,'linen');apply(s,{type:'action',id:'job:laundry'});
+ move(s,'nurse');a.deepEqual(apply(s,{type:'action',id:'claim:k2'}).reward,{kind:'job',job:'k2',id:'k2:1',...E.payouts.k2});
+ a.ok(E.supportsSave(s));a.equal(E.restore(clone(s)).jobs.k2.work.wardTalk,true);
+});
+
 test('legacy bed with a selected window and a sheet down resumes with just the pillow',()=>{
  let s=stateBeforeJob(E,'k2');accept(s,'k2');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
  work(s,'job:deliver','startBedPreparation');work(s,'job:deliver','chooseMethod','window');

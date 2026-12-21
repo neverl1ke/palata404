@@ -354,6 +354,23 @@ test('Existing parcel must also exist in actual inventory before delivery work',
  g.run('inventory=inventory.filter(i=>i.questCargo!=="linen")');const before=economicSnapshot(g);
  a.equal(act(g,{type:'work',id:'job:deliver',op:'deliver'}),false);a.deepEqual(economicSnapshot(g),before);a.ok(!state(g).cargo.includes('delivery'));
 });
+test('K2 a saved bedside conversation reopens at the sheet without credit or replay',()=>{
+ let g=parcelForBed(game());
+ const bed={type:'work',id:'job:deliver'},talk={...bed,op:'wardTalk'};
+ a.equal(act(g,{...bed,op:'startBedPreparation'}),true);
+ a.equal(act(g,{...bed,op:'fitLinen',value:'pillowcase'}),true);
+ const before=economicSnapshot(g);
+ g.failedKeys.add(journalKey(g));a.equal(act(g,talk),false);
+ a.deepEqual(economicSnapshot(g),before);
+ g.failedKeys.delete(journalKey(g));a.equal(act(g,talk),true);
+ g=game(Object.fromEntries(g.storage));
+ a.equal(board(g,bed.id).wardTalk,true);a.deepEqual(board(g,bed.id).placed,['pillowcase']);
+ const saved=economicSnapshot(g);
+ a.deepEqual(saved.inventory,before.inventory);a.deepEqual(saved.stats,before.stats);
+ a.equal(act(g,talk),false);a.deepEqual(economicSnapshot(g),saved);
+ a.equal(act(g,{...bed,op:'fitLinen',value:'sheet'}),true);
+ a.deepEqual(state(g).cargo,['dirtyLinen']);a.equal(state(g).jobs.k2.work.wardTalk,true);
+});
 test('K2 basket requires the actual used linen in the inventory',()=>{
  const g=parcelForBed(game());
  interaction(g,'job:deliver');move(g,'linen');

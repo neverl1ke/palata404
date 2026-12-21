@@ -1,0 +1,270 @@
+/* Ward 406. Only the workbench can commit a conversation or place linen.
+   The walk, the insert and the exit are local to this visit. */
+(function () {
+    'use strict';
+    const walk = 'assets/quest-scenes/rounds/klara-ward.webp';
+    const bedside = 'assets/quest-scenes/rounds/klara-bedside.webp';
+    const cloth = [
+        'assets/quest-scenes/rounds/sheet-lift.webp',
+        'assets/quest-scenes/rounds/sheet-pull.webp',
+        'assets/quest-scenes/rounds/sheet-tuck.webp'
+    ];
+    const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const talk = [
+        ['Встигла! Давай допоможу. Я візьмуся за той край, біля вікна.',
+         'Кларо, а кого сюди привезуть?'],
+        ['Тільки між нами. У нього в направленні той самий номер частини, що й у твоєму витягу. Він теж із третьої роти.',
+         'А раптом він пам’ятає, як мене звати?', 'пошепки'],
+        ['Може, й пам’ятає. Дамо йому трохи оговтатися з дороги. Хочеш, я спитаю, чи він готовий з тобою зустрітись?',
+         'Спитай, будь ласка.']
+    ];
+    const farewell = [
+        ['Готово. Я піду на пост, там уже чекають. Віднеси, будь ласка, брудну постіль у кошик у білизняній. А тоді зайди до мене.',
+         'Добре. Занесу й зайду.']
+    ];
+
+    function element(tag, name, text) {
+        const el = document.createElement(tag);
+        el.className = name;
+        if (text) el.textContent = text;
+        return el;
+    }
+
+    // The atlas has four strides and a standing pose. Keep the feet registered
+    // to the floor; the screen and bed rail occlude the walk in room space.
+    function nurse(scene, entering) {
+        const layer = element('div', 'k2-nurse '+(entering ? 'k2-visitor' : 'k2-companion'));
+        layer.setAttribute('role', 'img');
+        layer.setAttribute('aria-label', 'Клара біля дальнього краю ліжка');
+        const actor = element('div', 'k2-actor');
+        const pose = element('div', 'k2-pose');
+        const strip = new Image();
+        strip.alt = '';
+        strip.src = walk;
+        pose.append(strip);
+        const still = element('div', 'k2-pose k2-still');
+        const poses = new Image();
+        poses.src = bedside;
+        poses.alt = '';
+        still.append(poses);
+        still.hidden = true;
+        actor.append(pose, still);
+        layer.append(actor);
+        scene.append(layer);
+        const centres = [205, 552, 905, 1265, 1604];
+        const stand = centres.length - 1;
+        const crops = ['none','inset(0 12%)','none','inset(0 1% 0 10%)','none'];
+        function frame(index) {
+            pose.style.clipPath = crops[index];
+            strip.style.left = (200 - centres[index]) / 4 + '%';
+        }
+        frame(stand);
+        function face(name) {
+            const centre = {whisper:275, reach:752, smile:1250}[name];
+            still.hidden = !centre;
+            pose.hidden = !!centre;
+            if (centre) poses.style.left = (231 - centre) / 4.62 + '%';
+            layer.dataset.pose = name;
+        }
+        function crossRoom(leaving, finished) {
+            if (reduced()) { queueMicrotask(finished); return; }
+            face('walk');
+            const duration = 2040;
+            const start = performance.now() + (leaving ? 0 : 410);
+            pose.style.transform = leaving ? 'scaleX(-1)' : '';
+            function step(now) {
+                if (!layer.isConnected) return;
+                const t = Math.min(1, Math.max(0, (now - start) / duration));
+                const distance = leaving ? t : 1 - t;
+                actor.style.left = (51 + distance * 48) + '%';
+                actor.style.bottom = (16.4 - 1.6 * distance + .52 * Math.sin(t * Math.PI * 8) ** 2) + '%';
+                frame(Math.floor(t * 16) % stand);
+                if (t < 1) requestAnimationFrame(step);
+                else { frame(stand); finished(); }
+            }
+            if (!leaving) actor.style.left = '99%';
+            requestAnimationFrame(step);
+        }
+        return {layer, crossRoom, face};
+    }
+
+    function converse(host, klara, lines, onComplete) {
+        const box = element('div', 'k2-conversation');
+        box.dataset.wardTalk = '';
+        const name = element('h3', 'kl-name', 'Клара');
+        const line = element('p', 'k2-speech');
+        line.id = 'ward-line';
+        line.setAttribute('aria-live', 'polite');
+        const answer = element('button', 'k2-answer');
+        answer.type = 'button';
+        answer.setAttribute('aria-describedby', line.id);
+        if (lines === farewell) answer.dataset.wardGoodbye = '';
+        else {
+            answer.dataset.wardReply = '';
+            answer.dataset.workFocus = 'bed-step';
+        }
+        box.append(name, line, answer);
+        host.append(box);
+        let index = 0;
+        function say() {
+            const [words, reply, aside] = lines[index];
+            klara.face(lines === farewell ? 'smile' : aside ? 'whisper' : 'listen');
+            name.textContent = 'Клара';
+            if (aside) name.append(element('span', 'kl-whisper', aside));
+            line.textContent = words;
+            answer.textContent = reply;
+            answer.focus({preventScroll:true});
+        }
+        answer.onclick = () => {
+            if (++index < lines.length) say();
+            else onComplete(box);
+        };
+        say();
+    }
+
+    function arrive(scene, section, board, heard, failure) {
+        const klara = nurse(scene, true);
+        if (!board.returnRequired || board.wardTalk) {
+            klara.face('reach');
+            return;
+        }
+        section.classList.add('k2-listening');
+        if (failure) {
+            // A failed write must stay retryable even though the normal footer is hidden.
+            queueMicrotask(() => {
+                if (section.isConnected) converse(section, klara, [[failure, 'Спробувати ще раз']], heard);
+            });
+            return;
+        }
+        klara.crossRoom(false, () => {
+            if (section.isConnected) converse(section, klara, talk, heard);
+        });
+    }
+
+    // Material coordinates on the two 1672 x 941 plates. The far pair of
+    // grips anchor the linen. The near pair travel with the player's wrists.
+    // Only cloth spans the changing gap between the two rigid forearms.
+    const grips = [
+        {back:234, front:444, left:656, right:1016, reach:148, drop:126, inset:0,
+         outline:new Path2D('M340 234 L289 301 Q158 471 0 550 V941 H1672 V603 Q1480 469 1350 234 Z')},
+        {back:343, front:620, left:348, right:1324, reach:100, drop:218, inset:340,
+         outline:new Path2D('M334 343 Q182 451 0 538 V941 H1672 V710 Q1561 493 1308 343 Z')}
+    ];
+    function drawSheet(ctx, image, grip, t) {
+        const {back, front, left, right, reach, drop} = grip;
+        const width = 1672, height = 941;
+        const pull = t*t*(3-2*t);
+        const extent = Math.round(reach * pull);
+        const fall = Math.round(drop * pull);
+        function band(y, h, screenY, screenH, dx) {
+            const hem = Math.max(0, Math.round(grip.inset - 1.56*(y-back)));
+            const projected = Math.min(hem-dx,Math.max(0, Math.round(grip.inset - 1.56*(screenY-back))));
+            ctx.drawImage(image, hem,y,left-hem,h, projected,screenY,left-dx-projected,screenH);
+            ctx.drawImage(image, left,y,right-left,h, left-dx,screenY,right-left+2*dx,screenH);
+            ctx.drawImage(image, right,y,width-right,h, right+dx,screenY,width-right,screenH);
+        }
+        // Protect the bed rails, pillow and folded blanket from the moving linen.
+        ctx.drawImage(image,0,0);
+        ctx.save();
+        ctx.clip(grip.outline);
+        // A travelling crest dies out under tension. Elevation vanishes
+        // at both grips. Project the curved surface in transverse strips.
+        let sy = back;
+        for (let y=back; y<front; y+=5) {
+            const end = Math.min(front,y+5);
+            const u = (end-back)/(front-back);
+            const rise = 32*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)*
+                Math.exp(-18*(u-1.35*t)**2);
+            const next = Math.round(end + fall*u - rise);
+            band(y,end-y,sy,next-sy,Math.round(extent*u));
+            sy = next;
+        }
+        band(front,height-front,sy,height-front,extent);
+        ctx.restore();
+    }
+
+    function playInsert(insert, frames, done) {
+        // The stills also provide a reduced-motion and canvas-free path.
+        if (reduced()) { setTimeout(done,760); return; }
+        const canvas = document.createElement('canvas');
+        canvas.width = 1672;
+        canvas.height = 941;
+        const ctx = canvas.getContext('2d', {alpha:false});
+        if (!ctx) {
+            insert.classList.add('k2-stills');
+            setTimeout(done,3950);
+            return;
+        }
+        canvas.setAttribute('aria-hidden','true');
+        insert.append(canvas);
+        drawSheet(ctx, frames[0], grips[0], 0);
+        let start;
+        function draw(now) {
+            if (!insert.isConnected) return;
+            start ??= now;
+            const ms = now-start;
+            if (ms<1320) drawSheet(ctx,frames[0],grips[0],ms/1320);
+            else if (ms<2930) drawSheet(ctx,frames[1],grips[1],(ms-1320)/1610);
+            else {
+                canvas.remove();
+                insert.classList.add('k2-smoothed');
+                setTimeout(done,1100);
+                return;
+            }
+            requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+    }
+
+    function spread(scene, finished) {
+        const insert = element('div', 'k2-together');
+        const frames = cloth.map((src, i) => {
+            const img = new Image();
+            img.src = src;
+            img.alt = i ? '' : 'Клара тримає дальні кінці простирадла. Разом ви піднімаєте його, натягуєте й розправляєте на матраці.';
+            insert.append(img);
+            return img;
+        });
+        scene.append(insert);
+        const done = () => {
+            if (!insert.isConnected) return;
+            insert.remove();
+            finished();
+        };
+        Promise.all(frames.map(img => img.decode())).then(() => {
+            if (insert.isConnected) playInsert(insert, frames, done);
+        }, done);
+    }
+
+    function finish(scene, returnRequired, ready) {
+        const host = element('div', 'quest-workbench-host k2-finish');
+        host.lang = 'uk';
+        host.setAttribute('role', 'dialog');
+        host.setAttribute('aria-label', 'Застеляємо ліжко з Кларою');
+        host.tabIndex = -1;
+        const klara = nurse(scene, false);
+        klara.face('smile');
+        const pile = window.PalataQuestBedView.bundle('k2-used-linen');
+        if (returnRequired) scene.append(pile);
+        scene.inert = true;
+        scene.parentElement.append(host);
+        host.focus({preventScroll:true});
+        function leave() {
+            pile.remove();
+            klara.layer.remove();
+            host.remove();
+            scene.inert = false;
+            ready();
+        }
+        spread(scene, () => {
+            if (!returnRequired) { leave(); return; }
+            converse(host, klara, farewell, box => {
+                box.remove();
+                pile.classList.add('k2-picked-up');
+                host.focus({preventScroll:true});
+                klara.crossRoom(true, leave);
+            });
+        });
+    }
+    window.PalataKlaraWard = Object.freeze({arrive, finish, assets:[walk, bedside, ...cloth]});
+})();

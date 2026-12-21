@@ -62,7 +62,7 @@ function mount(tasks){
  const meetings=tasks.querySelector('.quest-shift-meetings');
  const tea=tasks.querySelector('.quest-shift-tea');
  const signoff=tasks.querySelector('.quest-shift-signoff');
- function history(story,state,rows){
+ function history(story,state){
   meetings.hidden=!(story&&state?.klara);
   tea.hidden=!(story?.finished&&state?.klaraTea);
   signoff.hidden=!story?.finished;
@@ -70,9 +70,10 @@ function mount(tasks){
    const intro=state.klara==='seen'?'Клара показала мені витяг із наказу про звільнення зі служби.':
     'Ми з Кларою познайомилися на посту.';
    meetings.replaceChildren(element('h5','','Зустрічі й доручення'),element('span','',intro));
-   const linen=rows.find(row=>row.id==='k2');
-   if((linen?.active||linen?.done)&&linen.order?.memory){
-    meetings.append(element('span','quest-shift-confidence',linen.order.memory));
+   const linen=state.jobs?.k2;
+   // Earlier saves recorded the completed bed, but not the bedside conversation.
+   if(linen?.work?.wardTalk===true||(linen?.work?.returnRequired&&linen.done?.deliver)){
+    meetings.append(element('span','quest-shift-confidence','Клара пошепки сказала, що до 406-ї везуть когось із моєї роти.'));
    }
   }
   if(!tea.hidden){
@@ -100,7 +101,7 @@ function mount(tasks){
     identity.querySelector('h4').textContent=profile.title;
     identity.querySelector('span').textContent=profile.place;
    }
-   history(story,state,rows);
+   history(story,state);
    shift.hidden=!story;
    if(story){
     const label=story.finished?'Зміну закрито':'Зміна Клари';

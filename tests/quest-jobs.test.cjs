@@ -14,7 +14,7 @@ function solve(s,id){
  a.ok(E.workbench(s,id),id+' board should be available');
  for(let count=0;count<60;count++){
   const board=E.workbench(s,id);if(!board)return result;
-  a.deepEqual(board.brief,E.jobBrief(board.jobId,board.revision));const operation=nextOperation(board);
+  a.deepEqual(board.brief,E.jobBrief(board.jobId,board.revision,s.jobs[board.jobId].work.returnRequired));const operation=nextOperation(board);
   if(operation.navigate){go(s,operation.navigate);solve(s,operation.action);go(s,operation.resumeRoom);continue;}
   result=step(s,id,operation.op,operation.value);
  }

@@ -300,7 +300,7 @@ function workbench(s,id){return Work&&workOwner(s,id)&&actions(s).some(a=>a.id==
 function observation(s){return Work?Work.observation(s):{time:s.mode==='trip'?'03:00':'08:00',route:'Палаты 404–408',mark:'—'};}
 function cargoName(s,id){if(s.jobs?.k2?.revision>=3){if(id==='delivery')return 'Зміна постелі · 406';if(id==='linen')return 'Чиста білизна · 406';}if(id==='log'&&s.jobs?.d2?.revision>=3)return'Лист обхода · порядок подтверждён';return id==='difference'&&s.jobs?.d3?.revision>=3?'Карточка наблюдения · результат':cargoCatalog[id]?.name||'';}
 function cargoDescription(s,id){return Work?Work.description(s,id):null;}
-function jobBrief(id,revision){return Work?.brief?.(id,revision)||null;}
+function jobBrief(id,revision,returnRequired){return Work?.brief?.(id,revision,returnRequired)||null;}
 function jobStage(s,id){return Work?.route?.(s,id)||null;}
 function finishJobStep(s,step){
  for(const [key,j]of Object.entries(jobs))if(s.jobs[key]?.active&&j.steps.includes(step))s.jobs[key].done[step]=true;

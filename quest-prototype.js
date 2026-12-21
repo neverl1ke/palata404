@@ -687,11 +687,11 @@ function renderTasks(){
   const detail=document.createElement('details'),summary=document.createElement('summary');
   detail.className='quest-journal-conditions';summary.textContent=shift?'Умови доручення':'Условия поручения';detail.append(summary);
   const p=document.createElement('p');p.textContent=r.detail;detail.append(p);
-  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);
+  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision,state.jobs[r.id]?.work?.returnRequired);
   if(brief){
    const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;
    const proof=document.createElement('p');proof.className='quest-order-deliverable';
-   proof.textContent=r.order?.handoff||(shift?'Принести Кларі — ':'Подтверждение для сдачи: ')+brief.deliverable;
+   proof.textContent=(shift?'Клара чекає на ':'Подтверждение для сдачи: ')+brief.deliverable;
    detail.append(purpose,proof);
   }
   if(r.pending||r.done&&!r.repeat){const stateText=document.createElement('p');stateText.textContent=shift?'Доручення здано. Повторна видача закрита.':r.pending?'Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.':'Завершено. Повторять эти действия не нужно.';detail.append(stateText);}
