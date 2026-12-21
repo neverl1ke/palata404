@@ -59,7 +59,7 @@
 <link rel="stylesheet" href="ui-text-alignment.css?v=6af4c26bd9f2">
 <link rel="stylesheet" href="quest-journal.css?v=70110abffd56">
 <link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
-<link rel="stylesheet" href="floor-directory.css?v=176ad7f4a549">
+<link rel="stylesheet" href="floor-directory.css?v=f44c52d5a0ac">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -299,9 +299,7 @@
     <!-- Модальне вікно: Карта та планшет -->
     <div id="map-modal" role="dialog" aria-modal="true" aria-label="Карта поверхів" class="map-modal-overlay hidden">
         <section id="floor-directory" lang="uk" aria-labelledby="floor-directory-title" hidden>
-            <div class="directory-landing" aria-hidden="true">
-                <span class="directory-plaque">10<small>Поверх</small></span>
-            </div>
+            <div class="directory-landing" aria-hidden="true"></div>
             <div class="directory-board">
                 <header>
                     <span class="directory-crest" aria-hidden="true"></span>
@@ -309,20 +307,26 @@
                     <span class="directory-mode"></span>
                     <h2 id="floor-directory-title">Оберіть поверх</h2>
                 </header>
-                <button type="button" data-floor="10" aria-current="location">
-                    <span class="directory-number">10<small>Поверх</small></span>
-                    <span class="directory-copy">
-                        <strong>Блок ізоляторів</strong>
-                        <span>Відкрити план</span>
-                    </span>
-                </button>
-                <button type="button" data-floor="9" aria-disabled="true" aria-describedby="floor-directory-note">
-                    <span class="directory-number">9<small>Поверх</small></span>
-                    <span class="directory-copy">
-                        <strong>Психіатрична терапія</strong>
-                        <span data-floor-status></span>
-                    </span>
-                </button>
+                <div class="directory-index">
+                    <div class="directory-list" id="floor-list" role="group" aria-label="Поверхи лікарні">
+                        <button type="button" data-floor="10" aria-current="location">
+                            <span class="directory-number">10<small>Поверх</small></span>
+                            <span class="directory-copy">
+                                <strong>Блок ізоляторів</strong>
+                                <span>Відкрити план</span>
+                            </span>
+                        </button>
+                        <button type="button" data-floor="9" aria-disabled="true" aria-describedby="floor-directory-note">
+                            <span class="directory-number">9<small>Поверх</small></span>
+                            <span class="directory-copy">
+                                <strong>Психіатрична терапія</strong>
+                                <span data-floor-status></span>
+                            </span>
+                        </button>
+                    </div>
+                    <input class="directory-slider" type="range" min="0" step="1" value="0"
+                           aria-orientation="vertical" aria-label="Прокрутити список поверхів" aria-controls="floor-list">
+                </div>
                 <div class="directory-slip">
                     <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
                         <path d="M4 14h11v9h10v9h10v9h10M27 5l15 15M30 20h12V8"/>
@@ -813,7 +817,7 @@
 <script src="room-scene.js?v=4afd559ef27a" defer></script>
 <script src="room-shadows.js?v=71ba9bf014bb" defer></script>
 <script src="room-door-rattle.js?v=bd36015147bc" defer></script>
-<script src="scene-loading.js?v=f84e07513928" defer></script>
+<script src="scene-loading.js?v=d66e8940201a" defer></script>
 <script src="quest-job-model.js?v=99497dd769f5" defer></script>
 <script src="floor09-commissions.js?v=03cbbcf699fc" defer></script>
 <script src="floor09-progress.js?v=3fc71e3d9762" defer></script>
@@ -823,7 +827,7 @@
 <script src="floor09-map.js?v=e4511cb21c74" defer></script>
 <script src="floor09-ui.js?v=cf41faee8a19" defer></script>
 <script src="quest-engine.js?v=459ad854ae3b" defer></script>
-<script src="quest-art.js?v=e78b6ada8a7c" defer></script>
+<script src="quest-art.js?v=ca2e37251371" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
 <script src="rehab-pullup-renderer.js?v=84a9fc8389a6" defer></script>
 <script src="rehab-pullups.js?v=00b3c34617ca" defer></script>
@@ -835,7 +839,7 @@
 <script src="rehab-scene-masks.js?v=688b2bc944f1" defer></script>
 <script src="rehab-scene.js?v=63ff2302f83a" defer></script>
 <script src="ward-reserve.js?v=a5f88cee1f9b" defer></script>
-<script src="quest-scenes.js?v=61531f459d4b" defer></script>
+<script src="quest-scenes.js?v=841b403c4abf" defer></script>
 <script src="rehab-training-ui.js?v=300134d41cfd" defer></script>
 <script src="assets/quest-bed/geometry.js?v=091c54727fe0" defer></script>
 <script src="quest-bed-art-candidates.js?v=045056e25c80" defer></script>
@@ -847,7 +851,7 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=480dc2641591" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=9958750124a2" defer></script>
+<script src="quest-prototype.js?v=b70d1f1a1907" defer></script>
 <script src="raid-hud.js?v=3413a2ae8cdc" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">

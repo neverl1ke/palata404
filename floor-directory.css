@@ -16,10 +16,10 @@
 .directory-landing {
     position:absolute;
     z-index:-1;
-    width:100%;
-    aspect-ratio:3/2;
-    top:-3%;
-    background:url('assets/quest-scenes/stairs.webp') center / 100% 100% no-repeat;
+    inset:0;
+    background-position:right 12%;
+    background-size:cover;
+    background-repeat:no-repeat;
 }
 .directory-landing::before,
 .directory-landing::after {
@@ -29,31 +29,14 @@
     pointer-events:none;
 }
 .directory-landing::before {
-    background:radial-gradient(ellipse 15% 23% at 57% 14%,#ffb4436b,transparent 95%);
+    background:radial-gradient(ellipse 14% 19% at 57% 13%,#ffb4436b,transparent 95%);
     mix-blend-mode:screen;
 }
 .directory-landing::after {
     background:linear-gradient(90deg,#15120fa3,#1e18152e 42%,transparent 65%),
         radial-gradient(ellipse 78% 70% at 64% 36%,transparent 47%,#120e0bf0 100%);
 }
-#floor-directory[data-mode=trip] .directory-landing {
-    filter:saturate(.7) contrast(1.12) brightness(.75);
-}
-/* Painted lettering follows the perspective of the brass plate in stairs.webp. */
-.directory-plaque {
-    position:absolute;
-    top:25.1%;
-    left:79.6%;
-    width:10.6%;
-    text-align:center;
-    color:#f2ddab;
-    opacity:.84;
-    text-shadow:0 .12cqw .1cqw #26180c;
-    transform:skewY(-9deg) scaleX(.84);
-    font-size:5.1cqw;
-    line-height:1;
-}
-.directory-plaque small,.directory-number small {
+.directory-number small {
     display:block;
     text-transform:uppercase;
     letter-spacing:.15em;
@@ -71,8 +54,8 @@
     padding:3cqw 2.5cqw 2.6cqw;
     container-type:inline-size;
     display:grid;
-    grid-template-rows:1fr 1.38fr 1.38fr 1fr;
-    gap:2.3cqh;
+    grid-template-rows:1fr minmax(0,3.05fr) 1fr;
+    gap:1.55cqh;
     background:
         linear-gradient(115deg,#16241e59,#1c140f38 45%,#23180e73),
         url('assets/ui/wardrobe/steel-material.jpg') center / 100% 100%;
@@ -138,14 +121,74 @@
     line-height:1.1;
     color:#ffedca;
 }
+.directory-index {
+    min-height:0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) max(44px,9cqw);
+    margin-inline:-1.1cqw -1.8cqw;
+}
+.directory-list {
+    --gap:2.3cqw;
+    display:flex;
+    flex-direction:column;
+    gap:var(--gap);
+    min-height:0;
+    padding:1.35cqw;
+    overflow-y:auto;
+    scrollbar-width:none;
+    overscroll-behavior:contain;
+    scroll-snap-type:y mandatory;
+    scroll-padding-block:1.35cqw;
+}
+.directory-list::-webkit-scrollbar {display:none}
+/* Recessed slot with a ribbed brass carriage. The full strip takes touch. */
+.directory-slider {
+    --thumb:linear-gradient(90deg,#26160755,transparent 18% 78%,#26160777),
+        linear-gradient(#ffefbb,#ba8743 8%,#e1bc74 24%,#6a431f 27%,#ffdc94 30%,#9c682e 46%,#533217 48%,#efd293 52%,#a87837 67%,#553819 70%,#ecc689 73%,#986127 93%,#513417);
+    appearance:none;
+    writing-mode:vertical-lr;
+    direction:ltr;
+    height:100%;
+    width:100%;
+    min-height:0;
+    margin:0;
+    padding:1.35cqw 0;
+    border:0;
+    touch-action:none;
+    cursor:grab;
+    background:
+        linear-gradient(90deg,#452f1b,#9a7749 8%,#15100b 15%,#090805 76%,#b59966 92%,#402b18) center / 20% 94% no-repeat,
+        repeating-linear-gradient(#a98a5b 0 1px,transparent 1px 6.25%) center / 47% 90% no-repeat;
+}
+.directory-slider:active {cursor:grabbing}
+.directory-slider:focus-visible {outline:2px solid #efc27f;outline-offset:-2px}
+.directory-slider::-webkit-slider-thumb {
+    appearance:none;
+    width:max(18px,4.6cqw);
+    height:max(30px,8.8cqw);
+    background:var(--thumb);
+    border:1px solid #63411c;
+    border-radius:1cqw;
+    box-shadow:0 0 0 2px #1a100a,0 .75cqw .9cqw #000a,inset 0 0 0 1px #ffe09975;
+}
+.directory-slider::-moz-range-thumb {
+    width:max(18px,4.6cqw);
+    height:max(30px,8.8cqw);
+    background:var(--thumb);
+    border:1px solid #63411c;
+    border-radius:1cqw;
+    box-shadow:0 0 0 2px #1a100a,0 .75cqw .9cqw #000a,inset 0 0 0 1px #ffe09975;
+}
 .directory-board [data-floor] {
+    flex:0 0 calc((100% - var(--gap))/2);
+    scroll-snap-align:start;
     --rim:#d0a971;
     --photo:url('assets/quest-scenes/A.webp');
     position:relative;
     display:grid;
     grid-template-columns:20% 1fr 8%;
-    gap:4%;
-    padding:0 4%;
+    gap:3%;
+    padding:0 3%;
     min-height:0;
     align-items:center;
     text-align:left;
@@ -169,6 +212,12 @@
     box-shadow:inset 0 0 2.2cqw #100a04;
 }
 .directory-board [data-floor="9"] {--photo:url('assets/floor09/rooms/912-trip.webp')}
+[data-mode=patient] .directory-board [data-floor="9"] {--photo:url('assets/floor09/rooms/912-patient.webp')}
+[data-mode=patient] .directory-board [data-floor="10"] {--photo:url('assets/quest-scenes/procedure-patient-pilot.webp')}
+.directory-board .directory-vacant {
+    --photo:url('assets/ui/wardrobe/steel-material.jpg');
+}
+.directory-board .directory-vacant .directory-copy {color:#cfbc99}
 .directory-board [aria-disabled=true] {--rim:#786d5a}
 .directory-board [aria-disabled=true]::before {filter:saturate(.48)}
 .directory-number {
@@ -279,20 +328,22 @@
 #floor-directory button:not([aria-disabled=true]):active {transform:translateY(1px)}
 @media (prefers-reduced-motion:no-preference) {
     #floor-directory button {transition:filter .16s,transform .16s}
-    .directory-landing::before {animation:directory-light 7s ease-in-out infinite}
+    [data-mode=trip] .directory-landing::before {animation:directory-light 7s ease-in-out infinite}
     .directory-board {animation:directory-arrive .32s ease-out}
     @keyframes directory-light {0%,68%,75%,100%{opacity:.92}70%,73%{opacity:.36}71%{opacity:.72}}
     @keyframes directory-arrive {from{transform:translateX(-2.5%)}}
 }
 @container landing (max-width:850px) {
-    .directory-board {left:1.6%;width:58%;height:94%;padding:2.6cqw 2.8cqw;gap:2cqh}
+    .directory-landing {background-size:auto 100%;background-position:right center}
+    .directory-board {left:1.6%;width:58%;height:94%;padding:2.6cqw 2.8cqw;gap:1.35cqh}
     .directory-board header {grid-template-columns:13% 1fr auto;padding-bottom:1.2%;gap:.2cqw 3.5cqw}
     .directory-hospital,.directory-mode {font-size:3.95cqw}
     #floor-directory-title {font-size:6.8cqw}
-    .directory-board [data-floor] {grid-template-columns:18% 1fr 7%;padding:0 3%;gap:3%}
+    .directory-index {margin-inline:-1.3cqw -4cqw}
+    .directory-board [data-floor] {grid-template-columns:19% 1fr 7%;padding:0 2.4%;gap:2.25%}
     .directory-number {font-size:10.2cqw;height:84%}
     .directory-number small {font-size:.27em}
-    .directory-copy strong {font-size:5.15cqw}
+    .directory-copy strong {font-size:4.8cqw}
     .directory-copy > span {font-size:4.35cqw;margin-top:1cqw}
     .directory-slip {margin:0;padding:1.4cqw 3cqw;gap:2cqw}
     #floor-directory-note {font-size:4.3cqw;line-height:1.12;padding-left:2cqw}

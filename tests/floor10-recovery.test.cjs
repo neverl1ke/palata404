@@ -15,7 +15,21 @@ test('The 17 existing scenes resolve both modes and the storeroom resolves in Tr
  const digest = crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
  a.equal(background.searchParams.get('v'), digest.slice(0, 12));
 });
-test('Six approved physical room pairs resolve independently',()=>{for(const id of regularRooms){a.equal(art.resolve(id,'trip').paired,['doctor','nurse','collector','procedure','gym','ward406'].includes(id));if(art.resolve(id,'trip').paired)a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);}});
+test('Rooms with their own Patient and Trip art resolve independently',()=>{
+ const paired=['doctor','nurse','collector','procedure','gym','ward406','stairs'];
+ for(const id of regularRooms){
+  a.equal(art.resolve(id,'trip').paired,paired.includes(id));
+  if(paired.includes(id))a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);
+ }
+});
+test('The Patient landing stays open while the Trip gate follows the stair unlock',()=>{
+ for(const exit of [false,true]){
+  a.equal(art.resolve('stairs','patient',exit).background,'assets/quest-scenes/stairs-patient.webp');
+  const trip=art.resolve('stairs','trip',exit).background;
+  a.equal(trip,'assets/quest-scenes/stairs-trip-'+(exit?'open':'closed')+'.webp');
+  a.ok(fs.existsSync(trip));
+ }
+});
 test('Both bosses use supplied Trip arena/sprite/portrait without stats changes',()=>{const b={nurse:{hp:120,dossier:{name:'retain'}},doctor:{hp:250,dossier:{name:'retain'}}};art.configureBosses(b);for(const id of Object.keys(b)){a.equal(b[id].sprite,art.resolve(id,'trip').sprite);a.equal(b[id].bg,art.resolve(id,'trip').background);a.equal(b[id].avatar,art.resolve(id,'trip').portrait);a.equal(b[id].dossier.name,'retain');}a.equal(b.nurse.hp,120);a.equal(b.doctor.hp,250);});
 test('Every available room has a route in each mode', () => {
  for (const mode of ['patient', 'trip']) {

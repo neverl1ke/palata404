@@ -41,22 +41,27 @@ function collectImages(container,sources){
   }
  }
 }
-// Warm the landing during the door swing, outside the ward's required assets.
+// Prepare the current landing after the ward is ready and on mode or gate
+// changes. Waiting for a pointer event can leave the first touch frame blank.
 function prepareDoorArt(){
- const door=root.querySelector('.room-door-action'),landing=document.getElementById('floor-directory');
- if(!door||!landing)return;
- const events=['pointerenter','pointerdown','focus','click'];
+ const landing=document.getElementById('floor-directory');
+ if(!landing)return;
+ const backdrop=new Image();
  function warm(){
-  for(const name of events)door.removeEventListener(name,warm);
+  if(!landing.dataset.landing)return;
+  backdrop.src=landing.dataset.landing;
+  backdrop.decode().catch(()=>{}); // A later mode change can cancel this decode.
   const sources=new Set();
   collectImages(landing,sources);
+  sources.delete(backdrop.src);
   for(const url of sources){
    const image=new Image();
    image.src=url;
    image.decode().catch(()=>{}); // CSS can still paint the fallback if offline.
   }
  }
- for(const name of events)door.addEventListener(name,warm);
+ new MutationObserver(warm).observe(landing,{attributes:true,attributeFilter:['data-landing']});
+ warm();
 }
 function roomImages(){
  const sources=new Set([

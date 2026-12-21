@@ -871,7 +871,7 @@ function switchHint(host,g){
 
 function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);return b;}
 const roomDescriptions={
- ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: шкаф с хозяйственным резервом и припасами.',quartermaster:'Комора Степана: він торгує припасами для тих, хто заходить у Трип.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка с замком на выходе.'
+ ward404:'Палата пациента: кровать, шкаф и переключатель режимов.',ward405:'Соседняя палата с кроватью, стулом и документом.',collector:'Ординаторская: шкаф с хозяйственным резервом и припасами.',quartermaster:'Комора Степана: він торгує припасами для тих, хто заходить у Трип.',gym:'Зал реабилитации со скакалкой, турником, скамьёй для жима и матом.',toilet:'Уборная с умывальником и шкафчиком.',A:'Коридор секции A. Здесь находится механизм прохода в секцию B.',B:'Коридор секции B с проходом и замком в секцию C.',C:'Коридор секции C у кабинета врача и лестницы.',nurse:'Медпункт Клары: лоток, документы и медицинский шкаф.',procedure:'Процедурная с кроватью, лотком и документами.',technical:'Техническое помещение с оборудованием и служебной дверью.',linen:'Бельевая: шкафы и комплекты больничного белья.',ward406:'Палата 406 с местом для передачи белья.',ward407:'Палата 407 с кнопкой вызова у кровати.',ward408:'Палата 408 с кнопкой вызова и документом.',doctor:'Кабинет врача с документами, шкафом и креслом.',stairs:'Лестничная площадка десятого этажа.'
 };
 const doorIcon='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 28V2h18v26M1 28h22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 27V5l12-2v24Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="16" r="1.3" fill="currentColor"/></svg>';
 let selectedRoom=null,roomInfoCollapsed=state.room==='gym',planScrollLeft=0,planScrollTop=0,paperPlacement={key:null,side:'right'};
@@ -1169,7 +1169,7 @@ function positionRoomPaper(scene,info){
  });
 }
 
-function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actions(state).some(a=>a.id===interaction))interaction=null;locationScreen.classList.remove('hidden');locationScreen.append(map);byId('map-modal').classList.add('hidden');map.replaceChildren();map.classList.add('quest-location');const info=document.createElement('section');info.className='scene-paper document-paper';info.dataset.paperInteraction=String(!!interaction);info.dataset.paperSide=c1PaperSide()||(paperPlacement.key===state.room+':'+state.mode+':'+interaction?paperPlacement.side:'right');info.addEventListener('scroll',()=>info.style.setProperty('--scene-paper-scroll',info.scrollTop+'px'),{passive:true});const header=document.createElement('document-header');header.setAttribute('variant','left');header.setAttribute('department','КАРТОЧКА ЛОКАЦИИ');header.setAttribute('scale','compact');const title=document.createElement('h3');title.textContent=E.rooms[state.room][1];const mode=document.createElement('p');mode.textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const message=document.createElement('p');message.className='quest-note';message.setAttribute('role','status');message.textContent=matchMedia('(pointer:coarse)').matches?'Коснитесь предмета. Действия — ниже, лист прокручивается ↓':'Выберите предмет. Enter или пробел активируют выбранную цель. Прогресс сохраняется после каждого шага.';const seal=document.createElement('document-stamp');seal.setAttribute('type','seal');seal.setAttribute('rotate','-8');info.append(header,title,mode,message,seal,button('Вернуться к карте',leaveRoomForMap),button('Открыть задания',openTasks));const bag=document.createElement('section');bag.className='quest-cargo-panel';bag.setAttribute('aria-label','Предметы поручений');const bagTitle=document.createElement('h4');bagTitle.textContent='При себе · инвентарь';bag.append(bagTitle);for(const item of inventory.filter(x=>x.questCargo)){const row=document.createElement('p');row.dataset.cargo=item.questCargo;row.textContent=item.name+' ×'+item.count;bag.append(row);}if(!inventory.some(x=>x.questCargo)){const empty=document.createElement('p');empty.textContent='Предметов поручений пока нет.';bag.append(empty);}const receipt=document.createElement('p');receipt.className='quest-receipt';receipt.setAttribute('role','status');receipt.textContent=state.lastReceipt||'Собирайте предметы в комнатах и используйте их по поручению.';bag.append(receipt,button('Открыть инвентарь',openInventory));const balance=document.createElement('p');balance.textContent='Уровень '+stats.level+' · EXP '+stats.exp+'/'+stats.nextLvlExp+' · Серебро '+stats.silver;bag.append(balance);info.append(bag);window.PalataFloorArt.renderPortrait(info,state.room,state.mode);const scene=document.createElement('section');if(window.PalataQuestScenes)PalataQuestScenes.render(scene,state.room,state.mode,text=>{message.textContent=text;});const acts=document.createElement('div');acts.className='quest-actions scene-actions';roomActions(acts);scene.append(acts);if(window.PalataQuestScenes?.renderCargo)PalataQuestScenes.renderCargo(scene,state,interaction);if(window.PalataQuestScenes?.finish)PalataQuestScenes.finish(scene,info,interaction,state.interactions[interaction]||0);renderC1Inspection(scene);prioritizeRoomTask(info);renderGiverBriefs(info,scene);window.PalataQuestWorldView?.render(scene,info,state,visitVerifiedRoom);if(state.room==='gym'&&!interaction&&window.PalataRehabUI)PalataRehabUI.render(info,{
+function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actions(state).some(a=>a.id===interaction))interaction=null;locationScreen.classList.remove('hidden');locationScreen.append(map);byId('map-modal').classList.add('hidden');map.replaceChildren();map.classList.add('quest-location');const info=document.createElement('section');info.className='scene-paper document-paper';info.dataset.paperInteraction=String(!!interaction);info.dataset.paperSide=c1PaperSide()||(paperPlacement.key===state.room+':'+state.mode+':'+interaction?paperPlacement.side:'right');info.addEventListener('scroll',()=>info.style.setProperty('--scene-paper-scroll',info.scrollTop+'px'),{passive:true});const header=document.createElement('document-header');header.setAttribute('variant','left');header.setAttribute('department','КАРТОЧКА ЛОКАЦИИ');header.setAttribute('scale','compact');const title=document.createElement('h3');title.textContent=E.rooms[state.room][1];const mode=document.createElement('p');mode.textContent=(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];const message=document.createElement('p');message.className='quest-note';message.setAttribute('role','status');message.textContent=matchMedia('(pointer:coarse)').matches?'Коснитесь предмета. Действия — ниже, лист прокручивается ↓':'Выберите предмет. Enter или пробел активируют выбранную цель. Прогресс сохраняется после каждого шага.';const seal=document.createElement('document-stamp');seal.setAttribute('type','seal');seal.setAttribute('rotate','-8');info.append(header,title,mode,message,seal,button('Вернуться к карте',leaveRoomForMap),button('Открыть задания',openTasks));const bag=document.createElement('section');bag.className='quest-cargo-panel';bag.setAttribute('aria-label','Предметы поручений');const bagTitle=document.createElement('h4');bagTitle.textContent='При себе · инвентарь';bag.append(bagTitle);for(const item of inventory.filter(x=>x.questCargo)){const row=document.createElement('p');row.dataset.cargo=item.questCargo;row.textContent=item.name+' ×'+item.count;bag.append(row);}if(!inventory.some(x=>x.questCargo)){const empty=document.createElement('p');empty.textContent='Предметов поручений пока нет.';bag.append(empty);}const receipt=document.createElement('p');receipt.className='quest-receipt';receipt.setAttribute('role','status');receipt.textContent=state.lastReceipt||'Собирайте предметы в комнатах и используйте их по поручению.';bag.append(receipt,button('Открыть инвентарь',openInventory));const balance=document.createElement('p');balance.textContent='Уровень '+stats.level+' · EXP '+stats.exp+'/'+stats.nextLvlExp+' · Серебро '+stats.silver;bag.append(balance);info.append(bag);window.PalataFloorArt.renderPortrait(info,state.room,state.mode);const scene=document.createElement('section');if(window.PalataQuestScenes)PalataQuestScenes.render(scene,state.room,state.mode,text=>{message.textContent=text;},state.flags.exit);const acts=document.createElement('div');acts.className='quest-actions scene-actions';roomActions(acts);scene.append(acts);if(window.PalataQuestScenes?.renderCargo)PalataQuestScenes.renderCargo(scene,state,interaction);if(window.PalataQuestScenes?.finish)PalataQuestScenes.finish(scene,info,interaction,state.interactions[interaction]||0);renderC1Inspection(scene);prioritizeRoomTask(info);renderGiverBriefs(info,scene);window.PalataQuestWorldView?.render(scene,info,state,visitVerifiedRoom);if(state.room==='gym'&&!interaction&&window.PalataRehabUI)PalataRehabUI.render(info,{
  mode:state.mode,
  practiceMat:()=>beginAction('exercise'),
  matCount:state.exerciseCount,
@@ -1314,6 +1314,13 @@ function refresh(){
  b.disabled=false;b.setAttribute('aria-pressed',String(trip));b.setAttribute('aria-label',label);
  b.querySelector('.room-action-label').textContent=label;b.dataset.mode=state.mode;
  document.querySelector('.hospital-hud').dataset.roomMode=state.mode;
+ // Prepare the same landing for the ward door and the stair scene before hover.
+ const landing=window.PalataFloorArt.resolve('stairs',state.mode,state.flags.exit).background;
+ if(directory.dataset.landing!==landing){
+  directory.dataset.mode=state.mode;
+  directory.dataset.landing=landing;
+  directory.querySelector('.directory-landing').style.backgroundImage='url("'+landing+'")';
+ }
  if(floor09Active()){clearTimeout(collectorWake);renderFloor09();return;}
  floor09Screen.classList.add('hidden');
  renderTasks();renderMap();scheduleCollector();
@@ -1397,6 +1404,41 @@ openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor0
 // the HUD already have destinations on the plan and must not lose their target.
 const directory=byId('floor-directory'),mapModal=byId('map-modal');
 const ninthFloor=directory.querySelector('[data-floor="9"]');
+const floorList=byId('floor-list'),floorSlider=directory.querySelector('.directory-slider');
+const floorNote=byId('floor-directory-note');
+// Only floors 10 and 9 have routes. The other nameplates are inert until
+// their floors exist. Keep them out of the keyboard path to the back button.
+for(let level=8;level>=1;level--){
+ const plate=document.createElement('button');
+ plate.type='button';
+ plate.tabIndex=-1;
+ plate.dataset.floor=String(level);
+ plate.className='directory-vacant';
+ plate.setAttribute('aria-disabled','true');
+ plate.innerHTML='<span class="directory-number">'+level+'<small>Поверх</small></span>'+
+  '<span class="directory-copy"><strong>Недоступний</strong></span>';
+ plate.addEventListener('click',()=>{floorNote.textContent='Поверх '+level+' поки недоступний.';});
+ floorList.append(plate);
+}
+// Each stop aligns two whole plates. The native range, wheel, keyboard and
+// touch scrolling share one position, including when the shell is rescaled.
+floorSlider.max=String(floorList.children.length-2);
+function syncFloorSlider(){
+ const extent=floorList.scrollHeight-floorList.clientHeight;
+ if(extent<=0)return;
+ const progress=Math.max(0,Math.min(1,floorList.scrollTop/extent));
+ const index=Math.round(progress*floorSlider.max);
+ floorSlider.value=String(index);
+ const upper=floorList.children[index],lower=floorList.children[index+1];
+ floorSlider.setAttribute('aria-valuetext','Поверхи '+upper.dataset.floor+' і '+lower.dataset.floor);
+ const message=upper.classList.contains('directory-vacant')?'Нижчі поверхи поки недоступні.':floorNote.dataset.route;
+ if(floorNote.textContent!==message)floorNote.textContent=message;
+}
+floorList.addEventListener('scroll',syncFloorSlider,{passive:true});
+floorSlider.addEventListener('input',()=>{
+ floorList.scrollTop=(floorList.scrollHeight-floorList.clientHeight)*floorSlider.value/floorSlider.max;
+ syncFloorSlider();
+});
 function hideDirectory(){
  directory.hidden=true;
  mapModal.removeAttribute('aria-labelledby');
@@ -1422,11 +1464,12 @@ function renderDirectory(){
  if(lastModeNotice&&byId('toast-message')?.textContent.trim()===lastModeNotice)
   byId('custom-toast-notification')?.classList.add('hidden');
  const reason=descentBlock();
- directory.dataset.mode=state.mode;
  directory.querySelector('.directory-mode').textContent=state.mode==='trip'?'Трип':'Пацієнт';
  ninthFloor.setAttribute('aria-disabled',String(!!reason));
- ninthFloor.querySelector('[data-floor-status]').textContent=reason?'Спуск зачинено':'Спуститися до 901';
- byId('floor-directory-note').textContent=reason||'Сходи секції C відкриті. Повернутися можна через майданчик 901.';
+ ninthFloor.querySelector('[data-floor-status]').textContent=!reason?'Спуститися до 901':
+  state.mode==='patient'?'Спуск лише у Трипі':'Спуск зачинено';
+ floorNote.dataset.route=reason||'Сходи секції C відкриті. Повернутися можна через майданчик 901.';
+ floorNote.textContent=floorNote.dataset.route;
 }
 directory.querySelector('[data-floor-close]').addEventListener('click',()=>toggleMapModal(false));
 directory.querySelector('[data-floor="10"]').addEventListener('click',()=>{
@@ -1468,6 +1511,10 @@ toggleMapModal=function(show,view='plan'){
   }
  }else hideDirectory();
  mapModal.classList.toggle('hidden',!show);
+ if(show&&!directory.hidden){
+  floorList.scrollTop=0;
+  syncFloorSlider();
+ }
  if(show&&directory.hidden)centerGuidedTarget();
 };
 showFloorsList=()=>toggleMapModal(true,'floors');openFloorMap=()=>toggleMapModal(true);handleLocationClick=()=>toggleMapModal(true);openMedicalHub=()=>toggleMapModal(true);handleNodeClick=()=>toggleMapModal(true);

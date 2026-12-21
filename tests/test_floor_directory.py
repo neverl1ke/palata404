@@ -16,34 +16,92 @@ class FloorDirectoryTests(unittest.TestCase):
         target = self.game.locator(selector)
         (target.tap if self.touch else target.click)()
 
-    def open_directory(self):
+    def open_directory(self, art):
         self.activate('.room-door-action')
         directory = self.game.locator('#map-modal #floor-directory')
         expect(directory).to_be_visible()
-        for button in directory.locator('button').all():
+        background = directory.locator('.directory-landing').evaluate("""async el => {
+            const image = new Image();
+            image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+            await image.decode();
+            return new URL(image.src).pathname;
+        }""")
+        self.assertTrue(background.endswith('/stairs-' + art + '.webp'), background)
+        for selector in ('[data-floor="10"]', '[data-floor="9"]', '[data-floor-close]'):
+            button = directory.locator(selector)
             expect(button).to_be_in_viewport(ratio=0.99)
             self.assertGreaterEqual(button.bounding_box()['height'], 43.9)
         expect(self.game.locator('.quest-blueprint-viewport')).to_be_hidden()
 
-    def check_locked(self):
+    def check_locked(self, floor=9):
         before = self.game.evaluate('PalataQuestPrototype.snapshot()')
-        nine = self.game.locator('#floor-directory [data-floor="9"]')
-        expect(nine).to_have_attribute('aria-disabled', 'true')
-        expect(nine).to_be_in_viewport()
-        self.assertTrue(nine.evaluate("""el => {
+        card = self.game.locator(f'#floor-directory [data-floor="{floor}"]')
+        expect(card).to_have_attribute('aria-disabled', 'true')
+        expect(card).to_be_in_viewport(ratio=0.99)
+        self.assertTrue(card.evaluate("""el => {
             const r = el.getBoundingClientRect();
             return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
         }"""), 'Another control covers the locked floor')
         # Playwright's locator.click rejects aria-disabled controls. Send a
         # physical click/tap at the rendered card so its guard is exercised.
-        box = nine.bounding_box()
+        box = card.bounding_box()
         hit = self.page.touchscreen.tap if self.touch else self.page.mouse.click
         hit(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
         note = self.game.locator('#floor-directory-note')
         expect(note).to_be_visible()
-        expect(note).to_contain_text('кнопку' if before['flags'].get('exit') else 'A/B')
+        if floor == 9:
+            expect(note).to_contain_text('кнопку' if before['flags'].get('exit') else 'A/B')
         expect(self.game.locator('#floor09-screen')).to_be_hidden()
+        expect(self.game.locator('.quest-blueprint-viewport')).to_be_hidden()
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot()'), before)
+
+    def swipe_up(self, box):
+        # Playwright exposes tap only. Send a native swipe in the outer shell's
+        # CSS pixels, without manipulating scrollTop or the range value.
+        session = self.page.context.new_cdp_session(self.page)
+        try:
+            for step in range(7):
+                point = {'x': box['x'] + box['width'] / 2,
+                         'y': box['y'] + box['height'] * (.89 - step * .13)}
+                session.send('Input.dispatchTouchEvent', {
+                    'type': 'touchMove' if step else 'touchStart', 'touchPoints': [point]})
+            self.page.wait_for_timeout(100)  # End the drag without a fling.
+            session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        finally:
+            session.detach()
+
+    def check_scrolling(self):
+        listing = self.game.locator('#floor-directory .directory-list')
+        buttons = listing.locator('button[data-floor]')
+        self.assertEqual(buttons.evaluate_all('items => items.map(b => +b.dataset.floor)'),
+                         list(range(10, 0, -1)))
+        self.assertTrue(buttons.evaluate_all(
+            'items => items.slice(2).every(b => b.getAttribute("aria-disabled") === "true")'))
+        slider = self.game.locator('#floor-directory input.directory-slider[type=range]')
+        expect(slider).to_be_in_viewport(ratio=.99)
+        box = slider.bounding_box()
+        self.assertGreater(box['height'], box['width'])
+        start = slider.input_value()
+        expect(buttons.last).not_to_be_in_viewport()
+
+        if self.touch:
+            area = listing.bounding_box()
+            for _ in range(10):
+                self.swipe_up(area)
+                if listing.evaluate('e => e.scrollTop + e.clientHeight >= e.scrollHeight - 1'):
+                    break
+        else:
+            listing.hover()
+            self.page.mouse.wheel(0, listing.evaluate('e => e.scrollHeight'))
+        expect(slider).not_to_have_value(start)
+        expect(buttons.first).not_to_be_in_viewport()
+        self.check_locked(1)
+
+        hit = self.page.touchscreen.tap if self.touch else self.page.mouse.click
+        hit(box['x'] + box['width'] / 2, box['y'] + 3)
+        expect(slider).to_have_value(start)
+        expect(buttons.first).to_be_in_viewport(ratio=.99)
+        expect(buttons.nth(1)).to_be_in_viewport(ratio=.99)
 
     def load_open_stairs(self):
         # Seed only a tenth-floor Patient save with the staircase already
@@ -70,15 +128,16 @@ class FloorDirectoryTests(unittest.TestCase):
     def check_route(self, touch):
         self.touch = touch
         self.open_game(touch)
-        self.open_directory()
+        self.open_directory('patient')
         self.check_locked()
+        self.check_scrolling()
         self.activate('#floor-directory [data-floor="10"]')
         expect(self.game.locator('#floor-directory')).to_be_hidden()
         expect(self.game.locator('#map-modal .quest-blueprint-viewport')).to_be_visible()
         self.activate('#map-modal .btn-close-map')
 
         self.activate('.room-trip-switch')
-        self.open_directory()
+        self.open_directory('trip-closed')
         self.assertFalse(self.game.locator('#custom-toast-notification').is_visible())
         self.check_locked()
         self.page.keyboard.press('Escape')
@@ -90,12 +149,12 @@ class FloorDirectoryTests(unittest.TestCase):
         self.activate('.room-trip-switch')
 
         self.load_open_stairs()
-        self.open_directory()
+        self.open_directory('patient')
         self.check_locked()
         self.activate('[data-floor-close]')
         expect(self.game.locator('#map-modal')).to_be_hidden()
         self.activate('.room-trip-switch')
-        self.open_directory()
+        self.open_directory('trip-open')
         self.assertFalse(self.game.locator('#custom-toast-notification').is_visible())
         self.activate('#floor-directory [data-floor="9"]')
         for stage in ('arrival', 'reload'):

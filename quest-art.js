@@ -2,7 +2,11 @@
 (function(root){
 'use strict';
 const actors={nurse:'Клара',doctor:'Дежурный врач'};
-function resolve(room,mode){
+function resolve(room,mode,stairsOpen=false){
+ if(room==='stairs'){
+  const landing=mode==='trip'?(stairsOpen?'trip-open':'trip-closed'):'patient';
+  return {background:'assets/quest-scenes/stairs-'+landing+'.webp',paired:true};
+ }
  if(room==='quartermaster')return {background:'assets/quest-living/quartermaster-trip-storeroom.webp?v=ca3a92ed06c4',paired:true};
  if(room==='ward406')return{background:'assets/quest-world/ward406-'+(mode==='trip'?'trip':'patient')+'.webp',paired:true};
  if(room==='gym')return{background:'assets/rehabilitation/'+(mode==='trip'?'trip':'patient')+'.png',paired:true};
