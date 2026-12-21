@@ -33,7 +33,11 @@ class KlaraRoomTests(unittest.TestCase):
         # The 2:3 Sprite_Normal.png has transparent margins beyond x=21–76%.
         height = min(sprite['height'], sprite['width'] * 1.5)
         center = sprite['x'] + sprite['width'] / 2
-        self.assertAlmostEqual(height / room['height'], .685, delta=.0351)
+        self.assertAlmostEqual(height / room['height'], .72, delta=.01)
+        # Leave the clock above the cap and a strip of floor under the shoes.
+        top = (sprite['y'] - room['y']) / room['height']
+        self.assertGreaterEqual(top, .25)
+        self.assertLessEqual(top + height / room['height'], .98)
         self.assertAlmostEqual((center - room['x']) / room['width'], .5, delta=.03)
         left = center - height * 2 / 3 * .29
         right = center + height * 2 / 3 * .26

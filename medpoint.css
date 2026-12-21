@@ -1,9 +1,9 @@
 /* Patient medpoint. The clock ends at 25.5% of Background_Normal.png. */
 .medpoint-figure {
     position: absolute;
-    left: 50.3%;
-    bottom: 6%;
-    height: 67.4%;
+    left: 50%;
+    bottom: 2.6%;
+    height: 72%;
     aspect-ratio: 2 / 3;
     transform: translateX(-50%);
     pointer-events: none;
