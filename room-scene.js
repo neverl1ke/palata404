@@ -43,7 +43,7 @@ function makeEntrance(actionSelector,assemblySelector,leafSelector,modalId,revea
  action.addEventListener('click',open);action.addEventListener('pointerenter',peek);action.addEventListener('pointerleave',()=>clearPreview());action.addEventListener('focus',peek);action.addEventListener('blur',()=>clearPreview());assembly.dataset.state=state;
  const entry={get state(){return state;},open,close,peek,clearPreview,settleReduced(){clearPreview(true);if(state==='opening')show();else if(state==='closing')closed();},sync(){if(state==='open'&&modal.classList.contains('hidden'))close();},reset:closed};entrances.push(entry);return entry;
 }
-const door=makeEntrance('.room-door-action','.room-door-assembly','.room-door-leaf','map-modal',()=>toggleMapModal(true),820);
+const door=makeEntrance('.room-door-action','.room-door-assembly','.room-door-leaf','map-modal',()=>toggleMapModal(true,'floors'),820);
 const cabinet=makeEntrance('.room-cabinet-action','.room-cabinet-assembly','.room-cabinet-leaf-right','custom-modal',openCustomization,1140);
 // The SVG pane is an actual aperture: the fixed scene is seen through it.
 // A bounded motion sample adds a little optical smear only while it turns.

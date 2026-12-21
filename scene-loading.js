@@ -41,6 +41,23 @@ function collectImages(container,sources){
   }
  }
 }
+// Warm the landing during the door swing, outside the ward's required assets.
+function prepareDoorArt(){
+ const door=root.querySelector('.room-door-action'),landing=document.getElementById('floor-directory');
+ if(!door||!landing)return;
+ const events=['pointerenter','pointerdown','focus','click'];
+ function warm(){
+  for(const name of events)door.removeEventListener(name,warm);
+  const sources=new Set();
+  collectImages(landing,sources);
+  for(const url of sources){
+   const image=new Image();
+   image.src=url;
+   image.decode().catch(()=>{}); // CSS can still paint the fallback if offline.
+  }
+ }
+ for(const name of events)door.addEventListener(name,warm);
+}
 function roomImages(){
  const sources=new Set([
   'hud-art/hud-reference-card.webp','hud-art/patient-compact.webp','hud-art/control-heading-patch.svg',
@@ -90,7 +107,7 @@ async function start(){
  let timeout;
  try{
   await Promise.race([prepare(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Room preparation timed out')),60000);})]);
-  clearTimeout(timeout);root.dataset.assetsReady='true';root.inert=false;root.setAttribute('aria-busy','false');
+  clearTimeout(timeout);prepareDoorArt();root.dataset.assetsReady='true';root.inert=false;root.setAttribute('aria-busy','false');
   screen.classList.add('is-ready');screen.setAttribute('aria-hidden','true');
   setTimeout(()=>{screen.hidden=true;},200);resolveReady(true);window.dispatchEvent(new Event('palata-scene-ready'));
  }catch(error){

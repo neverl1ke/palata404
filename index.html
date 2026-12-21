@@ -59,6 +59,7 @@
 <link rel="stylesheet" href="ui-text-alignment.css?v=6af4c26bd9f2">
 <link rel="stylesheet" href="quest-journal.css?v=70110abffd56">
 <link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
+<link rel="stylesheet" href="floor-directory.css?v=176ad7f4a549">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -78,7 +79,7 @@
  <div class="room-task-board" aria-hidden="true"><span class="room-task-sheet"><span class="room-task-corner"></span></span></div>
  <div class="room-cabinet-assembly" aria-hidden="true"><div class="room-cabinet-portal"><img class="room-cabinet-interior" src="hud-art/room-cabinet-interior.webp" alt=""></div><div class="room-cabinet-leaf room-cabinet-leaf-left"><img src="hud-art/room-cabinet-left.svg?v=ee45963be610" alt=""><span class="room-cabinet-door-back"></span><span class="room-cabinet-handle"><img class="room-handle-body" src="hud-art/original-handle-left.svg" alt=""><img class="room-handle-face" src="hud-art/original-handle-left.svg" alt=""></span></div><div class="room-cabinet-leaf room-cabinet-leaf-right"><img src="hud-art/room-cabinet-right.svg?v=876b6a5f402a" alt=""><span class="room-cabinet-door-back"></span><span class="room-cabinet-handle"><img class="room-handle-body" src="hud-art/original-handle-right.svg" alt=""><img class="room-handle-face" src="hud-art/original-handle-right.svg" alt=""></span></div></div><div class="room-lamp-glow" aria-hidden="true"></div>
 </div>
-<button class="room-door-action" type="button" aria-label="Открыть дверь и карту" aria-busy="false"><span class="room-action-label">Карта</span></button>
+<button class="room-door-action" type="button" aria-label="Открыть дверь и выбрать этаж" aria-busy="false"><span class="room-action-label">Этажи</span></button>
 <button id="room-trail-invite" class="room-trail-invite" type="button" aria-labelledby="room-trail-label" hidden>
  <span id="room-trail-label" class="room-action-label"><span class="trail-place">КОРИДОР A</span> <span class="trail-verb">Пойти по следам</span><span class="trail-arrow" aria-hidden="true">›</span></span>
 </button>
@@ -297,6 +298,40 @@
 
     <!-- Модальне вікно: Карта та планшет -->
     <div id="map-modal" role="dialog" aria-modal="true" aria-label="Карта поверхів" class="map-modal-overlay hidden">
+        <section id="floor-directory" lang="uk" aria-labelledby="floor-directory-title" hidden>
+            <div class="directory-landing" aria-hidden="true">
+                <span class="directory-plaque">10<small>Поверх</small></span>
+            </div>
+            <div class="directory-board">
+                <header>
+                    <span class="directory-crest" aria-hidden="true"></span>
+                    <span class="directory-hospital">Лікарня № 404</span>
+                    <span class="directory-mode"></span>
+                    <h2 id="floor-directory-title">Оберіть поверх</h2>
+                </header>
+                <button type="button" data-floor="10" aria-current="location">
+                    <span class="directory-number">10<small>Поверх</small></span>
+                    <span class="directory-copy">
+                        <strong>Блок ізоляторів</strong>
+                        <span>Відкрити план</span>
+                    </span>
+                </button>
+                <button type="button" data-floor="9" aria-disabled="true" aria-describedby="floor-directory-note">
+                    <span class="directory-number">9<small>Поверх</small></span>
+                    <span class="directory-copy">
+                        <strong>Психіатрична терапія</strong>
+                        <span data-floor-status></span>
+                    </span>
+                </button>
+                <div class="directory-slip">
+                    <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+                        <path d="M4 14h11v9h10v9h10v9h10M27 5l15 15M30 20h12V8"/>
+                    </svg>
+                    <p id="floor-directory-note" role="status"></p>
+                </div>
+            </div>
+            <button type="button" data-floor-close><span aria-hidden="true">←</span> До палати</button>
+        </section>
         <div class="map-clipboard-body">
 
             <div class="map-clipboard-header">
@@ -775,10 +810,10 @@
     <script src="room-projection.js?v=baa9f2b97440" defer></script>
 <script src="room-handles.js?v=240c55910e56" defer></script>
 <script src="room-atmosphere.js?v=963a4545cadb" defer></script>
-<script src="room-scene.js?v=843b0dae1ab2" defer></script>
+<script src="room-scene.js?v=4afd559ef27a" defer></script>
 <script src="room-shadows.js?v=71ba9bf014bb" defer></script>
 <script src="room-door-rattle.js?v=bd36015147bc" defer></script>
-<script src="scene-loading.js?v=b4bd103b7146" defer></script>
+<script src="scene-loading.js?v=f84e07513928" defer></script>
 <script src="quest-job-model.js?v=99497dd769f5" defer></script>
 <script src="floor09-commissions.js?v=03cbbcf699fc" defer></script>
 <script src="floor09-progress.js?v=3fc71e3d9762" defer></script>
@@ -812,7 +847,7 @@
 <script src="quest-dialogues.js?v=d9e1e2e0a647" defer></script>
 <script src="quest-journal.js?v=480dc2641591" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=298a289d5704" defer></script>
+<script src="quest-prototype.js?v=9958750124a2" defer></script>
 <script src="raid-hud.js?v=3413a2ae8cdc" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">

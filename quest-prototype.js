@@ -157,13 +157,13 @@ function floor09Feedback(message){
  return false;
 }
 
-function enterFloor09(event){
+function enterFloor09(event,departure=state){
  if(protectedSave||rewardRecoveryError||wardrobeSession||!floor09Ready())return floor09Feedback('Не вдалося завантажити дев’ятий поверх або зберегти перехід.');
- const check=E.apply({...state},event);
+ const check=E.apply({...departure},event);
  if(!check.ok)return floor09Feedback(check.message);
- const result=F9.enter(state.floor09||F9.initial(),state.mode);
+ const result=F9.enter(departure.floor09||F9.initial(),departure.mode);
  if(!result.ok)return floor09Feedback(result.message);
- if(!commitFloor09({floor09:result.state}))return floor09Feedback('Не вдалося зберегти спуск. Ви залишилися на десятому поверсі.');
+ if(!commitFloor09({...departure,floor09:result.state}))return floor09Feedback('Не вдалося зберегти спуск. Ви залишилися на десятому поверсі.');
  closeOtherModals([]);
  locationView=false;interaction=null;focusQuest=state.bookmarkedJob||null;focusRoom=null;
  floor09Message=result.message;floor09ShowingReport=false;
@@ -1327,6 +1327,7 @@ function claraQuarantineBlock(){
   return 'Для початку випробування зайдіть до медпункту Клари в Трипі на 10-му поверсі.';
  return '';
 }
+let lastModeNotice=null;
 function dispatch(event){
  const workHasSurface=()=>event.type==='work'&&!!locationScreen.querySelector('.quest-workbench');
  const deny=message=>{if(event.type==='work')workNotice=message;if(!workHasSurface())showCustomToast(message);return false;};
@@ -1378,6 +1379,7 @@ function dispatch(event){
    save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
  if(result.ok&&event.type==='interact'&&isC1Inspection(event.id))return true;
+ if(result.ok&&event.type==='switch')lastModeNotice=result.message;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
 }
 
@@ -1391,8 +1393,84 @@ openTasks=function(){if(travelling)return false;if(floor09Active()){renderFloor0
   journal.openBookmarked(pinned);
  }else taskMode=state.mode;
  renderTasks();byId('tasks-modal').classList.remove('hidden');return true;};
-toggleMapModal=function(show){if(floor09Active()){if(show)renderFloor09();return;}if(travelling){showCustomToast('Дождитесь прибытия.');return;}if(show){interaction=null;locationView=false;if(isBattleActive){reopenNurseBattle();return;}if(closeOtherModals(['map-modal'])===false)return;renderMap();window.PalataCompactUI?.setMapView('plan');}byId('map-modal').classList.toggle('hidden',!show);if(show)centerGuidedTarget();};
-showFloorsList=renderMap;openFloorMap=()=>toggleMapModal(true);handleLocationClick=()=>toggleMapModal(true);openMedicalHub=()=>toggleMapModal(true);handleNodeClick=()=>toggleMapModal(true);
+// Only the painted ward door opens the directory. Journal links, the trail and
+// the HUD already have destinations on the plan and must not lose their target.
+const directory=byId('floor-directory'),mapModal=byId('map-modal');
+const ninthFloor=directory.querySelector('[data-floor="9"]');
+function hideDirectory(){
+ directory.hidden=true;
+ mapModal.removeAttribute('aria-labelledby');
+}
+function descentBlock(){
+ if(protectedSave||rewardRecoveryError||!modelReady||!floor09Ready()||!profileWritesAllowed())
+  return 'Для переходу потрібне актуальне збереження. Оновіть гру.';
+ if(!state.flags.exit){
+  if(!state.allSectionsUnlocked){
+   if(!state.flags.unlockB)return 'На 10-му поверсі відкрийте прохід A/B у Трипі.';
+   if(!state.flags.unlockC)return 'У Трипі відкрийте прохід B/C. Сходи в кінці секції C.';
+  }
+  if(!state.flags.doctorWon)return 'Переможіть Лікаря у Трипі, щоб відкрити сходи секції C.';
+  if(!state.flags.route)return 'У режимі «Пацієнт» пройдіть секції A, B і C та огляньте сходи.';
+  return 'У Трипі перевірте замок на сходах секції C десятого поверху.';
+ }
+ if(state.mode!=='trip')return 'Спуск лише у Трипі. Натисніть червону кнопку в палаті 404.';
+ if(state.room!=='stairs'&&!E.destinations(state).includes('stairs'))return 'До сходів немає проходу. Перевірте двері секції C.';
+ return '';
+}
+function renderDirectory(){
+ // The board already shows the mode. Retire only that notice, never errors.
+ if(lastModeNotice&&byId('toast-message')?.textContent.trim()===lastModeNotice)
+  byId('custom-toast-notification')?.classList.add('hidden');
+ const reason=descentBlock();
+ directory.dataset.mode=state.mode;
+ directory.querySelector('.directory-mode').textContent=state.mode==='trip'?'Трип':'Пацієнт';
+ ninthFloor.setAttribute('aria-disabled',String(!!reason));
+ ninthFloor.querySelector('[data-floor-status]').textContent=reason?'Спуск зачинено':'Спуститися до 901';
+ byId('floor-directory-note').textContent=reason||'Сходи секції C відкриті. Повернутися можна через майданчик 901.';
+}
+directory.querySelector('[data-floor-close]').addEventListener('click',()=>toggleMapModal(false));
+directory.querySelector('[data-floor="10"]').addEventListener('click',()=>{
+ toggleMapModal(true);
+ map.querySelector('.quest-blueprint-viewport')?.focus({preventScroll:true});
+});
+ninthFloor.addEventListener('click',()=>{
+ if(directory.hidden||mapModal.classList.contains('hidden')||floor09Active()||travelling||isBattleActive||wardrobeSession)return;
+ if(descentBlock()){
+  renderDirectory();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   directory.querySelector('.directory-slip').animate([{translate:'0 -4px'},{translate:'0 0'}],{duration:260});
+  return;
+ }
+ // Stage the walk on a copy. Commit both legs together so a failed descent
+ // never leaves the player at the stairs or announces an intermediate stop.
+ const departure=JSON.parse(JSON.stringify(state));
+ if(departure.room!=='stairs'){
+  const walk=E.apply(departure,{type:'move',room:'stairs'});
+  if(!walk.ok)return floor09Feedback(walk.message);
+ }
+ if(enterFloor09({type:'action',id:'descend'},departure))hideDirectory();
+});
+toggleMapModal=function(show,view='plan'){
+ if(floor09Active()){if(show)renderFloor09();return;}
+ if(travelling){showCustomToast('Дождитесь прибытия.');return;}
+ if(show){
+  interaction=null;locationView=false;
+  if(isBattleActive){reopenNurseBattle();return;}
+  if(closeOtherModals(['map-modal'])===false)return;
+  if(view!=='floors'){
+   hideDirectory();
+   renderMap();
+   window.PalataCompactUI?.setMapView('plan');
+  }else{
+   directory.hidden=false;
+   mapModal.setAttribute('aria-labelledby','floor-directory-title');
+   renderDirectory();
+  }
+ }else hideDirectory();
+ mapModal.classList.toggle('hidden',!show);
+ if(show&&directory.hidden)centerGuidedTarget();
+};
+showFloorsList=()=>toggleMapModal(true,'floors');openFloorMap=()=>toggleMapModal(true);handleLocationClick=()=>toggleMapModal(true);openMedicalHub=()=>toggleMapModal(true);handleNodeClick=()=>toggleMapModal(true);
 // Legacy medical navigation cannot teleport the prototype's authoritative position.
 selectRoom=()=>toggleMapModal(true);
 openProcedureRoom=function(){

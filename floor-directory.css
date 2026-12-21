@@ -1,0 +1,301 @@
+/* Ward door landing. The map dialog already compensates for play.html's
+   landscape scale, so all measurements are local to this surface. */
+#floor-directory[hidden] {display:none}
+/* Let the plan's paper and clipboard load before the player chooses it. */
+#map-modal > #floor-directory:not([hidden]) ~ .map-clipboard-body {visibility:hidden}
+#floor-directory {
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    container:landing / size;
+    isolation:isolate;
+    background:#1c1711;
+    color:#f8e8c6;
+}
+#floor-directory * {box-sizing:border-box}
+.directory-landing {
+    position:absolute;
+    z-index:-1;
+    width:100%;
+    aspect-ratio:3/2;
+    top:-3%;
+    background:url('assets/quest-scenes/stairs.webp') center / 100% 100% no-repeat;
+}
+.directory-landing::before,
+.directory-landing::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+}
+.directory-landing::before {
+    background:radial-gradient(ellipse 15% 23% at 57% 14%,#ffb4436b,transparent 95%);
+    mix-blend-mode:screen;
+}
+.directory-landing::after {
+    background:linear-gradient(90deg,#15120fa3,#1e18152e 42%,transparent 65%),
+        radial-gradient(ellipse 78% 70% at 64% 36%,transparent 47%,#120e0bf0 100%);
+}
+#floor-directory[data-mode=trip] .directory-landing {
+    filter:saturate(.7) contrast(1.12) brightness(.75);
+}
+/* Painted lettering follows the perspective of the brass plate in stairs.webp. */
+.directory-plaque {
+    position:absolute;
+    top:25.1%;
+    left:79.6%;
+    width:10.6%;
+    text-align:center;
+    color:#f2ddab;
+    opacity:.84;
+    text-shadow:0 .12cqw .1cqw #26180c;
+    transform:skewY(-9deg) scaleX(.84);
+    font-size:5.1cqw;
+    line-height:1;
+}
+.directory-plaque small,.directory-number small {
+    display:block;
+    text-transform:uppercase;
+    letter-spacing:.15em;
+    padding-left:.15em;
+    font-size:.26em;
+    line-height:1;
+}
+.directory-board {
+    position:absolute;
+    left:3.4%;
+    top:50%;
+    translate:0 -50%;
+    width:46%;
+    height:83%;
+    padding:3cqw 2.5cqw 2.6cqw;
+    container-type:inline-size;
+    display:grid;
+    grid-template-rows:1fr 1.38fr 1.38fr 1fr;
+    gap:2.3cqh;
+    background:
+        linear-gradient(115deg,#16241e59,#1c140f38 45%,#23180e73),
+        url('assets/ui/wardrobe/steel-material.jpg') center / 100% 100%;
+    border-radius:.7cqw;
+    box-shadow:0 0 0 1px #190f09,0 .34cqw .13cqw #241c15,
+        .5cqw 1.1cqw 2cqw #0f0b07ae,inset 0 0 1.3cqw #030302a6;
+}
+.directory-board::before {
+    content:"";
+    position:absolute;
+    inset:3.5% 3%;
+    pointer-events:none;
+    border:1px solid #af8b5866;
+    border-radius:1.7cqw;
+    box-shadow:inset 0 0 0 .28cqw #211a1270,0 1px #110c08;
+}
+.directory-board header {
+    display:grid;
+    grid-template-columns:16% 1fr auto;
+    grid-template-rows:auto auto;
+    align-content:center;
+    align-items:center;
+    gap:.5cqw 3.5cqw;
+    padding:0 3.5% 2.6%;
+    border-bottom:3px double #c89e625c;
+    text-shadow:0 .35cqw .5cqw #100b06;
+}
+.directory-crest {
+    grid-row:1/3;
+    width:100%;
+    aspect-ratio:1;
+    background:url('assets/ui/wardrobe/requested-header-emblem.webp') center/contain no-repeat;
+    filter:drop-shadow(0 .6cqw .4cqw #090807);
+}
+.directory-hospital,.directory-mode {
+    text-transform:uppercase;
+    font-size:2.85cqw;
+    letter-spacing:.12em;
+    color:#dfbd86;
+}
+.directory-mode {
+    display:flex;
+    align-items:center;
+    gap:1.6cqw;
+    letter-spacing:.04em;
+    color:#ead8b6;
+}
+.directory-mode::before {
+    content:"";
+    width:1.9cqw;
+    height:1.9cqw;
+    border-radius:50%;
+    color:#b5d387;
+    background:radial-gradient(circle at 40% 30%,#fffacd,currentColor 36%,#0005);
+    box-shadow:0 0 0 .42cqw #17120d,0 0 0 .64cqw #866b48,0 0 2cqw currentColor;
+}
+[data-mode=trip] .directory-mode::before {color:#ed7544}
+#floor-directory-title {
+    grid-column:2/-1;
+    margin:0;
+    font-size:7.1cqw;
+    font-weight:400;
+    line-height:1.1;
+    color:#ffedca;
+}
+.directory-board [data-floor] {
+    --rim:#d0a971;
+    --photo:url('assets/quest-scenes/A.webp');
+    position:relative;
+    display:grid;
+    grid-template-columns:20% 1fr 8%;
+    gap:4%;
+    padding:0 4%;
+    min-height:0;
+    align-items:center;
+    text-align:left;
+    color:#fff0ce;
+    background:#1d211a;
+    border:1px solid var(--rim);
+    border-radius:1.1cqw;
+    isolation:isolate;
+    box-shadow:0 .5cqw .55cqw #0d0907c9,0 0 0 .45cqw #100d09,inset 0 0 0 .35cqw #463321;
+}
+.directory-board [data-floor]::before {
+    content:"";
+    position:absolute;
+    inset:.42cqw;
+    z-index:-1;
+    border-radius:.65cqw;
+    background:
+        linear-gradient(90deg,#19180fde 0%,#1b1a10e6 23%,#211b11a1 60%,#1f171042 86%,#241b12b5),
+        linear-gradient(0deg,#120e0ad9,transparent 85%),
+        var(--photo) right 45% / 87% auto no-repeat;
+    box-shadow:inset 0 0 2.2cqw #100a04;
+}
+.directory-board [data-floor="9"] {--photo:url('assets/floor09/rooms/912-trip.webp')}
+.directory-board [aria-disabled=true] {--rim:#786d5a}
+.directory-board [aria-disabled=true]::before {filter:saturate(.48)}
+.directory-number {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    height:76%;
+    font-size:11.2cqw;
+    line-height:1;
+    letter-spacing:-.04em;
+    color:#3e2918;
+    text-align:center;
+    text-shadow:0 1px #fff1c6a8;
+    border-image:url('assets/ui/ward-controls/command-enamel.webp') 29 31 fill / 2cqw stretch;
+    filter:drop-shadow(0 .45cqw .36cqw #050401a8);
+}
+.directory-board [aria-disabled=true] .directory-number {
+    color:#d7c5a2;
+    text-shadow:0 .28cqw .4cqw #100b08;
+    border-image-source:url('assets/ui/ward-controls/signal-key.webp');
+    filter:saturate(.45);
+}
+.directory-number small {font-size:.21em}
+.directory-copy {text-shadow:0 .35cqw .55cqw #000,0 0 1.6cqw #000}
+.directory-copy strong {
+    display:block;
+    font-weight:400;
+    font-size:4.65cqw;
+    line-height:1.12;
+}
+.directory-copy > span {
+    display:block;
+    margin-top:1.65cqw;
+    font-size:3.25cqw;
+    color:#f3ca80;
+}
+.directory-board [aria-disabled=true] .directory-copy > span {color:#dec9aa}
+.directory-board [data-floor]::after {
+    content:"";
+    justify-self:center;
+    width:3.5cqw;
+    height:3.5cqw;
+    border:solid #fbe3a7;
+    border-width:.62cqw .62cqw 0 0;
+    transform:rotate(45deg);
+    filter:drop-shadow(0 .45cqw .4cqw #070604);
+}
+.directory-board [aria-disabled=true]::after {
+    width:6.6cqw;
+    height:7cqw;
+    border:0;
+    transform:none;
+    background:url('assets/icons/lock.svg') center/contain no-repeat;
+}
+.directory-slip {
+    position:relative;
+    isolation:isolate;
+    display:flex;
+    align-items:center;
+    gap:3cqw;
+    margin:1.6% 2% 0;
+    padding:1.4cqw 4.5cqw;
+    color:#412919;
+}
+.directory-slip::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    background:#ecd5a8;
+    border-radius:1.5cqw;
+    border-image:url('assets/ui/ward-controls/case-card.webp') 34 39 40 73 fill / 2.2cqw 2.5cqw 2.5cqw 4cqw stretch;
+    filter:drop-shadow(.2cqw .65cqw .58cqw #100c07bf);
+    rotate:-1deg;
+}
+.directory-slip svg {width:7.5cqw;flex:none;color:#7c3822}
+#floor-directory-note {
+    margin:0;
+    padding-left:3cqw;
+    border-left:1px solid #9555338c;
+    font-size:3.3cqw;
+    line-height:1.24;
+    text-wrap:balance;
+}
+#floor-directory [data-floor-close] {
+    position:absolute;
+    right:3.5%;
+    bottom:6%;
+    min-height:44px;
+    padding:1.14cqw 2.1cqw;
+    color:#362615;
+    font-size:max(15px,1.64cqw);
+    line-height:1.05;
+    background:#eedbbc;
+    border-radius:6px;
+    border-image:var(--ward-enamel);
+    filter:drop-shadow(0 .25cqw .38cqw #190f09c9);
+}
+#floor-directory button {touch-action:manipulation;cursor:pointer}
+#floor-directory [aria-disabled=true] {cursor:not-allowed}
+#floor-directory button:focus-visible {outline:3px solid #ffe2a3;outline-offset:3px}
+@media (hover:hover) {
+    #floor-directory button:not([aria-disabled=true]):hover {
+        filter:brightness(1.16);
+        transform:translateY(-2px);
+    }
+}
+#floor-directory button:not([aria-disabled=true]):active {transform:translateY(1px)}
+@media (prefers-reduced-motion:no-preference) {
+    #floor-directory button {transition:filter .16s,transform .16s}
+    .directory-landing::before {animation:directory-light 7s ease-in-out infinite}
+    .directory-board {animation:directory-arrive .32s ease-out}
+    @keyframes directory-light {0%,68%,75%,100%{opacity:.92}70%,73%{opacity:.36}71%{opacity:.72}}
+    @keyframes directory-arrive {from{transform:translateX(-2.5%)}}
+}
+@container landing (max-width:850px) {
+    .directory-board {left:1.6%;width:58%;height:94%;padding:2.6cqw 2.8cqw;gap:2cqh}
+    .directory-board header {grid-template-columns:13% 1fr auto;padding-bottom:1.2%;gap:.2cqw 3.5cqw}
+    .directory-hospital,.directory-mode {font-size:3.95cqw}
+    #floor-directory-title {font-size:6.8cqw}
+    .directory-board [data-floor] {grid-template-columns:18% 1fr 7%;padding:0 3%;gap:3%}
+    .directory-number {font-size:10.2cqw;height:84%}
+    .directory-number small {font-size:.27em}
+    .directory-copy strong {font-size:5.15cqw}
+    .directory-copy > span {font-size:4.35cqw;margin-top:1cqw}
+    .directory-slip {margin:0;padding:1.4cqw 3cqw;gap:2cqw}
+    #floor-directory-note {font-size:4.3cqw;line-height:1.12;padding-left:2cqw}
+    .directory-slip svg {width:6cqw}
+    #floor-directory [data-floor-close] {padding:5px 14px}
+}
