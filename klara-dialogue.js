@@ -7,8 +7,6 @@
         reading: 'assets/quest-living/klara/reading.webp',
         offer: 'assets/quest-living/klara/offer.webp',
         quiet: 'assets/quest-living/klara/quiet.webp',
-        tag: 'assets/quest-living/klara/tag.webp',
-        linen: 'assets/quest-living/klara/linen.webp',
         tea: 'assets/quest-living/klara/tea.webp',
         desk: 'assets/quest-living/klara/desk.webp',
         packet: 'assets/quest-living/klara/packet.webp',
@@ -65,26 +63,26 @@
             ['Можна ще раз побачити той витяг?', 'offer']
         ]]
     };
-    // The same request is read aloud, signed on the desk and filed in the journal.
+    // Klara gives each request in person. The journal keeps the details.
     const orders = {
         k1: {
-            shot: 'tag', title: 'Комплект для поста',
-            lead: 'Можна тебе попросити? У 406-й чекають на перев’язку. Я сама сходила б по комплект, але не можу залишити пост.',
-            inspect: 'Покажи мені заявку.',
-            offer: 'Бачиш номер партії? Учора нам принесли схожий ящик. Добре, що помітили вчасно.',
+            accept: 'Добре, принесу бирку.', title: 'Комплект для поста',
+            lead: 'Можна тебе на хвилинку? У 406-й чекають на перев’язку, а я не можу відійти від поста.',
+            ask: 'Чим я можу допомогти?',
+            offer: 'Потрібен перев’язувальний комплект із партії Б-17. Учора нам ледь не видали чужий.',
             task: 'Перевір у процедурній маркування, партію й пломбу. Принеси мені бирку з потрібного контейнера.',
             active: 'Зніми лише бирку. Пломбу залиш цілою, її перевірить чергова.',
-            ready: 'Знайшовся наш комплект? Давай звіримо бирку із заявкою.',
+            ready: 'Знайшовся наш комплект? Дай гляну, яка там партія.',
             complete: 'Б-17. Усе сходиться. Дякую, тепер у 406-й зроблять перев’язку.',
             receive: 'Передати бирку', proof: 'Бирка з контейнера', place: 'Процедурна',
             record: 'Комплект перевірили. Пост отримав бирку.'
         },
         k2: {
-            shot: 'linen', title: 'Чиста постіль для 406-ї',
-            lead: 'Після перев’язки треба перестелити ліжко. Людина з ночі на ногах, а вільних рук у мене досі немає.',
-            inspect: 'Яку постіль узяти?',
-            offer: 'Ось такий комплект. Там усе лежить на одній полиці. Перевір і розмір, і позначку на пакунках.',
-            task: 'Візьми простирадло й наволочку в білизняній. Застели ліжко в 406-й і поверни мені квитанцію.',
+            accept: 'Я перестелю ліжко.', title: 'Чиста постіль для 406-ї',
+            lead: 'Ще одне прохання. У 406-й після перев’язки треба перестелити ліжко. Допоможеш?',
+            ask: 'Що потрібно принести?',
+            offer: 'На полиці все впереміш. Звір розміри на пакунках, щоб не ходити двічі.',
+            task: 'Візьми в білизняній простирадло й наволочку. Застели ліжко в 406-й і принеси мені квитанцію.',
             active: 'У 406-й з вікна тягне. Якщо самотужки не впораєшся, поклич мене.',
             ready: 'Як там із постіллю? Дай квитанцію, я відмічу заміну.',
             complete: 'Дякую. У 406-й нарешті можна відпочити.',
@@ -92,10 +90,10 @@
             record: 'Постіль у 406-й змінили. Квитанцію підшито.'
         },
         k3: {
-            shot: 'reading', title: 'Справа № 46',
+            accept: 'Я звірю записи.', title: 'Справа № 46',
             lead: 'Пам’ятаєш той комплект? У журналі біля нього стоїть моє ім’я. А я сьогодні нікого не перев’язувала.',
-            inspect: 'Дай глянути на запис.',
-            offer: 'Ця копія піде в історію хвороби. Боюся, її підшиють до чужої картки.',
+            ask: 'Як це перевірити?',
+            offer: 'Боюся, запис про перев’язку потрапить до чужої картки. Допоможеш мені розібратися?',
             task: 'У процедурній звір направлення, лист процедури й копію в журналі. Принеси аркуш звірки.',
             active: 'Запиши тільки те, що вдалося прочитати. За решту спитаю на перезмінці.',
             ready: 'Скажи, ти теж бачиш там моє ім’я?',
@@ -137,11 +135,11 @@
         const options = actions.slice().sort((a,b) => rank(a) - rank(b));
         const [verb, id] = (options[0]?.id || '').split(':');
         const entry = orders[id];
-        if (verb === 'job') return {pose:'listen', line:'Щось трапилося? Давай розберемося разом.', options};
+        if (verb === 'job') return {pose:'quiet', line:'Щось трапилося? Давай розберемося разом.', options};
         if (story.finished) return {pose:'tea', line:'Журнал я вже закрила. Сідай біля лампи, чай ще гарячий.', options};
         if (verb === 'accept') return {pose:'quiet', line:entry.lead, options};
-        if (verb === 'claim') return {pose:'listen', line:'Бачу, ти з паперами. Що там у нас?', options};
-        return {pose:'listen', line:'Добре, що ти зайшов. Як справи? Показати тобі записи ще раз?', options};
+        if (verb === 'claim') return {pose:'quiet', line:'Бачу, ти з паперами. Що там у нас?', options};
+        return {pose:'quiet', line:'Добре, що ти зайшов. Як справи? Нагадати, про що ми домовлялися?', options};
     }
 
     function node(tag, css, label) {
@@ -384,7 +382,7 @@
                 for (const [label, next] of replies) choice(label, next);
                 if (jobs) {
                     for (const {id, label} of offer.options) {
-                        const response = id.startsWith('accept:') ? orders[id.slice(7)].inspect : topics[id] || label;
+                        const response = id.startsWith('accept:') ? orders[id.slice(7)].ask : topics[id] || label;
                         const topic = control('kl-answer', response, () => {
                             dialog.close();
                             onAction(id);

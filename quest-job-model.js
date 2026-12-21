@@ -660,7 +660,7 @@ function route(s,id){
   return{room:'ward406',mode:'patient',action:'job:deliver',text};
  }
  if(j.variant===1&&w.shortageNoted&&!w.reserveGranted)return{room:'nurse',mode:'patient',action:'job:linenReserve',text:'Уточните у Клары замену отсутствующей наволочки по физическому размеру.'};
- const text=j.variant!==1?'Зберіть у білизняній чисті речі за заявкою.':w.reserveGranted?'Заберите разрешённую наволочку из резерва и соберите комплект в бельевой.':'Перевірте обидві речі в білизняній. Якщо бракує потрібної наволочки, зафіксуйте нестачу.';
+ const text=j.variant!==1?'У білизняній підбери простирадло й наволочку для 406-ї.':w.reserveGranted?'Заберите разрешённую наволочку из резерва и соберите комплект в бельевой.':'Перевірте обидві речі в білизняній. Якщо бракує потрібної наволочки, зафіксуйте нестачу.';
  return{room:'linen',mode:'patient',action:'job:linen',text};
 }
 return Object.freeze({ids,owner,brief,supportsRevision,validRecord,serviceReady,callEquipment,orderServiceRecords,make,restore,board,operate,observation,captureObservation,description,callResult,kitResult,route});

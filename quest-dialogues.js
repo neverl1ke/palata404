@@ -192,7 +192,7 @@
         const {story, payout, method} = outcome;
         const complete = phase === 'complete';
         const end = complete && story.finished;
-        const image = end ? 'tea' : complete ? 'listen' : phase === 'ready' ? 'quiet' : request.shot;
+        const image = end ? 'tea' : 'quiet';
         dialog.dataset.giver = 'nurse';
         dialog.style.setProperty('--kl-portrait', 'url("' + art[image] + '")');
         const paper = element('article', 'kl-shift');
@@ -205,58 +205,50 @@
         if (end) speech += ' Я заварила чай. Посидиш зі мною?';
         const line = element('p', 'quest-dialogue-line', speech);
         line.id = 'kl-request';
-        const slip = element('section', 'kl-slip');
-        const label = element('div', 'kl-folio');
         const number = story.ids.indexOf(id) + 1;
-        label.append(element('span', '', 'Зміна Клари   /   ' + number + ' з ' + story.total));
         const state = {offer:'Прохання', active:'Прийнято', ready:'До здачі', complete:'Виконано'};
-        label.append(element('b', 'kl-mark', end ? 'Зміну закрито' : state[phase]));
-        const heading = element('h2', '', request.title);
+        const heading = element('h2', 'kl-subject');
+        heading.append(element('span', '', (end ? 'Зміну закрито' : state[phase]) + ' ' + number + '/' + story.total),
+            document.createTextNode(request.title));
         heading.id = 'quest-dialogue-title';
         heading.tabIndex = -1;
         const text = {
             offer: request.task,
             active: stage?.text || request.task,
-            ready: request.proof + '. Передай Кларі, щоб закрити доручення й отримати нагороду.',
+            ready: request.proof + ' у тебе. Після передачі отримаєш нагороду.',
             complete: request.record
         };
         const preview = element('p', phase === 'offer' ? 'quest-order-preview' : 'quest-dialogue-guidance', text[phase]);
         preview.id = 'quest-offer-' + id;
         const payment = rewardLine(payout, complete);
         payment.id = 'kl-pay';
-        slip.append(label, heading, preview, payment);
-        const footer = element('footer', 'kl-responses');
+        const footer = element('footer', 'kl-answers');
         const error = element('p', 'quest-dialogue-error');
         error.setAttribute('role', 'alert');
         error.hidden = true;
         if (phase === 'offer' || phase === 'ready') {
-            const primary = control(phase === 'offer' ? 'Взяти доручення' : request.receive, () => confirm(conversation, primary, error));
+            const primary = control(phase === 'offer' ? request.accept : request.receive, () => confirm(conversation, primary, error));
             primary.dataset.dialogueConfirm = phase;
             primary.setAttribute('aria-describedby', [line.id, preview.id, payment.id].join(' '));
-            primary.className = 'quest-dialogue-primary';
+            primary.className = 'kl-answer';
             footer.append(primary);
         } else {
             const follow = end ? onJournal : complete ? onNext : onPlan;
             if (follow) {
                 const label = end ? 'Журнал зміни' : complete ? (story.next ? 'Що далі?' : 'Інші справи') : 'Показати на плані';
                 const go = control(label, () => { close('continue'); follow(); });
-                go.className = 'quest-dialogue-primary';
+                go.className = 'kl-answer';
                 go.dataset.klaraContinue = phase;
                 footer.append(go);
             }
         }
         const cancel = control(end ? 'Дякую за чай' : complete ? 'Зайду пізніше' : phase === 'active' ? 'До медпункту' : 'Іншим разом',
             () => close(complete ? 'done' : 'defer'));
+        cancel.className = 'kl-answer';
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);
-        paper.append(speaker, line, slip, error, footer);
+        paper.append(speaker, line, preview, heading, payment, error, footer);
         showFrame({paper, heading});
-        if (image === 'tag') {
-            const note = element('div', 'kl-tag-note');
-            note.setAttribute('aria-hidden', 'true');
-            note.append(element('span', '', 'Палата 406'), element('span', '', 'Перев’язка'), element('b', '', 'Б-17'));
-            dialog.append(note);
-        }
     }
 
     function render(conversation) {

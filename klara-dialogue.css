@@ -111,8 +111,8 @@
     text-wrap: pretty;
     color: #fff3df;
 }
-#klara-dialogue .kl-answers { background: linear-gradient(#daa86685,#daa86600) top left/1px 100% no-repeat; }
-#klara-dialogue .kl-answer {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answers { background: linear-gradient(#daa86685,#daa86600) top left/1px 100% no-repeat; }
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer {
     display: block;
     position: relative;
     width: 100%;
@@ -124,7 +124,7 @@
     font-size: 1.85vw !important;
     border-top: 1px solid #deb07138;
 }
-#klara-dialogue .kl-answer::before {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer::before {
     content: "";
     position: absolute;
     width: .52vw;
@@ -134,11 +134,11 @@
     border: 1px solid var(--accent);
     transform: rotate(45deg);
 }
-#klara-dialogue .kl-answer:is(:hover,:focus-visible) {
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer:is(:hover,:focus-visible) {
     background: linear-gradient(90deg, #c68c4247,transparent);
     color: #fff9ed;
 }
-#klara-dialogue .kl-answer:is(:hover,:focus-visible)::before { background: var(--accent); }
+:is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer:is(:hover,:focus-visible)::before { background: var(--accent); }
 #klara-dialogue .kl-take {
     position: absolute;
     inset: 65% 27% 3% 42%;
@@ -373,7 +373,7 @@
     min-height: max(7.8vh, 40px * var(--touch));
 }
 #klara-dialogue .kl-after:hover { background: #4d2c14; }
-html[data-touch-ui=true] #klara-dialogue .kl-answer { font-size: 2.36vw !important; }
+html[data-touch-ui=true] :is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer { font-size: 2.36vw !important; }
 html[data-touch-ui=true] #klara-dialogue .kl-line { font-size: 2.68vw !important; margin-bottom: 3.6vh; }
 html[data-touch-ui=true] #klara-dialogue .kl-talk { left: 3.6%; width: 42%; }
 html[data-touch-ui=true] :is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-name { font-size: 3.45vw !important; }
@@ -428,15 +428,16 @@ html[data-touch-ui=true] #klara-dialogue .kl-typing .kl-after {
     background: #321e10;
 }
 #klara-dialogue .kl-typing .kl-clause p { visibility: hidden; }
-#klara-dialogue .kl-line, #klara-dialogue .kl-answer { overflow-wrap: anywhere; }
+#klara-dialogue .kl-line, :is(#klara-dialogue,#quest-staff-dialogue .kl-shift) .kl-answer { overflow-wrap: anywhere; }
 html[data-touch-ui=true] #klara-dialogue .kl-closer { transform: translate(-50%,-86%) scale(1.35); }
 @media (prefers-reduced-motion: reduce) {
     #klara-dialogue .kl-order { transition: none; }
 }
 
-/* The player stays seated opposite Klara throughout the hand-off. */
+/* The player stays seated opposite Klara as she makes her requests. */
 #quest-staff-dialogue[data-giver=nurse] {
     --touch: var(--touch-ui-scale, 1);
+    --accent: #f1c184;
     width: 100vw;
     height: 100dvh;
     max-height: none;
@@ -464,67 +465,47 @@ html[data-touch-ui=true] #klara-dialogue .kl-closer { transform: translate(-50%,
     animation: kl-in .18s ease-out;
 }
 #quest-staff-dialogue .kl-shift .quest-dialogue-line {
-    margin: 1.35vh 0 4vh;
+    margin: 1.5vh 0 1.8vh;
     color: #fff2df;
     text-shadow: 0 .1em .25em #0e0602;
     font: 2.14vw/1.26 Georgia,serif !important;
     text-wrap: pretty;
 }
-.kl-shift .kl-slip {
-    position: relative;
-    transform: rotate(-.65deg);
-    background: url('assets/quest-living/klara/stock.webp') center/100% 100% no-repeat;
-    filter: drop-shadow(0 6px 7px #09040177);
-    padding: 2.55vh 2.3vw 2.9vh 3.7vw;
-    color: #321f15;
-    text-shadow: none;
-}
-.kl-shift .kl-slip::before {
-    content: "";
-    position: absolute;
-    width: .89vw;
-    height: 5.4vh;
-    border-radius: 1vw;
-    border: .19vw solid #b99860;
-    box-shadow: inset 1px 0 #513920,1px 2px 2px #41290dae;
-    left: 3.5%;
-    top: -.72vh;
-    transform: rotate(8deg);
-}
-.kl-shift .kl-folio {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font: bold 1.26vw/1.2 'Courier New',monospace !important;
-    color: #644427;
-    text-transform: uppercase;
-    letter-spacing: .03em;
-}
-.kl-shift .kl-mark {
-    transform: rotate(3deg);
-    border: .18em double;
-    color: #853327;
-    padding: .14em .45em;
-    font-size: .94em;
-    letter-spacing: .06em;
-}
-#quest-staff-dialogue:is([data-phase=complete],[data-phase=active]) .kl-mark { color: #3a593b; }
-.kl-shift #quest-dialogue-title {
-    margin: .4vh 0 1.15vh;
-    font: bold 2.22vw/1.1 Georgia,serif !important;
-    color: #301b0f;
-    outline: none;
-}
-#quest-staff-dialogue .kl-slip :is(.quest-order-preview,.quest-dialogue-guidance) {
+
+/* The words and the player's answers share the framing of the first conversation.
+   The paper copy remains in the journal. */
+#quest-staff-dialogue .kl-shift :is(.quest-order-preview,.quest-dialogue-guidance) {
     margin: 0;
     padding: 0;
-    font: 1.7vw/1.26 Georgia,serif !important;
-    background: linear-gradient(transparent, #f7e5c9bc 22%, #f7e5c9bc 78%, transparent);
-    color: #312218;
-    border: none;
+    background: none;
+    border: 0;
+    font: 1.8vw/1.25 Georgia,serif !important;
+    color: #f4ddb8;
+    text-shadow: 0 1px 4px #180c05;
     text-wrap: pretty;
 }
-:is(.kl-slip,#tasks-modal .quest-journal-order) .quest-dialogue-payout {
+#quest-staff-dialogue .kl-shift .quest-order-preview {
+    font-size: 2.14vw !important;
+    color: #fff2df;
+}
+#quest-staff-dialogue .kl-subject {
+    display: flex;
+    align-items: baseline;
+    gap: 1vw;
+    margin: 3vh 0 0;
+    padding-top: 1.65vh;
+    border-top: 1px solid #c798566b;
+    color: #f2d29c;
+    font: bold 1.6vw/1.25 Georgia,serif !important;
+    outline: none;
+}
+#quest-staff-dialogue .kl-subject span {
+    font: bold 1.24vw/1.2 'Courier New',monospace !important;
+    text-transform: uppercase;
+    color: #deb885;
+    letter-spacing: .04em;
+}
+:is(.kl-shift,#tasks-modal .quest-journal-order) .quest-dialogue-payout {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -559,55 +540,49 @@ html[data-touch-ui=true] #klara-dialogue .kl-closer { transform: translate(-50%,
 .quest-dialogue-payout .kl-exp::before { background-image: url('assets/icons/star.svg'); }
 .quest-dialogue-payout .kl-silver::before { background-image: url('assets/icons/coin.svg'); }
 .quest-dialogue-payout .kl-kit::before { background-image: url('assets/icons/medkit.svg'); }
-#quest-staff-dialogue .kl-responses {
-    display: flex;
-    gap: 1.16vw;
-    margin-top: 3vh;
-    align-items: center;
+#quest-staff-dialogue .kl-shift .quest-dialogue-payout {
+    color: #fff1ce;
+    border: 0;
+    margin: 1.2vh 0 3.4vh;
+    padding: 0;
 }
-#quest-staff-dialogue .kl-responses button {
-    flex: 1;
-    white-space: nowrap;
-    padding: 1.5vh 1vw;
-    min-height: max(9vh,42px * var(--touch));
+#quest-staff-dialogue .quest-dialogue-payout small { color: #deb885; }
+#quest-staff-dialogue .kl-shift button.kl-answer {
+    border-image: none !important;
+    border-width: 1px 0 0;
+    box-shadow: none;
+    background: transparent !important;
+    font: normal 1.85vw/1.24 Georgia,serif !important;
+    color: #f2dbb5 !important;
+    text-shadow: 0 1px 3px #180c05;
     border-radius: 0;
-    font: 1.8vw/1.2 Georgia,serif !important;
 }
-#quest-staff-dialogue .kl-responses button:hover { filter: brightness(1.16); }
-#quest-staff-dialogue .kl-responses button:focus-visible { outline: 2px solid #ffd88a; }
+#quest-staff-dialogue .kl-shift button.kl-answer:first-child {
+    color: #fff4dc !important;
+    background: linear-gradient(90deg, #97642a42, transparent) !important;
+}
+#quest-staff-dialogue .kl-shift button.kl-answer:is(:hover,:focus-visible) {
+    background: linear-gradient(90deg, #c68c4266, transparent) !important;
+    color: #fff9ed !important;
+}
+#quest-staff-dialogue .kl-answer:focus-visible { outline: 2px solid #ffd88a; outline-offset: -2px; }
 #quest-staff-dialogue .kl-shift .quest-dialogue-error { background: #efd5a6; font-size: 1.55vw; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-shift { width: 51%; left: 1%; padding-inline: .8vw; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift { width: 50%; left: 2.8%; padding-inline: .8vw; }
 html[data-touch-ui=true] #quest-staff-dialogue .kl-shift .kl-name { font-size: 3vw !important; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-shift .quest-dialogue-line { margin: 1vh 0 2.25vh; font-size: 2.43vw !important; }
-html[data-touch-ui=true] .kl-shift .kl-slip { padding: 2vh 2.15vw 2.4vh 3.8vw; transform: none; }
-html[data-touch-ui=true] .kl-shift .kl-folio { font-size: 1.84vw !important; }
-html[data-touch-ui=true] .kl-shift #quest-dialogue-title { font-size: 2.85vw !important; margin-bottom: .82vh; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-slip :is(.quest-order-preview,.quest-dialogue-guidance) { font-size: 2.32vw !important; line-height: 1.18 !important; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-slip .quest-dialogue-payout { font-size: 2.22vw !important; column-gap: .65em; margin-top: 1vh; padding-top: 1vh; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-slip .quest-dialogue-payout small { flex-basis: 100%; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-responses { margin-top: 1.5vh; }
-html[data-touch-ui=true] #quest-staff-dialogue .kl-responses button { font-size: 2.26vw !important; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift .quest-dialogue-line { margin: 1vh 0; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift :is(.quest-dialogue-line,.quest-order-preview,.quest-dialogue-guidance) {
+    font-size: 2.46vw !important;
+    line-height: 1.2 !important;
+}
+html[data-touch-ui=true] #quest-staff-dialogue .kl-subject { margin-top: 2vh; padding-top: 1.2vh; font-size: 2.27vw !important; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-subject span { font-size: 1.87vw !important; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift .quest-dialogue-payout {
+    font-size: 2.15vw !important;
+    margin: 1vh 0 2vh;
+    column-gap: .65em;
+}
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift .quest-dialogue-payout small { flex-basis: 100%; }
+html[data-touch-ui=true] #quest-staff-dialogue .kl-shift button.kl-answer { font-size: 2.41vw !important; }
 @media (prefers-reduced-motion: reduce) {
     #quest-staff-dialogue .kl-shift { animation: none; }
-}
-#quest-staff-dialogue .kl-tag-note {
-    position: absolute;
-    left: 76.8%;
-    top: 51%;
-    width: 10.2%;
-    transform: rotate(6.5deg) skewX(-3deg);
-    transform-origin: top left;
-    text-align: center;
-    color: #313248;
-    mix-blend-mode: multiply;
-    pointer-events: none;
-}
-#quest-staff-dialogue .kl-tag-note > * {
-    display: block;
-    font: 1.74vw/5.2vh 'Palata Hand', cursive !important;
-}
-#quest-staff-dialogue .kl-tag-note b {
-    font-size: 2.3vw !important;
-    text-decoration: underline;
-    text-underline-offset: .09em;
 }
