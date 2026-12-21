@@ -1284,7 +1284,7 @@ function updateTrailInvite(){
  if(!hud)return;
  const destination=trailDestination();
  trailInvite.hidden=!destination;
- hud.dataset.firstTrail=String(destination==='A'&&state.mode==='patient');
+ hud.dataset.firstTrail=String(Boolean(destination));
  hud.dataset.switchClue=String(!destination&&state.room==='ward404'&&state.mode==='patient'&&!floor09Active()
   &&state.flags.doorKnown&&state.flags.reserveKnown&&!state.flags.unlockB&&!isBattleActive&&!state.bookmarkedJob);
  if(!destination)return;

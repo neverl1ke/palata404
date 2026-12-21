@@ -169,16 +169,26 @@
     transform: perspective(16cqw) rotateX(18deg) skewX(-1.8deg);
 }
 /* In-room labels and the trail invitation use the same taped paper. */
-.room-action-label,
-.hospital-hud .room-trail-invite {
+.room-action-label {
     border: 0;
     border-radius: 2px 2px 6px 2px;
     background: #e4cfab url('assets/ui/boss-dossiers/case-sheet.webp') center / max(100%, 13cqw) auto;
     color: #432b19;
     box-shadow: .08cqw .21cqw .32cqw #2d1a10a6;
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    padding: .38em .7em .35em;
+    white-space: nowrap;
+    font-size: .98cqw;
+    line-height: 1.1;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(.22cqw) rotate(-3deg);
+    transition: opacity .18s ease-out, transform .22s ease-out;
 }
-.room-action-label::before,
-.room-trail-invite::before {
+.room-action-label::before {
     content: '';
     position: absolute;
     top: -.14cqw;
@@ -188,19 +198,6 @@
     background: #c6a874ba;
     transform: rotate(8deg);
     pointer-events: none;
-}
-.room-action-label {
-    position: absolute;
-    left: 50%;
-    translate: -50% 0;
-    padding: .38em .7em .35em;
-    white-space: nowrap;
-    font-size: .98cqw;
-    line-height: 1.1;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(.22cqw) rotate(-3deg);
-    transition: opacity .18s ease-out, transform .22s ease-out;
 }
 .room-tasks-action > .room-action-label {bottom: 105%}
 /* Pin to the leaves below the HUD, and beside the switch clear of the sleeve. */
@@ -217,10 +214,13 @@ html[data-touch-ui=true] .room-trip-switch > .room-action-label,
     top: calc(100% + 2cqw);
     translate: none;
 }
-button:is(:hover,:focus-visible) > .room-action-label,
-.hospital-hud[data-switch-clue=true] .room-trip-switch > .room-action-label {
-    opacity: 1;
-    transform: rotate(-3deg);
+/* Touch browsers may keep :hover after a tap. Only show notes on hover devices. */
+@media (hover: hover) {
+    button:enabled:hover > .room-action-label {
+        visibility: visible;
+        opacity: 1;
+        transform: rotate(-3deg);
+    }
 }
 html[data-touch-ui=true] .room-action-label {
     font-size: max(.98cqw, calc(11px * var(--touch-ui-scale)));

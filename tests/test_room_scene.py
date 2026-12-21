@@ -250,14 +250,19 @@ class RoomSceneTests(unittest.TestCase):
         self.page.emulate_media(reduced_motion='reduce')
         self.assertAlmostEqual(float(corridor.evaluate('e=>getComputedStyle(e).getPropertyValue("--corridor-light")')),1)
 
-    def test_ward_actions_share_the_task_note_and_keep_their_click_targets(self):
+    def test_ward_notes_only_appear_over_their_targets(self):
         self.page.emulate_media(reduced_motion='reduce')
-        for action in ['tasks-action', 'cabinet-action', 'door-action', 'trip-switch']:
+        self.page.mouse.move(700, 730)
+        self.page.keyboard.press('Tab')
+        for action in ['tasks-action', 'cabinet-action', 'door-action', 'trip-switch', 'trail-invite']:
             with self.subTest(action=action):
                 button = self.page.locator('.room-' + action)
+                note = button.locator('.room-action-label')
+                button.focus()
+                self.assertTrue(note.is_hidden())
                 button.hover()
                 self.assertFalse(button.get_attribute('title'))
-                note = button.locator('.room-action-label')
+                self.assertEqual(self.page.locator('.room-action-label:visible').count(), 1)
                 self.assertTrue(note.evaluate('''el => {
                     const style = getComputedStyle(el);
                     const box = el.getBoundingClientRect();
@@ -269,7 +274,7 @@ class RoomSceneTests(unittest.TestCase):
                             target.x + target.width / 2, target.y + target.height / 2));
                 }'''))
                 self.page.mouse.move(700, 730)
-                self.assertEqual(note.evaluate('el=>getComputedStyle(el).opacity'), '0')
+                self.assertTrue(note.is_hidden())
 
     def test_circle_hover_and_all_task_links_use_the_same_read_only_dialog(self):
         self.freeze()
