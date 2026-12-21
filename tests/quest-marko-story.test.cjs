@@ -3,22 +3,38 @@ const assert = require('node:assert/strict');
 const E = require('../quest-engine.js');
 const reload = s => E.restore(JSON.parse(JSON.stringify(s)));
 const meet = (s, step) => E.apply(s, {type:'marko',step});
+const write = (s, step, ids) => E.apply(s, {type:'markoWord',step,ids});
 const shift = {version:6, room:'B', jobs:{k1:{count:1}, k2:{count:1}, k3:{count:1}}};
 
 test('An old completed shift opens the corridor encounter without requiring tea or adding a reward', () => {
     let s = reload(shift);
     assert.equal(s.klaraTea, false);
-    for (const [room, step] of [
+    for (const [room, step, issue] of [
         ['B','arrival'], ['nurse','warning'], ['ward406','first'], ['nurse','space'],
-        ['B','paper'], ['ward406','carrying'], ['ward406','friends'], ['B','bench'],
-        ['nurse','issue'], ['ward406','missing'], ['nurse','asking']
+        ['B','paper'], ['ward406','delivery'], ['nurse','pause'], ['ward406','carrying'],
+        ['ward406','puzzle1',1], ['ward406','friends'], ['B','bench'], ['B','seat'], ['B','signal'],
+        ['nurse','issue'], ['ward406','second'], ['ward406','puzzle2',2], ['ward406','reply'],
+        ['B','walk'], ['ward406','trust'], ['B','tomorrow'], ['ward406','missing'], ['nurse','asking']
     ]) {
-        assert.equal(E.markoStage(s).step, step);
+        const stage = E.markoStage(s);
+        assert.equal(stage.step, step);
+        assert.equal(stage.room, room);
+        assert.equal(stage.issue, issue);
         if (room !== s.room) assert.ok(E.apply(s, {type:'move',room}).ok);
         const before = structuredClone(s);
+        assert.equal(Object.hasOwn(s,'markoWords'), false);
+        if (issue) {
+            for (const ids of [[3],[3,1],[2,1,3],[1,2,3,4]]) {
+                assert.equal(meet(s, step).ok, false);
+                assert.deepEqual(write(s, step, ids), {ok:true,message:''});
+                assert.ok(E.supportsSave(s));
+                s = reload(s);
+                assert.deepEqual(s, {...before,markoWords:ids});
+            }
+        }
         assert.deepEqual(meet(s, step), {ok:true,message:''});
         assert.equal(meet(s, step).ok, false);
-        assert.deepEqual(s, {...before,marko:E.markoStage(before).next});
+        assert.deepEqual(s, {...before,marko:stage.next});
         assert.ok(E.supportsSave(s));
         s = reload(s);
     }
@@ -26,6 +42,51 @@ test('An old completed shift opens the corridor encounter without requiring tea 
     assert.equal(E.markoStage(s).room, null);
     assert.equal(meet(s,'gone').ok, false);
     assert.equal(meet(s,'arrival').ok, false);
+});
+
+test('Previous saves resume at their named meeting, including the empty ward', () => {
+    for (const step of ['arrival','warning','first','space','paper','carrying','friends',
+        'bench','issue','missing','asking','gone']) {
+        const s = reload({...shift,marko:step,markoWords:[1,2,3,4]});
+        assert.equal(E.markoStage(s).step, step);
+        assert.equal(Object.hasOwn(s,'markoWords'), false);
+        assert.equal(write(s, step, [1]).ok, false);
+    }
+});
+
+test('Word events cannot skip, replace, repeat or cross issues, locations or game modes', () => {
+    const s = reload({...shift,room:'ward406',marko:'puzzle2',markoWords:[1,3]});
+    const before = structuredClone(s);
+    for (const ids of [null,1,'123',[],[1],[1,3],[3,1],[1,2,4],[1,2,3,4],[1,3,3],
+        [1,3,'2'],[1,3,1.5],[1,3,0],[1,3,5],[1,3,,]]) {
+        assert.equal(write(s, 'puzzle2', ids).ok, false);
+        assert.deepEqual(s, before);
+    }
+    assert.equal(write(s,'puzzle1',[1,3,2]).ok, false);
+    for (const patch of [{room:'B'}, {mode:'trip'}, {battle:'doctor'}, {floor09:{active:true}}, {jobs:{}}]) {
+        const other = {...s,...patch};
+        assert.equal(write(other,'puzzle2',[1,3,2]).ok, false);
+        assert.deepEqual(other, {...before,...patch});
+    }
+    const trip = reload({...s,room:'ward404',mode:'trip'});
+    assert.equal(E.markoStage(trip),null);
+    const resumed = reload({...trip,room:'ward406',mode:'patient'});
+    assert.deepEqual(resumed.markoWords, [1,3]);
+    const answers = [1,3,2];
+    assert.ok(write(resumed, 'puzzle2', answers).ok);
+    answers.push(4);
+    assert.equal(meet(resumed, 'puzzle2').ok, false);
+    assert.deepEqual(resumed.markoWords,[1,3,2]);
+});
+
+test('Malformed crossword data cannot finish a puzzle or break the rest of a save', () => {
+    for (const markoWords of [false, '1234', {length:4}, [1,2,3,3], [1,2,3,0], [1,2,3,'4'], [1,2,3,4,5]]) {
+        const s=reload({...shift,room:'ward406',marko:'puzzle1',markoWords});
+        assert.equal(s.marko,'puzzle1');
+        assert.equal(Object.hasOwn(s,'markoWords'),false);
+        assert.equal(meet(s,'puzzle1').ok,false);
+        assert.equal(write(s,'puzzle1',[4]).ok,true);
+    }
 });
 
 test('Room, mode, outstanding work, stale replies and active fights guard every meeting', () => {

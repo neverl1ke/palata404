@@ -35,22 +35,37 @@
     }
 }
 #quest-location-screen [data-marko=arrival] {
-    & .mk-man { height:66%; left:55%; bottom:14%; filter:brightness(.8) drop-shadow(.4vw .2vw .26vw #1309047a); }
+    & .mk-man { left:51%; filter:brightness(.91) drop-shadow(.4vw .2vw .26vw #1309047a); }
     & .mk-nurse {
         left:58%; bottom:8%; height:74%; aspect-ratio:400/887;
         background:url(assets/quest-scenes/rounds/klara-ward.webp) 102% center / 443.5% 100% no-repeat;
         filter:brightness(.86) saturate(.84) drop-shadow(.4vw .3vw .35vw #150d09a6);
     }
-    & .mk-target { left:60%; top:20%; width:15%; height:63%; }
+    & .mk-target { left:45%; top:20%; width:30%; height:63%; }
 }
-#quest-location-screen [data-marko=bench] {
-    & .mk-sitting { height:47%; left:15%; bottom:20%; transform:scaleX(-1); }
-    & .mk-target { top:32%; left:16%; width:20%; height:49%; }
+#quest-location-screen [data-scene-room=B].mode-patient {
+    &::before {
+        content:"ПАЛАТА 406"; position:absolute; pointer-events:none; z-index:2;
+        left:18.4%; top:32.8%; width:16.7%; height:11.2%;
+        display:grid; place-items:center; color:#56351c; opacity:.88;
+        font:700 1.74vw/1.1 'Courier New',monospace; letter-spacing:.04em;
+    }
+    & .scene-live-mark { top:17%; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
+    & .mk-man { height:67%; bottom:11%; }
+    &:not([data-marko=arrival]) .mk-man { left:47%; }
+    & .mk-sitting { height:48%; left:19%; bottom:12%; }
+    & .mk-paper { top:65%; left:20%; width:12%; transform:rotate(4deg) skew(-17deg) scaleY(.51); }
+    & .mk-target[data-marko-target=signal] { top:38%; left:18%; width:20%; height:49%; }
+    & .mk-target:is([data-marko-target=bench],[data-marko-target=walk]) { top:23%; left:40%; width:16%; }
+    & .mk-target:is([data-marko-target=paper],[data-marko-target=tomorrow],[data-marko-target=seat]) {
+        top:60%; left:17%; width:18%; height:21%;
+        &::after { right:50%; top:26%; }
+    }
 }
-#quest-location-screen [data-marko=paper] {
-    & .mk-paper { top:61%; left:20%; width:10%; transform:rotate(2deg) skew(-17deg) scaleY(.53); }
-    & .mk-target { top:55%; left:16%; width:18%; height:22%; }
-    & .mk-target::after { right:50%; top:28%; }
+#quest-location-screen [data-marko=ward]:is([data-visit=delivery],[data-visit=pause],[data-visit=carrying]) {
+    & .mk-paper { top:54.6%; left:9.5%; width:6.5%; }
+    & .mk-target[data-marko-target=delivery] { left:3%; top:46%; width:20%; height:24%; }
+    & .mk-target[data-marko-target=delivery]::after { right:44%; top:25%; }
 }
 #quest-location-screen [data-marko]:has(.mk-man,.mk-sitting)::after {
     content:""; pointer-events:none; position:absolute; z-index:2;
@@ -59,10 +74,12 @@
 }
 #quest-location-screen [data-marko=arrival]:has(.mk-man)::after {
     top:78%; left:44%; width:38%; height:19%;
-    background:radial-gradient(ellipse 26% 22% at 27% 34%,#180d05da,transparent),
+    background:radial-gradient(ellipse 26% 22% at 18% 54%,#180d05da,transparent),
         radial-gradient(ellipse 32% 24% at 63% 66%,#180d05e0,transparent);
 }
-#quest-location-screen [data-marko=bench]:has(.mk-sitting)::after { top:75%; left:16%; width:18%; }
+#quest-location-screen [data-marko]:has(.mk-sitting)::after { top:82%; left:18%; width:20%; }
+#quest-location-screen :is([data-marko=bench],[data-marko=seat],[data-marko=walk])::after { top:84%; left:35%; }
+body:has(#marko-dialogue[open]:not([data-visit=arrival])) #quest-location-screen [data-marko]::after { visibility:hidden; }
 
 /* Keep the real ward or corridor in view through the dialogue. */
 body #marko-dialogue.kl-stage { background:none; }
@@ -73,33 +90,60 @@ body:has(#marko-dialogue[open]:not([data-visit=arrival])) #quest-location-screen
     background:linear-gradient(90deg,#150e08f5,#1c100bd4 35%,#180d0740 65%,#180e0942);
 }
 #marko-dialogue.kl-stage .kl-talk { width:40%; }
+#marko-dialogue.kl-stage[data-visit=arrival] .kl-scene {
+    background:linear-gradient(90deg,#150e08f5,#1c100bd6 32%,transparent 50%);
+}
+#marko-dialogue.kl-stage[data-visit=arrival] .kl-talk { width:36%; }
 #marko-dialogue .mk-portrait {
     position:absolute; top:3.5%; left:72%; transform:translateX(-50%);
     width:auto; max-width:none; pointer-events:none;
     filter:drop-shadow(-1vw .4vw 2vw #150b06a8);
 }
-#marko-dialogue .mk-tense { height:209%; }
-#marko-dialogue .mk-warm { height:115%; }
-#marko-dialogue[data-visit=missing] .kl-scene {
+#marko-dialogue .mk-base { height:209%; }
+#marko-dialogue .mk-friend { height:115%; }
+#marko-dialogue.kl-stage:is([data-visit=missing],[data-visit=delivery]) .kl-scene {
     background:linear-gradient(-90deg,#150e08f5,#1c100bdd 35%,transparent 68%);
 }
-#marko-dialogue[data-visit=missing] .kl-talk { left:auto; right:5%; }
+#marko-dialogue.kl-stage:is([data-visit=missing],[data-visit=delivery]) .kl-talk { left:auto; right:5%; }
 #marko-dialogue:not([data-visit=arrival]) .kl-talk .kl-name::before { display:none; }
-#marko-dialogue[data-beat=puzzle] .kl-scene { background:transparent; }
-#marko-dialogue:is([data-beat=signal],[data-beat=knock],[data-beat=fear]) .kl-scene {
-    background:linear-gradient(90deg,#120a06dc,transparent 60%),
-        url(assets/quest-living/marko/knock.webp) center / cover;
+#marko-dialogue:is([data-beat=puzzle1],[data-beat=puzzle2]) .kl-scene { background:transparent; }
+#marko-dialogue.kl-stage[data-visit=signal] .kl-scene {
+    background:linear-gradient(90deg,#120a06eb,#120a0690 35%,transparent 55%),
+        url(assets/quest-living/marko/knock.webp?v=2) center / cover;
 }
 #marko-dialogue .mk-time, #marko-dialogue .mk-rhythm {
     color:#e5ba85;
     font:2vw/1.4 Georgia,serif!important;
     margin:0 0 2.5vh;
 }
-#marko-dialogue .mk-rhythm { margin-top:-2vh; }
+#marko-dialogue .mk-panic { height:114%; left:73%; }
+#marko-dialogue.kl-stage[data-visit=signal] .kl-talk { width:33%; }
+#marko-dialogue .kl-scene.mk-by-window {
+    background:linear-gradient(90deg,#120a06d9,#120a0699 36%,transparent 52%),
+        url(assets/quest-living/marko/window.webp) center / cover;
+}
+#marko-dialogue.kl-stage[data-visit=walk] .kl-talk { width:35%; }
+#marko-dialogue .mk-point {
+    position:absolute; width:13%; height:21%; cursor:pointer; background:none;
+    border:0; padding:0; touch-action:manipulation;
+}
+#marko-dialogue .mk-point[data-marko-next=court] { left:55%; top:36%; }
+#marko-dialogue .mk-point[data-marko-next=flower] { left:44%; top:57%; }
+#marko-dialogue .mk-cup {
+    position:absolute; left:45%; top:50%; width:16%; height:28%; padding:0;
+    border:0; background:none; cursor:pointer; touch-action:manipulation;
+}
+#marko-dialogue :is(.mk-cup,.mk-point)::before {
+    content:"!"; position:absolute; left:50%; bottom:89%; transform:translateX(-50%);
+    font:900 4vw/1 Georgia,serif; color:#ffd462; text-shadow:0 2px 2px #2a1606,0 0 1vw #391701;
+}
+#marko-dialogue :is(.mk-cup,.mk-point):focus-visible { outline:2px dashed #ffe1a8; border-radius:30%; }
+#marko-dialogue .mk-rhythm { min-height:1.4em; margin-top:-2vh; }
 @media (prefers-reduced-motion:no-preference) {
+    #marko-dialogue :is(.mk-cup,.mk-point)::before { animation:mk-lift 1.6s ease-in-out infinite; }
+    @keyframes mk-lift { 50% { translate:0 -.55vw; } }
     #marko-dialogue .mk-rhythm i { animation:mk-tap .45s .12s backwards; }
-    #marko-dialogue .mk-rhythm i:nth-child(2) { animation-delay:.37s; }
-    #marko-dialogue .mk-rhythm i:nth-child(3) { animation-delay:1.14s; }
+
     @keyframes mk-tap {
         from { opacity:0; }
         20% { color:#fff5e2; text-shadow:0 0 8px #ffb961; }

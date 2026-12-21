@@ -19,19 +19,29 @@ function klaraStory(s){
  return {ids:klaraIds,completed:klaraIds.length-outstanding.length,total:klaraIds.length,active,
   next:active.length?null:outstanding[0]||null,finished:!active.length&&!outstanding.length};
 }
-// A separate optional story. Only the current beat is persisted, never the
-// contents of a dialogue, a nickname copy or a second per-room set of flags.
+// Keep the original step names as save points. Only the two newspaper
+// stages have an issue number and store the player's completed words.
 const markoRoute={
  arrival:['B','warning'], warning:['nurse','first'], first:['ward406','space'],
- space:['nurse','paper'], paper:['B','carrying'], carrying:['ward406','friends'],
- friends:['ward406','bench'], bench:['B','issue'], issue:['nurse','missing'],
+ space:['nurse','paper'], paper:['B','delivery'], delivery:['ward406','pause'],
+ pause:['nurse','carrying'], carrying:['ward406','puzzle1'], puzzle1:['ward406','friends',1],
+ friends:['ward406','bench'], bench:['B','seat'], seat:['B','signal'], signal:['B','issue'],
+ issue:['nurse','second'], second:['ward406','puzzle2'], puzzle2:['ward406','reply',2],
+ reply:['ward406','walk'], walk:['B','trust'], trust:['ward406','tomorrow'], tomorrow:['B','missing'],
  missing:['ward406','asking'], asking:['nurse','gone'], gone:[null,null]
 };
+const markoWordCount=4;
+function validMarkoWords(ids){
+ if(!Array.isArray(ids)||ids.length>markoWordCount)return false;
+ const unique=new Set(ids);
+ return unique.size===ids.length&&[...unique].every(id=>Number.isInteger(id)&&id>=1&&id<=markoWordCount);
+}
 function markoStage(s){
  if(s.mode!=='patient'||s.battle||s.floor09?.active||!klaraStory(s).finished)return null;
  const step=s.marko||'arrival';
- const [room,next]=markoRoute[step];
- return {step,room,next};
+ if(!Object.hasOwn(markoRoute,step))return null;
+ const [room,next,issue]=markoRoute[step];
+ return issue?{step,room,next,issue}:{step,room,next};
 }
 function klaraBlock(s,id){
  if(jobs[id]?.giver!=='nurse'||s.jobs[id]?.active||s.jobs[id]?.count)return null;
@@ -227,7 +237,12 @@ else if(raw.klara===undefined&&Object.entries(s.jobs).some(([id,j])=>jobs[id].gi
 // Prior hand-ins also establish a return to the post on older profiles.
 if(s.klara)s.klaraReturns=raw.klaraReturns===undefined?klaraStory(s).completed:integer(raw.klaraReturns);
 s.klaraTea=raw.klaraTea===true&&klaraStory(s).finished;
-if(typeof raw.marko==='string'&&Object.hasOwn(markoRoute,raw.marko)&&klaraStory(s).finished)s.marko=raw.marko;
+if(typeof raw.marko==='string'&&Object.hasOwn(markoRoute,raw.marko)&&klaraStory(s).finished){
+ s.marko=raw.marko;
+ // An unfinished newspaper survives leaving the ward and changing mode.
+ if(markoRoute[s.marko][2]&&validMarkoWords(raw.markoWords)&&raw.markoWords.length)
+  s.markoWords=raw.markoWords.slice();
+}
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
 }
@@ -330,10 +345,22 @@ function finishJobStep(s,step){
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
-if(event.type==='marko'){
+if(event.type==='marko'||event.type==='markoWord'){
  const stage=markoStage(s);
  if(!stage?.next||stage.room!==s.room||stage.step!==event.step)return fail('Ця зустріч зараз недоступна.');
- s.marko=stage.next;
+ const solved=s.markoWords??[];
+ if(event.type==='markoWord'){
+  const {ids}=event;
+  if(!stage.issue||!validMarkoWords(solved)||!validMarkoWords(ids)||
+     ids.length!==solved.length+1||!solved.every(id=>ids.includes(id)))
+   return fail('Це слово зараз не можна вписати.');
+  s.markoWords=ids.slice();
+ }else{
+  if(stage.issue&&(!validMarkoWords(solved)||solved.length!==markoWordCount))
+   return fail('Спершу допишіть кросворд.');
+  delete s.markoWords;
+  s.marko=stage.next;
+ }
  return {ok:true,message:''};
 }
 if(event.type==='klara'){

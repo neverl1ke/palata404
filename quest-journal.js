@@ -67,7 +67,7 @@ function mount(tasks){
   meetings.hidden=!(story&&state?.klara);
   tea.hidden=!(story?.finished&&state?.klaraTea);
   const entry=tasks.querySelector('.marko-journal');
-  const hint=story?.finished&&window.PalataMarko?.note(state.marko||'arrival');
+  const hint=story?.finished&&window.PalataMarko?.note(state.marko||'arrival',state.markoWords);
   entry.hidden=!hint;
   if(hint)entry.replaceChildren(element('h5','','Олівцем · 406'),element('span','',hint));
   signoff.hidden=!story?.finished;

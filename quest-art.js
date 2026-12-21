@@ -10,6 +10,7 @@ function resolve(room,mode,stairsOpen=false){
  if(room==='quartermaster')return {background:'assets/quest-living/quartermaster-trip-storeroom.webp?v=ca3a92ed06c4',paired:true};
  if(room==='procedure'&&mode==='patient')return{background:'assets/quest-scenes/rounds/procedure-cabinet.webp',paired:true};
  if(room==='linen')return{background:mode==='patient'?'assets/quest-scenes/rounds/linen-cabinet.webp':'assets/quest-scenes/linen.webp',paired:true};
+ if(room==='B'&&mode==='patient')return{background:'assets/quest-scenes/B-patient.webp',paired:true};
  if(room==='ward406')return{background:'assets/quest-world/ward406-'+(mode==='trip'?'trip':'patient')+'.webp',paired:true};
  if(room==='gym')return{background:'assets/rehabilitation/'+(mode==='trip'?'trip':'patient')+'.png',paired:true};
  if(Object.hasOwn(actors,room)){

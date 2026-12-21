@@ -784,7 +784,7 @@ function appendCallPlan(host){
 function markoGuide(){
  if(focusQuest||focusRoom||state.bookmarkedJob||!window.PalataMarko)return null;
  const stage=E.markoStage(state);
- return stage?.room?{room:stage.room,mode:'patient',text:window.PalataMarko.note(stage.step)}:null;
+ return stage?.room?{room:stage.room,mode:'patient',text:window.PalataMarko.note(stage.step,state.markoWords)}:null;
 }
 function earlyStoryGuide(){
  if(state.flags.unlockB||state.flags.exit||focusRoom||(focusQuest&&focusQuest!=='С1'))return null;
@@ -975,12 +975,13 @@ function selectRoomDoor(id){openRoom(id);}
 function isKlaraRoom(room=state.room){
  return room==='nurse'&&state.mode==='patient'&&!!window.PalataKlara;
 }
-function meetMarko(step){
+function meetMarko(step,ids){
  if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
- const before=state.marko;
- if(!E.apply(state,{type:'marko',step}).ok)return false;
+ const before=state.marko,words=state.markoWords;
+ if(!E.apply(state,ids?{type:'markoWord',step,ids}:{type:'marko',step}).ok)return false;
  if(save())return true;
  if(before)state.marko=before;else delete state.marko;
+ if(words)state.markoWords=words;else delete state.markoWords;
  return false;
 }
 function markoHere(room){
@@ -1240,7 +1241,7 @@ function roomActions(host){if(interaction){renderInteraction(host);return;}if(is
   host.append(issue);
  }
  if(state.room==='collector'){const p=document.createElement('p');p.textContent='Сборщик: 15 серебра и 1 таблетка в ваш профиль. Следующая выдача через '+Math.max(0,Math.ceil((state.collectorAt+60000-Date.now())/1000))+' с. Частота выдачи пока тестовая; запас за время отсутствия не накапливается.';host.append(p);}const continued=renderRoomContinuation(host);if(!host.children.length&&!continued&&markoHere(state.room)){
-  host.textContent=window.PalataMarko.note(E.markoStage(state).step);return;
+  host.textContent=window.PalataMarko.note(E.markoStage(state).step,state.markoWords);return;
  }
  if(!host.children.length&&!continued)host.textContent='Сейчас тут нет новых действий. Открытые записи и поручения доступны в журнале.';}
 // Choose the less obstructive side using actual rendered hit regions. The
@@ -1305,7 +1306,7 @@ const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
 if(!interaction&&markoHere(state.room)){
- window.PalataMarko.room(scene,state.room,E.markoStage(state).step,safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap());
+ window.PalataMarko.room(scene,state.room,E.markoStage(state).step,safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap(),state.markoWords);
 }
 // Required answers must not remain hidden after an interaction advances.
 if(interaction && info.querySelector('[data-choice],.scene-document-actions'))roomInfoCollapsed=false;
@@ -1527,7 +1528,7 @@ function dispatch(event){
  }
  if(result.ok&&event.type==='interact'&&isC1Inspection(event.id))return true;
  // Keep the view clear of location notices when hands-on work is available.
- if(result.ok&&event.type==='move'&&locationView&&hasKlaraStation(event.room))return true;
+ if(result.ok&&event.type==='move'&&locationView&&(hasKlaraStation(event.room)||markoHere(event.room)))return true;
  if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
  if(result.ok&&locationView&&(event.id==='job:laundry'||event.id==='job:pickupLinen'))return true;
  if(result.ok&&event.type==='switch')lastModeNotice=result.message;

@@ -102,7 +102,7 @@
     width: 35.8%;
     aspect-ratio: 1;
     display: grid;
-    grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+    grid-template: repeat(7, 1fr) / repeat(7, 1fr);
     border: .29cqw solid var(--ink);
     background: #ffffdc26;
 }
@@ -119,23 +119,36 @@
     position: absolute;
     top: 4%;
     left: 6%;
-    font: bold 1.67cqw/1 Georgia, serif !important;
+    font: bold 1.23cqw/1 Georgia, serif !important;
 }
 .mc-grid i {
-    font: normal 5.6cqw/1 'Palata Hand', cursive !important;
+    font: normal 3.99cqw/1 'Palata Hand', cursive !important;
     transform: translate(3%, 6%) rotate(-5deg);
     color: #2e4249;
 }
 .mc-grid :nth-child(3n) i { transform: translate(3%, 9%) rotate(4deg); }
 .mc-grid :nth-child(4n) i { transform: translate(-4%, 5%) rotate(-10deg); }
 .mc-grid :nth-child(5n) i { transform: translate(2%, 9%) rotate(1deg); }
-.mc-grid svg { position: absolute; inset: 0; width: 100%; overflow: visible; color: var(--pencil); }
-.mc-blank path {
-    stroke-dasharray: 1;
-    animation: mc-write .28s ease-out both;
+.mc-grid .mc-marko i { color: #21546b; }
+.mc-grid .mc-active {
+    background: #ffe7a1;
+    outline: .27cqw solid var(--pencil);
+    outline-offset: -.1cqw;
+    z-index: 1;
 }
-.mc-blank:nth-child(14) path { animation-delay: .26s; }
-@keyframes mc-write { from { stroke-dashoffset: 1; } }
+.mc-grid .mc-active i { color: var(--pencil); }
+.mc-grid .mc-active.mc-next {
+    background: #f1ca70;
+    box-shadow: inset 0 -.6cqw var(--pencil);
+}
+.mc-grid .mc-active.mc-next::before {
+    content: '';
+    position: absolute;
+    inset: 62% 28% 27%;
+    background: var(--pencil);
+    animation: mc-blink 1.5s steps(2,end) infinite;
+}
+@keyframes mc-blink { 60% { opacity:.15; } }
 
 .mc-folded {
     width: 100%;
@@ -161,9 +174,9 @@
 .mc-folded .mc-pencil { width: 70%; left: 34%; bottom: 21%; transform: rotate(-23deg); }
 
 .mc-open {
-    width: min(81cqw, 148cqh);
+    width: min(84cqw, 150cqh);
     aspect-ratio: 5 / 3;
-    transform: rotate(-1.4deg);
+    transform: rotate(-1deg);
     filter: drop-shadow(.3vw .4vw .45vw #100603b5) drop-shadow(1vw 2vw 3vw #100603a6);
 }
 .mc-masthead {
@@ -187,48 +200,76 @@
 }
 .mc-clue {
     position: absolute;
-    inset: 25.5% 5.1% auto 46%;
+    inset: 23% 4.2% 3% 46%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
 }
-.mc-clue .mc-label {
+.mc-label {
     display: flex;
     align-items: center;
-    gap: 1.4cqw;
-    font: bold 2.25cqw/1.2 Georgia, serif !important;
-    letter-spacing: .12em;
+    justify-content: space-between;
+    gap: 1.2cqw;
+    color: #302418;
+}
+.mc-clue .mc-label :is(span,b) {
+    font: bold 2.32cqw/1.2 Georgia, serif !important;
+    letter-spacing: .07em;
     text-transform: uppercase;
 }
-.mc-label::before, .mc-label::after {
+.mc-clue .mc-label b { color: #712b1b; order: 1; }
+.mc-label::after {
     content: '';
     height: .14cqw;
     flex: 1;
     background: currentColor;
 }
 .mc-clue h2 {
-    font: bold 4.75cqw/1 Georgia, serif !important;
+    display: grid;
+    align-items: center;
+    height: 10.4cqw;
+    font: bold 3.65cqw/1.04 Georgia, serif !important;
     color: inherit;
-    margin: 1.45cqw 0 2.1cqw;
+    margin: 0;
     text-align: inherit;
     letter-spacing: -.025em;
+    text-wrap: balance;
 }
-.mc-choices { display: flex; gap: 1.1cqw; }
+.mc-choices {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: .8cqw;
+}
 .marko-crossword .mc-choices button {
     position: relative;
-    flex: 1 1 0;
-    height: max(7.4cqw, min(10.1cqw, 44px * var(--touch-ui-scale, 1)));
-    border: .22cqw solid #5e3e2a;
-    border-radius: 0;
-    background: #fff1c450;
-    color: #542615;
+    height: max(8cqw, min(9.65cqw, 44px * var(--touch-ui-scale, 1)));
+    border: .2cqw solid #5e3e2a;
+    border-radius: .25cqw;
+    background: #fff1c460;
+    color: #4b2014;
     padding: 0;
     margin: 0;
     letter-spacing: .015em;
     text-shadow: none;
     text-transform: none;
-    font: bold 3cqw/1.1 Georgia, serif !important;
+    font: bold 4.5cqw/1 Georgia, serif !important;
     cursor: pointer;
     touch-action: manipulation;
 }
-.marko-crossword .mc-choices button:is(:enabled:hover, :focus-visible, [data-crossword=done]) {
+.marko-crossword .mc-choices :is([data-crossword=undo],[data-crossword=hint]) {
+    grid-column:4;
+    background:#93693330;
+    font:bold 2.65cqw/1 Georgia,serif !important;
+    letter-spacing:-.025em;
+}
+.marko-crossword .mc-choices [data-crossword=undo] { grid-row:1; }
+.marko-crossword .mc-choices [data-crossword=hint] { color:#224056; }
+.marko-crossword .mc-choices [data-crossword=done] {
+    grid-column:1 / -1;
+    font-size:3.6cqw!important;
+    margin-block:2cqw;
+}
+.marko-crossword .mc-choices button:is(:enabled:hover,:focus-visible,[data-crossword=done]) {
     color: #fff1d5;
     background: #74301fb0 var(--newsprint) center / cover;
     background-blend-mode: multiply;
@@ -243,29 +284,13 @@
     border-color: #8b715e61;
     cursor: default;
 }
-.mc-choices button:disabled::after {
-    content: '';
-    position: absolute;
-    inset: 49% 3% auto;
-    height: .27cqw;
-    background: var(--pencil);
-    transform: rotate(-10deg);
-}
 .mc-clue p {
-    font: normal 3.62cqw/1 'Palata Hand', cursive !important;
-    color: #2e4249;
-    transform: rotate(-2deg);
-    margin: 2.1cqw -.8cqw 0;
+    color: #233c46;
+    transform: rotate(-1deg);
+    margin: 1.3cqw -.4cqw 0;
+    font: normal 3.45cqw/1.04 'Palata Hand', cursive !important;
+    text-wrap: balance;
 }
-.mc-down {
-    position: absolute;
-    inset: auto 5% 6.5% 46%;
-    border-top: .15cqw solid;
-    font: normal 2.15cqw/1.12 Georgia, serif !important;
-    text-align: left;
-    padding-top: .9cqw;
-}
-.mc-down b { font-family: inherit !important; }
 @media (prefers-reduced-motion: reduce) {
-    .mc-blank path { animation: none; }
+    .mc-grid .mc-active.mc-next::before { animation: none; }
 }
