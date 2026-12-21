@@ -919,6 +919,15 @@ function openRoom(id){
  if(!E.rooms[id]||travelling)return;
  if(isBattleActive){reopenNurseBattle();return;}
  if(!E.roomAvailable(state,id)){showRoomPreview(id,{focus:true});return;}
+ // Decode the medpoint during the walk, without delaying navigation.
+ if(id==='nurse'&&state.mode==='patient'&&id!==state.room){
+  const art=window.PalataFloorArt.resolve(id,state.mode);
+  for(const src of [art.background,art.sprite]){
+   const preload=new Image();
+   preload.src=src;
+   preload.decode().catch(()=>{}); // The room still requests the original on arrival.
+  }
+ }
  selectedRoom=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);interaction=null;
  if(id===state.room){
   const keyboard=document.activeElement?.matches(':focus-visible');
@@ -1386,6 +1395,8 @@ function dispatch(event){
    save();if(!isBattleActive){state.battle=null;save();refresh();}}
  }
  if(result.ok&&event.type==='interact'&&isC1Inspection(event.id))return true;
+ // The medpoint paper already announces the room. Keep Klara's face clear.
+ if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
  if(result.ok&&event.type==='switch')lastModeNotice=result.message;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
 }

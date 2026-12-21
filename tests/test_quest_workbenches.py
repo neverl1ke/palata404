@@ -395,6 +395,8 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.page.locator('[data-quest-tab="nurse"]').click()
         brief=self.page.evaluate('PalataQuestEngine.jobBrief("k1")')
         card=self.page.locator('[data-quest-id="k1"]')
+        # The journal keeps the briefing inside a collapsed conditions sheet.
+        card.locator('.quest-journal-conditions:not([open]) > summary').click()
         self.assertIn(brief['purpose'],card.locator('.quest-order-purpose').inner_text())
         self.assertIn(brief['deliverable'],card.locator('.quest-order-deliverable').inner_text())
         self.assertFalse(self.progress()['jobs'].get('k1',{}).get('active',False))

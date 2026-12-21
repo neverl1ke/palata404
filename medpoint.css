@@ -1,0 +1,129 @@
+/* Patient medpoint. The clock ends at 25.5% of Background_Normal.png. */
+.medpoint-figure {
+    position: absolute;
+    left: 50.3%;
+    bottom: 6%;
+    height: 67.4%;
+    aspect-ratio: 2 / 3;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+.medpoint-figure .quest-npc {
+    inset: 0;
+    transform: none;
+    width: 100%;
+    height: 100%;
+    filter: brightness(.96) saturate(.94);
+}
+.medpoint-cast, .medpoint-contact, .medpoint-light,
+.medpoint-cast::before, .medpoint-cast::after,
+.medpoint-contact::before, .medpoint-contact::after,
+.medpoint-light::before, .medpoint-light::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* The two fixtures cast soft, shallow projections to opposite sides.
+   Keep the silhouettes fixed at ankle height and fade into the floor. */
+.medpoint-cast {
+    filter: blur(7px);
+}
+.medpoint-cast::before, .medpoint-cast::after {
+    content: "";
+    mask: var(--silhouette) center / 100% 100% no-repeat;
+    background: linear-gradient(#160c0607, #160c0654 25%, #180f098a 55%, #180f09a0);
+    transform-origin: 50% 97%;
+    transform: matrix(.96, .012, .40, .20, 0, 0);
+    opacity: .74;
+}
+.medpoint-cast::after {
+    transform: matrix(.94, -.01, -.25, .16, 0, 0);
+    --steady: .36;
+    --dip: .17;
+    opacity: var(--steady);
+}
+.medpoint-contact {
+    background: radial-gradient(ellipse 37% 4% at 46% 96%, #1a0d0475, transparent);
+}
+/* The front shoe sits lower and points farther towards the viewer. */
+.medpoint-contact::before, .medpoint-contact::after {
+    content: "";
+    inset: 96.2% auto auto 23.4%;
+    width: 20.5%;
+    height: 3.8%;
+    transform: rotate(24deg);
+    background: radial-gradient(ellipse, #130903ea 18%, #170b05a1 47%, transparent 72%);
+    filter: blur(1.4px);
+}
+.medpoint-contact::after {
+    left: 49.1%;
+    top: 95.2%;
+    width: 23.8%;
+    transform: rotate(19deg);
+}
+
+/* The desk lamp remains lit when the left fluorescent tube falters. */
+.medpoint-light {
+    z-index: 1;
+    background:
+        radial-gradient(ellipse 9% 13% at 81.8% 48%, #ffbe542b, transparent),
+        radial-gradient(ellipse 14% 14% at 65.9% 8.2%, #ffe6b326, transparent),
+        radial-gradient(ellipse 12% 13% at 35% 8%, #fff2d240, transparent),
+        radial-gradient(ellipse 72% 73% at 50% 45%, transparent 49%, #1c0e0636);
+}
+.medpoint-light::before, .medpoint-light::after {
+    content: "";
+    opacity: 0;
+}
+/* Only the falloff of the left fixture reaches the coat and floor. */
+.medpoint-light::before {
+    --dip: 1;
+    background:
+        radial-gradient(ellipse 14% 16% at 35% 8%, #1e130e50, transparent),
+        radial-gradient(ellipse 31% 87% at 36% 48%, #150f0b33, transparent);
+}
+.medpoint-light::after {
+    --dip: .42;
+    background: #302219;
+    clip-path: polygon(32.1% 3.6%, 35.2% 3.6%, 37.95% 13.05%, 35.2% 13.05%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .medpoint-light::before, .medpoint-light::after, .medpoint-cast::after {
+        animation: medpoint-tube 19s linear infinite;
+    }
+}
+@keyframes medpoint-tube {
+    0%, 16%, 18.8%, 20.6%, 63%, 66.5%, 100% { opacity: var(--steady, 0); }
+    16.8%, 64.5% { opacity: var(--dip); }
+    19.5% { opacity: calc((var(--steady, 0) + var(--dip)) / 2); }
+}
+
+/* The shell scales the art, but the task sheet is in physical touch pixels. */
+html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) + .scene-paper {
+    --compact-paper-width: min(340px, var(--touch-ui-width) * .39);
+    gap: 6px;
+    scroll-padding-bottom: 68px;
+}
+html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) + .scene-paper .quest-cargo-panel p:last-child {
+    text-wrap: balance;
+}
+/* The caption extends past the little open book. Make the full label tappable. */
+#quest-location-screen .painted-room:has(.medpoint-figure) .active-object span {
+    pointer-events: auto;
+}
+html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) .active-object {
+    min-height: calc(44px * var(--touch-ui-scale));
+}
+html[data-touch-ui=true] #quest-location-screen .painted-room:has(.medpoint-figure) .active-object span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: calc(44px * var(--touch-ui-scale));
+    max-width: min(31vw, 218px * var(--touch-ui-scale));
+    font-size: calc(13px * var(--touch-ui-scale));
+    padding: calc(5px * var(--touch-ui-scale));
+    top: 72%;
+    bottom: auto;
+}
