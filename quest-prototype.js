@@ -1312,7 +1312,7 @@ function refresh(){
  byId('current-location-desc').textContent=floor09Active()?currentRoom.desc:(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];
  const b=document.querySelector('.room-trip-switch'), trip=state.mode==='trip', label=trip?'Выйти из Трипа':'Войти в Трип';
  b.disabled=false;b.setAttribute('aria-pressed',String(trip));b.setAttribute('aria-label',label);
- b.querySelector('.room-action-label').textContent=label;b.title='Переключить режим';b.dataset.mode=state.mode;
+ b.querySelector('.room-action-label').textContent=label;b.dataset.mode=state.mode;
  document.querySelector('.hospital-hud').dataset.roomMode=state.mode;
  if(floor09Active()){clearTimeout(collectorWake);renderFloor09();return;}
  floor09Screen.classList.add('hidden');
