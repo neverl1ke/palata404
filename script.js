@@ -373,7 +373,7 @@ const gameFloorsData = [
     },
     {
         id: 9,
-        title: "9 Поверх — Психіатрична Терапія",
+        title: "9 Поверх — Реабілітаційний",
         unlocked: false,
         mapImage: "",
         nodes: []
