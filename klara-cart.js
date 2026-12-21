@@ -3,14 +3,13 @@
 (function (root) {
     'use strict';
     const art = {
-        boxes: 'assets/quest-scenes/rounds/wire-boxes.webp',
-        untagged: 'assets/quest-scenes/rounds/wire-untagged.webp',
-        procedure: 'assets/quest-scenes/rounds/procedure-window.webp',
-        trolley: 'assets/quest-scenes/rounds/window-trolley.webp'
+        boxes: 'assets/quest-scenes/rounds/crimp-cases.webp',
+        untagged: 'assets/quest-scenes/rounds/crimp-bare.webp',
+        cabinet: 'assets/quest-scenes/rounds/cabinet-front.webp'
     };
     const names = {Перевязочный:'Перев’язувальний', Диагностический:'Діагностичний', Осмотровой:'Оглядовий'};
     const stations = {
-        'job:tag':     ['procedure','tray',17.1,56,23.6,26,'Оглянути контейнери під вікном'],
+        'job:tag':     ['procedure','tray',16.7,58.5,24.4,30,'Оглянути контейнери під вікном'],
         'job:copies':  ['procedure','case46',72.2,70.6,14,14.5,'Звірити записи · № 46'],
         'job:linen':   ['linen','linen',51.1,49,31,33.4,'Відчинити шафу'],
         'job:pickupLinen': ['ward406','chair',36.8,57.65,13,15,'Забрати брудну постіль'],
@@ -34,7 +33,7 @@
             }
         }
         if (room==='procedure') {
-            for (const src of Object.values(art)) {
+            for (const src of [root.PalataFloorArt.resolve(room, 'patient').background, ...Object.values(art)]) {
                 const image=new Image();
                 image.src=src;
                 image.decode().catch(()=>{});
@@ -58,14 +57,18 @@
         scene.append(result);
         result.focus({preventScroll:true});
     }
-    function decorate(button, id, scene) {
+    function place(button, id) {
         const [,kind,x,y,w,h,label] = stations[id];
+        Object.assign(button.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});
+        return {kind,label};
+    }
+    function decorate(button, id, scene) {
+        const {kind,label} = place(button,id);
         button.classList.add('painted-target','active-object','round-target');
         button.dataset.round = kind;
         button.dataset.objectKind = kind;
         button.setAttribute('aria-label',label);
         button.replaceChildren(el('span','round-label',label));
-        Object.assign(button.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});
         scene.querySelector('.painted-prop[data-object-kind="'+kind+'"]')?.setAttribute('hidden','');
         return kind;
     }
@@ -79,14 +82,16 @@
         shell.append(body,el('i','round-serial',String(index+1).padStart(2,'0')));
         return shell;
     }
-    function tag(details, held) {
+    function tag(details) {
         const plate = el('div','round-ticket');
+        // The crimp belongs to the latch. Its condition is an observation,
+        // never part of the factory printing on the removable paper.
+        plate.append(el('small','','Лікарня № 404'));
         if (!details) {
             plate.classList.add('is-back');
-            plate.append(el('i','ticket-cross','✚'),el('b','','Оглянути бирку'));
+            plate.append(el('b','','Оглянути бирку'));
         } else {
-            plate.append(el('b','',names[details.kit] || details.kit),el('strong','','Партія '+details.lot),
-                el('small','',held?'Відкладено':details.seal==='целая'?'Пломба ціла':'Пломба зірвана'));
+            plate.append(el('b','',names[details.kit] || details.kit),el('strong','','Партія '+details.lot));
         }
         return plate;
     }
@@ -116,8 +121,14 @@
         }
         if (state.room !== 'procedure') return;
         const first = state.jobs.k1;
-        if (!first && !scene.querySelector('[data-round="tray"],[data-round="case46"]')) return;
-        scene.querySelector('.scene-painting').src = art.procedure;
+        // Keep the same cabinet before the order and after handoff. The
+        // ordinary room inspection still cannot collect a quest item.
+        const passive = scene.querySelector('.painted-prop[data-object-kind=tray]:not([hidden])');
+        if (passive) {
+            place(passive,'job:tag');
+            passive.setAttribute('aria-label','Оглянути полиці під вікном');
+            passive.querySelector('span').textContent='Полиці з контейнерами';
+        }
         const shelf = el('div','round-distance');
         shelf.setAttribute('aria-hidden','true');
         const done = first?.done?.tag || first?.count;
@@ -128,7 +139,7 @@
             // matching sealed box, once Klara has checked the slip at the post.
             if (empty && !first.active && first.count) continue;
             const shell = box(index,item,empty);
-            if (!empty) shell.append(tag(item.details,item.held));
+            if (!empty) shell.append(tag(item.details));
             shelf.append(shell);
         }
         scene.append(shelf);
@@ -147,7 +158,7 @@
         if (brief) {
             brief.querySelector('summary').textContent='Прохання';
             brief.setAttribute('aria-label','Прохання Клари');
-            brief.append(el('p','',board.brief.purpose+' Зніми лише бирку з гачка. Дріт має лишитись цілим.'));
+            brief.append(el('p','',board.brief.purpose+' Вийми бирку із затискачів. Дріт на застібці має лишитись цілим.'));
             brief.querySelector('.workbench-brief-deliverable')?.remove();
             brief.addEventListener('keydown', e=>{
                 if (e.key==='Escape' && brief.open) {e.stopPropagation();brief.open=false;}
@@ -166,11 +177,11 @@
         if (current?.details) {
             receiving.textContent='Обрано № '+(board.items.indexOf(current)+1);
             hint=current.torn?'Пломба пошкоджена. Відклади цей контейнер і перевір інші.':
-                'Звір назву й партію. Якщо підходять, зніми з гачка лише бирку.';
+                'Звір назву й партію. Якщо підходять, зніми лише бирку.';
         } else if (board.inspected.length) hint='Натисни на прочитану бирку, щоб вибрати її.';
         if (fresh?.op==='inspect') {
             const item=board.items.find(x=>x.id===fresh.value);
-            if (item?.torn) hint='Дріт обірваний, пломби немає. Відклади цей контейнер.';
+            if (item?.torn) hint='Пломба зірвана. Бачиш обірваний дріт? Відклади цей контейнер.';
             else if (item?.details?.kit!==board.request.kit) hint='Номер партії збігається, але це інший комплект. Перевір назву.';
             else if (item?.details?.lot!==board.request.lot) hint='Назва підходить, але на бирці інший номер партії. Перевір інші.';
             else hint='Назва й партія збігаються. Натисни на цю бирку ще раз, щоб вибрати її.';
@@ -193,23 +204,27 @@
             const card=el('article','round-bin');
             card.dataset.workItem=item.id;
             const shell=box(index,item);
-            const ticket=tag(details,item.held);
-            const label=details?[item.name,names[details.kit],'партія '+details.lot,ticket.lastChild.textContent].join(' · '):
+            const ticket=tag(details);
+            const label=details?[item.name,names[details.kit],'партія '+details.lot,item.torn?'Пломба зірвана':'Пломба ціла'].join(' · '):
                 'Оглянути бирку · '+item.name+(item.torn?' · дріт обірваний':' · дріт із пломбою');
             const op=details?'select':'inspect';
             const control=button('',op,item.id,op+':'+item.id,{
-                className:'round-object',ariaLabel:label,disabled:item.held,pressed:details?chosen:undefined
+                className:'round-object',ariaLabel:item.held?label+' · Відкладено':label,disabled:item.held,pressed:details?chosen:undefined
             });
             if (fresh?.op==='inspect' && fresh.value===item.id) ticket.classList.add('just-turned');
             if (chosen) card.classList.add('is-chosen');
             if (item.torn) card.classList.add('is-broken');
             if (item.held) card.classList.add('is-held');
+            if (details && item.torn) {
+                if (item.held) shell.append(el('span','round-set-aside','Відкладено'));
+                else shell.append(el('span','round-fray'));
+            }
             control.append(ticket);
             card.append(shell,control);
             if (details && !item.held) {
                 const grip=el('span','round-grip',details.lot);
                 grip.setAttribute('aria-hidden','true');
-                grip.title='Вибрати бирку за гачок';
+                grip.title='Вибрати бирку за кільце';
                 transferObject(grip,[{element:footer,drop:()=>{if(!chosen)runWork('select',item.id);}}],
                     ()=>control.click());
                 card.append(grip);

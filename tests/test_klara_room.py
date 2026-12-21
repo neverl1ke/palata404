@@ -133,6 +133,8 @@ class KlaraRoomTests(unittest.TestCase):
         board = dialogue.locator('.kl-board')
         expect(board).to_contain_text('Висновок ВЛК')
         expect(board).to_contain_text('Наслідки контузії. Ретроградна амнезія.')
+        expect(board).to_contain_text('Непридатність до військової служби.')
+        expect(board).to_contain_text('Направити на реабілітацію.')
         # The photo is the player's avatar. Its layers must not replace the HUD's.
         photo = dialogue.locator('.kl-photo .character-paperdoll')
         photo.evaluate('host => host.paperDollReady')
@@ -211,6 +213,14 @@ class KlaraRoomTests(unittest.TestCase):
         self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().jobs.k1.active'))
 
         expect(scene.locator('[data-klara-talk]')).to_be_focused()
+        # Reopening the extract after a change of appearance must take a fresh photo.
+        self.game.evaluate("""female => {
+            setGender(female ? 'female' : 'male');
+            equipPaperDollItem('upperBody', 'patient-pajama-top');
+            equipPaperDollItem('face', female ? 'face-female-new-almond-eyes' : 'face-male-new-neutral');
+            equipPaperDollItem('hair', female ? 'hair-female-braids' : 'hair-textured-short');
+            if (!female) equipPaperDollItem('beard', 'beard-01');
+        }""", touch)
         activate('[data-klara-seat]')
         expect(dialogue).to_have_attribute('data-beat', 'seen')
         expect(dialogue).to_contain_text('Сивий Яструб')
@@ -219,6 +229,21 @@ class KlaraRoomTests(unittest.TestCase):
         activate('[data-klara-next="offer"]')
         activate('[data-klara-take]')
         activate('[data-klara-unfold]')
+        layers = photo.evaluate("""async host => {
+            const hud = document.getElementById('hud-portrait');
+            await Promise.all([host.paperDollReady, hud.paperDollReady]);
+            return [...host.querySelectorAll('.char-layer:not(.hidden)')].map(img => {
+                const key = img.id.replace('kl-order-', '');
+                const original = document.getElementById('hud-' + key);
+                return img.naturalWidth && original?.src === img.src ? key : null;
+            });
+        }""")
+        self.assertNotIn(None, layers)
+        for key in ('layer-body', 'layer-face', 'layer-hair', 'layer-upper-body'):
+            self.assertTrue(any(layer.startswith(key) for layer in layers), layers)
+        self.assertEqual(any(layer.startswith('layer-beard') for layer in layers), not touch)
+        # Show down to the chest, including the collar of the chosen shirt.
+        self.assertTrue(photo.evaluate('host => host.parentNode.clientHeight > host.clientHeight * .23'))
         expect(field).to_have_value('Сивий Яструб')
         expect(field).not_to_be_editable()
         expect(dialogue.locator('[data-klara-return]')).to_be_visible()

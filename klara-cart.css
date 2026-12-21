@@ -1,4 +1,4 @@
-/* Scale the trolley and inspection tags with the painting. */
+/* Scale the cabinet and inspection tags with the painting. */
 #quest-location-screen .painted-target.round-target {
     z-index:5;
     border:0;
@@ -56,37 +56,37 @@
     position:absolute;inset:0;pointer-events:none;
 }
 /* The two shelf lips recede at different angles. Use the bottom left
-   corner of each case as its contact point on the painted steel. */
+   corner of each case as its contact point on the painted shelf. */
 .round-distance .round-box {
-    position:absolute;top:auto;left:9.55%;bottom:46.9%;height:5.85%;width:8.1%;container-type:size;
-    transform-origin:left bottom;transform:skewY(-4.7deg);
+    position:absolute;top:auto;left:7.25%;bottom:43%;height:7.05%;width:9.15%;container-type:size;
+    transform-origin:left bottom;transform:skewY(-7.6deg);
     filter:brightness(.88) saturate(.79) drop-shadow(.11vw .15vw .1vw #170f08a8);
 }
 .round-distance .round-box:is([data-number="2"],[data-number="4"]) {
-    left:18.7%;bottom:48.25%;height:5.55%;width:7.95%;
+    left:18.55%;bottom:45.9%;height:6.15%;width:8.55%;
 }
 .round-distance .round-box:is([data-number="3"],[data-number="4"]) {
-    bottom:32.7%;transform:skewY(-6.4deg);
+    bottom:28.9%;transform:skewY(-13deg);
     filter:brightness(.73) saturate(.7) drop-shadow(.1vw .21vw .14vw #120c06bd);
 }
-.round-distance .round-box[data-number="4"] {bottom:34.6%}
+.round-distance .round-box[data-number="4"] {bottom:33.6%}
 /* Reveal the sidewall and lid in the room only. The close view is square
    to the clasp. The shaded faces continue the metal in the same sprite. */
 .round-distance .round-steel::before,
 .round-distance .round-steel::after {
-    content:"";position:absolute;top:-23%;left:-15%;border-radius:3%;
+    content:"";position:absolute;top:-15%;left:-15%;border-radius:3%;
     background:linear-gradient(90deg,#3f3325bb,#56433255),
-        url(assets/quest-scenes/rounds/wire-untagged.webp) 74% 60%/300% 124%;
+        url(assets/quest-scenes/rounds/crimp-bare.webp) 74% 60%/300% 124%;
 }
 .round-distance .round-steel::before {
-    height:121%;width:17%;
-    clip-path:polygon(0 0,100% 19%,100% 100%,0 80%);
+    height:114%;width:17%;
+    clip-path:polygon(0 0,100% 13%,100% 100%,0 87%);
 }
 .round-distance .round-steel::after {
-    height:26%;width:113%;
+    height:18%;width:113%;
     clip-path:polygon(0 0,85% 0,100% 100%,14% 100%);
     background-image:linear-gradient(95deg,#805e354a,#fff1c4ab 22%,#fce1aed1 29%,#5f442845 68%),
-        url(assets/quest-scenes/rounds/wire-untagged.webp);
+        url(assets/quest-scenes/rounds/crimp-bare.webp);
     box-shadow:inset 0 .08vw .06vw #ffe5ac9c;
 }
 
@@ -107,7 +107,7 @@
 #quest-location-screen .quest-workbench-host .quest-workbench[data-work-kind=inspection] {
     inset:0;margin:0;max-width:none;max-height:none;display:block;overflow:hidden;
     border:none;box-shadow:none;
-    background:#54422e url(assets/quest-scenes/rounds/window-trolley.webp) top center/100% 96% no-repeat;
+    background:#54422e url(assets/quest-scenes/rounds/cabinet-front.webp) center 128%/100% 105% no-repeat;
     container-type:size;
 }
 #quest-location-screen .round-top,
@@ -156,12 +156,19 @@
     padding:1em;box-shadow:0 .5vw 1vw #1d100cb0;
     position:absolute;right:0;top:90%;width:min(48cqw,480px);margin:0;
 }
-/* The upper shelf lip spans 48.8–52.5% of the scene. The row beneath
-   starts at 60%, leaving air above its lids at every landscape width. */
+/* On the cabinet close-up, the lower edge of the sill sits at 16.6%
+   and the divider spans 47–50%. Give both tiers headroom. */
 .round-shelves {position:absolute;inset:0}
-.round-bin {position:absolute;width:37.8%;height:24.5%;bottom:53.5%;left:9.5%;container-type:size}
+.round-bin {position:absolute;width:37.8%;height:23.5%;bottom:54.25%;left:9.5%;container-type:size}
 .round-bin:nth-child(even){left:auto;right:9.5%}
-.round-bin:nth-child(n+3){bottom:15.5%}
+.round-bin:nth-child(n+3){bottom:15.7%}
+.round-bin .round-box::after {
+    content:"";position:absolute;z-index:-1;left:1%;right:1%;top:-5%;height:9%;
+    background:linear-gradient(100deg,#7b6b52,#f1d4af 10%,#9d927c 55%,#766650 90%,#e6d1b3);
+    clip-path:polygon(0 72%,6% 0,99.5% 0,100% 76%,100% 100%,0 100%);
+}
+.round-bin:nth-child(even) .round-box::after {transform:scaleX(-1)}
+.round-bin:nth-child(n+3) .round-box::after {top:-8%;height:12%}
 .round-box {position:absolute;inset:0;filter:drop-shadow(.3cqw .65cqw .45cqw #190f067a)}
 .round-box::before {
     content:"";position:absolute;left:-1%;right:-2%;bottom:-2%;
@@ -171,15 +178,15 @@
    drawn together. Only the printing sits above the label in the DOM. */
 .round-steel {
     position:absolute;inset:0;pointer-events:none;
-    background:url(assets/quest-scenes/rounds/wire-boxes.webp) center 16.7% /100% 239% no-repeat;
+    background:url(assets/quest-scenes/rounds/crimp-cases.webp) center 16.9% /100% 245% no-repeat;
 }
-.round-steel.broken{background-position:center 92%}
-.round-steel.untagged{background:url(assets/quest-scenes/rounds/wire-untagged.webp) center/100% 103% no-repeat}
+.round-steel.broken{background-position:center 90.9%}
+.round-steel.untagged{background:url(assets/quest-scenes/rounds/crimp-bare.webp) center/100% 106% no-repeat}
 .round-box[data-number="2"] .round-steel {filter:brightness(.95) sepia(.08)}
 .round-box[data-number="3"] .round-steel {filter:brightness(.91) saturate(.95)}
 .round-box[data-number="4"] .round-steel {filter:brightness(.87) sepia(.06)}
 .round-serial {
-    position:absolute;bottom:20%;left:3.5%;color:#342516aa;
+    position:absolute;bottom:19%;left:3%;color:#342516c9;
     font:normal bold 5cqw/1 'Palata Typewriter',monospace!important;
     text-shadow:0 .1em .05em #fff2;
 }
@@ -190,29 +197,52 @@
 }
 #quest-location-screen .round-bin .round-object::before {display:none}
 .round-ticket {
-    position:absolute;top:25%;left:35%;width:58%;height:65%;
-    color:#382212;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    line-height:1.06;gap:4%;
-    white-space:nowrap;pointer-events:none;
+    position:absolute;top:23%;left:32.5%;width:60%;height:65%;
+    color:#302012;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:5%;white-space:nowrap;pointer-events:none;
 }
-.round-ticket .ticket-cross{font:normal 8.2cqw/1 Georgia!important;color:#843b2c}
-.round-ticket.is-back b {font:5.3cqw/1.15 'Palata Typewriter',monospace!important}
-.round-ticket b {font:bold min(5.75cqw,17.7cqh)/1 Georgia,serif!important}
-.round-ticket strong {font:700 min(6.1cqw,19.5cqh)/1 'Palata Typewriter',monospace!important}
-.round-ticket small {font:bold min(5.1cqw,16.3cqh)/1 Georgia,serif!important;color:#30422c}
-.is-broken .round-ticket small {color:#822412}
+.round-ticket small {
+    width:74%;margin-left:8%;padding-bottom:1.4%;border-bottom:1px solid #79483596;
+    color:#72392a;text-transform:uppercase;letter-spacing:.09em;
+    font:normal bold min(3.85cqw,12.7cqh)/1 'Palata Typewriter',monospace!important;
+}
+.round-ticket b {font:bold min(5.95cqw,19.1cqh)/1.08 Georgia,serif!important}
+.round-ticket strong {font:bold min(6.25cqw,20.2cqh)/1 'Palata Typewriter',monospace!important;color:#1d3032}
+.round-ticket.is-back b {
+    padding:.45em 0 .28em;
+    font:bold min(5.65cqw,18.5cqh)/1.13 Georgia,serif!important;
+    border-bottom:1px dotted #6b4a28;
+}
+.round-bin .round-object:is(:hover,:focus-visible) .round-ticket.is-back b {color:#792c19}
+/* Inspect the actual strands from the lower sprite. The lens stays
+   on the steel, clear of both the printed lot and the tag grip. */
+.round-fray {
+    position:absolute;left:1%;bottom:-3%;width:min(29cqw,91cqh);aspect-ratio:1;
+    border-radius:50%;border:.52cqw solid #463223;
+    background:#594334 url(assets/quest-scenes/rounds/crimp-cases.webp) 7.5% 90.7% /378% auto;
+    box-shadow:0 0 0 .25cqw #c29d68, .36cqw .7cqw 1.4cqw #1a0d05bd,inset 0 0 2.2cqw #190d05bd;
+}
+.round-set-aside {
+    position:absolute;left:42%;width:44%;bottom:111%;
+    font:bold 5.3cqw/1.28 Georgia,serif!important;
+    text-align:center;color:#fff4de;background:#61251b;transform:rotate(-2deg);
+}
 .round-grip {
     position:absolute;top:12%;left:23%;width:15%;height:27%;touch-action:none;
     cursor:grab;color:transparent;user-select:none;
 }
 #quest-location-screen .quest-workbench .round-bin button.round-hold {
-    position:absolute;bottom:99%;left:42%;padding:0;min-height:0;height:29%;width:44%;overflow:visible;
+    position:absolute;bottom:110%;left:42%;padding:0;min-height:0;height:30%;width:44%;overflow:visible;
     background:#561f12f5;box-shadow:0 .2cqw 1cqw #170d06a8;border:1px solid #debd92;
     font:5.25cqw/1 Georgia,serif!important;color:#ffefdc;
 }
 #quest-location-screen .quest-workbench .round-bin button.round-hold::after {
     content:"";position:absolute;inset:50% 0 auto;transform:translateY(-50%);min-height:44px;background:none;
+}
+/* The damaged pack can be on the upper shelf in a previous order.
+   Keep its controls in the gap between shelves, below the header. */
+#quest-location-screen .quest-workbench .round-bin:nth-child(-n+2) :is(button.round-hold,.round-set-aside) {
+    bottom:auto;top:111%;
 }
 .round-box.is-held .round-steel{filter:brightness(.73)}
 .round-bin:has(.round-object:not(:disabled):is(:hover,:focus-visible)) .round-steel {filter:brightness(1.09)}
@@ -253,7 +283,7 @@
 @container (aspect-ratio < 6/5) {
     .round-shelves {
         background:linear-gradient(transparent 45%,#25180f 49%,#25180f 51%,transparent 58%),
-            url(assets/quest-scenes/rounds/window-trolley.webp) center 9% /100% 44% repeat-y;
+            url(assets/quest-scenes/rounds/cabinet-front.webp) center 9% /100% 44% repeat-y;
     }
     .round-shelves .round-bin:nth-child(n) {
         width:min(72cqw,34cqh);left:50%;right:auto;transform:translateX(-50%);

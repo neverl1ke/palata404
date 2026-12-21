@@ -4,6 +4,7 @@
     'use strict';
     const portrait = 'assets/quest-scenes/rounds/klara-ward.webp';
     const bedside = 'assets/quest-scenes/rounds/klara-bedside.webp';
+    const gathered = 'assets/quest-scenes/rounds/gathered-sheet.webp';
     const cloth = [
         'assets/quest-scenes/rounds/sheet-lift.webp',
         'assets/quest-scenes/rounds/sheet-pull.webp',
@@ -57,6 +58,18 @@
             still.hidden = !centre;
             pose.hidden = !!centre;
             if (centre) poses.style.left = (231 - centre) / 4.62 + '%';
+            if (name === 'reach') {
+                // Both grips move with the actor. Reuse the same pose above
+                // the two gathers so her fingers wrap around the fabric.
+                const sheet = new Image();
+                sheet.src = gathered;
+                sheet.alt = '';
+                sheet.className = 'k2-gathered';
+                const hands = still.cloneNode(true);
+                hands.classList.add('k2-fingers');
+                actor.append(sheet, hands);
+                layer.setAttribute('aria-label','Клара тримає дальній край простирадла обома руками');
+            }
             layer.dataset.pose = name;
         }
         return {layer, face};
@@ -259,5 +272,5 @@
             });
         });
     }
-    window.PalataKlaraWard = Object.freeze({arrive, finish, assets:[portrait, bedside, ...cloth]});
+    window.PalataKlaraWard = Object.freeze({arrive, finish, assets:[portrait, bedside, gathered, ...cloth]});
 })();

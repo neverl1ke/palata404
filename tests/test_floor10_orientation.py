@@ -574,6 +574,14 @@ class Floor10OrientationTests(unittest.TestCase):
                 pillow_focus.wait_for(state='hidden')
                 self.game.locator('.k2-visitor').wait_for(state='visible')
                 finish_ward_talk(self.game, tap_ward)
+                # Klara already has the clean sheet in both hands before
+                # the player starts pulling the other side of it.
+                reach = self.game.locator('.k2-visitor[data-pose=reach]')
+                sheet = reach.locator('.k2-gathered')
+                sheet.wait_for(state='visible')
+                self.assertTrue(sheet.evaluate('async img => { await img.decode(); return img.naturalWidth > 0; }'))
+                self.assertTrue(reach.locator('.k2-fingers').is_visible())
+                self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
                 self.assertTrue(self.progress()['jobs']['k2']['work']['wardTalk'])
                 self.assertEqual(self.ledger()['cargo'], ['linen'])
             self.assertEqual(scope.locator('input[type=range],.workbench-bed-diagram,[data-work-op=chooseMethod]').count(),0)
@@ -589,6 +597,7 @@ class Floor10OrientationTests(unittest.TestCase):
         self.game.locator('[data-ward-goodbye]').wait_for(state='visible')
         self.assertTrue(self.game.locator('.k2-used-linen').is_visible())
         self.assertTrue(self.game.locator('.k2-companion[data-pose=smile]').is_visible())
+        self.assertEqual(self.game.locator('.k2-gathered').count(), 0)
         confirm_ward_goodbye(self.game, tap_ward)
         self.assertTrue(self.game.locator('.k2-companion').is_hidden())
         self.assertTrue(self.game.locator('.k2-used-linen').is_visible())

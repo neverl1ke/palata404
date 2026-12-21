@@ -315,8 +315,16 @@ class QuestWorkbenchTests(unittest.TestCase):
     def test_trolley_damaged_seal_and_removed_ticket_survive_a_return_visit(self):
         self.load()
         self.page.set_viewport_size({'width':640, 'height':320})
+        ui.room(self.page,'procedure')
+        painting = self.page.locator('.painted-room .scene-painting')
+        cabinet = painting.get_attribute('src')
+        self.assertIn('procedure-cabinet.webp', cabinet)
+        self.assertEqual(self.page.locator('.round-distance .round-box').count(), 4)
+        self.assertEqual(self.page.locator('[data-action="job:tag"]').count(), 0)
+        self.assertNotIn('k1', self.progress()['jobs'])
         self.accept('k1')
         ui.room(self.page,'procedure')
+        self.assertEqual(painting.get_attribute('src'), cabinet)
         cart=self.page.locator('.round-target[data-action="job:tag"]')
         # All four cases remain over the two receding shelves beneath the
         # window, even when the larger close-up view has been dismissed.
@@ -326,21 +334,21 @@ class QuestWorkbenchTests(unittest.TestCase):
             const cases=[...document.querySelectorAll('.round-distance .round-box')];
             return cases.length===4 && cases.every((box,i)=>{
                 const r=box.getBoundingClientRect();
-                const lip=[.537,.523,.68,.661][i];
+                const lip=[.570,.541,.711,.664][i];
                 return r.x>=area.x && r.right<=area.right && r.y>=area.y && r.bottom<=area.bottom
                     && Math.abs((r.bottom-room.top)/room.height-lip)<.014;
             });
         }'''))
         cart.click()
         # The severed wire is visible before the lettering is inspected.
-        # Both lower lids start below the 52.5% upper shelf lip.
+        # Both lower lids start below the 50% upper shelf lip.
         self.assertEqual(self.page.locator('.round-bin .round-steel.broken').count(),1)
         self.assertIn('дріт обірваний',self.page.locator('.round-bin.is-broken button').get_attribute('aria-label'))
         self.assertIn('Партія Б-17', self.page.locator('.round-order').inner_text())
         self.assertTrue(self.page.locator('.round-shelves').evaluate('''rack=>{
             const r=rack.getBoundingClientRect();
             const boxes=[...rack.querySelectorAll('.round-bin')].map(el=>el.getBoundingClientRect());
-            const lip=r.top+r.height*.525;
+            const lip=r.top+r.height*.50;
             return boxes.length===4 && boxes.slice(0,2).every(b=>b.bottom<lip) &&
                    boxes.slice(2).every(b=>b.top>lip+r.height*.06);
         }'''))
@@ -349,12 +357,17 @@ class QuestWorkbenchTests(unittest.TestCase):
         before=self.ledger()
         broken=self.page.locator('.round-bin.is-broken')
         self.assertTrue(broken.locator('.round-steel.broken').is_visible())
+        self.assertTrue(broken.locator('.round-fray').is_visible())
+        self.assertNotIn('Пломба', broken.locator('.round-ticket').inner_text())
+        self.assertIn('Пломба зірвана', broken.locator('.round-object').get_attribute('aria-label'))
         broken.locator('.round-grip').click()
         ui.operate(self.page,'submit')
         self.assertIn('Пломба пошкоджена', self.page.locator('.workbench-status').inner_text())
         self.assertEqual(self.ledger(),before)
         broken.locator('[data-work-op="hold"]').click()
         self.assertTrue(broken.locator('[data-work-op="select"]').is_disabled())
+        self.assertTrue(broken.locator('.round-fray').is_hidden())
+        self.assertLess(broken.locator('.round-set-aside').bounding_box()['y'], broken.locator('.round-ticket').bounding_box()['y'])
         self.assertTrue(self.page.locator('.round-take').is_disabled())
         ui.complete(self.page,'job:tag',open_board=False)
         evidence=self.page.locator('.round-distance')

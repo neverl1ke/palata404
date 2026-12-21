@@ -282,7 +282,7 @@ function render(host,options){
   const [action,hint]={
    strip:['Зняти стару білизну','Склади зняту постіль на стілець. Ліжко має бути готове до приїзду пацієнта.'],
    pillowcase:['Надіти наволочку','Стара постіль на стільці. Надінь чисту наволочку.'],
-   sheet:['Застелити разом','Клара  ·  «Тримай свій край. На три…»']
+   sheet:['Застелити разом','Клара  ·  «Я тримаю. Бери свій край. На три…»']
   }[next];
   section.dataset.bedStep=next;
   const control=button('',started?'fitLinen':'startBedPreparation',started?next:undefined,'bed-step',{

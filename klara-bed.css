@@ -464,7 +464,26 @@ html #quest-location-screen .k2-conversation {
 }
 
 #quest-location-screen .k2-actor .k2-still img { width:332.47%; }
-#quest-location-screen .k2-nurse[data-pose=reach] .k2-actor { bottom:12%; }
+/* The dress stays behind the mattress. The loose sheet rests on top.
+   The gathers at 21% and 79% of the linen sit in the hands of the
+   middle 462 × 1024 pose. Keep all layers on that coordinate system. */
+#quest-location-screen .k2-nurse[data-pose=reach] {
+    clip-path:none;
+    & .k2-actor { bottom:12%; }
+    & .k2-actor::before { display:none; }
+    & .k2-still { clip-path:polygon(0 0,100% 0,100% 61.5%,60% 60.8%,34% 63%,0 61%); }
+    & .k2-actor .k2-gathered {
+        top:53.45%; left:-17.4%; width:121.5%; height:20.6%;
+        transform:skewX(-24deg); transform-origin:center 10%;
+        filter:brightness(.96) sepia(.09) drop-shadow(.15vw .34vw .26vw #34170783);
+    }
+    & .k2-still.k2-fingers {
+        clip-path:polygon(0 52%,17% 52%,17% 59%,0 59%,0 52%,
+            72% 52%,74% 56%,76% 56.6%,77% 56%,76.5% 53.55%,78% 53.8%,
+            80.5% 55.2%,80% 56%,76% 58%,76.8% 58.8%,81% 57.8%,84% 56%,
+            85% 53%,84% 52%,72% 52%);
+    }
+}
 /* The camera moves the one registered room, including the pillowcase
    stencil and the linen on the chair. Keep the controls in screen space. */
 #quest-location-screen .painted-room:is(.k2-pillow-focus,.k2-at-window) {
