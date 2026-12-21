@@ -8,7 +8,7 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
     --sheet: url("assets/quest-living/klara/stock.webp");
     --wood: url("assets/quest-living/klara/desk.webp");
     --tag: url("assets/ui/stepan/name-slip.webp");
-    --room: url("assets/quest-scenes/rounds/linen-store.webp");
+    --room: url("assets/quest-scenes/rounds/linen-cabinet.webp");
     --script: Georgia, 'Times New Roman', serif;
     background: linear-gradient(90deg,#2413048c,#160e0866 55%,#28150647), var(--room) center/cover;
     color: #ffe7be;
@@ -311,4 +311,78 @@ html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
     #quest-location-screen .painted-room .k2-together { animation:k2-help-still 3.8s step-end both !important; }
     #quest-location-screen .k2-together+.k2-made { visibility:hidden; }
     @keyframes k2-help-still { from {opacity:1;} to {opacity:0;} }
+}
+
+/* The cupboard sits at (547,331)–(1023,672) in the 1536×1024 room.
+   Leave the original painting untouched at rest. When opened the linen
+   stays on the shelves, only the frames, handles and glass move. */
+#quest-location-screen .painted-room .k2-closet {
+    --paint: url(assets/quest-scenes/rounds/linen-cabinet.webp);
+    position:absolute; z-index:3; pointer-events:none;
+    left:35.612%; top:32.324%; width:30.99%; height:33.301%;
+    perspective:80vw; opacity:0; transition:opacity .09s .26s;
+    /* The mullion and rim cover the original handles. Each inset uses
+       the exact coordinates of its stack, preserving the shelf heights. */
+    background:linear-gradient(90deg,#311a0f,#583418 46.2%,#351d0c 46.6%,#85532c 47.5%,
+        #57341c 49%,#643d21 53%,#361b0c 54.6%,#654324 55%,#361c09);
+    box-shadow:inset 0 0 1vw .35vw #281407ce;
+    &::before, &::after {
+        content:""; position:absolute; top:6.16%; height:87.39%;
+        background:var(--paint) 42.45% 48.48% / 775.76% 343.62%;
+        box-shadow:inset 0 .6vw .8vw #28140775, inset 0 -.18vw .35vw #26130972;
+    }
+    &::before { left:4.41%; width:41.60%; }
+    &::after { right:4.83%; width:39.92%; background-position:60.18% 48.48%; background-size:808.42% 343.62%; }
+    & .closet-leaf {
+        position:absolute; top:0; height:100%; z-index:1; box-sizing:border-box;
+        background:linear-gradient(112deg,#ccdcdd17,#fff9e320 31%,#c5dcee04 44%,#fcfde80c 75%,#2d180a21);
+        box-shadow:0 .28vw .4vw #1f0e0782;
+        transition:transform .32s ease-out;
+    }
+    & .closet-leaf::before {
+        content:""; position:absolute; inset:0; padding:0; box-sizing:border-box;
+        background:var(--paint) var(--position) / var(--size);
+        clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,
+            8.9% 6.2%,8.9% 93.5%,90.8% 93.5%,90.8% 6.2%,8.9% 6.2%);
+    }
+    & .closet-left {
+        --position:42.24% 48.46%; --size:637.35% 300.29%;
+        width:50.63%; left:0; transform-origin:left center;
+        transform:rotateY(calc(-1 * var(--angle,0deg)));
+    }
+    & .closet-right {
+        --position:60.57% 48.46%; --size:653.62% 300.29%;
+        width:49.37%; right:0; transform-origin:right center;
+        transform:rotateY(var(--angle,0deg));
+    }
+    &.is-opening { opacity:1; transition:none; --angle:111deg; }
+    &.is-opening .closet-leaf { transition-duration:.59s; }
+}
+@media (hover:hover) {
+    #quest-location-screen .painted-room:has([data-round=linen]:hover) .k2-closet:not(.is-opening) {
+        --angle:40deg; opacity:1; transition:opacity .09s;
+    }
+}
+#quest-location-screen .painted-room :is(.k2-used-linen,.k2-hamper-full,.k2-visitor) {
+    position:absolute; pointer-events:none; max-width:none; object-fit:fill;
+}
+#quest-location-screen .painted-room .k2-visitor { inset:0; width:100%; height:100%; z-index:3; }
+#quest-location-screen .painted-room .k2-used-linen {
+    bottom:38.35%; left:32.4%; width:8.8%; height:8%; z-index:4;
+    filter:drop-shadow(0 .32vw .2vw #2a1005c9) brightness(.78);
+}
+#quest-location-screen .painted-room .k2-hamper-full {
+    left:72.15%; bottom:32.5%; width:13.25%; height:10%; z-index:3;
+    clip-path:ellipse(51% 53% at 50% 45%); filter:brightness(.92);
+}
+@media (prefers-reduced-motion:no-preference) {
+    .k2-visitor { animation:k2-arrival .55s .22s ease-out both; }
+    .k2-just-stripped .k2-used-linen { animation:k2-set-down .48s ease-out both; }
+    .painted-room:has(.round-result) .k2-hamper-full { animation:k2-set-down .38s ease-out; }
+}
+@keyframes k2-arrival { from { opacity:0; } }
+@keyframes k2-set-down { from { opacity:0; transform:translateY(-35%); } }
+@media (prefers-reduced-motion:reduce) {
+    #quest-location-screen .painted-room .k2-closet,
+    #quest-location-screen .painted-room .k2-closet .closet-leaf { transition:none!important; }
 }

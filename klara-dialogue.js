@@ -6,7 +6,7 @@
         reading: 'assets/quest-living/klara/reading.webp',
         offer: 'assets/quest-living/klara/offer.webp',
         quiet: 'assets/quest-living/klara/quiet.webp',
-        tea: 'assets/quest-living/klara/tea.webp',
+        tea: 'assets/quest-scenes/rounds/tea-pair.webp',
         desk: 'assets/quest-living/klara/desk.webp',
         packet: 'assets/quest-living/klara/packet.webp',
         unfolded: 'assets/quest-living/klara/stock.webp',
@@ -61,6 +61,14 @@
             ['Хочу поговорити про твоє прохання.', 'jobs'],
             ['Можна ще раз побачити той витяг?', 'offer']
         ]],
+        company: ['tea', 'Машина ще в дорозі. Як він трохи відпочине, я спитаю, чи служили ви разом. Хочеш?', [
+            ['Так. Може, він згадає й моє ім’я.', 'name'],
+            ['Я поки не готовий. Давай про інше.', 'jobs']
+        ]],
+        name: ['tea', 'Домовились. Я покличу тебе, якщо він захоче поговорити. А ти поки допивай, бо захолоне.', [
+            ['Дякую. Я ще дещо хотів спитати.', 'jobs'],
+            ['Я зайду пізніше, Кларо.', 'leave']
+        ]],
         history: ['tea', 'Коли я тільки прийшла сюди, заварювали чай на дев’ятому. Дівчата стукали ложкою по батареї, і я бігла вниз зі своєю чашкою.', [
             ['А тепер чому п’єш тут?', 'blackout'],
             ['Можна ще дещо спитати?', 'jobs']
@@ -104,51 +112,59 @@
     const orders = {
         k1: {
             accept: 'Добре, принесу бирку.', title: 'Комплект для поста',
-            lead: 'Лікар просить бинти й серветки для 406-ї. У процедурній на візку стоять металеві контейнери.',
+            lead: 'Лікар просить бинти й серветки для 406-ї. У процедурній є тумба на колесах біля вікна. Там металеві контейнери.',
             ask: 'Що принести на пост?', follow: 'А як там у 406-й?',
             offer: 'Лише бирку. Б-17 — номер партії. Я звірю партію на посту, а контейнер забере чергова.',
-            task: 'На візку знайди перев’язувальний комплект Б-17. Зніми бирку, пломбу залиш цілою.',
-            active: 'Якщо червону пломбу на застібці зірвано, бинти можуть бути нестерильні. Шукай інший контейнер.',
+            task: 'На тумбі знайди перев’язувальний комплект Б-17. Зніми бирку, пломбу залиш цілою.',
+            active: 'На застібці дріт із металевою пломбою. Якщо дріт обірваний або пломбу зірвано, шукай інший контейнер.',
             ready: 'Пломба ціла? Тоді давай бирку, звірю номер із заявкою.',
             complete: 'Б-17. Збігається. Дякую, зараз передам комплект черговій бригаді.',
             receive: 'Передати бирку', proof: 'Бирку з перевіреного контейнера знято.', place: 'Процедурна',
             record: 'Клара звірила партію й видала комплект для 406-ї.'
         },
         k2: {
-            accept: 'Я принесу постіль.', title: 'Чиста постіль для 406-ї',
-            lead: 'Поки роблять перев’язку, ліжко біля вікна в 406-й вільне. Допоможеш мені його перестелити?',
-            ask: 'Що потрібно принести?', follow: 'Кларо, усе гаразд?',
-            offer: 'У шафі в білизняній знайди чисту постіль. Літера «М» на обох речах означає, що це один комплект.',
-            task: 'Перевір, чи немає плям і дірок. У 406-й спершу надінь наволочку, тоді розстели простирадло.',
-            active: 'Я підійду до ліжка й допоможу з простирадлом. Удвох зручніше.',
-            ready: 'Тоді скажу, що вже можна повертатися з перев’язки?',
-            complete: 'Дякую. Тепер у 406-й можна спокійно відпочити.',
-            receive: 'Так, ліжко готове.', proof: 'У 406-й чиста постіль.', place: 'Білизняна',
-            record: 'Ліжко в 406-й застелили. Клара записала це в журнал.'
+            accept: 'Я допоможу.', title: 'Чиста постіль для 406-ї',
+            lead: 'Після перев’язки пацієнта з 406-ї виписують. Скоро привезуть іншого. Допоможеш мені застелити для нього ліжко?',
+            ask: 'Звісно. А кого привезуть?', follow: 'Кларо, щось не так?',
+            offer: 'Тільки між нами. Він із третьої роти, з того самого підрозділу, де ти служив. Може, ви знайомі?',
+            task: 'У шафі в білизняній знайди чисті наволочку й простирадло. Літера «М» на обох речах позначає комплект для 406-ї.',
+            active: 'У 406-й я допоможу з простирадлом. Потім віднеси брудне в кошик у білизняній і зайди до мене.',
+            ready: 'Дякую. Залишив у кошику для прання? Я подзвоню, щоб забрали.',
+            complete: 'От і добре. Тепер у 406-й усе готове до його приїзду.',
+            receive: 'Так, усе в кошику.', proof: 'Брудна постіль у кошику в білизняній.', place: 'Білизняна',
+            record: 'Ми з Кларою застелили ліжко. Брудну постіль я відніс у кошик.',
+            handoff: 'Віднести брудну постіль у кошик у білизняній і сказати про це Кларі.',
+            memory: 'Клара пошепки сказала, що до 406-ї везуть когось із моєї роти.'
         },
         k3: {
-            accept: 'Я звірю записи.', title: 'Справа № 46',
-            lead: 'У журналі біля перев’язки стоїть моє ім’я. Я ж тільки видала бинти. І з номером палати, схоже, помилка.',
-            ask: 'Як це перевірити?',
-            offer: 'На столі в процедурній лежить справа № 46. Порівняй запис у журналі з направленням і листом перев’язки.',
-            task: 'Звір палату, час самої перев’язки й підпис. Поклади лист у лоток потрібної палати.',
-            active: 'Лікар міг призначити один час, а перев’язку зробили пізніше. Якщо підпис не прочитаєш, так і скажи.',
-            ready: 'То яку палату треба записати? І що там із підписом?',
-            complete: 'Запишу 406-ту. Про підпис спитаю на перезмінці.',
+            accept: 'Перевірю.', title: 'Справа № 46',
+            lead: 'Пам’ятаєш ті бинти? У журналі пишуть, що я зробила перев’язку в 407-й. А я лише видала комплект для 406-ї.',
+            ask: 'Як дізнатися, де її зробили?',
+            offer: 'У направленні написано, що планували. У листі перев’язки — що зробили. Звір запис у журналі з листом перев’язки.',
+            task: 'Справа № 46 на столі в процедурній. Звір палату, час і підпис. Поклади аркуш звірки в лоток потрібної палати.',
+            active: 'Хочу списати бинти на правильну палату. Дивись, коли зробили перев’язку. Якщо підпису не розібрати, так і скажи.',
+            ready: 'То де зробили перев’язку? І хто підписав лист?',
+            complete: 'Виправлю номер палати. Про підпис спитаю на перезмінці.',
             receive: 'Показати звірку', proof: 'Перев’язка о 09:25 у 406-й. У журналі 407-ма. Підпис не розібрати.', place: 'Процедурна',
-            record: 'Лист повернули до картки 406-ї. Хто його підписав, невідомо.'
+            record: 'Перев’язку в 406-й записали на 407-му. Хто підписав лист, невідомо.'
         }
     };
 
-    function order(id, revision) {
+    function order(id, revision, returnRequired) {
         if (!Object.hasOwn(orders, id)) return null;
         const item = orders[id];
         // Older work sheets may only cover delivery or compare two entries.
-        if (id === 'k2' && revision < 3) return {...item,
+        if (id === 'k2' && revision < 3) return {...item, memory:null, handoff:null,
             task: 'Забери чистий комплект у білизняній і віднеси до 406-ї.',
             ready: 'Як там із доставкою в 406-ту?', proof: 'Чистий комплект доставлено.', receive: 'Підтвердити доставку',
             active: 'На комплект у 406-й уже чекають.', complete: 'Дякую. Білизна в палаті.',
             record: 'Чисту білизну доставили до 406-ї.'};
+        if (id === 'k2' && revision && !returnRequired) return {...item, memory:null, handoff:null,
+            task: 'Візьми чисту наволочку й простирадло в білизняній. Застели ліжко в 406-й.',
+            active: 'Я підійду в 406-ту, щоб допомогти з простирадлом.',
+            ready: 'Можна передати черговій, що ліжко готове?', receive: 'Так, усе готово.',
+            proof: 'У 406-й чиста постіль.', complete: 'Дякую. У 406-й тепер можна відпочити.',
+            record: 'Ліжко у 406-й застелено.'};
         if (id === 'k3' && revision < 3) return {...item,
             title: 'Записи з процедурної', task: 'Звір два записи у процедурній і поверни мені аркуш звірки.',
             proof: 'Записи звірено.', ready: 'Покажеш розбіжності?', complete: 'Розбіжності позначу. Дякую, що перевірив.',
@@ -161,7 +177,7 @@
         'talk:k2': 'Про постіль у 406-й…',
         'talk:k3': 'Ще раз про записи з процедурної…',
         'claim:k1': 'Ось бирка з процедурної.',
-        'claim:k2': 'У 406-й уже чиста постіль.',
+        'claim:k2': 'Хочу сказати про постіль у 406-й.',
         'claim:k3': 'Ось результати звірки.',
         'job:linenReserve': 'У білизняній бракує речей. Чим їх замінити?',
         'job:callService407': 'Щодо виклику з 407-ї…',
@@ -178,7 +194,7 @@
         if (verb === 'accept') return {pose:'quiet', line:entry.lead, options};
         if (verb === 'claim') return {pose:'quiet', line:{
             k1:'Вдалося знайти контейнер для 406-ї?',
-            k2:'Мені вже дзвонили з процедурної. Питають про 406-ту.',
+            k2:'Я так поспішала на пост, що навіть не подякувала тобі. Як там справи?',
             k3:'Що вдалося з’ясувати в процедурній?'
         }[id], options};
         return {pose:'quiet', line:'Добре, що ти зайшов. Як справи? Нагадати, про що ми домовлялися?', options};
@@ -217,7 +233,7 @@
         fit();
     }
 
-    function open({memory, returns = 0, remember, onJournal, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
+    function open({memory, returns = 0, remember, tea, returnRequired, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
         if (document.getElementById('klara-dialogue')) return;
         const revisiting = memory === 'seen' && !!nickname;
         // Resuming an unfinished introduction or following a hand-off isn't a new visit.
@@ -292,22 +308,35 @@
             // Only static print lives in the template. Player text uses value/textContent.
             paper.innerHTML = `
                 <header>
-                    <div class="kl-masthead">
-                        <div class="kl-index">ОСОБОВА СПРАВА<br><b>№ 404 / 17</b></div>
-                        <div class="kl-arms" aria-hidden="true"></div>
-                        <div class="kl-copy">Копія</div>
+                    <div class="kl-portrait">
+                        <div class="kl-photo" role="img" aria-label="Фотографія з особової справи">
+                            <div class="character-paperdoll" aria-hidden="true"></div>
+                        </div>
                     </div>
-                    <div class="kl-unit">Штаб гарнізону «Варта»</div>
-                    <h2>Витяг із наказу</h2>
-                    <div class="kl-meta"><b>№ 47-ОС</b><span>по особовому складу</span><span>12.08.20<i></i></span></div>
+                    <div class="kl-masthead">
+                        <div class="kl-copy">Копія</div>
+                        <div class="kl-arms" aria-hidden="true"></div>
+                        <div class="kl-unit">Штаб гарнізону «Варта»</div>
+                        <h2>Витяг із наказу</h2>
+                        <div class="kl-meta"><b>№ 47-ОС</b><span>по особовому складу</span><span>12.08.20<i aria-label="рік затерто"></i></span></div>
+                        <div class="kl-division">Військова частина <b>В-0417</b> &nbsp;·&nbsp; 3-тя рота</div>
+                    </div>
                     <div class="kl-record"><label for="kl-nick">Позивний</label></div>
                 </header>
                 <div class="kl-clause">
-                    <p>§ 4. <strong>Звільнити з військової служби</strong> та виключити зі списків частини.</p>
+                    <p>§ 4. <strong>Звільнити з військової служби</strong> за станом здоров’я.</p>
+                    <div class="kl-board">
+                        <div class="kl-ruling">Висновок ВЛК № 81 від 10.08.20<i aria-label="рік затерто"></i></div>
+                        <div><b>Діагнози</b> Наслідки контузії. Ретроградна амнезія.</div>
+                        <div><b>Рішення</b> Непридатність до військової служби.</div>
+                    </div>
                     <div class="kl-cert">З наказом ознайомлено</div>
                     <div class="kl-seal" aria-hidden="true"></div>
-                    <div class="kl-stub">Підшито до картки № 404</div>
+                    <div class="kl-stub">Особова справа № 404 / 17 &nbsp; · &nbsp; Арк. 1</div>
                 </div>`;
+            // The document and HUD use the same registered avatar layers.
+            // A dedicated prefix leaves the live HUD portrait in place.
+            root.renderPaperDollAt(paper.querySelector('.kl-photo .character-paperdoll'), 'kl-order-');
             const detail = control('kl-loupe', '', () => {
                 const closer = paper.classList.toggle('kl-closer');
                 detail.setAttribute('aria-pressed', String(closer));
@@ -409,6 +438,10 @@
             } else {
                 const jobs = key === 'jobs';
                 const offer = jobs ? request(actions(), priority, story) : null;
+                if (!tea && story.finished && ['history', 'lamp', 'company'].includes(key)) {
+                    tea = remember('tea');
+                    if (!tea) warning.textContent = 'Не вдалося зберегти розмову.';
+                }
                 const [pose, line, replies] = jobs ? [offer.pose, offer.line, []] : scenes[key];
                 shot(pose);
                 const text = node('section', 'kl-talk');
@@ -422,7 +455,7 @@
                     } else {
                         const index = Math.max(0, returns - (revisiting ? 1 : 0));
                         [greeting, reply] = greetings[index % greetings.length];
-                        if (invitation) greeting += ' Допоможеш мені з перев’язкою?';
+                        if (invitation) greeting += ' Допоможеш мені знайти комплект для лікаря?';
                     }
                 }
                 if (jobs && story.finished) {
@@ -453,6 +486,7 @@
                 if (jobs) {
                     for (const {id, label} of offer.options) {
                         const response = askHere && id === 'accept:k1' ? agree :
+                            id === 'claim:k2' && returnRequired ? 'Я відніс брудну постіль у білизняну.' :
                             id.startsWith('accept:') ? orders[id.slice(7)].ask : topics[id] || label;
                         const topic = control('kl-answer', response, () => {
                             dialog.close();
@@ -465,14 +499,7 @@
                     else if (story.finished && !offer.options.length) {
                         choice('Ти давно в цій лікарні?', 'history');
                         choice('Як мене сюди привезли?', 'lamp');
-                        if (onJournal) {
-                            const journal = control('kl-answer', 'Переглянути журнал зміни', () => {
-                                dialog.close();
-                                onJournal();
-                            });
-                            journal.dataset.klaraJournal = '';
-                            options.append(journal);
-                        }
+                        if (returnRequired) choice('А той хлопець із третьої роти?', 'company');
                         choice('Дякую за чай, Кларо.', 'leave');
                     } else choice('Зайду пізніше.', 'leave');
                 }

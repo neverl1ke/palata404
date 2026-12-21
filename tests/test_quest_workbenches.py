@@ -82,6 +82,9 @@ class QuestWorkbenchTests(unittest.TestCase):
             self.assertIn('linen',self.ledger()['cargo'])
             ui.room(self.page,'ward406');ui.complete(self.page,'job:deliver')
             self.assertNotIn('linen',self.ledger()['cargo'])
+            self.assertIn('dirtyLinen',self.ledger()['cargo'])
+            ui.return_laundry(self.page)
+            self.assertNotIn('dirtyLinen',self.ledger()['cargo'])
         elif id=='k3':
             ui.room(self.page,'procedure');ui.complete(self.page,'job:copies')
         elif id=='d1':
@@ -156,29 +159,65 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertTrue(all(self.progress()['jobs'][id]['count']==1 for id in rewards))
         (OUT/'six-jobs-results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
 
-    def test_parcel_survives_mid_delivery_reload_then_becomes_receipt(self):
+    def test_linen_survives_reload_and_only_the_basket_unlocks_handoff(self):
         self.load()
         ui.finish_klara_order(self.page, 'k1')
         self.accept('k2')
         before=self.ledger()
         ui.room(self.page,'linen')
         self.assertEqual(self.page.locator('[data-world-item="linen"]').count(),0)
-        self.assertTrue(self.page.locator('.scene-painting').get_attribute('src').endswith('rounds/linen-store.webp'))
+        self.assertTrue(self.page.locator('.scene-painting').get_attribute('src').endswith('rounds/linen-cabinet.webp'))
         cabinet=self.page.locator('.round-target[data-round="linen"]')
         self.assertTrue(cabinet.evaluate('''b=>{
             const scene=b.closest('.painted-room').getBoundingClientRect();
-            return document.elementFromPoint(scene.x+scene.width*.43,scene.y+scene.height*.50).closest('button')===b;
+            return document.elementFromPoint(scene.x+scene.width*.51,scene.y+scene.height*.49).closest('button')===b;
         }'''))
-        ui.complete(self.page,'job:linen')
+        leaf=self.page.locator('.k2-closet .closet-leaf').last
+        leaf.wait_for(state='visible')
+        self.page.mouse.move(1,1)
+        closed=leaf.evaluate('e=>getComputedStyle(e).transform')
+        cabinet.hover()
+        self.page.wait_for_timeout(400)
+        self.assertNotEqual(leaf.evaluate('e=>getComputedStyle(e).transform'), closed)
+        self.assertEqual(self.page.locator('.quest-workbench').count(),0)
+        self.assertEqual(self.ledger(),before)
+        self.page.mouse.move(1,1)
+        self.page.wait_for_function('value=>getComputedStyle([...document.querySelectorAll(".k2-closet .closet-leaf")].at(-1)).transform===value', arg=closed)
+        cabinet.click()
+        self.page.locator('.quest-workbench[data-work-kind="packing"]').wait_for(state='visible')
+        self.assertEqual(self.ledger(),before)
+        ui.complete(self.page,'job:linen',open_board=False)
         saved=self.progress()['jobs']['k2']
         self.assertIn('linen',self.ledger()['cargo'])
         self.reload_home()
         self.assertEqual(self.progress()['jobs']['k2'],saved)
         self.assertIn('linen',self.ledger()['cargo'])
         ui.room(self.page,'ward406');ui.complete(self.page,'job:deliver')
-        self.assertNotIn('linen',self.ledger()['cargo']);self.assertIn('delivery',self.ledger()['cargo'])
+        waiting=self.progress()['jobs']['k2']
+        self.assertTrue(waiting['work']['returnRequired'])
+        self.assertFalse(waiting['work']['returned'])
+        self.assertTrue(waiting['done']['deliver'])
+        self.assertEqual(self.ledger(), {**before, 'cargo':['dirtyLinen']})
         self.assertTrue(self.progress()['world']['linen406']['prepared'])
         self.assertEqual(self.page.locator('[data-world-effect="linen406"]').count(),1)
+        self.reload_home()
+        self.assertEqual(self.progress()['jobs']['k2'],waiting)
+        self.assertEqual(self.ledger(), {**before, 'cargo':['dirtyLinen']})
+        ui.room(self.page,'nurse')
+        self.assertEqual(ui.klara_jobs(self.page).locator('[data-action="claim:k2"]').count(),0)
+        ui.action(self.page,'talk:k2')
+        reminder=self.page.locator(ui.STAFF_DIALOGUE)
+        self.assertIn('кошик',reminder.locator('.quest-dialogue-line').inner_text().casefold())
+        self.assertEqual(reminder.locator('[data-dialogue-confirm]').count(),0)
+        reminder.locator('[data-dialogue-close]').click()
+        ui.return_laundry(self.page)
+        self.assertTrue(self.progress()['jobs']['k2']['work']['returned'])
+        self.assertEqual(self.ledger(), {**before, 'cargo':['delivery']})
+        self.reload_home()
+        ui.room(self.page,'linen')
+        self.assertEqual(self.page.locator('[data-action="job:laundry"],[data-scene-action="job:laundry"]').count(),0)
+        self.assertTrue(self.progress()['jobs']['k2']['work']['returned'])
+        self.assertEqual(self.ledger(), {**before, 'cargo':['delivery']})
         ui.room(self.page,'nurse');ui.action(self.page,'claim:k2')
         after=self.ledger()
         self.assertEqual(after['silver']-before['silver'],8)
@@ -255,10 +294,25 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.page.set_viewport_size({'width':640, 'height':320})
         self.accept('k1')
         ui.room(self.page,'procedure')
-        self.page.locator('.round-target[data-action="job:tag"]').click()
-        # The red strip is part of the clasp even before the lettering is
-        # inspected. Both lower lids start below the 52.5% upper shelf lip.
+        cart=self.page.locator('.round-target[data-action="job:tag"]')
+        # All four cases remain over the two receding shelves beneath the
+        # window, even when the larger close-up view has been dismissed.
+        self.assertTrue(cart.evaluate('''target=>{
+            const area=target.getBoundingClientRect();
+            const room=target.closest('.painted-room').getBoundingClientRect();
+            const cases=[...document.querySelectorAll('.round-distance .round-box')];
+            return cases.length===4 && cases.every((box,i)=>{
+                const r=box.getBoundingClientRect();
+                const lip=[.537,.523,.68,.661][i];
+                return r.x>=area.x && r.right<=area.right && r.y>=area.y && r.bottom<=area.bottom
+                    && Math.abs((r.bottom-room.top)/room.height-lip)<.014;
+            });
+        }'''))
+        cart.click()
+        # The severed wire is visible before the lettering is inspected.
+        # Both lower lids start below the 52.5% upper shelf lip.
         self.assertEqual(self.page.locator('.round-bin .round-steel.broken').count(),1)
+        self.assertIn('дріт обірваний',self.page.locator('.round-bin.is-broken button').get_attribute('aria-label'))
         self.assertIn('Партія Б-17', self.page.locator('.round-order').inner_text())
         self.assertTrue(self.page.locator('.round-shelves').evaluate('''rack=>{
             const r=rack.getBoundingClientRect();
@@ -467,6 +521,8 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertTrue(self.page.locator('.quest-workbench').is_visible())
         ui.complete(self.page,'job:linen',open_board=False)
         ui.room(self.page,'ward406');ui.complete(self.page,'job:deliver')
+        self.assertNotIn('dirtyLinen',self.ledger()['cargo'])
+        self.assertIn('delivery',self.ledger()['cargo'])
         ui.room(self.page,'nurse');ui.action(self.page,'claim:k2')
         after=self.ledger()
         self.assertEqual(after['silver']-claimed['silver'],8)

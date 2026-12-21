@@ -63,6 +63,8 @@ test('both first K2 methods accept either placement order and keep choice throug
         assert.equal(job.work.draftScene.spread, true);
         job.active = false;
         job.count = 1;
+        assert.equal(work.validRecord('k2', job), false, 'the basket is still pending');
+        job.work.returned = true;
         assert.equal(work.validRecord('k2', job), true);
     }
 });

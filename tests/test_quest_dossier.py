@@ -89,7 +89,9 @@ class QuestDossierTests(unittest.TestCase):
         control = self.game.locator(f'[data-case-field="{field}"] [data-case-choice="{choice}"]')
         self.assert_touch_target(control, 'case-choice:'+field+':'+choice)
         control.tap()
-        self.assertEqual(control.get_attribute('aria-pressed'), 'true')
+        self.assertEqual(self.progress()['jobs']['k3']['work']['conclusions'][field], choice)
+        if control.is_visible():
+            self.assertEqual(control.get_attribute('aria-pressed'), 'true')
 
     def source_facts(self):
         return self.game.locator('[data-case-source]').evaluate_all('''cards=>Object.fromEntries(cards.map(card=>[
@@ -120,20 +122,21 @@ class QuestDossierTests(unittest.TestCase):
         self.assertNotEqual(facts['source-1']['План'], facts['source-2']['Факт'])
         self.assertEqual(facts['source-2']['Підпис'], 'Нерозбірливо')
         self.notes.append({'renderedSourceFacts': facts})
-        # Deliberately confuse planned/actual time and overclaim the unreadable
-        # author. These are real visible choices, not malformed engine payloads.
-        self.assertIn('У журналі можлива помилка', self.game.locator('.workbench-status').inner_text())
+        # A mistaken answer stays on that line. Correcting it reveals the
+        # next pair of facts, without recording an answer for the player.
+        self.assertIn('бирку Б-17', self.game.locator('.case-task').inner_text())
         self.assertEqual(self.game.locator('[data-route-tray]').count(), 0)
+        self.choice('room', 'matches')
+        self.assertIn('Номер палати', self.game.locator('.case-correction').inner_text())
+        self.assertEqual(self.game.locator('.case-actions').get_attribute('data-case-field'), 'room')
         self.choice('room', 'differs')
+        self.assertEqual(self.game.locator('.case-actions').get_attribute('data-case-field'), 'time')
+        self.assertEqual(self.game.locator('dd.case-compare').all_text_contents(), [
+            facts['source-1']['План'], facts['source-2']['Факт'], facts['source-3']['Факт']])
+        self.assertEqual(self.progress()['jobs']['k3']['work']['conclusions'], {'room': 'differs'})
         self.choice('time', 'error')
         self.assertEqual(self.game.locator('[data-route-tray]').count(), 0)
-        self.choice('author', 'clara')
-        self.assertEqual(self.game.locator('[data-route-tray]').count(), 2)
         partial = self.progress()['jobs']['k3']
-        before_reject = self.ledger()
-        operate(self.game, 'submit')
-        self.assertEqual(self.progress()['jobs']['k3'], partial)
-        self.assertEqual(self.ledger(), before_reject)
         self.assertTrue(self.game.locator('.quest-workbench').is_visible())
         self.assertNotIn('copies', self.progress()['cargo'])
         feedback = self.game.locator('.workbench-status').inner_text()
@@ -164,8 +167,19 @@ class QuestDossierTests(unittest.TestCase):
         self.room('procedure')
         action(self.game, 'job:copies')
         self.assertEqual(self.progress()['jobs']['k3'], partial)
+        self.assertEqual(self.game.locator('[data-case-choice="error"]').get_attribute('aria-pressed'), 'true')
+        self.assertIn('час за планом', self.game.locator('.case-correction').inner_text())
         self.choice('time', 'matchesActual')
+        self.assertEqual(self.game.locator('.case-actions').get_attribute('data-case-field'), 'author')
+        self.assertEqual(self.game.locator('dd.case-compare').all_text_contents(), [
+            facts['source-2']['Підпис'], facts['source-3']['Підпис']])
+        self.choice('author', 'clara')
+        self.assertIn('підпис', self.game.locator('.case-correction').inner_text())
+        self.assertEqual(self.game.locator('[data-route-tray]').count(), 0)
         self.choice('author', 'unknown')
+        self.assertEqual(self.game.locator('[data-route-tray]').count(), 2)
+        self.assertEqual(self.game.locator('.case-amendment span').all_text_contents(), ['406', '09:25', 'Нерозбірливо'])
+        self.assertEqual(self.game.locator('.case-amendment del').all_text_contents(), ['407', '', 'Клара'])
         before_tray = self.ledger()
         self.game.locator('[data-route-tray="407"]').tap()
         self.assertIn('407 є лише в журналі', self.game.locator('.workbench-status').inner_text())
@@ -234,36 +248,48 @@ class QuestDossierTests(unittest.TestCase):
         before = self.progress()
         economic = self.ledger()
         self.game.locator('#custom-toast-notification').wait_for(state='hidden')
-        jump = self.game.get_by_role('button', name='До питань ↓', exact=True)
-        self.assert_touch_target(jump, 'case-jump-to-verdicts')
-        jump_style = jump.evaluate(get_contrast)
-        self.assertEqual(jump_style['backgroundImage'], 'none')
-        self.assertGreaterEqual(jump_style['contrast'], 4.5)
-        jump.tap()
-        self.game.wait_for_function('document.activeElement?.dataset.caseField==="room"')
-        time_verdict = self.game.locator('[data-case-field="time"]')
+        originals = self.game.get_by_role('button', name='Усі аркуші', exact=True)
+        self.assert_touch_target(originals, 'case-originals')
+        style = originals.evaluate(get_contrast)
+        self.assertEqual(style['backgroundImage'], 'none')
+        self.assertGreaterEqual(style['contrast'], 4.5)
         facts = self.source_facts()
-        self.assertEqual(time_verdict.locator('.workbench-case-excerpt').all_text_contents(), [
-            'План · '+facts['source-1']['План'],
-            'Факт · '+facts['source-2']['Факт'],
-            'Факт · '+facts['source-3']['Факт'],
-        ])
+        highlights = [facts[f'source-{n}']['Палата'] for n in range(1, 4)]
+        self.assertEqual(self.game.locator('dd.case-compare').all_text_contents(), highlights)
+        self.assertEqual(self.game.locator('[data-case-source] dd:visible').all_text_contents(), highlights)
         self.capture('case-evidence-by-verdict')
-        source = time_verdict.locator('[data-case-source-link="source-2"]')
-        self.assert_touch_target(source, 'case-source-reference')
-        source.tap()
-        self.game.wait_for_function('document.activeElement?.dataset.caseSource==="source-2"')
+        originals.tap()
+        self.assertEqual(self.game.locator('[data-case-source] dd:visible').count(), 12)
+        self.assertFalse(self.game.locator('.case-actions').is_visible())
         self.assertEqual(self.progress(), before)
         self.assertEqual(self.ledger(), economic)
         self.capture('case-reference-is-navigation-only')
-        back = self.game.get_by_role('button', name='До запитання', exact=True)
+        back = self.game.get_by_role('button', name='До звірки', exact=True)
         self.assert_touch_target(back, 'case-return-from-source')
-        self.page.keyboard.press('Tab')
-        self.assertTrue(back.evaluate('button=>document.activeElement===button'))
+        back.focus()
         self.page.keyboard.press('Enter')
-        self.assertTrue(source.evaluate('link=>document.activeElement===link'))
+        self.assertTrue(originals.evaluate('button=>document.activeElement===button'))
+        self.assertTrue(self.game.locator('.case-actions').is_visible())
+        self.assertEqual(self.game.locator('[data-case-source] dd:visible').all_text_contents(), highlights)
         self.assertEqual(self.progress(), before)
         self.assertEqual(self.ledger(), economic)
+
+        # At 640×320 the task, evidence and available decisions should be
+        # visible together on each step, with no automatic scrolling.
+        for field, choice, expected in [
+            ('room', 'differs', highlights),
+            ('time', 'matchesActual', [facts['source-1']['План'], facts['source-2']['Факт'], facts['source-3']['Факт']]),
+            ('author', 'unknown', [facts['source-2']['Підпис'], facts['source-3']['Підпис']]),
+            ('filing', None, []),
+        ]:
+            self.assertEqual(self.game.locator('[data-case-source] dd:visible').all_text_contents(), expected)
+            self.assertTrue(self.game.locator('.workbench-scroll').evaluate(
+                'e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1'))
+            self.capture('case-' + field)
+            if choice:
+                self.choice(field, choice)
+        for ward in ('406', '407'):
+            self.assert_touch_target(self.game.locator(f'[data-route-tray="{ward}"]'), 'case-tray:'+ward)
 
     def test_dossier_reading_selection_back_context_and_close_are_native_view_only(self):
         for width, height in [(640, 320), (844, 390)]:

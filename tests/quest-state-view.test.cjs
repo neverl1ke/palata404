@@ -68,6 +68,7 @@ test('a new bed preparation supersedes the old finished record only after explic
  a.equal(outcome(s,'ward406','linen').status,'preparing');a.equal(outcome(s,'ward406','linen').mark,'0/2');
  work(s,'job:deliver','chooseMethod','assistance');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  a.equal(outcome(s,'ward406','linen').mark,'1/2');solve(s,'job:deliver');a.equal(outcome(s,'ward406','linen').status,'prepared');
+ move(s,'linen');apply(s,{type:'action',id:'job:laundry'});
  move(s,'nurse');apply(s,{type:'action',id:'claim:k2'});const prior=clone(s.world.linen406);s=issuedLinenRepeat(s);
  a.equal(outcome(s,'ward406','linen').status,'prepared');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
  a.equal(outcome(s,'ward406','linen').status,'prepared');work(s,'job:deliver','startBedPreparation');

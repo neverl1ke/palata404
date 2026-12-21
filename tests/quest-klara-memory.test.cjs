@@ -67,3 +67,24 @@ test('Returning to the post remembers only an actual conversation and survives a
   assert.equal(reload({version:6,klara:'seen',jobs:{k1:{count:1}}}).klaraReturns,1);
   assert.equal(reload({...s,klaraReturns:-3}).klaraReturns,0);
 });
+
+test('Klara shares tea once after all three hand-ins, without a bonus or an automatic trigger', () => {
+  let s = reload({version:6, room:'nurse', jobs:{k1:{count:1}, k2:{count:1}}});
+  assert.equal(remember(s, 'tea').ok, false);
+  s = reload({...s, jobs:{...s.jobs, k3:{count:1}}});
+  assert.equal(s.klaraTea, false);
+  for (const patch of [{room:'ward404'}, {mode:'trip'}, {battle:'nurse'}, {floor09:{active:true}}]) {
+    const other = {...s, ...patch};
+    assert.equal(remember(other, 'tea').ok, false);
+    assert.deepEqual(other, {...s, ...patch});
+  }
+  const before = structuredClone(s);
+  assert.deepEqual(remember(s, 'tea'), {ok:true, message:''});
+  assert.deepEqual(s, {...before, klaraTea:true});
+  assert.ok(E.supportsSave(s));
+  s = reload(s);
+  assert.equal(s.klaraTea, true);
+  const after = structuredClone(s);
+  assert.equal(remember(s, 'tea').ok, false);
+  assert.deepEqual(s, after);
+});

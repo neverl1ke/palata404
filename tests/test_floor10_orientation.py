@@ -10,7 +10,8 @@ import unittest
 from tests import test_compact_map as compact
 from tests import test_game
 from tests.quest_ui_support import (
-    action, complete, finish_klara_order, inspect_passage_object, load_legacy_klara_order, operate,
+    action, board, complete, finish_klara_order, inspect_passage_object, load_legacy_klara_order,
+    operate, return_laundry,
 )
 
 
@@ -518,25 +519,57 @@ class Floor10OrientationTests(unittest.TestCase):
                 self.assertEqual(self.ledger(), economic)
                 self.assertEqual(self.game.evaluate('JSON.parse(JSON.stringify(inventory))'), inventory_before)
 
-    def test_k2_pillow_then_assisted_sheet_in_the_room_by_touch(self):
+    def test_k2_cabinet_bed_and_laundry_basket_by_touch(self):
         self.open_game(640,320)
         finish_klara_order(self.game, 'k1')
         action(self.game, 'accept:k2')
+
+        def tap_object(identifier):
+            target = self.game.locator(f'.painted-target[data-action="job:{identifier}"]')
+            self.assert_touch_target(target, identifier)
+            target.tap()
+
         self.room('linen')
-        complete(self.game, 'job:linen')
+        tap_object('linen')
+        self.game.locator('.quest-workbench[data-work-kind="packing"]').wait_for(state='visible')
+        stock = board(self.game, 'job:linen')
+        for item in stock['items']:
+            if item['size'] != stock['request']['size'] or item['condition'] != 'чистая упаковка':
+                continue
+            piece = self.game.locator(f'[data-work-item="{item["id"]}"] [data-work-op="select"]')
+            self.assert_touch_target(piece, item['type'])
+            piece.tap()
+        pack = self.game.locator('[data-work-op="submit"]')
+        self.assert_touch_target(pack, 'pack-linen')
+        pack.tap()
+        self.assertEqual(self.ledger()['cargo'], ['linen'])
         self.room('ward406')
-        action(self.game, 'job:deliver')
+        tap_object('deliver')
         self.assert_touch_target(self.game.locator('[data-work-focus=close]'),'back')
         for step in ['strip','pillowcase','sheet']:
             scope=self.game.locator(f'[data-bed-step="{step}"]')
+            scope.wait_for(state='visible')
             self.assertEqual(scope.locator('input[type=range],.workbench-bed-diagram,[data-work-op=chooseMethod]').count(),0)
             self.assert_touch_target(scope.locator('.k2-step'),'bed-'+step)
             self.assert_touch_target(scope.locator('.k2-bed-touch'),'physical-'+step)
             self.assert_readable_font(scope.locator('.k2-step'),14,step)
+            if step == 'sheet':
+                self.game.locator('.k2-visitor').wait_for(state='visible')
             scope.locator('.k2-bed-touch').tap()
         self.assertTrue(self.progress()['world']['linen406']['prepared'])
         self.assertTrue(self.game.locator('.k2-together').is_visible())
         self.assertEqual(self.game.locator('.quest-bed-service-tag').count(),0)
+        self.assertEqual(self.ledger()['cargo'], ['dirtyLinen'])
+        self.room('linen')
+        tap_object('laundry')
+        self.game.locator('.k2-hamper-full').wait_for(state='visible')
+        self.assertTrue(self.progress()['jobs']['k2']['work']['returned'])
+        self.assertEqual(self.ledger()['cargo'], ['delivery'])
+        self.assertEqual(self.game.locator('.painted-target[data-action="job:laundry"]').count(), 0)
+        self.room('nurse')
+        action(self.game, 'claim:k2')
+        self.assertEqual(self.progress()['jobs']['k2']['count'], 1)
+        self.assertEqual(self.ledger()['cargo'], [])
 
     def test_linen_and_calls_show_partial_serviced_and_confirmed_world_results(self):
         self.open_game(844, 390)
@@ -561,6 +594,7 @@ class Floor10OrientationTests(unittest.TestCase):
         complete(self.game, 'job:deliver')
         self.assertTrue(self.game.locator('.quest-world-effect[data-world-effect="linen406"][data-world-prepared="true"]').is_visible())
         self.map_outcome('ward406', 'linen406', 'prepared', '✓')
+        return_laundry(self.game)
         self.room('nurse')
         action(self.game, 'claim:k2')
         prior = self.progress()['world']['linen406']

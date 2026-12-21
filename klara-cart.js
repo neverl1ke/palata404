@@ -3,16 +3,17 @@
 (function (root) {
     'use strict';
     const art = {
-        boxes: 'assets/quest-scenes/rounds/sealed-boxes.webp',
-        untagged: 'assets/quest-scenes/rounds/untagged-box.webp',
-        procedure: 'assets/quest-scenes/rounds/procedure.webp',
-        trolley: 'assets/quest-scenes/rounds/trolley.webp'
+        boxes: 'assets/quest-scenes/rounds/wire-boxes.webp',
+        untagged: 'assets/quest-scenes/rounds/wire-untagged.webp',
+        procedure: 'assets/quest-scenes/rounds/procedure-window.webp',
+        trolley: 'assets/quest-scenes/rounds/window-trolley.webp'
     };
     const names = {Перевязочный:'Перев’язувальний', Диагностический:'Діагностичний', Осмотровой:'Оглядовий'};
     const stations = {
-        'job:tag':     ['procedure','tray',22,61,29,36,'Оглянути контейнери'],
+        'job:tag':     ['procedure','tray',17.1,56,23.6,26,'Оглянути контейнери під вікном'],
         'job:copies':  ['procedure','case46',72.2,70.6,14,14.5,'Звірити записи · № 46'],
-        'job:linen':   ['linen','linen',43,50,22,62,'Вибрати білизну'],
+        'job:linen':   ['linen','linen',51.1,49,31,33.4,'Відчинити шафу'],
+        'job:laundry': ['linen','laundry',78.8,76.9,15,30,'Покласти білизну в кошик'],
         'job:deliver': ['ward406','bed',36,70,35,23,'Перестелити ліжко']
     };
     function el(tag, css, text) {
@@ -25,6 +26,7 @@
         return mode === 'patient' && stations[id]?.[0] === room;
     }
     function preload(room) {
+        if (room==='ward406'||room==='linen') root.PalataQuestBedView?.preloadRoom(room);
         if (room==='linen') {
             for (const type of ['sheet','pillowcase']) {
                 root.PalataQuestBedView?.createPiece(type)?.decode().catch(()=>{});
@@ -38,11 +40,12 @@
             }
         }
     }
-    function handoff(scene, id, board) {
-        if (id==='job:deliver' && board.kind==='bedmaking') return root.PalataQuestBedView.showMadeBed(scene,board);
+    function handoff(scene, id, board={}, returnRequired=false) {
+        if (id==='job:deliver' && board.kind==='bedmaking') return root.PalataQuestBedView.showMadeBed(scene,board,returnRequired);
         const [item, destination] = {
             'job:tag': ['Бирка · партія '+board.request?.lot, 'Віднеси Кларі на пост'],
             'job:linen': ['Чиста постіль', 'Віднеси в палату 406'],
+            'job:laundry': ['Білизна в кошику', 'Повернись до Клари на пост'],
             'job:deliver': ['Постіль у 406-й', 'Повернись до Клари'],
             'job:copies': ['Запис перевірено', 'Розкажи Кларі про помилку']
         }[id];
@@ -87,6 +90,7 @@
     }
     function room(scene, state) {
         if (state.mode !== 'patient') return;
+        root.PalataQuestBedView?.dressRoom(scene,state);
         const active = scene.querySelectorAll('.round-target');
         for (const target of active) {
             if (target.dataset.round === 'case46') {
@@ -135,7 +139,7 @@
         if (brief) {
             brief.querySelector('summary').textContent='Прохання';
             brief.setAttribute('aria-label','Прохання Клари');
-            brief.append(el('p','',board.brief.purpose+' Віднеси на пост тільки бирку.'));
+            brief.append(el('p','',board.brief.purpose+' Зніми лише бирку з гачка. Дріт має лишитись цілим.'));
             brief.querySelector('.workbench-brief-deliverable')?.remove();
             brief.addEventListener('keydown', e=>{
                 if (e.key==='Escape' && brief.open) {e.stopPropagation();brief.open=false;}
@@ -153,11 +157,12 @@
         let hint='Кларі потрібна лише бирка. Натисни на контейнер, щоб її прочитати.';
         if (current?.details) {
             receiving.textContent='Обрано № '+(board.items.indexOf(current)+1);
-            hint='Звір назву й партію. Якщо пломба ціла, забери бирку для Клари.';
+            hint=current.torn?'Пломба пошкоджена. Відклади цей контейнер і перевір інші.':
+                'Звір назву й партію. Якщо підходять, зніми з гачка лише бирку.';
         } else if (board.inspected.length) hint='Натисни на прочитану бирку, щоб вибрати її.';
         if (fresh?.op==='inspect') {
             const item=board.items.find(x=>x.id===fresh.value);
-            if (item?.torn) hint='Пломба пошкоджена. Відклади цей контейнер і перевір інші.';
+            if (item?.torn) hint='Дріт обірваний, пломби немає. Відклади цей контейнер.';
             else if (item?.details?.kit!==board.request.kit) hint='Номер партії збігається, але це інший комплект. Перевір назву.';
             else if (item?.details?.lot!==board.request.lot) hint='Назва підходить, але на бирці інший номер партії. Перевір інші.';
             else hint='Назва й партія збігаються. Натисни на цю бирку ще раз, щоб вибрати її.';
@@ -182,7 +187,7 @@
             const shell=box(index,item);
             const ticket=tag(details,item.held);
             const label=details?[item.name,names[details.kit],'партія '+details.lot,ticket.lastChild.textContent].join(' · '):
-                'Оглянути бирку · '+item.name+(item.torn?' · розірвана стрічка':'');
+                'Оглянути бирку · '+item.name+(item.torn?' · дріт обірваний':' · дріт із пломбою');
             const op=details?'select':'inspect';
             const control=button('',op,item.id,op+':'+item.id,{
                 className:'round-object',ariaLabel:label,disabled:item.held,pressed:details?chosen:undefined
@@ -196,7 +201,7 @@
             if (details && !item.held) {
                 const grip=el('span','round-grip',details.lot);
                 grip.setAttribute('aria-hidden','true');
-                grip.title='Перетягни бирку донизу';
+                grip.title='Вибрати бирку за гачок';
                 transferObject(grip,[{element:footer,drop:()=>{if(!chosen)runWork('select',item.id);}}],
                     ()=>control.click());
                 card.append(grip);

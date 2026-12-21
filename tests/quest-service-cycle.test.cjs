@@ -196,6 +196,7 @@ test('an already issued K2 repeat does not dirty the last prepared bed before ex
  let s=stateBeforeJob(E,'k2');accept(s,'k2');packLinen(s);go(s,'ward406');work(s,'job:deliver','startBedPreparation');
  work(s,'job:deliver','chooseMethod','window');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  work(s,'job:deliver','selectPiece','pillowcase');work(s,'job:deliver','place','pillowZone');
+ go(s,'linen');apply(s,{type:'action',id:'job:laundry'});
  go(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k2'});a.deepEqual(paid.reward,{kind:'job',job:'k2',id:'k2:1',...E.payouts.k2});
  const prepared=clone(s.world.linen406);s=issuedLinenRepeat(s);a.deepEqual(s.world.linen406,prepared);a.equal(s.jobs.k2.work.preparationStarted,false);
  go(s,'ward406');a.equal(E.bedPresentation(s).prepared,true);rejected(s,{type:'work',id:'job:deliver',op:'startBedPreparation'});a.deepEqual(s.world.linen406,prepared);

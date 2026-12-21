@@ -88,7 +88,8 @@
     'Размещено: '+w.placed.map(piece=>pieceNames[piece]).filter(Boolean).join(', ')+'.');
    if(done.linen)add('result:linen','Комплект собран','Лист комплектации','confirmed',
     'Чистые простыня и наволочка собраны для палаты 406.');
-   receipt('deliver','delivery','Подготовка завершена');
+   if(w.returnRequired&&!w.returned)receipt('deliver','dirtyLinen','Постіль змінено · здай брудну білизну');
+   else receipt('deliver','delivery',w.returned?'Брудну білизну здано':'Подготовка завершена');
   }
   if(id==='k3'){
    if(job.revision===3&&w.sourcesRead){
@@ -97,7 +98,8 @@
      document.fields.map(field=>[field.label,field.value]));
     if(!done.copies)for(const issue of b?.issues||[]){
      const choice=issue.choices.find(choice=>choice.id===w.conclusions?.[issue.id]);
-     if(choice)add('draft:'+issue.id,issue.title,'Чернетка звірки','draft',choice.label+'. Вибір ще не підтверджено.');
+     if(choice)add('draft:'+issue.id,issue.title,'Чернетка звірки','draft',
+      issue.verified?issue.feedback+' Аркуш ще не подано.':choice.label+'. Вибір не підтверджено. '+issue.feedback);
     }
    }else if(job.revision!==3&&!done.copies&&w.marked?.length)add('draft','Отмеченные поля','Черновик сверки','draft',
     'Отмечено: '+w.marked.map(key=>fieldNames[key]).filter(Boolean).join(', ')+'. Вывод ещё не подтверждён.');

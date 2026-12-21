@@ -90,7 +90,8 @@ test('K2 notes distinguish selected drafts, packed kit, placed bedding and staff
  solve(s,'job:linen');a.equal(record(s,'k2','linen-0').status,'confirmed');a.ok(record(s,'k2','result:linen'));a.equal(record(s,'k2','result:deliver'),undefined);
  go(s,'ward406');work(s,'job:deliver','startBedPreparation');work(s,'job:deliver','chooseMethod','window');work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
  a.match(record(s,'k2','bed').text,/Простыня/);a.doesNotMatch(record(s,'k2','bed').text,/Наволочка/);a.equal(record(s,'k2','result:deliver'),undefined);
- solve(s,'job:deliver');a.ok(record(s,'k2','result:deliver'));go(s,'nurse');apply(s,{type:'action',id:'claim:k2'});
+ solve(s,'job:deliver');a.ok(record(s,'k2','result:deliver'));
+ go(s,'linen');apply(s,{type:'action',id:'job:laundry'});go(s,'nurse');apply(s,{type:'action',id:'claim:k2'});
  s=issuedLinenRepeat(s);a.deepEqual(notes(s,'k2'),[]);go(s,'linen');work(s,'job:linen','noteShortage');a.ok(record(s,'k2','shortage'));a.equal(record(s,'k2','reserve'),undefined);
  go(s,'nurse');work(s,'job:linenReserve','select','reserve-same-size');a.equal(record(s,'k2','reserve'),undefined);
  work(s,'job:linenReserve','submit');a.equal(record(s,'k2','reserve').status,'confirmed');a.match(record(s,'k2','reserve').text,/70 × 70 см/);

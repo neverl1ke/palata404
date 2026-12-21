@@ -645,12 +645,12 @@ function renderTasks(){
   const p=state.jobs[id],tripStep=mode==='trip';
   if(shift){
    const ready=E.ready(state,id),active=!!p?.active,done=!!p?.count&&!active;
-   const blocked=E.klaraBlock(state,id),order=window.PalataKlara?.order(id,p?.revision);
+   const blocked=E.klaraBlock(state,id),order=window.PalataKlara?.order(id,p?.revision,p?.work?.returnRequired);
    const number=shift.ids.indexOf(id)+1;
    const status=blocked?'Закрито':done?'Виконано':ready?'Готово до здачі':active?'У роботі':'Можна взяти';
    const title=blocked?(number===shift.total?'Останнє доручення':'Наступне доручення'):order?.title||j.title;
    const prerequisite=blocked&&(window.PalataKlara?.order(blocked.prerequisite)?.title||E.jobs[blocked.prerequisite].title);
-   const detail=blocked?'Спочатку здай Кларі «'+prerequisite+'».':status+' · '+(done?order?.record:order?.task);
+   const detail=blocked?'Спочатку здай Кларі «'+prerequisite+'».':status+' · '+order?.task;
    return {id,title,number:'0'+number,status,detail,active,done,ready,locked:!!blocked,order};
   }
   let detail,progress;
@@ -676,7 +676,7 @@ function renderTasks(){
   }
   return {id,title:j.title+(id==='d3'?(tripStep?' · наблюдение':' · карточка и сдача'):''),done:!!p?.count&&!p.active,detail,repeat:j.repeat,active:!!p?.active,progress};
  });
- const ordered=journal.prepare(tab,mode,rows,focusQuest,shift);
+ const ordered=journal.prepare(tab,mode,rows,focusQuest,shift,state);
  ordered.forEach((r,index)=>{
   const body=document.createElement('div');body.className='quest-journal-order';
   if(r.locked){
@@ -687,7 +687,13 @@ function renderTasks(){
   const detail=document.createElement('details'),summary=document.createElement('summary');
   detail.className='quest-journal-conditions';summary.textContent=shift?'Умови доручення':'Условия поручения';detail.append(summary);
   const p=document.createElement('p');p.textContent=r.detail;detail.append(p);
-  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);if(brief){const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;const proof=document.createElement('p');proof.className='quest-order-deliverable';proof.textContent=(shift?'Принести Кларі — ':'Подтверждение для сдачи: ')+brief.deliverable;detail.append(purpose,proof);}
+  const brief=E.jobBrief?.(r.id,state.jobs[r.id]?.revision);
+  if(brief){
+   const purpose=document.createElement('p');purpose.className='quest-order-purpose';purpose.textContent=brief.giver+': '+brief.purpose;
+   const proof=document.createElement('p');proof.className='quest-order-deliverable';
+   proof.textContent=r.order?.handoff||(shift?'Принести Кларі — ':'Подтверждение для сдачи: ')+brief.deliverable;
+   detail.append(purpose,proof);
+  }
   if(r.pending||r.done&&!r.repeat){const stateText=document.createElement('p');stateText.textContent=shift?'Доручення здано. Повторна видача закрита.':r.pending?'Продолжение пока недоступно. Текущие поручения можно завершить на десятом этаже.':'Завершено. Повторять эти действия не нужно.';detail.append(stateText);}
 
   const actions=document.createElement('div');actions.className='quest-journal-actions';
@@ -966,10 +972,10 @@ function isKlaraRoom(room=state.room){
 }
 function rememberKlara(step){
  if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
- const before=state.klara,returns=state.klaraReturns;
+ const before=state.klara,returns=state.klaraReturns,tea=state.klaraTea;
  if(!E.apply(state,{type:'klara',step}).ok)return false;
  if(save())return true;
- state.klara=before;state.klaraReturns=returns;
+ state.klara=before;state.klaraReturns=returns;state.klaraTea=tea;
  return false;
 }
 // The room can be redrawn while a request is open. Remember the control, not its DOM node.
@@ -997,7 +1003,7 @@ function mountKlara(scene,message){
 function talkToKlara(startJobs=false){
  window.PalataKlara.open({
   memory:state.klara,returns:state.klaraReturns,remember:rememberKlara,actions:()=>E.actions(state),
-  onJournal:()=>openTasks('nurse'),
+  tea:state.klaraTea,returnRequired:state.jobs.k2?.work?.returnRequired,
   nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
   priority:focusQuest,onAction:beginAction,startJobs,story:E.klaraStory(state)
  });
@@ -1012,7 +1018,7 @@ function talkToStaff(action){
  const outcome=()=>{
   const order=state.jobs[id];
   return {story:job.giver==='nurse'?E.klaraStory(state):null,payout:E.payouts[id],
-          method:order?.work?.draftScene?.method||order?.work?.draftMethod,
+          returnRequired:order?.work?.returnRequired,
           result:verb==='claim'&&order?.active===false?state.lastReceipt:'',
           reward:E.rewardText(id)};
  };
@@ -1023,7 +1029,6 @@ function talkToStaff(action){
   anchor:document.activeElement,
   onPlan:()=>showQuestTarget(id),
   onNext:()=>talkToKlara(true),
-  onJournal:()=>openTasks('nurse'),
   restoreFocus:()=>Array.from(locationScreen.querySelectorAll(selector)).find(el=>el.getClientRects().length)||
     locationScreen.querySelector(klaraReturnTarget)||locationScreen.querySelector('.quest-room-tools button'),
   onConfirm:()=>{
@@ -1117,7 +1122,18 @@ function renderC1Inspection(scene){
   onClose(){interaction=null;renderMap();locationScreen.querySelector('.painted-target[data-action="'+id+'"], .painted-prop[data-object-kind="'+(['inspectDoor','unlockB'].includes(id)?'door':'cabinet')+'"]:not([hidden])')?.focus({preventScroll:true});}
  });
 }
-function beginAction(id){
+function beginAction(id,cabinetOpen=false){
+ if(id==='job:linen'&&!cabinetOpen&&locationView){
+  const door=locationScreen.querySelector('.round-target[data-round=linen]');
+  if(door&&window.PalataQuestBedView?.openCabinet(door,()=>{
+   if(door.isConnected&&locationView&&!interaction&&state.room==='linen'&&!locationScreen.classList.contains('hidden'))beginAction(id,true);
+  }))return;
+ }
+ if(id==='job:laundry'&&locationView){
+  if(!dispatch({type:'action',id}))return false;
+  window.PalataKlaraProps.handoff(locationScreen.querySelector('.painted-room'),id);
+  return true;
+ }
  if(isC1Inspection(id)&&window.PalataQuestScenes?.renderC1)return beginC1Inspection(id);
  if(/^(accept:|claim:|talk:)/.test(id))return talkToStaff(id);
  workNotice='';workFailed=false;if(E.workbench?.(state,id)){
@@ -1261,14 +1277,15 @@ function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actio
  allowed:()=>!protectedSave&&!rewardRecoveryError&&state.room==='gym'&&locationView&&!locationScreen.classList.contains('hidden')&&!interaction&&!isBattleActive&&!travelling&&!wardrobeSession,
  refresh:()=>renderMap()
 });const tools=document.createElement('nav');tools.className='quest-room-tools';tools.setAttribute('aria-label','Управление комнатой');
-const back=button(isKlaraRoom()?'До плану':'К карте',leaveRoomForMap);
+const rounds=isKlaraRoom()||state.mode==='patient'&&['procedure','linen','ward406'].includes(state.room);
+const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
 // Required answers must not remain hidden after an interaction advances.
 if(interaction && info.querySelector('[data-choice],.scene-document-actions'))roomInfoCollapsed=false;
 info.classList.toggle('is-collapsed',roomInfoCollapsed);
-const expandedLabel=isKlaraRoom()?'Згорнути':'Свернуть описание';
-const collapsedLabel=isKlaraRoom()?'Картка':state.room==='gym'?'Карта восстановления':'Описание и задания';
+const expandedLabel=rounds?'Згорнути':'Свернуть описание';
+const collapsedLabel=rounds?'Картка':state.room==='gym'?'Карта восстановления':'Описание и задания';
 const toggle=button(roomInfoCollapsed?collapsedLabel:expandedLabel,()=>{const collapsed=info.classList.toggle('is-collapsed');roomInfoCollapsed=collapsed;toggle.textContent=collapsed?collapsedLabel:expandedLabel;toggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)positionRoomPaper(scene,info);});toggle.setAttribute('aria-expanded',String(!roomInfoCollapsed));toggle.dataset.roomInfoToggle='true';
 tools.append(back);
 if(state.room==='nurse'&&state.mode==='trip'&&hasClaraVictory()){
@@ -1311,7 +1328,7 @@ function mountWorkbench(scene,info){
    roomInfoCollapsed=isKlaraRoom()||physical;
    renderMap();
    if(physical){
-    window.PalataKlaraProps.handoff(locationScreen.querySelector('.painted-room'),id,board);
+    window.PalataKlaraProps.handoff(locationScreen.querySelector('.painted-room'),id,board,state.jobs.k2?.work?.returnRequired);
     return ok;
    }
    const effectId=id==='job:callReview'?'doctorReview':/^job:callRetest40[78]$/.test(id)?'call:ward'+id.slice(-3):id==='job:deliver'?'linen406':null;const outcome=(effectId&&locationScreen.querySelector('[data-world-effect="'+effectId+'"]'))||locationScreen.querySelector('.quest-receipt');if(outcome&&outcome.getClientRects().length){outcome.tabIndex=-1;outcome.focus({preventScroll:true});outcome.scrollIntoView({block:'nearest'});}else locationScreen.querySelector('[data-room-info-toggle]')?.focus({preventScroll:true});}
@@ -1449,7 +1466,7 @@ function dispatch(event){
  const economic=(event.type==='action'||event.type==='interact'||event.type==='work')&&(event.id==='collect'||/^(accept:|claim:|job:)/.test(event.id));
  if(economic&&(protectedSave||rewardRecoveryError||pendingQuestReward&&!saveGameProgress()))return deny('Действие приостановлено: сначала восстановите сохранение предметов и награды.');
  // Consumers require the actual inventory item as well as quest progress.
- const needed=event.id==='job:deliver'?['linen']:event.id==='job:difference'?['baseline']:event.id?.startsWith('claim:')?E.requiredCargo[event.id.slice(6)]:[];
+ const needed=event.id==='job:deliver'?['linen']:event.id==='job:laundry'?['dirtyLinen']:event.id==='job:difference'?['baseline']:event.id?.startsWith('claim:')?E.requiredCargo[event.id.slice(6)]:[];
  if(economic&&needed?.some(id=>!inventory.some(x=>x.questCargo===id&&x.count>0)))return deny('Нужного предмета нет в инвентаре. Получите его в указанной комнате.');
  const before=economic?{state:JSON.parse(JSON.stringify(state)),stats:JSON.parse(JSON.stringify(stats)),inventory:JSON.parse(JSON.stringify(inventory))}:null;
  let reachedLevels=[];
@@ -1486,6 +1503,7 @@ function dispatch(event){
  // Keep the view clear of location notices when hands-on work is available.
  if(result.ok&&event.type==='move'&&locationView&&hasKlaraStation(event.room))return true;
  if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
+ if(result.ok&&locationView&&event.id==='job:laundry')return true;
  if(result.ok&&event.type==='switch')lastModeNotice=result.message;
  // The signed slip already displays acceptance or the actual hand-in reward.
  if(result.ok&&isKlaraRoom()&&event.type==='action'&&/^(accept|claim):k[123]$/.test(event.id))return true;

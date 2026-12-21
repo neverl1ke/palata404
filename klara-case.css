@@ -21,7 +21,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         color: #ffedc6;
         background: linear-gradient(#1d0f09db, #1d0f0975 70%, transparent);
     }
-    .workbench-back, .workbench-brief-summary, .workbench-case-jump, .workbench-case-return {
+    .workbench-back, .case-originals {
         display: grid;
         place-items: center;
         padding: 8px 16px;
@@ -54,54 +54,42 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         font: 23px/1 var(--document-font);
     }
     .case-caption::before { content: '\00B7  '; }
-    .workbench-case-jump, .workbench-case-return {
+    .case-originals {
         background: #343c31;
         color: #fff1d1;
         border: 1px solid #b39666;
         box-shadow: 0 0 0 2px #282d23, inset 0 0 0 2px #282d23, inset 0 0 0 3px #dfc27a52;
     }
-    .workbench-back:hover, .workbench-brief-summary:hover,
-    .workbench-case-jump:hover, .workbench-case-return:hover {
+    .workbench-back:hover, .case-originals:hover {
         filter: brightness(1.12) drop-shadow(2px 3px 3px #180703aa);
     }
-    .workbench-brief {
-        margin: 0;
-        padding: 0;
-        border: none;
-    }
-    .workbench-brief-summary {
-        display: flex;
-        gap: 5px;
-        align-items: center;
-        border-image: var(--ward-tab);
-        padding: 7px 16px 3px 23px;
-    }
-    .workbench-brief-summary::before { content: '\25B8'; color: #714530; }
-    .workbench-brief[open] .workbench-brief-summary::before { content: '\25BE'; }
-    .workbench-brief-purpose { display: none; }
-    .case-memo {
-        position: absolute;
-        right: 6%;
-        top: 95%;
-        width: min(550px, 87%);
-        max-height: 70cqh;
-        padding: 20px;
-        overflow: auto;
-        color: #322518;
-        background: #f2dfb9 var(--sheet) center/cover;
-        box-shadow: var(--lift);
-    }
-    .case-memo :is(p,strong,small.workbench-brief-deliverable) { font-size: 16px; line-height: 1.4; }
-    .case-memo p { margin: 9px 0; }
-    .case-question-intro {
-        margin: 0;
-        text-shadow: 0 2px 3px #160a00;
-        color: #ffefcc;
-        font: 19px/1.2 Georgia,serif;
+    .case-task {
+        color: #fff3dc;
+        text-shadow: 0 1px 3px #160900, 0 1px 6px #160900;
         text-align: center;
     }
-    .case-compare, .workbench-facts dt:has(+ .case-compare) {
-        background: linear-gradient(180deg, transparent 18%, #e4aa3163 20% 80%, transparent 83%);
+    .case-task h3, .case-counter {
+        display: inline;
+        font: 26px/1.2 Georgia,serif;
+    }
+    .case-counter { color: #ffde86; margin-right: 16px; }
+    .case-task p { font: 20px/1.2 Georgia,serif !important; margin: 8px 0 0; }
+    .case-compare {
+        background: linear-gradient(180deg, transparent 12%, #dc9a1d73 14% 85%, transparent 87%);
+    }
+    .workbench-case-source .workbench-facts dd.case-compare {
+        color: #151f32;
+        font-size: 23px;
+        font-weight: bold;
+    }
+    .workbench-case-source .case-role { font: 16px/1 var(--document-font); }
+    [data-case-source=source-2] .case-role { color: #25473a; }
+    [data-case-source=source-3] .case-role {
+        border: 3px double;
+        color: var(--wine);
+        padding: 3px 12px 1px;
+        text-transform: uppercase;
+        transform: rotate(-4deg);
     }
     .workbench-scroll {
         scrollbar-color: #cfac76 #271408b5;
@@ -110,11 +98,21 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
     .workbench-paper {
         display: grid;
         align-items: center;
-        padding: 13px 6.8% 15px;
+        padding: 15px 5% 20px;
     }
     .workbench-paper::before, .workbench-paper::after { display: none; }
-    .workbench-area { gap: 24px; }
+    .workbench-area { gap: clamp(12px,4.4cqh,35px); }
     .workbench-case-sources { gap: 2.6%; }
+    &:not(.case-review) .case-extra,
+    &:not(.case-review)[data-case-step=filing] .workbench-case-sources,
+    &.case-review :is(.case-task,.case-actions,.workbench-filing,.case-report,.workbench-footer) {
+        display: none;
+    }
+    &:not(.case-review)[data-case-step=author] .workbench-case-sources {
+        width: 69%;
+        margin-inline: auto;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
     .workbench-case-source {
         position: relative;
         padding: 12px 21px 17px;
@@ -164,15 +162,6 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         color: var(--ink);
         font-size: 19px;
     }
-    .case-cited::after {
-        content: '';
-        position: absolute;
-        inset: 0 -2px;
-        border: 2px solid #942d1fba;
-        border-radius: 48% 42% 60% 31%;
-        transform: rotate(-2deg);
-        box-shadow: 1px -1px #90231054;
-    }
     /* A clipped referral, a hand-filled procedure slip and a bound carbon copy. */
     [data-case-source=source-1] { transform: rotate(-1.3deg); }
     [data-case-source=source-1]::before {
@@ -218,110 +207,50 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         box-shadow: 2px 2px #c5a378,3px 4px #8d6943,4px 6px #33251a,var(--lift);
         padding-left: 24px;
     }
-    .case-copy { position: absolute; left: 50%; translate: -50%; color: var(--wine); font-size: 14px; padding: 2px 6px; }
-    .workbench-case-return {
-        position: absolute;
-        top: 0;
-        right: 0;
-        transform: translateY(-15%);
-        z-index: 2;
-        width: auto;
-        padding: 5px 8px;
-    }
-    .workbench-case-source:has(.workbench-case-return) .workbench-case-source-number { visibility: hidden; }
-
-    /* All three conclusions belong on a single sheet. Links are the original
-       excerpts. Only the checkboxes below each excerpt change the draft. */
-    .workbench-case-decisions {
-        padding: 14px 11px 12px;
-        gap: 0;
+    .case-actions {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 12px;
+        padding: 14px;
         background: #dfca9e var(--paper-material-landscape) center/cover;
         box-shadow: 0 2px #b39065,0 3px #684220,0 6px #433328,var(--lift);
     }
-    .workbench-case-decision {
-        position: relative;
-        margin: 0;
-        padding: 4px 14px 0;
-        border: 0;
-        background: none;
-        color: #342515;
-    }
-    .workbench-case-decision + .workbench-case-decision { border-left: 1px solid #70563771; }
-    .workbench-case-decision:focus { outline: none; }
-    .workbench-case-decision:focus-visible { outline: 2px dashed #5a4930; }
-    .workbench-case-decision legend {
-        margin: auto;
-        text-align: center;
-        padding: 0;
-        font: bold 18px/1.18 Georgia, serif;
-    }
-    .case-ordinal { color: var(--wine); }
-    .workbench-case-evidence {
-        display: flex;
-        gap: 4px;
-        margin: 4px 0;
-        padding: 0 0 6px;
-        border-bottom: 1px solid #8259378f;
-    }
-    .workbench-case-evidence li { flex: 1; min-width: 0; }
-    .workbench-case-source-link {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        min-height: 50px;
-        padding: 3px 2px;
-        background: #fff2d486;
-        border: 1px solid #85634259;
-        color: #3d3327;
-        text-align: center;
-        line-height: 1.1;
-        font: 14px/1.12 Georgia, serif;
-    }
-    .workbench-case-ref { font: 14px/1.1 Georgia,serif !important; color: var(--wine); }
-    .workbench-case-excerpt { font-family: Georgia,serif !important; }
-    .workbench-case-source-link:hover { background: #fff3cc; }
     button.workbench-case-choice {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 9px;
+        text-align: center;
+        min-height: 60px;
         margin: 0;
-        min-height: 46px;
-        padding: 4px;
-        background: transparent;
-        border: none;
-        border-bottom: 1px dotted #74543491;
-        box-shadow: none;
-        font: 16px/1.14 Georgia, serif;
+        padding: 5px;
+        font-size: 18px;
+        background: #f4e4c0 var(--sheet) center/cover;
+        color: #442f1c;
+        box-shadow: 0 2px 3px #5f311e61, inset 0 0 0 3px #f9ebc9, inset 0 0 0 4px #946c426b;
+        border-color: #855d39;
     }
-    button.workbench-case-choice::before {
-        content: '';
-        flex: 0 0 18px;
-        height: 18px;
-        border: 1px solid #614527;
-        box-shadow: inset 0 1px 2px #472d194f;
-    }
-    button.workbench-case-choice:hover { background: #fff1c156; }
+    button.workbench-case-choice:hover { filter: brightness(1.11); }
     button.workbench-case-choice[aria-pressed=true] {
-        background: #3b653519;
-        box-shadow: none;
-        color: #143e32;
-        text-shadow: 0 0 .4px currentColor;
+        color: #752214;
+        border: 2px solid var(--wine);
+        text-decoration: line-through;
+        background: #e9c295;
     }
-    button.workbench-case-choice[aria-pressed=true]::after {
-        content: '';
-        position: absolute;
-        left: 12px;
-        top: calc(50% - 14px);
-        width: 7px;
-        height: 18px;
-        border: solid var(--ink);
-        border-width: 0 3px 3px 0;
-        transform: rotate(40deg);
+    .case-report {
+        width: min(64%,700px);
+        margin-inline: auto;
+        padding: 24px 35px;
+        background: var(--sheet) center/cover;
+        box-shadow: var(--lift);
+        transform: rotate(-.5deg);
     }
+    .case-report h3 { text-align: center; font-size: 24px; }
+    .case-amendment {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.2fr;
+        border-top: 1px solid #745d3b8c;
+        padding: 12px 4px;
+        font-size: 19px;
+    }
+    .case-amendment del { color: var(--wine); }
+    .case-amendment span { color: var(--ink); }
 }
 
 /* The handle, slots and labels keep their own hit boxes even when the stamp
@@ -339,31 +268,27 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
 }
 html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
     .workbench-footer {
-        grid-template-columns: minmax(0,1fr) max-content;
-        gap: 2px 24px;
-        padding: 6px 5% 10px;
-        background: linear-gradient(transparent,#190b05bf 35%,#190b05e6);
+        display: block;
+        padding: 16px 4%;
         border: none;
+        background: linear-gradient(transparent,#190b05bf 35%,#190b05e6);
         box-shadow: none;
-        color: #fff1d0;
     }
-    .workbench-case-progress {
-        align-self: end;
-        display: flex;
-        gap: 10px;
-        font-size: 17px;
-        color: #ffd68f;
+    .workbench-status {
+        text-align: center;
+        margin: 0;
+        color: #fff2cc;
+        font: 19px/1.2 Georgia,serif !important;
     }
-    .workbench-status { align-self: start; font: 16px/1.23 Georgia,serif !important; }
-    .workbench-status.case-correction { border-left: 3px solid #ffb368; padding-left: 8px; color: #ffe0b1; }
+    .case-correction { color: #ffcb98; }
+    .case-correction::before { content: '! '; font-weight: bold; }
+    .case-success::before { content: '\2713  '; color: #d8e7af; }
     .workbench-filing {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-        grid-template-columns: 74px 206px repeat(2,138px);
-        gap: 12px;
+        grid-area: auto;
+        grid-template-columns: 80px repeat(2,190px);
+        gap: 16px;
+        justify-content: center;
     }
-    .workbench-filing-label { color: #fff1d0; font: 16px/1.2 Georgia,serif; gap: 3px; }
-    .workbench-filing-label small { font-size: 15px; color: #e6d2ac; }
     .workbench-filing-stamp {
         background: none;
         border: none;
@@ -402,128 +327,72 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         filter: brightness(1.13);
     }
 }
-/* On small displays the questions are below the originals, so only show
-   the extra cross references when the documents can scroll out of view. */
-@container case-desk (width >= 1020px) and (height >= 675px) {
+
+/* The game scales the desk independently of its parent viewport. On a
+   short screen show the matching lines instead of shrinking every field.
+   The header control retains read-only access to all three originals. */
+@container case-desk (width < 1020px) or (height < 600px) {
     html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
-        .workbench-case-evidence, .workbench-case-number { display: none; }
-        .workbench-area { gap: 15px; }
-        .workbench-case-decision legend {
-            padding-bottom: 6px;
-            width: 100%;
-            border-bottom: 1px solid #80533177;
-        }
-        .workbench-case-decision { padding-inline: 10px; }
-        button.workbench-case-choice { font-size: 18px; }
-    }
-}
-@container case-desk (width < 1020px) {
-    html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
-        .workbench-toolbar { min-height: 46px; gap: 9px; padding: 3px 9px; }
-        .workbench-heading { gap: 4px; }
-        .case-question-intro { display: none; }
+        .workbench-toolbar { min-height: 46px; gap: 8px; padding: 3px 11px; }
         .workbench-heading strong { font-size: 18px; }
         .case-caption { display: none; }
-        .workbench-back, .workbench-brief-summary, .workbench-case-jump, .workbench-case-return {
+        .workbench-back, .case-originals {
             min-height: 44px;
-            min-width: 44px;
+            min-width: 106px;
+            padding: 4px 9px;
             font-size: 14px;
-            padding: 4px 8px;
         }
-        .workbench-brief-summary { padding-left: 21px; }
-        .case-memo { padding: 12px; }
-        .case-memo :is(p,strong,small.workbench-brief-deliverable) { font-size: 14px; }
-        .workbench-paper { padding: 9px 2.1% 12px; align-items: start; }
-        .workbench-area { gap: 16px; }
+        .workbench-paper { padding: 3px 2% 7px; }
+        .workbench-area { gap: clamp(8px,3.4cqh,22px); }
+        .case-task h3, .case-counter { font-size: 17px; }
+        .case-task p { margin-top: 3px; font-size: 15px !important; }
         .workbench-case-sources { gap: 2%; }
-        .workbench-case-source { padding: 5px 9px 10px; }
+        .workbench-case-source { padding: 4px 8px 7px; }
         .workbench-case-source h3 { font-size: 16px; padding-bottom: 4px; margin: 2px 0; }
-        .workbench-case-source-number { min-height: 20px; gap: 3px; font-size: 11px; }
+        .workbench-case-source-number { min-height: 19px; gap: 3px; font-size: 11px; }
+        .workbench-case-source .case-role { font-size: 12px; }
         .case-crest { width: 18px; height: 18px; }
-        .case-copy { left: 48%; font-size: 10px; padding: 1px 2px; border-width: 1px; }
-        [data-case-source=source-1]::before { height: 39px; width: 24px; right: 35%; top: -9px; }
+        [data-case-source=source-1]::before { height: 33px; width: 21px; right: 15%; top: -10px; }
+        [data-case-source=source-3] .case-role { padding: 1px 5px; border-width: 1px; }
         [data-case-source=source-3] { padding-left: 9px; border-left-width: 5px; background-position: 0,-9px 0,0; }
-        .workbench-case-source .workbench-facts { grid-template-columns: max-content minmax(0,1fr); gap: 0 4px; }
+        .workbench-case-source .workbench-facts { grid-template-columns: max-content minmax(0,1fr); gap: 0 2px; }
         .workbench-case-source .workbench-facts :is(dt,dd) {
-            font-family: Georgia, serif !important;
+            font-family: Georgia,serif !important;
             font-size: 14px;
-            line-height: 1.12;
-            min-height: clamp(24px,7.8cqh,33px);
+            line-height: 1.08;
+            min-height: clamp(25px,9cqh,34px);
             padding: 1px 0;
         }
-        .workbench-case-source .workbench-facts dd { font-size: 15px; justify-content: center; }
-        .workbench-case-source .workbench-facts [data-case-entry=status] { font-size: 12px; letter-spacing: 0; }
+        .workbench-case-source .workbench-facts dd { justify-content: center; }
+        .workbench-case-source .workbench-facts dd.case-compare { font-size: 17px; }
+        .workbench-case-source .workbench-facts [data-case-entry=status] { font-size: 12px; }
         [data-case-source=source-2] .workbench-facts dd:is([data-case-entry=ward],[data-case-entry=fact]),
-        [data-case-source=source-3] [data-case-entry=signature] { font-size: 19px !important; }
-        [data-case-source=source-2] [data-case-entry=signature] { font: 14px/1 Georgia, serif; }
-        .workbench-case-return { transform: translateY(-5%); padding: 4px; }
-        .workbench-case-source:has(.workbench-case-return) { padding-top: 24px; }
-        .workbench-case-decisions { grid-template-columns: minmax(0,1fr); padding: 11px; gap: 22px; }
-        .workbench-case-decision {
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
-            padding: 2px;
-            gap: 6px;
-        }
-        .workbench-case-decision + .workbench-case-decision { border: 0; }
-        .workbench-case-decision legend { font-size: 17px; }
-        .case-ordinal { margin-right: 6px; }
-        .workbench-case-evidence { grid-column: 1 / -1; padding: 0 0 4px; margin: 0; }
-        .workbench-case-source-link { min-height: 45px; }
-        button.workbench-case-choice {
-            height: 100%;
-            min-height: 55px;
-            padding: 5px 3px;
-            gap: 6px;
-            font-size: 14px;
-            border: 1px solid #95704788;
-        }
-        .workbench-footer {
-            grid-template-columns: minmax(0,1fr) max-content;
-            padding: 4px 12px 7px;
-            gap: 2px 12px;
-        }
-        .workbench-case-progress { grid-column: 1; grid-row: 1; font-size: 14px; gap: 6px; }
-        .workbench-status { grid-column: 1; grid-row: 2; max-height: 48px; font: 14px/1.12 Georgia,serif !important; }
-        .workbench-filing { grid-template-columns: 52px repeat(2,92px); gap: 4px; }
-        .workbench-filing-label { grid-column: 1/-1; grid-row: 1; font: 14px/1.1 Georgia,serif; text-align: center; }
-        .workbench-filing-label small { display: none; }
-        .workbench-filing-stamp img { height: auto; }
+        [data-case-source=source-3] [data-case-entry=signature] { font-size: 21px !important; }
+        &:not(.case-review) .workbench-facts :is(dt,dd):not(.case-compare) { display: none; }
+        &:not(.case-review)[data-case-step=author] .workbench-case-sources { width: 95%; }
+        .case-actions { gap: 6px; padding: 6px; }
+        button.workbench-case-choice { font-size: 14px; min-height: 46px; padding: 6px; }
+        .workbench-footer { min-height: 38px; padding: 6px 10px 8px; }
+        .workbench-status { font-size: 15px !important; }
+        .workbench-filing { grid-template-columns: 52px repeat(2,118px); gap: 8px; }
+        .workbench-filing-stamp img { height: 42px; width: 42px; }
         .workbench-filing button[data-route-tray] { padding: 4px; gap: 3px; }
         .workbench-file-tray::before { height: 6px; }
         .case-tray-label { font: 15px/1.1 Georgia,serif !important; padding: 3px 1px; }
+        .case-report { padding: 5px 18px; width: min(90%,560px); }
+        .case-report h3 { font-size: 15px; margin: 2px 0; }
+        .case-amendment { font-size: 14px; line-height: 1.15; padding: 2px; }
     }
 }
-
-/* On a narrow upright screen, keep the three controls in the same tab order
-   and read the original records one below the other. */
-@container case-desk (width < 515px) {
+@container case-desk (width < 510px) {
     html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
-        .workbench-toolbar {
-            display: grid;
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 4px 10px;
-            padding: 5px 10px;
-        }
-        .workbench-back, .workbench-case-jump { max-width: none; width: 100%; }
-        .workbench-brief-summary { justify-content: center; }
-        .workbench-case-sources {
-            grid-template-columns: minmax(0,1fr);
-            gap: 14px;
-        }
-        .workbench-case-decision { grid-template-columns: minmax(0,1fr); }
-        .workbench-case-source-link { padding-inline: 2px; overflow-wrap: anywhere; }
-        .workbench-footer {
-            grid-template-columns: minmax(0,1fr);
-            gap: 4px;
-            padding: 5px 10px 8px;
-        }
-        .workbench-filing {
-            grid-column: 1;
-            grid-row: 3;
-            grid-template-columns: 48px repeat(2,minmax(0,1fr));
-        }
-        .workbench-filing-label { display: none; }
-        .workbench-filing button[data-route-tray] { min-width: 0; }
+        .workbench-back, .case-originals { min-width: 92px; padding-inline: 7px; }
+        .workbench-heading strong { font-size: 15px; }
+        .workbench-case-sources,
+        &:not(.case-review)[data-case-step=author] .workbench-case-sources,
+        .case-actions { grid-template-columns: minmax(0,1fr); gap: 8px; }
+        .case-report { width: 98%; padding: 9px; }
+        .case-amendment { grid-template-columns: .85fr .7fr 1.3fr; }
+        .workbench-filing { grid-template-columns: 44px repeat(2, minmax(0,1fr)); }
     }
 }

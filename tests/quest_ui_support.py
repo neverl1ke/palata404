@@ -40,6 +40,9 @@ def action(game, id, *, confirm_dialogue=True):
         visible = next((item for item in mirror.all() if item.is_visible()), None)
         target = visible if visible is not None else game.locator(f'[data-action="{id}"]').first
     target.click()
+    if id == 'job:linen' and board(game, id):
+        # The cabinet opens in the room before its controls are mounted.
+        game.locator('.quest-workbench[data-work-kind="packing"]').wait_for(state='visible')
     if confirm_dialogue and id.startswith(('accept:', 'claim:')):
         dialogue = game.locator(STAFF_DIALOGUE)
         dialogue.locator('[data-dialogue-confirm]').click()
@@ -78,6 +81,10 @@ def operate(game, op, value=None):
             continue
         if button.get_attribute('data-work-value') == encoded:
             button.click()
+            if op == 'fitLinen' and value == 'pillowcase':
+                bed = board(game, 'job:deliver')
+                if bed and 'pillowcase' in bed['placed']:
+                    game.locator('[data-work-op="fitLinen"][data-work-value="sheet"]').wait_for(state='visible')
             return
     raise AssertionError('No real UI control for ' + repr((op, value)))
 
@@ -136,6 +143,13 @@ def complete_call_cycle(game):
     raise AssertionError('Authorized call cycle did not reach final verified submission')
 
 
+def return_laundry(game):
+    """Take the used linen to the basket as a separate in-room action."""
+    room(game, 'linen')
+    action(game, 'job:laundry')
+    game.wait_for_function('PalataQuestPrototype.snapshot().jobs.k2.work.returned === true')
+
+
 def finish_klara_order(game, identifier):
     """Perform a prerequisite through Klara and the actual work surfaces."""
     steps = {
@@ -147,6 +161,8 @@ def finish_klara_order(game, identifier):
     for destination, work in steps[identifier]:
         room(game, destination)
         complete(game, work)
+    if identifier == 'k2':
+        return_laundry(game)
     room(game, 'nurse')
     action(game, 'claim:' + identifier)
     job = game.evaluate('id => PalataQuestPrototype.snapshot().jobs[id]', identifier)

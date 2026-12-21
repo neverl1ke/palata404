@@ -32,7 +32,9 @@
     box-shadow:0 0 0 .29vw #fff3d7b0,0 0 1.3vw .45vw #f9d693ad;
 }
 #quest-location-screen .round-target:is(:hover,:focus-visible)::after {opacity:0}
-#quest-location-screen .round-target[data-round=linen]::after {top:33%;right:28%}
+#quest-location-screen .round-target[data-round=tray]::after {top:5%;right:10%}
+#quest-location-screen .round-target[data-round=linen]::after {top:48%;right:48%}
+#quest-location-screen .round-target[data-round=laundry]::after {top:9%;right:42%}
 #quest-location-screen .round-target[data-round=bed]::after {top:39%;right:42%}
 #quest-location-screen .round-target[data-round=case46]::after {top:47%;right:14%}
 #quest-location-screen .round-docket {
@@ -53,11 +55,40 @@
 .round-distance {
     position:absolute;inset:0;pointer-events:none;
 }
+/* The two shelf lips recede at different angles. Use the bottom left
+   corner of each case as its contact point on the painted steel. */
 .round-distance .round-box {
-    position:absolute;top:auto;left:9.95%;bottom:42.5%;height:7.5%;width:11.35%;container-type:size;
+    position:absolute;top:auto;left:9.55%;bottom:46.9%;height:5.85%;width:8.1%;container-type:size;
+    transform-origin:left bottom;transform:skewY(-4.7deg);
+    filter:brightness(.88) saturate(.79) drop-shadow(.11vw .15vw .1vw #170f08a8);
 }
-.round-distance .round-box:is([data-number="2"],[data-number="4"]){left:22.8%}
-.round-distance .round-box:is([data-number="3"],[data-number="4"]){bottom:23.4%;filter:brightness(.87)}
+.round-distance .round-box:is([data-number="2"],[data-number="4"]) {
+    left:18.7%;bottom:48.25%;height:5.55%;width:7.95%;
+}
+.round-distance .round-box:is([data-number="3"],[data-number="4"]) {
+    bottom:32.7%;transform:skewY(-6.4deg);
+    filter:brightness(.73) saturate(.7) drop-shadow(.1vw .21vw .14vw #120c06bd);
+}
+.round-distance .round-box[data-number="4"] {bottom:34.6%}
+/* Reveal the sidewall and lid in the room only. The close view is square
+   to the clasp. The shaded faces continue the metal in the same sprite. */
+.round-distance .round-steel::before,
+.round-distance .round-steel::after {
+    content:"";position:absolute;top:-23%;left:-15%;border-radius:3%;
+    background:linear-gradient(90deg,#3f3325bb,#56433255),
+        url(assets/quest-scenes/rounds/wire-untagged.webp) 74% 60%/300% 124%;
+}
+.round-distance .round-steel::before {
+    height:121%;width:17%;
+    clip-path:polygon(0 0,100% 19%,100% 100%,0 80%);
+}
+.round-distance .round-steel::after {
+    height:26%;width:113%;
+    clip-path:polygon(0 0,85% 0,100% 100%,14% 100%);
+    background-image:linear-gradient(95deg,#805e354a,#fff1c4ab 22%,#fce1aed1 29%,#5f442845 68%),
+        url(assets/quest-scenes/rounds/wire-untagged.webp);
+    box-shadow:inset 0 .08vw .06vw #ffe5ac9c;
+}
 
 .round-distance .round-ticket b,.round-distance .round-ticket small{display:none}
 .round-distance .round-ticket::after{content:"";width:62%;border-block:.7cqw solid #70563280;height:5%}
@@ -76,7 +107,7 @@
 #quest-location-screen .quest-workbench-host .quest-workbench[data-work-kind=inspection] {
     inset:0;margin:0;max-width:none;max-height:none;display:block;overflow:hidden;
     border:none;box-shadow:none;
-    background:#54422e url(assets/quest-scenes/rounds/trolley.webp) top center/100% 96% no-repeat;
+    background:#54422e url(assets/quest-scenes/rounds/window-trolley.webp) top center/100% 96% no-repeat;
     container-type:size;
 }
 #quest-location-screen .round-top,
@@ -136,19 +167,19 @@
     content:"";position:absolute;left:-1%;right:-2%;bottom:-2%;
     height:10%;border-radius:50%;background:#170c03ce;filter:blur(.7cqw);
 }
-/* Front-facing sprite sheet. The steel clasps, tape, paper and clip are
+/* Front-facing sprite sheet. The steel clasps, wire, paper and hook are
    drawn together. Only the printing sits above the label in the DOM. */
 .round-steel {
     position:absolute;inset:0;pointer-events:none;
-    background:url(assets/quest-scenes/rounds/sealed-boxes.webp) center 17% /100% 240% no-repeat;
+    background:url(assets/quest-scenes/rounds/wire-boxes.webp) center 16.7% /100% 239% no-repeat;
 }
-.round-steel.broken{background-position:center 91.7%}
-.round-steel.untagged{background:url(assets/quest-scenes/rounds/untagged-box.webp) center 56%/103% 111% no-repeat}
+.round-steel.broken{background-position:center 92%}
+.round-steel.untagged{background:url(assets/quest-scenes/rounds/wire-untagged.webp) center/100% 103% no-repeat}
 .round-box[data-number="2"] .round-steel {filter:brightness(.95) sepia(.08)}
 .round-box[data-number="3"] .round-steel {filter:brightness(.91) saturate(.95)}
 .round-box[data-number="4"] .round-steel {filter:brightness(.87) sepia(.06)}
 .round-serial {
-    position:absolute;bottom:15%;left:4%;color:#342516aa;
+    position:absolute;bottom:20%;left:3.5%;color:#342516aa;
     font:normal bold 5cqw/1 'Palata Typewriter',monospace!important;
     text-shadow:0 .1em .05em #fff2;
 }
@@ -159,7 +190,7 @@
 }
 #quest-location-screen .round-bin .round-object::before {display:none}
 .round-ticket {
-    position:absolute;top:25%;left:28%;width:66%;height:65%;
+    position:absolute;top:25%;left:35%;width:58%;height:65%;
     color:#382212;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     line-height:1.06;gap:4%;
@@ -172,16 +203,16 @@
 .round-ticket small {font:bold min(5.1cqw,16.3cqh)/1 Georgia,serif!important;color:#30422c}
 .is-broken .round-ticket small {color:#822412}
 .round-grip {
-    position:absolute;top:0;left:55%;width:11%;height:25%;touch-action:none;
+    position:absolute;top:12%;left:23%;width:15%;height:27%;touch-action:none;
     cursor:grab;color:transparent;user-select:none;
 }
 #quest-location-screen .quest-workbench .round-bin button.round-hold {
-    position:absolute;bottom:99%;left:0;padding:0;min-height:0;height:29%;width:33%;overflow:visible;
+    position:absolute;bottom:99%;left:42%;padding:0;min-height:0;height:29%;width:44%;overflow:visible;
     background:#561f12f5;box-shadow:0 .2cqw 1cqw #170d06a8;border:1px solid #debd92;
     font:5.25cqw/1 Georgia,serif!important;color:#ffefdc;
 }
 #quest-location-screen .quest-workbench .round-bin button.round-hold::after {
-    content:"";position:absolute;inset:0;min-height:44px;background:none;
+    content:"";position:absolute;inset:50% 0 auto;transform:translateY(-50%);min-height:44px;background:none;
 }
 .round-box.is-held .round-steel{filter:brightness(.73)}
 .round-bin:has(.round-object:not(:disabled):is(:hover,:focus-visible)) .round-steel {filter:brightness(1.09)}
@@ -222,7 +253,7 @@
 @container (aspect-ratio < 6/5) {
     .round-shelves {
         background:linear-gradient(transparent 45%,#25180f 49%,#25180f 51%,transparent 58%),
-            url(assets/quest-scenes/rounds/trolley.webp) center 9% /100% 44% repeat-y;
+            url(assets/quest-scenes/rounds/window-trolley.webp) center 9% /100% 44% repeat-y;
     }
     .round-shelves .round-bin:nth-child(n) {
         width:min(72cqw,34cqh);left:50%;right:auto;transform:translateX(-50%);

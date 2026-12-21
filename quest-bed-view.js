@@ -45,6 +45,56 @@ function interactionImage(name,width,height,alt){
  image.alt=alt;image.decoding='async';image.draggable=false;return image;
 }
 const together='assets/quest-scenes/rounds/with-klara.webp';
+const visitor='assets/quest-scenes/rounds/klara-visits.webp';
+const used='assets/quest-scenes/rounds/used-linen.webp';
+function preloadRoom(room){
+ for(const src of room==='ward406'?[used,visitor,together]:[used]){
+  const image=new Image();
+  image.src=src;
+  image.decode().catch(()=>{});
+ }
+}
+function bundle(css){
+ const image=new Image();
+ image.className=css;
+ image.alt='';
+ image.draggable=false;
+ image.src=used;
+ return image;
+}
+function dressRoom(scene,state){
+ const job=state.jobs.k2;
+ if(state.room==='ward406'&&job?.active&&job.work?.preparationStarted&&!job.done.deliver){
+  const chair=bundle('k2-used-linen');
+  chair.alt='Знята постіль на стільці';
+  scene.append(chair);
+ }
+ if(state.room!=='linen')return;
+ if(job?.work?.returned){
+  const pile=bundle('k2-hamper-full');
+  pile.alt='Знята постіль у кошику';
+  scene.append(pile);
+ }
+ if(!scene.querySelector('[data-round=linen]'))return;
+ const closet=document.createElement('div');
+ closet.className='k2-closet';
+ closet.setAttribute('aria-hidden','true');
+ for(const side of ['left','right']){
+  const leaf=document.createElement('i');
+  leaf.className='closet-leaf closet-'+side;
+  closet.append(leaf);
+ }
+ scene.append(closet);
+}
+function openCabinet(door,finished){
+ const closet=door.closest('.painted-room')?.querySelector('.k2-closet');
+ if(!closet)return false;
+ if(closet.classList.contains('is-opening'))return true;
+ closet.classList.add('is-opening');
+ // Ignore repeated taps and discard the transition if the room was left.
+ setTimeout(()=>{if(closet.isConnected)finished();},matchMedia('(prefers-reduced-motion:reduce)').matches?0:680);
+ return true;
+}
 function prepare(section,board,operation){
  // The live ward already paints both linen masks. The controls float above
  // that exact camera, so there is no second, cropped room over the bed.
@@ -64,12 +114,17 @@ function prepare(section,board,operation){
   }
  }
  if(section.dataset.bedStep==='sheet'){
+  const klara=new Image();
+  klara.className='k2-visitor';
+  klara.alt='Клара підійшла до ліжка й простягає руку.';
+  klara.src=visitor;
+  scene.append(klara);
   const image=new Image();
   image.src=together;
   image.decode().catch(()=>{});
  }
 }
-function showMadeBed(scene,board){
+function showMadeBed(scene,board,returnRequired){
  // Called only after a successful, journalled placement. Leaving or reloading
  // during this visual beat never replays an action or changes a saved step.
  const finishesWithSheet=!board.placed.includes('sheet');
@@ -80,7 +135,7 @@ function showMadeBed(scene,board){
   image.src=together;
   image.alt='Клара підхоплює дальній край простирадла. Ви заправляєте ліжко разом.';
   const speech=document.createElement('p');
-  speech.textContent='Клара  ·  «Тримай свій край. Я з цього боку… Ось так!»';
+  speech.textContent=returnRequired?'Клара  ·  «Готово. Віднеси, будь ласка, зняту постіль у кошик у білизняній».':'Клара  ·  «Тримай свій край. Я з цього боку… Ось так!»';
   moment.append(image,speech);
   moment.addEventListener('animationend',e=>{if(e.target===moment)moment.remove();});
   scene.append(moment);
@@ -89,7 +144,7 @@ function showMadeBed(scene,board){
  home.className='k2-made';
  home.setAttribute('role','status');
  home.tabIndex=-1;
- home.textContent='Постіль змінено. Повернись до Клари на пост.';
+ home.textContent=returnRequired?'Знята постіль у тебе. Віднеси її в білизняну, у кошик праворуч від шафи.':'Постіль змінено. Повернись до Клари на пост.';
  scene.append(home);
  home.focus({preventScroll:true});
 }
@@ -120,5 +175,5 @@ function createObservation({repeat,fields}){
  }
  figure.append(image);return figure;
 }
-window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece,prepare,showMadeBed,createObservation});
+window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece,preloadRoom,dressRoom,bundle,openCabinet,prepare,showMadeBed,createObservation});
 })();

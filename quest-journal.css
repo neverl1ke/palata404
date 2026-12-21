@@ -463,9 +463,9 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
 
 #tasks-modal .quest-shift-signoff {
     width: fit-content;
-    margin: 32px 10% 22px auto;
+    margin: 4px 0;
     color: #354450;
-    font: 29px/1.1 'Palata Hand', cursive !important;
+    font: 23px/1.05 'Palata Hand', cursive !important;
     transform: rotate(-3deg);
 }
 #tasks-modal .quest-shift-signoff span {
@@ -476,4 +476,51 @@ html[data-touch-ui="true"] #tasks-modal > .quest-cartoteka:not(.has-dossier) {
 }
 @container quest-journal (height <= 540px) {
     #tasks-modal .quest-shift-signoff { display: none; }
+}
+
+/* Personal notes on the shift sheet, separated from the interactive entries. */
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) {
+    margin: 10px 0 12px;
+    color: #403421;
+    font: 16px/1.3 Georgia,serif;
+}
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) h5 {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    margin: 0 0 .2em;
+    font: bold 14px/1.3 var(--document-font,monospace);
+    color: #763c2b;
+}
+#tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) h5::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--journal-rule);
+}
+#tasks-modal .quest-shift-confidence {
+    display:block;
+    color:#344654;
+    font-style:italic;
+}
+#tasks-modal .quest-shift-entry {
+    display:block;
+    margin: .15em 0;
+    color:#4c3a2a;
+    font: 15px/1.25 Georgia,serif !important;
+}
+#tasks-modal .quest-journal-fold [data-state=complete]:has(.quest-shift-entry) .quest-journal-toggle {
+    padding-block: 6px;
+    border-image: none !important;
+    background: transparent !important;
+}
+#tasks-modal .quest-journal-toggle:has(.quest-shift-entry):hover .quest-journal-case-title {
+    text-decoration: none;
+    color:#73331c;
+}
+@container quest-journal (width <= 800px) or (height <= 510px) {
+    #tasks-modal :is(.quest-shift-meetings,.quest-shift-tea) {
+        margin-block: 6px;
+        font-size: 14px;
+    }
+    #tasks-modal .quest-shift-entry { font-size: 14px !important; }
 }

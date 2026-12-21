@@ -9,7 +9,7 @@ const pins={"ward404": [265, 650], "ward405": [465, 650], "collector": [244, 960
 const roomBounds={ward404:[100,430,330,690],ward405:[330,430,600,690],collector:[100,790,320,1050],quartermaster:[110,300,315,418],gym:[320,790,500,1050],toilet:[500,790,600,1050],nurse:[600,310,850,550],procedure:[850,310,1100,550],technical:[600,550,750,690],linen:[600,790,850,1050],ward406:[850,650,1100,1050],ward407:[1100,310,1250,550],doctor:[1250,310,1650,550],ward408:[1100,650,1250,950],stairs:[1350,650,1650,950]};
 const labelNames={ward404:'404',ward405:'405',collector:'Ординат.',quartermaster:'Комора',gym:'Реабил.',toilet:'Туалет',nurse:'Медпункт',procedure:'Процед.',technical:'Тех.',linen:'Бельевая',ward406:'406',ward407:'407',doctor:'Врач',ward408:'408',stairs:'Лестница'};
 const mapLabels=Object.fromEntries(Object.entries(roomBounds).map(([id,[l,t,r,b]])=>[id,{text:labelNames[id],full:rooms[id][1],box:id==='toilet'?[l+20,t+25,r-20,t+145]:id==='technical'?[l+20,640,r-20,680]:[l+20,t+25,r-20,t+85]}]));
-const jobs={k1:{giver:'nurse',title:'Сверить комплект процедурной',steps:['tag'],repeat:false},k2:{giver:'nurse',title:'Вернуть чистое белье',steps:['linen','deliver'],repeat:false},k3:{giver:'nurse',title:'Сверить медицинские записи',steps:['copies'],repeat:false},d1:{giver:'doctor',title:'Проверить вызовы палат',steps:['bell407','bell408'],repeat:true},d2:{giver:'doctor',title:'Упорядочить журнал обхода',steps:['log'],repeat:false},d3:{giver:'doctor',title:'Повторное наблюдение',steps:['difference'],repeat:true}};
+const jobs={k1:{giver:'nurse',title:'Сверить комплект процедурной',steps:['tag'],repeat:false},k2:{giver:'nurse',title:'Чиста постіль для 406-ї',steps:['linen','deliver'],repeat:false},k3:{giver:'nurse',title:'Сверить медицинские записи',steps:['copies'],repeat:false},d1:{giver:'doctor',title:'Проверить вызовы палат',steps:['bell407','bell408'],repeat:true},d2:{giver:'doctor',title:'Упорядочить журнал обхода',steps:['log'],repeat:false},d3:{giver:'doctor',title:'Повторное наблюдение',steps:['difference'],repeat:true}};
 const klaraIds=Object.freeze(['k1','k2','k3']);
 function klaraStory(s){
  // Old profiles can hold concurrent orders and an unfinished repeat of K2.
@@ -63,6 +63,7 @@ Object.assign(interactions,{
 // Values are a proposal, deliberately below one floor-10 boss payout.
 const payouts={k1:{exp:10,silver:5,medical:'hp_10'},k2:{exp:15,silver:8,medical:'hp_10'},k3:{exp:15,silver:8},d1:{exp:20,silver:10},d2:{exp:10,silver:5},d3:{exp:20,silver:10}};
 const cargoCatalog={linen:{name:'Комплект белья · 406',icon:'clipboard',desc:'Взят в бельевой. Передайте комплект на кровать в палате 406.'},delivery:{name:'Квитанция доставки · 406',icon:'clipboard',desc:'Бельё передано в 406. Отдайте квитанцию Кларе.'},tag:{name:'Бирка проверенного контейнера',icon:'clipboard',desc:'Снята с проверенного контейнера. Передайте Кларе.'},copies:{name:'Лист сверки записей',icon:'clipboard',desc:'Подтверждённые расхождения записаны. Передайте Кларе.'},bell407:{name:'Акт проверки вызова · 407',icon:'clipboard',desc:'Проверка выполнена. Передайте врачу вместе с актом 408.'},bell408:{name:'Акт проверки вызова · 408',icon:'clipboard',desc:'Проверка выполнена. Передайте врачу вместе с актом 407.'},log:{name:'Лист обхода · время сверено',icon:'clipboard',desc:'Записи упорядочены по времени. Передайте врачу.'},baseline:{name:'Карточка наблюдения · Пациент',icon:'clipboard',desc:'Сохранённые показания таблички коридора A. Сверьте при повторном наблюдении.'},difference:{name:'Карточка наблюдения · расхождение',icon:'clipboard',desc:'Наблюдаемое расхождение записано. Передайте карточку врачу.'}};
+cargoCatalog.dirtyLinen={name:'Брудна білизна · 406',icon:'clipboard',desc:'Знята постіль із палати 406. Віднеси її в кошик у білизняній.'};
 const requiredCargo={k1:['tag'],k2:['delivery'],k3:['copies'],d1:['bell407','bell408'],d2:['log'],d3:['difference']};
 const stepCargo={tag:'tag',copies:'copies',linen:'linen',deliver:'delivery',bell407:'bell407',bell408:'bell408',log:'log',difference:'difference'};
 const one=(title,text,choices,answer)=>({title,steps:[{text,choices,answer}]});
@@ -77,6 +78,12 @@ Object.assign(interactions,{
  'job:difference':one('Сравнение с карточкой','В вашей карточке Пациента записано «Обход 08:00». Табличка этого Трипа: «Обход 03:00». Отметьте наблюдаемое отличие; имя дежурного неизвестно.',[['changedTime','Изменилось время обхода'],['changedName','Изменился дежурный']], 'changedTime')
 });
 function rewardText(id){const p=payouts[id];return p.exp+' EXP + '+p.silver+' серебра'+(p.medical?' + малая аптечка'+(id==='k1'?' (восстанавливает 10% здоровья)':''):'');}
+function laundryPending(j){
+ return !!(j?.active&&j.done?.deliver&&j.work?.returnRequired&&!j.work.returned);
+}
+function stepResult(s,step){
+ return step==='deliver'&&laundryPending(s.jobs.k2)?'dirtyLinen':stepCargo[step];
+}
 function cargoFromJobs(s){const out=[];for(const [id,j] of Object.entries(s.jobs)){if(!j.active)continue;for(const step of jobs[id].steps)if(j.done[step])out.push(stepCargo[step]);if(id==='d3'&&!j.done.difference)out.push('baseline');}return [...new Set(out.filter(x=>!(x==='linen'&&out.includes('delivery'))))];}
 const flags=['doorKnown','reserveKnown','tripHandle','route','markerA','markerB','stairsSeen','unlockB','record','observation','cKeyKnown','cLockKnown','unlockC','doctorWon','exit'];
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -161,6 +168,8 @@ function roomEffects(s,room,mode=s.mode){
   let text;
   if(previous){
    text=bed.preparationStarted?'Клара: новую смену ещё не закончили. Прежняя квитанция осталась в журнале.':linen.prepared?'Клара: прежняя смена записана. Кровать останется застеленной, пока не начнёшь новую.':'Клара: в журнале есть прежняя доставка. Для новой заявки нужен новый комплект.';
+  }else if(laundryPending(job)){
+   text=Work.description(s,'dirtyLinen');
   }else if(linen.reviewed){
    text=linen.prepared?'Клара: подготовку кровати 406 подтверждаю. Чистое бельё на своих местах.':'Клара: передачу комплекта в 406 подтверждаю.';
   }else{
@@ -171,7 +180,7 @@ function roomEffects(s,room,mode=s.mode){
  return effects;
 }
 function syncRoute(s){s.flags.route=s.flags.route===true||!!(s.visited.A&&s.visited.B&&s.visited.C&&s.flags.stairsSeen);}
-function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',klara:'',klaraReturns:0,flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
+function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',klara:'',klaraReturns:0,klaraTea:false,flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
 function minimumSaveVersion(id, revision) {
  if(revision===5)return 11;
  if(revision===4)return ['d2','d3'].includes(id)?11:9;
@@ -203,6 +212,7 @@ if(raw.klara==='met'||raw.klara==='seen')s.klara=raw.klara;
 else if(raw.klara===undefined&&Object.entries(s.jobs).some(([id,j])=>jobs[id].giver==='nurse'&&(j.active||j.count>0)))s.klara='met';
 // Prior hand-ins also establish a return to the post on older profiles.
 if(s.klara)s.klaraReturns=raw.klaraReturns===undefined?klaraStory(s).completed:integer(raw.klaraReturns);
+s.klaraTea=raw.klaraTea===true&&klaraStory(s).finished;
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
 }
@@ -217,6 +227,13 @@ function supportsSave(raw){
  if(raw.version>=8&&(!validWorld(raw.world)||raw.world.version!==(raw.version===8?1:2)))return false;
  if(raw.jobs?.k3?.revision===3&&raw.version<10)return false;
  if(raw.version<11&&raw.version>=8&&[raw.world?.linen406,...Object.values(raw.world?.calls||{}),...Object.values(raw.world?.doctorReview?.calls||{})].some(effect=>effect?.revision===5))return false;
+ // A pending basket and a completed hand-in are mutually exclusive.
+ const linenJob=raw.jobs?.k2;
+ const cargo=Array.isArray(raw.cargo)?raw.cargo:[];
+ if(cargo.includes('dirtyLinen')!==laundryPending(linenJob))return false;
+ if(linenJob?.work?.returnRequired&&(linenJob.revision!==5||
+    cargo.includes('delivery')!==!!(linenJob.active&&linenJob.work.returned)||
+    cargo.includes('linen')!==!!(linenJob.active&&linenJob.done?.linen&&!linenJob.done?.deliver)))return false;
  if(raw.version<7)return true;
  if(raw.jobs!==undefined&&(!raw.jobs||typeof raw.jobs!=='object'||Array.isArray(raw.jobs)))return false;
  if(Object.keys(raw.jobs||{}).some(id=>!Object.hasOwn(jobs,id)))return false;
@@ -237,9 +254,10 @@ function roomAvailable(s,id){
 }
 // A room is reachable only if every intervening section is open.
 function destinations(s){if(s.battle||!rooms[s.room])return [];const from=rooms[s.room][0].charCodeAt(0);return Object.keys(rooms).filter(id=>{if(id===s.room||!roomAvailable(s,id))return false;const to=rooms[id][0].charCodeAt(0);for(let c=Math.min(from,to);c<=Math.max(from,to);c++)if(!accessible(s,String.fromCharCode(c)))return false;return true;});}
-function ready(s,id){const j=s.jobs[id];return j?.active&&jobs[id].steps.every(x=>j.done[x])&&requiredCargo[id].every(x=>s.cargo.includes(x))&&(id!=='d1'||j.revision<4||Work.serviceReady(s));}
+function ready(s,id){const j=s.jobs[id];return j?.active&&jobs[id].steps.every(x=>j.done[x])&&(id!=='k2'||!laundryPending(j))&&requiredCargo[id].every(x=>s.cargo.includes(x))&&(id!=='d1'||j.revision<4||Work.serviceReady(s));}
 function actions(s,now=Date.now()){if(s.battle)return [];const a=[];const add=(id,label)=>a.push({id,label});const patient=s.mode==='patient',r=s.room,f=s.flags;
 if(patient){if(r==='gym')add('exercise','Практика на мате · выполнено '+s.exerciseCount);if(r==='A'&&!f.doorKnown)add('inspectDoor','Осмотреть исправный механизм двери A/B');if(r==='collector'&&!f.reserveKnown)add('supplyNote','Проверить хозяйственный резерв для двери A/B');if(r==='stairs'&&!f.stairsSeen)add('stairsPatient','Осмотреть лестницу');if(r==='A'&&s.jobs.d3?.active&&[2,3].includes(s.jobs.d3.revision)&&!s.jobs.d3.work?.baselineCaptured)add('job:baseline','Записать первичное наблюдение');if(r==='procedure'&&!f.cKeyKnown&&!f.unlockC)add('record','Найти в описи место хранения ключа C');if(r==='doctor'&&!f.cLockKnown&&!f.unlockC)add('observation','Прочитать у врача памятку о замке C');
+if(r==='linen'&&laundryPending(s.jobs.k2)&&s.cargo.includes('dirtyLinen'))add('job:laundry','Покласти брудну білизну в кошик');
 if(r==='nurse'&&s.jobs.k2?.active&&s.jobs.k2.revision>=3&&s.jobs.k2.variant===1&&s.jobs.k2.work?.shortageNoted&&!s.jobs.k2.work?.reserveGranted&&!s.jobs.k2.done.linen)add('job:linenReserve','Уточнить замену белья для 406');
 const nextKlara=r==='nurse'?klaraStory(s).next:null;
 for(const [id,j] of Object.entries(jobs)){
@@ -287,17 +305,21 @@ function jobStage(s,id){return Work?.route?.(s,id)||null;}
 function finishJobStep(s,step){
  for(const [key,j]of Object.entries(jobs))if(s.jobs[key]?.active&&j.steps.includes(step))s.jobs[key].done[step]=true;
  if(step==='deliver')s.cargo=s.cargo.filter(x=>x!=='linen');if(step==='difference')s.cargo=s.cargo.filter(x=>x!=='baseline');
- if(!s.cargo.includes(stepCargo[step]))s.cargo.push(stepCargo[step]);
+ const cargo=stepResult(s,step);
+ if(!s.cargo.includes(cargo))s.cargo.push(cargo);
  recordWorldStep(s,step);
- if(s.jobs.k2?.revision>=3&&['linen','deliver'].includes(step))return (step==='linen'?'При собі «':'Запис у журналі «')+cargoName(s,stepCargo[step])+'».';
- return(step==='deliver'?'Использовано: комплект белья. ':'')+'Получено: '+cargoName(s,stepCargo[step])+'. Предмет доступен в инвентаре.';
+ if(s.jobs.k2?.revision>=3&&['linen','deliver'].includes(step))return (cargo==='delivery'?'Запис у журналі «':'При собі «')+cargoName(s,cargo)+'».';
+ return(step==='deliver'?'Использовано: комплект белья. ':'')+'Получено: '+cargoName(s,cargo)+'. Предмет доступен в инвентаре.';
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
 if(event.type==='klara'){
- if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen','return'].includes(event.step)||event.step==='return'&&!s.klara)
+ if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen','return','tea'].includes(event.step)||event.step==='return'&&!s.klara)
   return fail('Розмова з Кларою зараз недоступна.');
- if(event.step==='return')s.klaraReturns=Math.min(Number.MAX_SAFE_INTEGER,s.klaraReturns+1);
+ if(event.step==='tea'){
+  if(s.klaraTea||!klaraStory(s).finished)return fail('Чай із Кларою зараз недоступний.');
+  s.klaraTea=true;
+ }else if(event.step==='return')s.klaraReturns=Math.min(Number.MAX_SAFE_INTEGER,s.klaraReturns+1);
  else if(s.klara!=='seen')s.klara=event.step;
  return {ok:true,message:''};
 }
@@ -311,7 +333,7 @@ if(event.type==='work'){
  if(['callRetestObserved','callRetestConfirmed'].includes(result.effect?.kind)){const room=result.effect.room,confirmed=result.effect.kind==='callRetestConfirmed';s.world.callEquipment[room].verified=confirmed;s.world.calls[room]={order:s.jobs.d1.work.order,room,tested:true,connected:true,indicator:'on',responseCode:'acknowledged',report:confirmed?'working':null,reviewed:false,revision:s.jobs.d1.revision};}
 
  if(result.complete==='baseline'){s.jobs.d3.startTrip=s.trip;if(!s.cargo.includes('baseline'))s.cargo.push('baseline');message+=' '+Work.description(s,'baseline')+' Получено: '+cargoCatalog.baseline.name+'. Предмет доступен в инвентаре.';}
- else if(result.complete&&result.complete!=='linenReserve'){const receipt=finishJobStep(s,result.complete);message+=' '+(Work.description(s,stepCargo[result.complete])||'')+' '+receipt;}
+ else if(result.complete&&result.complete!=='linenReserve'){const receipt=finishJobStep(s,result.complete);message+=' '+(Work.description(s,stepResult(s,result.complete))||'')+' '+receipt;}
  if(result.complete)s.interactions[event.id]=interactions[event.id]?.steps.length||1;
  s.log.push(message);s.log=s.log.slice(-12);return{ok:true,message,completed:result.complete||result.effect?.kind||null};
 }
@@ -346,6 +368,12 @@ if(key==='d1'&&j.revision===5){
  s.world.doctorReview={order,calls,maintenance,commentCode:maintenance.length?'maintenance':'allWorking'};
 }else if(key!=='d1'||j.revision!==4)reviewWorld(s,key);
 else for(const room of ['ward407','ward408'])if(s.world.calls[room]?.order===j.work.order)s.world.calls[room].reviewed=true;s.cargo=s.cargo.filter(x=>!requiredCargo[key].includes(x));j.active=false;j.count++;reward={kind:'job',job:key,id:key+':'+j.count,...payouts[key]};message='Поручение сдано. Получено: '+rewardText(key)+'. Предметы подтверждения переданы.';const reply=roomEffects(s,jobs[key].giver,'patient').find(x=>x.kind==='review');if(reply?.order===key+':'+j.count)message+=' '+reply.text;}
+else if(id==='job:laundry'){
+ s.jobs.k2.work.returned=true;
+ s.cargo=s.cargo.filter(item=>item!=='dirtyLinen'&&item!=='delivery');
+ s.cargo.push('delivery');
+ message=cargoName(s,'delivery')+'. '+Work.description(s,'delivery');
+}
 else if(id.startsWith('job:')){message=finishJobStep(s,id.slice(4));}
 else if(id.startsWith('boss:')){s.battle=id.slice(5);message='Рейд начат.';}
 else if(id==='collect'){s.collectorAt=now;s.collectorCount++;reward={kind:'collector',id:'collector:'+s.collectorCount};message='Припасы получены: 15 серебра и 1 таблетка. Следующая выдача через минуту; смена режима не ускоряет сбор.';}

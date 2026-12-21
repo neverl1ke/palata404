@@ -128,6 +128,7 @@ function stateBeforeJob(E,id){
     apply({type:'work',id:action,...op});
    }
   }
+  if(job==='k2'){move('linen');apply({type:'action',id:'job:laundry'});}
   move('nurse');apply({type:'action',id:'claim:'+job});
  }
  return s;

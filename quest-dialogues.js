@@ -186,10 +186,10 @@
     }
 
     function renderKlara(conversation) {
-        const {id, phase, revision, outcome, stage, onPlan, onNext, onJournal} = conversation;
+        const {id, phase, revision, outcome, stage, onPlan, onNext} = conversation;
         const {art, order, rewardLine} = root.PalataKlara;
-        const request = order(id, revision);
-        const {story, payout, method} = outcome;
+        const {story, payout, returnRequired} = outcome;
+        const request = order(id, revision, phase === 'offer' || returnRequired);
         const complete = phase === 'complete';
         const end = complete && story.finished;
         const image = end ? 'tea' : 'quiet';
@@ -200,7 +200,10 @@
         const speaker = element('p', 'kl-name', 'Клара');
         speaker.id = 'quest-dialogue-character';
         let speech = request[phase];
-        if (complete && id === 'k2' && method === 'assistance') speech = 'Удвох ми з тим простирадлом таки впорались. Дякую, тепер у 406-й можна відпочити.';
+        if (id === 'k2' && phase === 'offer') speaker.append(element('em', 'kl-whisper', 'пошепки'));
+        if (id === 'k2' && phase === 'active' && stage?.action === 'job:laundry') {
+            speech = 'Залиш зняту постіль у кошику в білизняній. Я поки на посту.';
+        }
         if (end) speech += ' Я заварила чай. Посидиш зі мною?';
         const line = element('p', 'quest-dialogue-line', speech);
         line.id = 'kl-request';
@@ -241,12 +244,12 @@
                 tea.dataset.klaraTea = '';
                 footer.append(tea);
             }
-            const follow = end ? onJournal : complete ? onNext : onPlan;
-            if (follow) {
+            const follow = complete ? onNext : onPlan;
+            if (!end && follow) {
                 const next = story.next === story.ids[number] && request.follow ? request.follow : 'Інші справи';
-                const label = end ? 'Журнал' : complete ? next : 'Показати на плані';
+                const label = complete ? next : 'Показати на плані';
                 const go = control(label, () => { close('continue'); follow(); });
-                if (!end) go.className = 'quest-dialogue-primary';
+                go.className = 'quest-dialogue-primary';
                 go.dataset.klaraContinue = phase;
                 footer.append(go);
             }

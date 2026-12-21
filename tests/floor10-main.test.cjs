@@ -62,7 +62,13 @@ function move(g,room){if(state(g).room===room)return;a.equal(act(g,{type:'move',
 function accept(g,id){move(g,E.jobs[id].giver);a.equal(act(g,{type:'action',id:'accept:'+id}),true);}
 function completeIntake(g){accept(g,'k1');move(g,'procedure');interaction(g,'job:tag');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k1'}),true);}
 function acceptLinen(g){completeIntake(g);accept(g,'k2');}
-function finishLinen(g){move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);}
+function returnLaundry(g){
+ if(!state(g).jobs.k2.work.returnRequired)return;
+ a.deepEqual(state(g).cargo,['dirtyLinen']);
+ move(g,'linen');a.equal(act(g,{type:'action',id:'job:laundry'}),true);
+ a.deepEqual(state(g).cargo,['delivery']);
+}
+function finishLinen(g){move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');returnLaundry(g);move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);}
 function complete(g){acceptLinen(g);finishLinen(g);}
 test('earned version 11 stairs carry ninth-floor progress across return and reload',()=>{
  const options={withFloor09:true}, start=game({},options), key=progressKey(start);
@@ -335,11 +341,11 @@ test('Interrupted profile write restores the same work variant and selection bef
  const next=nextOperation(board(g,'job:linen'));a.equal(act(g,{type:'work',id:'job:linen',...next}),false);a.deepEqual(economicSnapshot(g),before);
  g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).jobs.k2,savedJob);a.equal(g.run('stats.silver'),155);a.equal(g.storage.has(journalKey(g)),false);
  interaction(g,'job:linen');g=game(Object.fromEntries(g.storage));a.ok(state(g).cargo.includes('linen'));
- move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
+ move(g,'ward406');interaction(g,'job:deliver');returnLaundry(g);move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
  g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);
 });
 test('Interrupted reward profile write recovers receipt without duplicate payout',()=>{
- let g=game();acceptLinen(g);move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');move(g,'nurse');
+ let g=game();acceptLinen(g);move(g,'linen');interaction(g,'job:linen');move(g,'ward406');interaction(g,'job:deliver');returnLaundry(g);move(g,'nurse');
  g.failedKeys.add('palata404_stats');act(g,{type:'action',id:'claim:k2'});a.ok(g.storage.has(journalKey(g)));
  g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.equal(g.storage.has(journalKey(g)),false);
 });
@@ -347,6 +353,37 @@ test('Existing parcel must also exist in actual inventory before delivery work',
  const g=game();acceptLinen(g);move(g,'linen');interaction(g,'job:linen');move(g,'ward406');
  g.run('inventory=inventory.filter(i=>i.questCargo!=="linen")');const before=economicSnapshot(g);
  a.equal(act(g,{type:'work',id:'job:deliver',op:'deliver'}),false);a.deepEqual(economicSnapshot(g),before);a.ok(!state(g).cargo.includes('delivery'));
+});
+test('K2 basket requires the actual used linen in the inventory',()=>{
+ const g=parcelForBed(game());
+ interaction(g,'job:deliver');move(g,'linen');
+ g.run('inventory=inventory.filter(i=>i.questCargo!=="dirtyLinen")');
+ const before=economicSnapshot(g);
+ a.equal(act(g,{type:'action',id:'job:laundry'}),false);
+ a.deepEqual(economicSnapshot(g),before);
+});
+test('K2 returning the laundry survives an interrupted write and cannot pay twice',()=>{
+ let g=parcelForBed(game());
+ interaction(g,'job:deliver');move(g,'linen');
+ g=game(Object.fromEntries(g.storage));
+ const basket={type:'action',id:'job:laundry'};
+ const before=economicSnapshot(g);
+ a.deepEqual(state(g).cargo,['dirtyLinen']);
+ a.equal(g.run('inventory.filter(i=>i.questCargo==="dirtyLinen").length'),1);
+ g.failedKeys.add(journalKey(g));a.equal(act(g,basket),false);
+ a.deepEqual(economicSnapshot(g),before);
+ g.failedKeys.delete(journalKey(g));g.failedKeys.add('palata404_stats');
+ a.equal(act(g,basket),true);a.ok(g.storage.has(journalKey(g)));
+ g=game(Object.fromEntries(g.storage));
+ a.equal(g.storage.has(journalKey(g)),false);a.equal(act(g,basket),false);
+ a.deepEqual(state(g).cargo,['delivery']);a.equal(state(g).jobs.k2.work.returned,true);
+ a.equal(g.run('inventory.some(i=>i.questCargo==="dirtyLinen")'),false);
+ a.equal(g.run('inventory.filter(i=>i.questCargo==="delivery").length'),1);
+ a.equal(g.run('stats.silver'),before.stats.silver);a.equal(g.run('stats.exp'),before.stats.exp);
+ move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
+ g=game(Object.fromEntries(g.storage));a.equal(act(g,{type:'action',id:'claim:k2'}),false);
+ a.equal(g.run('stats.silver'),before.stats.silver+E.payouts.k2.silver);
+ a.equal(g.run('stats.exp'),before.stats.exp+E.payouts.k2.exp);
 });
 test('Baseline must be observed and carried before a new Trip comparison',()=>{
  let g=game();accept(g,'d3');a.ok(!state(g).cargo.includes('baseline'));
@@ -461,7 +498,7 @@ for(const revision of [4,5])test('K2 revision '+revision+' partial placement rel
  a.deepEqual(economicSnapshot(g),before);a.ok(state(g).cargo.includes('linen'));a.ok(!state(g).cargo.includes('delivery'));
  g.failedKeys.delete(journalKey(g));a.equal(act(g,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'}),true);
  const prepared=state(g).world.linen406;a.equal(prepared.order,'k2:1');a.equal(prepared.prepared,true);a.equal(prepared.delivered,true);a.equal(prepared.revision,revision);
- a.deepEqual(prepared.items.map(x=>x.type).sort(),['Наволочка','Простыня']);a.ok(!state(g).cargo.includes('linen'));a.ok(state(g).cargo.includes('delivery'));
+ a.deepEqual(prepared.items.map(x=>x.type).sort(),['Наволочка','Простыня']);a.ok(!state(g).cargo.includes('linen'));returnLaundry(g);a.ok(state(g).cargo.includes('delivery'));
  move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);const reviewed={...prepared,reviewed:true};a.deepEqual(state(g).world.linen406,reviewed);
  a.equal(act(g,{type:'action',id:'accept:k2'}),false);a.equal(state(g).jobs.k2.variant,0);a.deepEqual(state(g).world.linen406,reviewed);
  g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).world.linen406,reviewed);a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);
@@ -471,7 +508,7 @@ for(const revision of [4,5])test('K2 revision '+revision+' interrupted final wri
  g.failedKeys.add('palata404_stats');a.equal(act(g,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'}),true);
  const prepared=state(g).world.linen406;a.equal(prepared.prepared,true);a.ok(g.storage.has(journalKey(g)));a.equal(g.run('stats.silver'),155);a.equal(g.run('stats.exp'),10);
  g=game(Object.fromEntries(g.storage));a.deepEqual(state(g).world.linen406,prepared);a.equal(g.storage.has(journalKey(g)),false);
- a.deepEqual(state(g).cargo,['delivery']);a.equal(g.run('inventory.filter(i=>i.questCargo==="delivery").reduce((n,i)=>n+i.count,0)'),1);
+ returnLaundry(g);a.deepEqual(state(g).cargo,['delivery']);a.equal(g.run('inventory.filter(i=>i.questCargo==="delivery").reduce((n,i)=>n+i.count,0)'),1);
  a.equal(act(g,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'}),false);move(g,'nurse');a.equal(act(g,{type:'action',id:'claim:k2'}),true);
  g=game(Object.fromEntries(g.storage));a.equal(g.run('stats.silver'),163);a.equal(g.run('stats.exp'),25);a.equal(g.run('inventory.find(i=>i.name===MEDICAL_ITEMS.hp_10.name).count'),2);
  a.equal(act(g,{type:'action',id:'claim:k2'}),false);a.deepEqual(state(g).world.linen406,{...prepared,reviewed:true});a.equal(state(g).jobs.k2.count,1);

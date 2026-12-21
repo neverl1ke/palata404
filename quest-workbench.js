@@ -280,9 +280,9 @@ function render(host,options){
   const started=board.preparationStarted!==false;
   const next=!started?'strip':board.placed.includes('pillowcase')?'sheet':'pillowcase';
   const [action,hint]={
-   strip:['Зняти стару білизну','Чистий комплект із білизняної вже тут.'],
-   pillowcase:['Надіти наволочку','На смугастій подушці ще немає наволочки.'],
-   sheet:['Розгорнути простирадло','Наволочка на місці. Клара допоможе з простирадлом.']
+   strip:['Зняти стару білизну','Склади зняту постіль на стілець. Ліжко має бути готове до приїзду пацієнта.'],
+   pillowcase:['Надіти наволочку','Стара постіль на стільці. Тепер надінь чисту наволочку.'],
+   sheet:['Застелити разом','Клара  ·  «Давай допоможу. Тримай простирадло з того боку, а я з цього».']
   }[next];
   section.dataset.bedStep=next;
   const control=button('',started?'fitLinen':'startBedPreparation',started?next:undefined,'bed-step',{
@@ -290,6 +290,7 @@ function render(host,options){
   });
   control.id='k2-bed-step';
   if(started)control.append(linenIllustration(next));
+  else control.append(window.PalataQuestBedView.bundle('workbench-object-illustration'));
   control.append(node('span','',action));
   // The label makes the pillow or mattress itself the same single action.
   const target=node('label','k2-bed-touch');
@@ -304,124 +305,96 @@ function render(host,options){
   delivery.append(node('p','',board.parcel?'Проверьте номер на пакете и передайте принесённое бельё.':'Принесённого комплекта нет в инвентаре.'));
   const receipt=node('div','workbench-receipt');receipt.append(node('span','','КВИТАНЦИЯ ПЕРЕДАЧИ · ЧЕРНОВИК'));const details=board.parcel&&board.parcelDetails;if(details){receipt.append(node('p','','Комплект: '+(details.components||[]).join(', ')),node('p','','Маркировка комплекта: '+label(details.size)));for(const item of details.items||[])receipt.append(node('p','workbench-receipt-item',(item.type||'Вещь')+(item.measure?' · '+label(item.measure):'')));}else receipt.append(node('p','','Принесённый комплект не подтверждён.'));receipt.append(node('p','','Палата: '+String(board.request?.destination||'406')),node('small','','Передача ещё не подтверждена. Подписанная квитанция появится после передачи белья.'));delivery.append(receipt);area.append(delivery);footer.append(button('Передать комплект и получить квитанцию','deliver',undefined,'deliver',{className:'workbench-button workbench-submit',disabled:!board.parcel}));
  }else if(board.kind==='caseCompare'){
-  // Keep the three forms in view on desktop. On a small screen each
-  // question links back to the corresponding lines of the forms.
+  // The current row comes from the saved choices. A wrong entry can be
+  // corrected in place, including one left by the older three-column desk.
+  const issues=board.issues,row=issues.find(issue=>!issue.verified);
+  const complete=!row,index=issues.indexOf(row),previous=issues[index-1];
   section.classList.add('klara-case');
+  section.dataset.caseStep=row?.id||'filing';
   toolbar.setAttribute('aria-label','Керування звіркою');
   back.textContent='До кімнати';
-  masthead.remove();
-  const note=paper.querySelector('.workbench-brief'),instruction=paper.querySelector('.workbench-instruction');
-  heading.setAttribute('aria-label',heading.textContent);
-  heading.replaceChildren(node('span','case-caption',heading.textContent.split(' · ')[0]),node('strong','','Справа №'+board.caseId));
-  if(note){
-   const memo=node('div','case-memo');
-   note.setAttribute('aria-label','Прохання Клари');
-   const summary=note.querySelector('summary');
-   summary.replaceChildren(node('strong','',board.brief.giver));
-   memo.append(node('strong','',board.brief.purpose),instruction,node('small','workbench-brief-deliverable','Поверни на пост '+board.brief.deliverable));
-   note.replaceChildren(summary,memo);
-   toolbar.insertBefore(note,caseNumber);
-   section.addEventListener('pointerdown',event=>{if(!note.contains(event.target))note.open=false;});
-   section.addEventListener('focusin',event=>{if(!note.contains(event.target)&&event.target!==heading)note.open=false;});
-  }
-  toolbar.insertBefore(heading,back.nextSibling);
-  const documents=node('div','workbench-case-sources'),sourceCards=new Map(),issues=board.issues||[];
-  documents.setAttribute('aria-label','Два оригінали та запис у журналі');
-  for(const doc of board.documents||[]){
-   const card=node('article','workbench-case-source');card.dataset.caseSource=String(doc.id);card.id='quest-case-source-'+String(doc.id).replace(/[^a-zA-Z0-9_-]/g,'');card.tabIndex=-1;
-   const sourceTitle=node('h3','',doc.title||'Документ');sourceTitle.id=card.id+'-title';card.setAttribute('aria-labelledby',sourceTitle.id);
+  paper.replaceChildren();
+  const title='Справа №'+board.caseId;
+  heading.replaceChildren(node('strong','',title),node('span','case-caption','Бинти · партія Б-17'));
+  heading.setAttribute('aria-label',title+'. '+(row?.title||'Аркуш звірки'));
+  const original=node('button','case-originals','Усі аркуші');
+  original.type='button';
+  original.setAttribute('aria-expanded','false');
+  original.onclick=()=>{
+   const open=section.classList.toggle('case-review');
+   original.textContent=open?'До звірки':'Усі аркуші';
+   original.setAttribute('aria-expanded',String(open));
+   scroll.scrollTop=0;
+  };
+  toolbar.replaceChildren(back,heading,original);
+  const task=node('header','case-task');
+  task.append(node('span','case-counter',complete?'Звірено ·':(index+1)+' / '+issues.length),
+   node('h3','',row?.title||'У який лоток покласти аркуш?'),
+   node('p','',row?.reason||'Обери лоток палати, де зробили перев’язку.'));
+  const documents=node('div','workbench-case-sources');
+  documents.setAttribute('role','group');
+  documents.setAttribute('aria-label','Направлення, оригінал листа перев’язки і запис у журналі');
+  for(const doc of board.documents){
+   const card=node('article','workbench-case-source');
+   card.dataset.caseSource=doc.id;
+   card.setAttribute('aria-label',doc.title);
+   if(!row?.sources.includes(doc.id))card.classList.add('case-extra');
    const number=node('small','workbench-case-source-number');
-   number.append(node('span','','Арк. '+doc.number),node('span','','Справа №'+String(doc.caseId||board.caseId)));
-   const entries=facts((doc.fields||[]).map(f=>[f.label,f.value]));
-   entries.querySelectorAll('dd').forEach((entry,index)=>{entry.dataset.caseEntry=doc.fields[index].id;});
-   card.append(number,sourceTitle,entries);
+   const badge=node('strong','case-role',{'1':'Призначення','2':'Оригінал','3':'Копія'}[doc.number]);
+   number.append(badge,node('span','','Арк. '+doc.number));
    if(doc.number==='1'){
-    const crest=emblem.cloneNode();crest.className='case-crest';crest.alt='';
-    number.prepend(crest);
-   }else if(doc.number==='3'){
-    const copy=node('document-stamp','case-copy');copy.setAttribute('label','КОПІЯ');copy.setAttribute('rotate','-8');
-    number.prepend(copy);
+    emblem.alt='';emblem.className='case-crest';
+    number.prepend(emblem);
    }
-   sourceCards.set(doc.id,{card,doc});documents.append(card);
-  }
-  const decisions=node('div','workbench-case-decisions');decisions.setAttribute('aria-label','Познач по одній відповіді на кожне запитання');
-  const returnToVerdict=node('button','workbench-case-return','До запитання');returnToVerdict.type='button';
-  function viewCasePart(part){
-   part.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
-   part.focus({preventScroll:true});
-  }
-  for(const [index,issue] of issues.entries()){
-   const field=node('fieldset','workbench-case-decision');field.dataset.caseField=String(issue.id);field.tabIndex=-1;
-   const legend=node('legend','',issue.title||'Відповідь');
-   legend.prepend(node('span','case-ordinal',String(index+1)+'. '));
-   field.append(legend);
-   const evidence=node('ul','workbench-case-evidence');evidence.setAttribute('aria-label','Дані з документів');
-   for(const id of issue.sources||[]){
-    const source=sourceCards.get(id);if(!source)continue;
-    const number=source.doc.number||id,title=source.doc.title||'Документ';
-    const fact=source.doc.fields?.find(row=>issue.fields?.includes(row.id));
-    const excerpt=fact?fact.label+' · '+label(fact.value):title;
-    const row=node('li'),link=node('a','workbench-case-source-link');
-    link.href='#'+source.card.id;link.dataset.caseSourceLink=String(id);
-    link.setAttribute('aria-label','Аркуш '+number+', '+title+'. '+excerpt+'. Перейти до рядка.');
-    link.append(node('span','workbench-case-ref',title),node('span','workbench-case-excerpt',excerpt));
-    // An excerpt is only a bookmark. Clicking it never selects an answer.
-    link.addEventListener('click',event=>{
-     event.preventDefault();
-     documents.querySelector('.case-cited')?.classList.remove('case-cited');
-     const cited=[...source.card.querySelectorAll('[data-case-entry]')].find(entry=>entry.dataset.caseEntry===fact?.id);
-     cited?.classList.add('case-cited');
-     returnToVerdict.onclick=()=>{returnToVerdict.remove();cited?.classList.remove('case-cited');viewCasePart(link);};
-     source.card.querySelector('h3').after(returnToVerdict);
-     viewCasePart(source.card);
-     focusIssue(issue);
-    });
-    row.append(link);evidence.append(row);
-   }
-   field.append(evidence);
-   for(const choice of issue.choices||[]){
-    const control=button(choice.label,'conclude',{field:issue.id,choice:choice.id},'conclude:'+issue.id+':'+choice.id,{pressed:board.conclusions?.[issue.id]===choice.id,className:'workbench-case-choice'});control.dataset.caseChoice=String(choice.id);field.append(control);
-   }
-   decisions.append(field);
-  }
-  const chosen=Object.keys(board.conclusions).length;
-  const ready=chosen===issues.length;
-  const next=issues.find(issue=>!Object.hasOwn(board.conclusions,issue.id));
-  const focusIssue=issue=>{
-   for(const entry of documents.querySelectorAll('[data-case-entry]')){
-    entry.classList.toggle('case-compare',!!issue?.fields.includes(entry.dataset.caseEntry));
-   }
-  };
-  focusIssue(next);
-  for(const [index,field] of [...decisions.children].entries()){
-   field.addEventListener('pointerenter',()=>focusIssue(issues[index]));
-   field.addEventListener('pointerleave',()=>focusIssue(next));
-   field.addEventListener('focusin',event=>{
-    if(event.target.matches(':focus-visible'))focusIssue(issues[index]);
+   const fields=facts(doc.fields.map(f=>[f.label,f.value]));
+   fields.querySelectorAll('dd').forEach((entry,i)=>{
+    entry.dataset.caseEntry=doc.fields[i].id;
+    if(row?.fields.includes(doc.fields[i].id)){
+     entry.classList.add('case-compare');
+     entry.previousElementSibling.classList.add('case-compare');
+    }
    });
-   field.addEventListener('focusout',()=>focusIssue(next));
+   card.append(number,node('h3','',doc.title),fields);
+   documents.append(card);
   }
-  const jump=node('button','workbench-case-jump',chosen&&!ready?'Далі ↓':'До питань ↓');jump.type='button';
-  jump.onclick=()=>{
-   returnToVerdict.remove();documents.querySelector('.case-cited')?.classList.remove('case-cited');
-   const target=[...decisions.children].find(field=>field.dataset.caseField===next?.id);
-   viewCasePart(target||decisions.firstElementChild||jump);
-  };
-  caseNumber.replaceChildren(jump);
-  const prompt=node('p','case-question-intro','Перші два аркуші — оригінали. Третій — запис, який треба перевірити.');
-  area.append(documents,prompt,decisions);
-  // The trays are a final action. An incomplete sheet cannot be sent.
-  const progress=node('p','workbench-case-progress','Відповіді');
-  progress.append(node('strong','',chosen+' / '+issues.length));
-  footer.append(progress);
-  if(options.failed)status.classList.add('case-correction');
-  if(!options.feedback)status.textContent=ready?'Вибери лоток палати, де зробили перев’язку.':
-   chosen?'Продовж звірку. '+next.title:'У журналі можлива помилка. Познач по одній відповіді за двома оригіналами.';
-  if(ready){
+  area.append(task,documents);
+  status.textContent=options.failed?options.feedback:
+   row?.verified===false?row.feedback:
+   complete?issues.at(-1).feedback:
+   previous?.feedback||'Звір журнал із листом перев’язки й обери дію.';
+  if(options.failed||row?.verified===false)status.classList.add('case-correction');
+  else if(complete||previous)status.classList.add('case-success');
+  if(row){
+   const actions=node('div','case-actions');
+   actions.setAttribute('role','group');
+   actions.setAttribute('aria-label',row.title);
+   actions.dataset.caseField=row.id;
+   for(const choice of row.choices){
+    const value={field:row.id,choice:choice.id};
+    const control=button(choice.label,'conclude',value,'conclude:'+row.id+':'+choice.id,
+     {pressed:board.conclusions[row.id]===choice.id,className:'workbench-case-choice'});
+    control.dataset.caseChoice=choice.id;
+    actions.append(control);
+   }
+   area.append(actions);
+  }else{
+   // Amendments are written only to a separate sheet. The original records
+   // remain unchanged and available for comparison up to the hand-off.
+   const sheet=node('section','case-report');
+   sheet.append(node('h3','','Аркуш звірки · №'+board.caseId));
+   const record=board.documents.find(doc=>doc.number==='3');
+   const source=board.documents.find(doc=>doc.number==='2');
+   for(const issue of issues){
+    const line=node('div','case-amendment');
+    const entry=doc=>doc.fields.find(field=>issue.fields.includes(field.id)).value;
+    const oldValue=entry(record),newValue=entry(source);
+    line.append(node('strong','',issue.field),node('del','',oldValue===newValue?'':oldValue),node('span','',newValue));
+    sheet.append(line);
+   }
+   area.append(sheet);
    const filing=node('section','workbench-filing');filing.setAttribute('aria-label','Лотки для аркуша звірки');
    const stampHandle=node('span','workbench-filing-stamp');stampHandle.setAttribute('aria-hidden','true');
    stampHandle.append(deskObject('stamp'));
-   const hint=node('div','workbench-filing-label');hint.append(node('strong','','Куди подати аркуш?'),node('small','','Натисни лоток або перетягни на нього печатку.'));
    const destinations=['406','407'].map(room=>{
     const target=button('','submit',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Подати аркуш у лоток палати '+room});
     target.dataset.routeTray=room;
@@ -429,7 +402,8 @@ function render(host,options){
     return {element:target,drop:()=>target.click()};
    });
    transferObject(stampHandle,destinations);
-   filing.append(stampHandle,hint,...destinations.map(target=>target.element));footer.append(filing);
+   filing.append(stampHandle,...destinations.map(target=>target.element));
+   area.append(filing);
   }
  }else if(board.kind==='compare'){
   area.append(pairedRecords((board.documents||[]).map(doc=>[doc.title||'Запись',doc.fields||[]]),'Лист сверки · отметьте расходящиеся поля'));submit('Оформить лист сверки',!marked.size);
@@ -643,15 +617,10 @@ function render(host,options){
  }
  host.replaceChildren(section);
  if(scrollMemo?.key===key){
-  const {top,showObservation,op,value}=scrollMemo;
+  const {top,showObservation}=scrollMemo;
   queueMicrotask(()=>{
    if(!section.isConnected)return;
-   scroll.scrollTop=top;
-   // The trays reduce the visible height after the last answer.
-   if(board.kind==='caseCompare'&&op==='conclude'){
-    const field=[...section.querySelectorAll('[data-case-field]')].find(el=>el.dataset.caseField===value?.field);
-    field?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
-   }
+   scroll.scrollTop=board.kind==='caseCompare'?0:top;
    if(showObservation){
     const evidence=section.querySelector('.quest-bed-observation, .workbench-observation-evidence');
     evidence?.scrollIntoView({block:'start',inline:'nearest'});

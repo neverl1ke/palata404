@@ -35,7 +35,9 @@ class KlaraStoryTests(unittest.TestCase):
             self.check_spoken_lines(dialogue)
             self.assertIn('assets/quest-living/klara/quiet.webp', portrait)
         if final:
-            self.assertIn('assets/quest-living/klara/tea.webp', portrait)
+            self.assertIn('assets/quest-scenes/rounds/tea-pair.webp', portrait)
+            expect(dialogue.locator('[data-klara-continue]')).to_have_count(0)
+            expect(dialogue.locator('button').filter(has_text='Журнал')).to_have_count(0)
             expect(dialogue.locator('.quest-dialogue-line')).to_contain_text('чай')
         expect(slip.locator('.quest-dialogue-payout')).to_contain_text(expected[0])
         expect(slip.locator('.quest-dialogue-payout')).to_contain_text(expected[1])
@@ -51,8 +53,12 @@ class KlaraStoryTests(unittest.TestCase):
         expect(journal.locator('.quest-card[data-state=complete]')).to_have_count(count)
         expect(journal.locator('.quest-card[data-state=locked]')).to_have_count(max(0, 2 - count))
         expect(journal.locator('[data-state=locked] .quest-journal-primary')).to_have_count(0)
+        expect(journal.locator('.quest-shift-entry')).to_have_count(count)
         if count == 3:
             expect(journal.locator('.quest-shift')).to_contain_text('Зміну закрито')
+            expect(journal.locator('.quest-shift-meetings')).to_contain_text('Зустрічі й доручення')
+            expect(journal.locator('.quest-shift-confidence')).to_contain_text('моєї роти')
+            expect(journal.locator('[data-quest-id=k2] .quest-shift-entry')).to_contain_text('кошик')
             expect(journal.locator('.quest-journal-primary')).to_have_count(0)
         return journal
 
@@ -75,6 +81,8 @@ class KlaraStoryTests(unittest.TestCase):
         choose('.hud-task')
         choose('[data-quest-tab=nurse]')
         journal = self.check_journal(0)
+        expect(journal.locator('.quest-shift-meetings')).to_be_hidden()
+        expect(journal.locator('.quest-shift-tea')).to_be_hidden()
         choose('[data-quest-id=k2] .quest-journal-toggle')
         expect(journal.locator('.quest-shift-reason').first).to_be_visible()
         choose('.quest-journal-head > button')
@@ -90,6 +98,11 @@ class KlaraStoryTests(unittest.TestCase):
         for i, (identifier, route, payout) in enumerate(cases):
             expect(talk.locator('button[data-action]')).to_have_count(1)
             self.check_spoken_lines(talk)
+            if identifier == 'k2':
+                expect(talk.locator('.kl-line')).to_contain_text('Скоро привезуть')
+            elif identifier == 'k3':
+                expect(talk.locator('.kl-line')).to_contain_text('407-й')
+                expect(talk.locator('.kl-line')).to_contain_text('406-ї')
             before = self.money()
             choose(f'[data-action="accept:{identifier}"]')
             offer = self.check_dialogue('offer', payout, i + 1)
@@ -106,13 +119,15 @@ class KlaraStoryTests(unittest.TestCase):
                 choose('[data-action="accept:k1"]')
                 self.check_dialogue('offer', payout, i + 1)
             elif identifier == 'k2':
+                expect(offer.locator('.kl-whisper')).to_have_text('пошепки')
+                self.assertIn('третьої роти', offer.inner_text())
                 self.assertIn('білизнян', offer.inner_text().casefold())
                 self.assertIn('Літера «М»', offer.inner_text())
                 self.assertIn('наволочку', offer.inner_text())
                 self.assertNotIn('квитанці', offer.inner_text())
             else:
                 self.assertIn('листом перев’язки', offer.inner_text())
-                self.assertIn('лоток', offer.inner_text())
+                self.assertIn('аркуш звірки в лоток', offer.inner_text())
             choose('[data-dialogue-confirm=offer]')
             self.check_dialogue('active', payout, i + 1)
             self.assertEqual(self.money(), before)
@@ -133,47 +148,77 @@ class KlaraStoryTests(unittest.TestCase):
                         });
                     }"""))
                 choose(target)
+                if work == 'job:linen':
+                    expect(self.game.locator('[data-work-kind="packing"]')).to_be_visible()
                 if work == 'job:tag':
                     expect(self.game.locator('.round-bin .round-ticket.is-back:visible')).to_have_count(4)
                 ui.complete(self.game, work, open_board=False)
                 if work == 'job:tag':
                     expect(self.game.locator('.round-distance .round-ticket')).to_have_count(3)
+            if identifier == 'k2':
+                pending = self.game.evaluate('PalataQuestPrototype.snapshot()')
+                self.assertIn('dirtyLinen', pending['cargo'])
+                self.assertNotIn('delivery', pending['cargo'])
+                ui.return_laundry(self.game)
             ui.return_home(self.game)
             choose('.hud-task')
             choose('[data-quest-tab=nurse]')
             journal = self.check_journal(i)
+            expect(journal.locator('.quest-shift-meetings')).to_be_visible()
+            expect(journal.locator('.quest-shift-confidence')).to_have_count(int(i >= 1))
+            expect(journal.locator('.quest-shift-tea')).to_be_hidden()
+            if identifier == 'k2':
+                expect(journal.locator('[data-quest-id=k2] .quest-order-deliverable')).to_contain_text('кошик')
             expect(journal.locator(f'[data-quest-id={identifier}] .quest-journal-status')).to_contain_text('Готово до здачі')
             choose('.quest-journal-head > button')
             ui.room(self.game, 'nurse')
             ask_klara()
             expect(talk.locator('button[data-action]')).to_have_count(1)
+            if identifier == 'k2':
+                expect(talk.locator('[data-action="claim:k2"]')).to_contain_text('брудну постіль')
             choose(f'[data-action="claim:{identifier}"]')
             self.check_dialogue('ready', payout, i + 1)
             self.assertEqual(self.money(), before)
             choose('[data-dialogue-confirm=ready]')
             self.check_dialogue('complete', payout, i + 1)
             self.assertEqual(self.money(), [a + int(b.split()[0]) for a, b in zip(before, payout[:2])])
-            if identifier != 'k3' or not touch:
+            if identifier != 'k3':
                 choose('[data-klara-continue=complete]')
                 continue
             paid = self.money()
-            choose('[data-klara-tea]')
-            expect(talk.locator('.kl-line')).to_contain_text('чай')
-            for beat, part in [('history', 'дев’ятому'), ('blackout', 'світло'), ('knocks', 'тричі'),
-                               ('lamp', 'рукав'), ('listen', 'чую'), ('sounds', 'чашці')]:
-                choose(f'[data-klara-next="{beat}"]')
-                expect(talk.locator('.kl-line')).to_contain_text(part)
-                expect(talk.locator('[data-action]')).to_have_count(0)
-            choose('[data-klara-next="jobs"]')
-            choose('[data-klara-journal]')
+            if touch:
+                choose('[data-klara-tea]')
+                expect(talk.locator('.kl-line')).to_contain_text('чай')
+                expect(talk.locator('[data-klara-journal]')).to_have_count(0)
+                expect(talk.locator('button').filter(has_text='журнал')).to_have_count(0)
+                self.assertFalse(self.game.evaluate('PalataQuestPrototype.snapshot().klaraTea'))
+                for beat, part in [('history', 'дев’ятому'), ('blackout', 'світло'), ('knocks', 'тричі'),
+                                   ('lamp', 'рукав'), ('listen', 'чую'), ('sounds', 'чашці'),
+                                   ('jobs', 'слухаю'), ('company', 'дорозі'), ('name', 'покличу')]:
+                    choose(f'[data-klara-next="{beat}"]')
+                    expect(talk.locator('.kl-line')).to_contain_text(part)
+                    expect(talk.locator('[data-action]')).to_have_count(0)
+                choose('[data-klara-next="leave"]')
+            else:
+                choose('[data-dialogue-close]')
+            expect(self.game.locator('#tasks-modal')).to_be_hidden()
             self.assertEqual(self.money(), paid)
-        self.check_journal(3)
+        ui.return_home(self.game)
+        choose('.hud-task')
+        choose('[data-quest-tab=nurse]')
+        journal = self.check_journal(3)
+        self.assertEqual(journal.locator('.quest-shift-tea').is_visible(), touch)
         paid = self.money()
         self.page.reload(wait_until='domcontentloaded')
         self.ready()
         choose('.hud-task')
         choose('[data-quest-tab=nurse]')
-        self.check_journal(3)
+        journal = self.check_journal(3)
+        self.assertEqual(journal.locator('.quest-shift-tea').is_visible(), touch)
+        if touch:
+            tea_note = journal.locator('.quest-shift-tea')
+            tea_note.scroll_into_view_if_needed()
+            expect(tea_note).to_be_in_viewport(ratio=.99)
         choose('.quest-journal-head > button')
         ui.room(self.game, 'nurse')
         end = ui.klara_jobs(self.game)
@@ -184,6 +229,7 @@ class KlaraStoryTests(unittest.TestCase):
         choose('[data-klara-next="jobs"]')
         choose('[data-klara-next="leave"]')
         expect(end).to_have_count(0)
+        self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().klaraTea'))
         self.assertEqual(self.money(), paid)
 
     def test_touch(self):

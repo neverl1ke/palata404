@@ -40,10 +40,13 @@ function mount(tasks){
       <img class="quest-journal-photo" alt="" loading="lazy">
       <div><h4 id="quest-journal-section"></h4><span></span></div>
      </header>
+     <section class="quest-shift-meetings" hidden></section>
      <div id="quest-list"></div>
+     <section class="quest-shift-tea" hidden></section>
      <p id="quest-save" role="status"></p>
      <footer class="quest-journal-end">
       <p class="quest-note">Награда выдаётся после сдачи.</p>
+      <p class="quest-shift-signoff" hidden></p>
       <button type="button" onclick="toggleMapModal(true)">К действиям на этаже</button>
      </footer>
     </div>
@@ -54,14 +57,35 @@ function mount(tasks){
  identity.append(shift);
  const scroll=tasks.querySelector('.quest-journal-scroll');
  const list=tasks.querySelector('#quest-list');
- const signoff=element('p','quest-shift-signoff','Другий кухоль залишу для тебе.');
- signoff.append(element('span','','Клара'));
- scroll.append(signoff);
+ // The record stays on the same sheet as the orders. Never infer a visit
+ // from entering the room or having claimed the final reward.
+ const meetings=tasks.querySelector('.quest-shift-meetings');
+ const tea=tasks.querySelector('.quest-shift-tea');
+ const signoff=tasks.querySelector('.quest-shift-signoff');
+ function history(story,state,rows){
+  meetings.hidden=!(story&&state?.klara);
+  tea.hidden=!(story?.finished&&state?.klaraTea);
+  signoff.hidden=!story?.finished;
+  if(!meetings.hidden){
+   const intro=state.klara==='seen'?'Клара показала мені витяг із наказу про звільнення зі служби.':
+    'Ми з Кларою познайомилися на посту.';
+   meetings.replaceChildren(element('h5','','Зустрічі й доручення'),element('span','',intro));
+   const linen=rows.find(row=>row.id==='k2');
+   if((linen?.active||linen?.done)&&linen.order?.memory){
+    meetings.append(element('span','quest-shift-confidence',linen.order.memory));
+   }
+  }
+  if(!tea.hidden){
+   tea.replaceChildren(element('h5','','Чай після зміни'),
+    element('span','','Клара налила мені чаю. Ми ще трохи посиділи під лампою.'));
+  }
+  if(!signoff.hidden)signoff.replaceChildren(tea.hidden?'Другий кухоль залишу для тебе.':'Заходь ще, поки горить лампа.',element('span','','Клара'));
+ }
  let viewKey,expandedId;
  return {
   list,scroll,
   openBookmarked(id){expandedId=id;scroll.scrollTop=0;},
-  prepare(tab,mode,rows,focused,story){
+  prepare(tab,mode,rows,focused,story,state){
    const key=tab+':'+mode;
    if(key!==viewKey){viewKey=key;expandedId=undefined;scroll.scrollTop=0;}
    const profile=profiles[tab];
@@ -76,7 +100,7 @@ function mount(tasks){
     identity.querySelector('h4').textContent=profile.title;
     identity.querySelector('span').textContent=profile.place;
    }
-   signoff.hidden=!story?.finished;
+   history(story,state,rows);
    shift.hidden=!story;
    if(story){
     const label=story.finished?'Зміну закрито':'Зміна Клари';
@@ -119,8 +143,15 @@ function mount(tasks){
    body.id='quest-journal-order-'+row.id;
    body.hidden=!open;
    toggle.setAttribute('aria-controls',body.id);
+   const title=element('span','quest-journal-case-title',row.title);
+   if(row.done&&row.order?.record){
+    const note=element('span','quest-shift-entry',row.order.record);
+    note.id='quest-shift-entry-'+row.id;
+    toggle.setAttribute('aria-describedby',note.id);
+    title.append(note);
+   }
    toggle.append(element('span','quest-journal-case-number',row.number||row.id.toUpperCase()),
-    element('span','quest-journal-case-title',row.title),element('span','quest-journal-status',row.status));
+    title,element('span','quest-journal-status',row.status));
    toggle.addEventListener('click',()=>{
     const next=body.hidden;
     const prior=list.querySelector('.quest-card[data-open]');

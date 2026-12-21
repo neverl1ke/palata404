@@ -127,6 +127,15 @@ class QuestPlayerGuidanceTests(unittest.TestCase):
                 complete(self.game, 'job:linen')
             self.room(destination)
             complete(self.game, work_id)
+            if identifier == 'k2':
+                pending = self.journal_card(identifier)
+                self.assertNotIn('Готово до здачі', pending.inner_text())
+                self.assertIn('кошик', pending.inner_text().casefold())
+                pending.get_by_role('button', name='Показати на плані').tap()
+                self.plan()
+                self.assert_target_exposed_without_test_scroll('linen')
+                self.room('linen')
+                action(self.game, 'job:laundry')
             card = self.journal_card(identifier)
             if giver == 'nurse':
                 ready, offer, done, show = 'Готово до здачі', 'Можна взяти', 'Виконано', 'Показати на плані'

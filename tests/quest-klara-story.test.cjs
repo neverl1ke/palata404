@@ -53,6 +53,10 @@ test('Klara issues one order at a time and ends the story after three distinct h
       }
     }
     for (const [room, job] of work[completed]) solve(s, room, job);
+    if (id === 'k2') {
+      move(s, 'linen');
+      apply(s, {type:'action', id:'job:laundry'});
+    }
     move(s, 'nurse');
     s = reload(s);
     assert.equal(E.klaraStory(s).completed, completed);
