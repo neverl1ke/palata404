@@ -201,7 +201,6 @@
         speaker.id = 'quest-dialogue-character';
         let speech = request[phase];
         if (complete && id === 'k2' && method === 'assistance') speech = 'Удвох ми з тим простирадлом таки впорались. Дякую, тепер у 406-й можна відпочити.';
-        if (complete && id === 'k2' && method === 'window') speech = 'Добре, що ти причинив вікно. У 406-й уже сплять.';
         if (end) speech += ' Я заварила чай. Посидиш зі мною?';
         const line = element('p', 'quest-dialogue-line', speech);
         line.id = 'kl-request';
@@ -217,7 +216,7 @@
         const text = {
             offer: request.task,
             active: stage?.text || request.task,
-            ready: request.proof + '. Передай Кларі, щоб закрити доручення й отримати нагороду.',
+            ready: request.proof,
             complete: request.record
         };
         const preview = element('p', phase === 'offer' ? 'quest-order-preview' : 'quest-dialogue-guidance', text[phase]);
@@ -236,16 +235,23 @@
             primary.className = 'quest-dialogue-primary';
             footer.append(primary);
         } else {
+            if (end && onNext) {
+                const tea = control('Вип’ємо чаю.', () => { close('continue'); onNext(); });
+                tea.className = 'quest-dialogue-primary';
+                tea.dataset.klaraTea = '';
+                footer.append(tea);
+            }
             const follow = end ? onJournal : complete ? onNext : onPlan;
             if (follow) {
-                const label = end ? 'Журнал зміни' : complete ? (story.next ? 'Що далі?' : 'Інші справи') : 'Показати на плані';
+                const next = story.next === story.ids[number] && request.follow ? request.follow : 'Інші справи';
+                const label = end ? 'Журнал' : complete ? next : 'Показати на плані';
                 const go = control(label, () => { close('continue'); follow(); });
-                go.className = 'quest-dialogue-primary';
+                if (!end) go.className = 'quest-dialogue-primary';
                 go.dataset.klaraContinue = phase;
                 footer.append(go);
             }
         }
-        const cancel = control(end ? 'Дякую за чай' : complete ? 'Зайду пізніше' : phase === 'active' ? 'До медпункту' : 'Іншим разом',
+        const cancel = control(end ? 'Іншим разом' : complete ? 'Зайду пізніше' : phase === 'active' ? 'До медпункту' : 'Іншим разом',
             () => close(complete ? 'done' : 'defer'));
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);

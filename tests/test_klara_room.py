@@ -203,6 +203,7 @@ class KlaraRoomTests(unittest.TestCase):
         activate('[data-klara-seat]')
         expect(dialogue).to_have_attribute('data-beat', 'seen')
         expect(dialogue).to_contain_text('Сивий Яструб')
+        expect(dialogue.locator('.kl-line')).to_contain_text('Я запам’ятала')
         expect(dialogue).not_to_contain_text('Так, допоможу. Що потрібно?')
         activate('[data-klara-next="offer"]')
         activate('[data-klara-take]')
@@ -219,6 +220,14 @@ class KlaraRoomTests(unittest.TestCase):
         self.assertTrue(field.evaluate('el => el.scrollWidth <= el.clientWidth + 1'))
         activate('[data-klara-close]')
         expect(dialogue).to_have_count(0)
+        self.reload()
+        dialogue = self.talk('seen')
+        expect(dialogue.locator('.kl-line')).not_to_contain_text('запам’ятала')
+        next_greeting = dialogue.locator('.kl-line').inner_text()
+        activate('[data-klara-close]')
+        activate('[data-klara-seat]')
+        expect(dialogue.locator('.kl-line')).not_to_have_text(next_greeting)
+        expect(dialogue.locator('.kl-line')).not_to_contain_text('запам’ятала')
 
     def test_reload_before_and_after_reading(self):
         self.open_game()

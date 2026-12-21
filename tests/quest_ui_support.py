@@ -69,9 +69,6 @@ def board(game, id):
 
 
 def operate(game, op, value=None):
-    if op == 'spreadSheet':
-        game.locator('input[data-sheet-spread]').press('End')
-        return
     if isinstance(value, (dict, list)):
         encoded = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
     else:

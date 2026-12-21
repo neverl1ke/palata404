@@ -16,7 +16,7 @@ test('The 17 existing scenes resolve both modes and the storeroom resolves in Tr
  a.equal(background.searchParams.get('v'), digest.slice(0, 12));
 });
 test('Rooms with their own Patient and Trip art resolve independently',()=>{
- const paired=['doctor','nurse','collector','procedure','gym','ward406','stairs'];
+ const paired=['doctor','nurse','collector','procedure','gym','ward406','stairs','linen'];
  for(const id of regularRooms){
   a.equal(art.resolve(id,'trip').paired,paired.includes(id));
   if(paired.includes(id))a.notEqual(art.resolve(id,'trip').background,art.resolve(id,'patient').background);

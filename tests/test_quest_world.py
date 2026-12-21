@@ -14,9 +14,6 @@ from tests import test_game
 from tests import test_quest_workbenches as previous
 from tests import quest_ui_support as ui
 
-OUT=Path('/dev/shm/quest-world-20261117')
-OUT.mkdir(parents=True,exist_ok=True)
-
 
 class QuestWorldTests(unittest.TestCase):
     setUpClass=classmethod(test_game.GameTests.setUpClass.__func__)
@@ -75,62 +72,32 @@ class QuestWorldTests(unittest.TestCase):
         self.assertTrue(ui.board(self.page,'job:deliver')['preparationStarted'])
         self.assertFalse(self.world()['linen406'])
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').count(),1)
-        self.assertEqual(self.page.locator('[data-work-op="chooseMethod"]').count(),2)
-        ui.operate(self.page,'chooseMethod','window')
-        ui.operate(self.page,'selectPiece','sheet')
+        self.assertEqual(self.page.locator('[data-work-op="chooseMethod"], input[data-sheet-spread], .quest-bed-pending-piece, .quest-bed-service-tag').count(),0)
+        self.assertEqual(self.page.locator('[data-work-op="fitLinen"]').get_attribute('data-work-value'),'pillowcase')
         self.page.set_viewport_size({'width':844,'height':390})
-        # The approved close-up keeps the real source camera. On a short screen
-        # its controls may scroll; each must still be fully visible and hittable.
-        self.page.locator('.workbench-bed-diagram.has-bed-art .quest-bed-closeup-art[data-bed-art-approved="true"]').wait_for(state='visible')
-        controls=[
-            '[data-work-op="selectPiece"][data-work-value="sheet"]',
-            '[data-work-op="selectPiece"][data-work-value="pillowcase"]',
-            'input[data-sheet-spread]',
-            '[data-work-op="place"][data-work-value="pillowZone"]',
-        ]
-        geometry=[]
-        for selector in controls:
-            control=self.page.locator(selector)
-            control.scroll_into_view_if_needed()
-            control.evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest'})")
-            self.page.wait_for_function('''selector=>{
-                const b=document.querySelector(selector),board=b?.closest('.quest-workbench');if(!board)return false;
-                const r=b.getBoundingClientRect(),scroll=board.querySelector('.workbench-scroll'),area=scroll.getBoundingClientRect(),footer=board.querySelector('.workbench-footer').getBoundingClientRect();
-                const top=Math.max(0,area.top),bottom=Math.min(innerHeight,area.bottom,footer.top),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-                return r.height>=44&&r.top>=top-.5&&r.bottom<=bottom+.5&&r.left>=0&&r.right<=innerWidth&&scroll.scrollWidth<=scroll.clientWidth+1&&!!hit&&(hit===b||b.contains(hit));
-            }''',arg=selector,timeout=3000)
-            geometry.append(control.evaluate('''b=>{
-                const board=b.closest('.quest-workbench'),r=b.getBoundingClientRect(),scroll=board.querySelector('.workbench-scroll'),area=scroll.getBoundingClientRect(),footer=board.querySelector('.workbench-footer').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-                return {operation:b.dataset.workOp,value:b.dataset.workValue,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,
-                    visible:r.top>=Math.max(0,area.top)-.5&&r.bottom<=Math.min(innerHeight,area.bottom,footer.top)+.5,
-                    centerHit:!!hit&&(hit===b||b.contains(hit)),horizontalClip:r.left<0||r.right>innerWidth||scroll.scrollWidth>scroll.clientWidth+1,scrollTop:scroll.scrollTop};
-            }'''))
-        self.assertEqual(len(geometry),4,geometry)
-        self.assertTrue(all(button['visible'] and button['centerHit'] and not button['horizontalClip'] and button['height']>=44 for button in geometry),geometry)
-        OUT.joinpath('approved-bed-short-landscape-controls.json').write_text(json.dumps(geometry,ensure_ascii=False,indent=2))
-        self.page.set_viewport_size({'width':1280,'height':800})
-        wrong=ui.board(self.page,'job:deliver');world_before=self.world()
-        ui.operate(self.page,'place','pillowZone')
-        self.assertEqual(ui.board(self.page,'job:deliver'),wrong)
-        self.assertEqual(self.world(),world_before)
-        self.assertEqual(self.ledger(),before)
-        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'sheet,pillowcase')
-        ui.operate(self.page,'spreadSheet')
-        self.assertEqual(ui.board(self.page,'job:deliver')['placed'],['sheet'])
+        self.assertEqual(self.page.locator('[data-bed-bare-piece]').count(),2)
+        self.page.locator('.k2-bed-touch').click()
+        self.assertEqual(ui.board(self.page,'job:deliver')['placed'],['pillowcase'])
+        self.assertEqual(self.page.locator('[data-bed-bare-piece="sheet"]').count(),1)
+        self.assertEqual(self.page.locator('[data-work-op="fitLinen"]').get_attribute('data-work-value'),'sheet')
         self.assertIn('linen',self.ledger()['cargo'])
         self.assertNotIn('delivery',self.ledger()['cargo'])
         self.assertFalse(self.world()['linen406'])
-        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').count(),1)
-        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'pillowcase')
-        self.assertIn('простыня уже размещена',self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('aria-label'))
+        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'sheet')
         saved_work=copy.deepcopy(self.progress()['jobs']['k2']['work'])
         self.reload_home()
         self.assertEqual(self.progress()['jobs']['k2']['work'],saved_work)
         self.assertEqual(self.ledger(),before)
         ui.room(self.page,'ward406');ui.action(self.page,'job:deliver')
-        self.assertEqual(ui.board(self.page,'job:deliver')['placed'],['sheet'])
-        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'pillowcase')
-        ui.operate(self.page,'selectPiece','pillowcase');ui.operate(self.page,'place','pillowZone')
+        self.assertEqual(ui.board(self.page,'job:deliver')['placed'],['pillowcase'])
+        self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'sheet')
+        self.assertEqual(self.page.locator('[data-bed-bare-piece]').count(),1)
+        self.assertEqual(self.page.locator('[data-bed-bare-piece]').get_attribute('data-bed-bare-piece'),'sheet')
+        self.page.set_viewport_size({'width':1280,'height':800})
+        ui.operate(self.page,'fitLinen','sheet')
+        self.page.locator('.k2-together img').wait_for(state='visible')
+        self.assertTrue(self.page.locator('.k2-together img').evaluate('image=>image.complete && image.naturalWidth>0'))
+        self.assertEqual(self.page.locator('.quest-bed-service-tag').count(),0)
         self.assertEqual(self.page.locator('.quest-workbench').count(),0)
         self.assertNotIn('linen',self.ledger()['cargo']);self.assertIn('delivery',self.ledger()['cargo'])
         prepared=copy.deepcopy(self.world()['linen406'])
@@ -283,16 +250,13 @@ class QuestWorldTests(unittest.TestCase):
 
     def test_failed_final_placement_rolls_back_world_cargo_and_work_together(self):
         self.load();self.packed_linen();ui.room(self.page,'ward406');ui.action(self.page,'job:deliver')
-        # The opposite placement order must show only the actual unused sheet.
         ui.operate(self.page,'startBedPreparation')
-        ui.operate(self.page,'chooseMethod','assistance')
-        ui.operate(self.page,'selectPiece','pillowcase');ui.operate(self.page,'place','pillowZone')
-        ui.operate(self.page,'selectPiece','sheet')
+        ui.operate(self.page,'fitLinen','pillowcase')
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'sheet')
-        self.assertIn('наволочка уже размещена',self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('aria-label'))
         before={'world':self.world(),'work':self.progress()['jobs']['k2']['work'],'ledger':self.ledger()}
         self.page.evaluate('''()=>{window.worldOriginalSet=safeStorageSet;safeStorageSet=(k,v)=>String(k).startsWith('palata404_floor10_reward:')?false:worldOriginalSet(k,v);}''')
-        ui.operate(self.page,'spreadSheet')
+        ui.operate(self.page,'fitLinen','sheet')
+        self.assertEqual(self.page.locator('.k2-together').count(),0)
         self.assertIn('Не удалось сохранить',self.page.locator('.workbench-status').inner_text())
         self.assertEqual({'world':self.world(),'work':self.progress()['jobs']['k2']['work'],'ledger':self.ledger()},before)
         self.assertEqual(self.effect('linen406').count(),1)
@@ -302,7 +266,7 @@ class QuestWorldTests(unittest.TestCase):
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').get_attribute('data-pending-pieces'),'sheet')
         self.assertEqual(self.page.locator('[data-world-item="prepared-linen"]').count(),0)
         self.page.evaluate('()=>{safeStorageSet=worldOriginalSet;}')
-        ui.operate(self.page,'spreadSheet')
+        ui.operate(self.page,'fitLinen','sheet')
         self.assertTrue(self.world()['linen406']['prepared'])
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').count(),0)
         self.assertEqual(self.page.locator('[data-world-item="prepared-linen"]').count(),1)

@@ -518,31 +518,25 @@ class Floor10OrientationTests(unittest.TestCase):
                 self.assertEqual(self.ledger(), economic)
                 self.assertEqual(self.game.evaluate('JSON.parse(JSON.stringify(inventory))'), inventory_before)
 
-    def test_k2_assistance_keeps_headings_and_slider_visible_on_short_touch_screen(self):
-        self.open_game(667, 375)
+    def test_k2_pillow_then_assisted_sheet_in_the_room_by_touch(self):
+        self.open_game(640,320)
         finish_klara_order(self.game, 'k1')
         action(self.game, 'accept:k2')
         self.room('linen')
         complete(self.game, 'job:linen')
         self.room('ward406')
         action(self.game, 'job:deliver')
-        operate(self.game, 'startBedPreparation')
-        operate(self.game, 'chooseMethod', 'assistance')
-        self.game.locator('[data-work-focus="piece:sheet"]').tap()
-
-        self.game.wait_for_function('''() => {
-            const board = document.querySelector('.quest-workbench[data-work-kind="bedmaking"]');
-            const scroll = board.querySelector('.workbench-scroll').getBoundingClientRect();
-            const selectors = ['.workbench-bed-pieces > h3', '.workbench-bed-scheme > h3',
-                '.workbench-clara-figure', 'input[data-sheet-spread]'];
-            return selectors.every(selector => {
-                const bounds = board.querySelector(selector).getBoundingClientRect();
-                return bounds.top >= scroll.top - .5 && bounds.bottom <= scroll.bottom + .5;
-            });
-        }''')
-        slider = self.game.locator('input[data-sheet-spread]')
-        self.assertTrue(slider.evaluate('input => document.activeElement === input'))
-        self.assert_touch_target(slider, 'k2-assisted-sheet-slider')
+        self.assert_touch_target(self.game.locator('[data-work-focus=close]'),'back')
+        for step in ['strip','pillowcase','sheet']:
+            scope=self.game.locator(f'[data-bed-step="{step}"]')
+            self.assertEqual(scope.locator('input[type=range],.workbench-bed-diagram,[data-work-op=chooseMethod]').count(),0)
+            self.assert_touch_target(scope.locator('.k2-step'),'bed-'+step)
+            self.assert_touch_target(scope.locator('.k2-bed-touch'),'physical-'+step)
+            self.assert_readable_font(scope.locator('.k2-step'),14,step)
+            scope.locator('.k2-bed-touch').tap()
+        self.assertTrue(self.progress()['world']['linen406']['prepared'])
+        self.assertTrue(self.game.locator('.k2-together').is_visible())
+        self.assertEqual(self.game.locator('.quest-bed-service-tag').count(),0)
 
     def test_linen_and_calls_show_partial_serviced_and_confirmed_world_results(self):
         self.open_game(844, 390)
@@ -561,9 +555,7 @@ class Floor10OrientationTests(unittest.TestCase):
         self.preview_outcome('ward406', 'linen406', 'preparing')
         self.room('ward406')
         action(self.game, 'job:deliver')
-        operate(self.game, 'chooseMethod', 'window')
-        operate(self.game, 'selectPiece', 'sheet')
-        operate(self.game, 'spreadSheet')
+        operate(self.game, 'fitLinen', 'pillowcase')
         self.map_outcome('ward406', 'linen406', 'preparing', '1/2')
         self.room('ward406')
         complete(self.game, 'job:deliver')

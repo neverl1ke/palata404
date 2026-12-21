@@ -31,14 +31,14 @@ test('an actual case-source opening copies exactly all three documents without a
 
 test('a wrong case conclusion remains explicitly a draft and cannot alter unreadable source facts',()=>{
  const s=accepted();work(s,'readSources');work(s,'conclude',{field:'author',choice:'clara'});const out=notes(s);
- const draft=out.find(record=>record.id==='draft:author');a.ok(draft);a.equal(draft.status,'draft');a.match(draft.text,/не подтверждён/);a.equal(out.some(record=>record.status==='confirmed'),false);
- const original=out.find(record=>record.id==='source-2');a.ok(original.fields.some(field=>field.label==='Подпись'&&field.value==='Неразборчива'));
+ const draft=out.find(record=>record.id==='draft:author');a.ok(draft);a.equal(draft.status,'draft');a.match(draft.text,/не підтверджено/);a.equal(out.some(record=>record.status==='confirmed'),false);
+ const original=out.find(record=>record.id==='source-2');a.ok(original.fields.some(field=>field.label==='Підпис'&&field.value==='Нерозбірливо'));
  const before=JSON.stringify(s),result=E.apply(s,{type:'work',id:'job:copies',op:'submit'});a.equal(result.ok,false);a.equal(JSON.stringify(s),before);a.deepEqual(notes(s),out);a.deepEqual(s.cargo,[]);
 });
 
 test('confirmed case notes preserve the qualified result before and after the unchanged single payout and reload',()=>{
  let s=accepted();confirmed(s);const out=notes(s);a.equal(out.length,4);a.equal(out.some(record=>record.id.startsWith('draft:')),false);
- const result=out.find(record=>record.id==='result:copies');a.equal(result.status,'confirmed');a.equal(result.text,E.cargoDescription(s,'copies'));a.match(result.text,/не подтверждено оригиналом/);a.match(result.text,/перенесено верно/);
+ const result=out.find(record=>record.id==='result:copies');a.equal(result.status,'confirmed');a.equal(result.text,E.cargoDescription(s,'copies'));a.match(result.text,/Хто зробив перев’язку, невідомо/);a.match(result.text,/записано правильно/);
  const before=JSON.stringify(s);for(let i=0;i<10;i++)a.deepEqual(notes(s),out);a.equal(JSON.stringify(s),before);
  go(s,'nurse');const payout=apply(s,{type:'action',id:'claim:k3'});a.deepEqual(payout.reward,{kind:'job',job:'k3',id:'k3:1',exp:15,silver:8});a.deepEqual(notes(s),out);
  s=E.restore(clone(s));a.deepEqual(notes(s),out);a.equal(s.jobs.k3.count,1);a.deepEqual(s.cargo,[]);

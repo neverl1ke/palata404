@@ -122,7 +122,7 @@ test('D3 r4 optional bed fixture records a frozen linen order before a replaceme
  let s=E.initial();
  s.flags.unlockB=true;
  accept(s,'d3');
- assert.match(board(s,'baseline').options.find(x=>x.id==='bed406').reason,/поручению Клары.*квитанцию/);
+ assert.match(board(s,'baseline').options.find(x=>x.id==='bed406').reason,/прохання Клари.*на пост/);
  s.world.linen406={order:'k2:1',delivered:true,prepared:true,mark:'М',items:[{type:'Простыня',measure:'150 × 215 см'},{type:'Наволочка',measure:'70 × 70 см'}],reviewed:true,revision:5};
  capture(s,'bed406','ward406','lift');
  const prior=copy(s.jobs.d3.work);

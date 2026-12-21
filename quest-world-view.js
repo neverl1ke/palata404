@@ -3,10 +3,7 @@
 'use strict';
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;}
 function tag(scene,effect){
- if(effect.kind==='linen'){
-  const preparing=!!effect.preparationStarted&&!effect.prepared,marker=element('span','quest-bed-service-tag');marker.dataset.worldItem=preparing?'preparing-linen':effect.prepared?'prepared-linen':'delivered-linen';marker.setAttribute('aria-hidden','true');
-  marker.append(element('strong','','406'),element('small','',preparing?'СМЕНА БЕЛЬЯ · '+(effect.placed||[]).length+'/2':effect.prepared?'БЕЛЬЁ СМЕНЕНО':'БЕЛЬЁ ПЕРЕДАНО'));scene.append(marker);
- }else if(effect.kind==='call'){
+ if(effect.kind==='call'){
   const physical=typeof effect.verified==='boolean',working=physical?effect.verified:effect.report==='working',confirmed=!!effect.report,pendingControl=physical&&effect.needsRetest;
   const marker=element('span','quest-call-service-tag',working?'✓':pendingControl||!confirmed?'?':'!');marker.dataset.callRoom=effect.room;marker.dataset.callReport=effect.report||'pending';
   if(physical){marker.dataset.callVerified=String(effect.verified);marker.dataset.callPhysicalStatus=working?'verified':pendingControl?'awaiting-retest':'unverified';marker.title=working?(confirmed?'Фактический ответ поста получен. Подписанный акт хранится отдельно.':'Ответ поста получен; акт ещё не подписан.'):pendingControl?'Обслуживание выполнено; нужен контрольный вызов из палаты.':'Работа системы ещё не подтверждена контрольным ответом поста.';}
@@ -38,10 +35,12 @@ function render(scene,info,state,visit){
  if(state.room==='ward406'&&state.mode==='patient'&&state.cargo.includes('linen')){
   const placed=state.jobs.k2?.work?.placed||[],remaining=['sheet','pillowcase'].filter(id=>!placed.includes(id));
   if(remaining.length){
-   const parcel=element('div','quest-bed-pending-linen');parcel.dataset.worldItem='pending-bed-linen';parcel.dataset.pendingPieces=remaining.join(',');parcel.setAttribute('role','img');
+   // Keep the inventory accessible without drawing spare pieces on the mattress.
+   const parcel=element('span','quest-bed-inventory');
+   parcel.dataset.worldItem='pending-bed-linen';
+   parcel.dataset.pendingPieces=remaining.join(',');
+   parcel.setAttribute('role','group');
    parcel.setAttribute('aria-label',remaining.length===2?'Принесённые простыня и наволочка перед сменой белья':remaining[0]==='sheet'?'Принесённая простыня; наволочка уже размещена':'Принесённая наволочка; простыня уже размещена');
-   const artwork=window.PalataQuestBedView?.enabled();if(artwork)parcel.classList.add('has-bed-pieces-art');
-   for(const type of remaining){const holder=element('span','quest-bed-pending-piece');holder.dataset.pendingPiece=type;const image=window.PalataQuestWorkbench?.linenIllustration(type);if(image)holder.append(image);if(artwork){const style=window.PalataQuestBedView.pendingStyle(type);if(style)for(const[key,value]of Object.entries(style))holder.style[key]=value;}parcel.append(holder);}
    scene.append(parcel);
   }
  }
@@ -49,6 +48,7 @@ function render(scene,info,state,visit){
   const card=element('section','quest-world-effect');card.dataset.worldEffect=effect.id;card.dataset.worldOrder=String(effect.order||0);card.setAttribute('aria-label',effect.title||'Результат поручения');
   for(const [field,value]of Object.entries({prepared:effect.prepared,reviewed:effect.reviewed,maintenance:effect.maintenance,preparationStarted:effect.preparationStarted,previousPrepared:effect.previousPrepared,verified:effect.verified,serviced:effect.serviced,retested:effect.retested,needsRetest:effect.needsRetest}))if(typeof value==='boolean')card.dataset['world'+field[0].toUpperCase()+field.slice(1)]=String(value);
   const title=element('h4','',effect.title||'Результат поручения');const text=element('p','quest-world-effect-text',effect.text||'');card.append(title,text);
+  if(effect.kind==='linen')card.dataset.worldItem=effect.preparationStarted&&!effect.prepared?'preparing-linen':effect.prepared?'prepared-linen':'delivered-linen';
   if(effect.kind==='caseFile'){
    card.classList.add('quest-case-file');
    const available=()=>window.PalataQuestEngine.destinations(state).includes(effect.route);

@@ -111,38 +111,20 @@ function connectorView(connector){
  const caption=node('figcaption');caption.append(node('strong','','Схема осмотра соединения'),node('span','',connector.text||('Соединение: '+(connector.connected?'подключено':'отсоединено'))));figure.append(s,caption);return figure;
 }
 function roomLabel(value){const name=String(value??'—');return /^\d+$/.test(name)?'Палата '+name:name;}
-function bedDiagram(placed){
- const s=document.createElementNS(svgNS,'svg');s.setAttribute('viewBox','0 0 500 340');s.setAttribute('aria-hidden','true');
- const add=(tag,attrs)=>{const e=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));s.append(e);};
- add('rect',{x:79,y:18,width:342,height:295,rx:22,fill:'#858b7a',stroke:'#586250','stroke-width':5});
- add('rect',{x:93,y:33,width:314,height:263,rx:14,fill:placed.has('sheet')?'#e8e2cc':'#b9b99f',stroke:'#6e745f','stroke-width':2});
- add('path',{d:'M105 15V6m73 9V6m144 9V6m73 9V6M105 313v19m290-19v19',stroke:'#5c6554','stroke-width':6,'stroke-linecap':'round'});
- add('rect',{x:125,y:51,width:250,height:70,rx:15,fill:placed.has('pillowcase')?'#f0ead7':'#aaa993',stroke:'#7f826c','stroke-width':2});
- add('path',{d:'M141 66q111-17 218 0m-215 42q107 14 213-1',fill:'none',stroke:placed.has('pillowcase')?'#b9b49e':'#8c8f79','stroke-width':2});
- if(placed.has('sheet'))add('path',{d:'M110 148q136-14 281 0M111 258q136 12 279-1M113 156v116m276-116v116',fill:'none',stroke:'#b8b39b','stroke-width':2});
- return s;
-}
 function bedReference(source='assets/quest-scenes/ward406.webp',caption='Ориентир · койка палаты 406'){
  const figure=node('figure','workbench-bed-reference'),s=document.createElementNS(svgNS,'svg');s.setAttribute('viewBox','140 565 970 290');s.setAttribute('role','img');s.setAttribute('aria-label','Подушка и постель палаты 406');
  const image=document.createElementNS(svgNS,'image');image.setAttribute('href',source);image.setAttribute('width','1536');image.setAttribute('height','1024');s.append(image);figure.append(s,node('figcaption','',caption));return figure;
 }
 function render(host,options){
  const {board,act,close}=options;if(!board||!host)return null;
- const section=node('section','quest-workbench');section.setAttribute('role','dialog');section.setAttribute('aria-modal','true');section.dataset.workKind=board.kind;section.dataset.workAction=board.actionId||'';section.dataset.workRevision=String(board.revision||1);if(board.timelineMap)section.dataset.timelineMap='true';if(board.kind==='bedmaking'&&board.draftScene?.required)section.dataset.bedDraft='true';
+ const section=node('section','quest-workbench');section.setAttribute('role','dialog');section.setAttribute('aria-modal','true');section.dataset.workKind=board.kind;section.dataset.workAction=board.actionId||'';section.dataset.workRevision=String(board.revision||1);if(board.timelineMap)section.dataset.timelineMap='true';
  const titleId='quest-workbench-title';section.setAttribute('aria-labelledby',titleId);
  const toolbar=node('nav','workbench-toolbar');toolbar.setAttribute('aria-label','Управление осмотром');
  const key=board.actionId||board.jobId||board.kind;
  function runWork(op,value){
   const scroller=section.querySelector('.workbench-scroll');
-  const draft=board.draftScene;
-  const nextBed=draft?.required?{
-   startBedPreparation:'.workbench-draft-methods',
-   chooseMethod:'.workbench-bed-pieces',
-   selectPiece:value==='sheet'&&draft.method&&!draft.spread?'.workbench-sheet-spread':null,
-   spreadSheet:'.workbench-bed-pieces'
-  }[op]:null;
   const showObservation=(board.kind==='subjectBaseline'||board.kind==='subjectDifference')&&op===board.actionOp;
-  scrollMemo={key,op,value,top:scroller?.scrollTop||0,briefOpen:section.querySelector('.workbench-brief')?.open,nextBed,showObservation};
+  scrollMemo={key,op,value,top:scroller?.scrollTop||0,briefOpen:section.querySelector('.workbench-brief')?.open,showObservation};
   let result;
   try{result=act(value===undefined?{op}:{op,value});}finally{scrollMemo=null;}
   if(result?.message&&section.isConnected)status.textContent=result.message;
@@ -153,15 +135,15 @@ function render(host,options){
   b.addEventListener('click',()=>runWork(op,value));return b;
  }
  const back=node('button','workbench-back','К осмотру комнаты');back.type='button';back.dataset.workFocus='close';back.onclick=()=>{scrollMemo=null;close();};
- const caseNumber=node('span','workbench-case-number','Лист поручения · '+String(board.jobId||'').toUpperCase());if(board.kind==='caseCompare'||board.timelineMap||board.draftScene?.required)caseNumber.append(node('span','workbench-case-scroll-hint','Лист прокручивается ↓'));toolbar.append(back,caseNumber);section.append(toolbar);
+ const caseNumber=node('span','workbench-case-number','Лист поручения · '+String(board.jobId||'').toUpperCase());if(board.timelineMap)caseNumber.append(node('span','workbench-case-scroll-hint','Лист прокручивается ↓'));toolbar.append(back,caseNumber);section.append(toolbar);
  const scroll=node('div','workbench-scroll');scroll.tabIndex=-1;
  const paper=node('div','workbench-paper document-paper');const masthead=node('div','workbench-masthead');const emblem=node('img','workbench-emblem');emblem.src='assets/ui/wardrobe/requested-header-emblem.webp';emblem.alt='Эмблема учреждения';emblem.draggable=false;
  const name=node('div','workbench-institution');name.append(node('small','','МЕДИЦИНСКАЯ ДОКУМЕНТАЦИЯ'),node('strong','','Центр интенсивного лечения'),node('span','','психических расстройств №404'));const stamp=document.createElement('document-stamp');stamp.setAttribute('type','service');stamp.setAttribute('label','В РАБОТЕ');stamp.setAttribute('rotate','-5');masthead.append(emblem,name,stamp);paper.append(masthead);
  const heading=node('h2','workbench-heading',board.title||'Поручение');heading.id=titleId;heading.tabIndex=-1;heading.dataset.workHeading='';paper.append(heading,node('p','workbench-instruction',board.instruction||'Выполните поручение по наблюдаемым признакам.'));
- if(board.brief){const brief=node('details','workbench-brief');brief.setAttribute('aria-label','Поручение');brief.open=scrollMemo?.key===key&&scrollMemo.briefOpen!==undefined?scrollMemo.briefOpen:false;const summary=node('summary','workbench-brief-summary');if(board.brief.giver)summary.append(node('strong','workbench-brief-giver','От: '+board.brief.giver));if(board.brief.purpose)summary.append(node('span','workbench-brief-purpose',board.kind==='caseCompare'?'Поручение и подтверждение':board.brief.purpose));brief.append(summary);if(board.kind==='caseCompare'&&board.brief.purpose)brief.append(node('p','workbench-case-brief-detail',board.brief.purpose));if(board.brief.deliverable)brief.append(node('small','workbench-brief-deliverable','Подтверждение: '+board.brief.deliverable));paper.append(brief);}
+ if(board.brief){const brief=node('details','workbench-brief');brief.setAttribute('aria-label','Поручение');brief.open=scrollMemo?.key===key&&scrollMemo.briefOpen!==undefined?scrollMemo.briefOpen:false;const summary=node('summary','workbench-brief-summary');if(board.brief.giver)summary.append(node('strong','workbench-brief-giver','От: '+board.brief.giver));if(board.brief.purpose)summary.append(node('span','workbench-brief-purpose',board.brief.purpose));brief.append(summary);if(board.brief.deliverable)brief.append(node('small','workbench-brief-deliverable','Подтверждение: '+board.brief.deliverable));paper.append(brief);}
  const area=node('div','workbench-area');const selected=new Set(board.selected||[]),marked=new Set(board.marked||[]);
  if(board.escort)area.append(node('p','workbench-local-escort',board.escort));
- const initialScrollCue=board.kind==='caseCompare'?'Источники и выводы ниже — прокрутите лист':board.revision===3?(board.jobId==='d2'&&board.kind==='timeline'&&!(board.order||[]).length&&!(board.cards||[]).some(card=>card.reverseRead)?'Записи ниже — прокрутите лист':board.jobId==='d3'&&board.kind==='difference'&&board.allowNoChanges===true&&!marked.size&&!board.noChanges?'Сравнение ниже — прокрутите лист':''):'';
+ const initialScrollCue=board.revision===3?(board.jobId==='d2'&&board.kind==='timeline'&&!(board.order||[]).length&&!(board.cards||[]).some(card=>card.reverseRead)?'Записи ниже — прокрутите лист':board.jobId==='d3'&&board.kind==='difference'&&board.allowNoChanges===true&&!marked.size&&!board.noChanges?'Сравнение ниже — прокрутите лист':''):'';
  const footer=node('footer','workbench-footer');const status=node('p','workbench-status',options.feedback||options.message||board.feedback||initialScrollCue||'Изменения сохраняются по мере работы.');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');
  function request(title,rows){const r=node('aside','workbench-request');r.append(node('h3','',title),facts(rows));return r;}
  function submit(text,disabled=false){footer.append(button(text,'submit',undefined,'submit',{className:'workbench-button workbench-submit',disabled}));}
@@ -198,19 +180,22 @@ function render(host,options){
   section.classList.add('k2-scene','k2-linen');
   section.lang='uk';
   back.textContent='До кімнати';
-  heading.textContent='Білизняна';
+  heading.textContent='Білизняна · палата '+board.request.destination;
   caseNumber.replaceWith(heading);
   // Keep the stored inventory vocabulary intact. Only the labels on the
   // cabinet and the docket are set in the language of Klara's dialogue.
-  const labels={'Простыня':'Простирадло','чистая упаковка':'чиста упаковка',
-   'повреждена упаковка':'пошкоджено','загрязнена':'забруднено'};
-  const printed=value=>labels[value]||label(value);
+  const printed=value=>value==='Простыня'?'Простирадло':label(value);
+  const qualityLabel=item=>{
+   if(item.condition==='загрязнена')return 'з плямою';
+   if(item.condition==='повреждена упаковка')return 'з діркою';
+   return item.type==='Наволочка'?'чиста':'чисте';
+  };
   const packet=node('aside','k2-packet');
   const order=request('Палата '+label(board.request?.destination),[
    ['Маркування комплекту',board.request?.size],
    ['Склад',(board.request?.components||[]).map(printed).join(', ')]
   ]);
-  if(board.request?.markingNote)order.append(node('p','workbench-marking-note','Однакова літера на бирках означає, що речі з одного комплекту. Розмір вказано окремо.'));
+  if(board.request?.markingNote)order.append(node('p','workbench-marking-note','Літера позначає комплект. На простирадлі й наволочці вона має збігатися.'));
   packet.append(order);
   const shelves=node('div','workbench-tray workbench-linen-shelf');shelves.setAttribute('aria-label','Полиці з білизною');
   const packed=node('section','workbench-packing-list');
@@ -226,7 +211,7 @@ function render(host,options){
    const card=node('article','workbench-item'+(picked?' is-selected':'')+(item.unavailable?' is-unavailable':''));
    card.dataset.workItem=item.id;
    const stock=button('','select',item.id,'select:'+item.id,{
-    pressed:picked,disabled:!!item.unavailable,className:'k2-stock'
+    pressed:picked,disabled:!!item.unavailable||(!picked&&selected.size>=2),className:'k2-stock'
    });
    const object=node('span','k2-object');
    const quality=/загряз/.test(item.condition)?'stained':/поврежд/.test(item.condition)?'torn':'clean';
@@ -235,7 +220,7 @@ function render(host,options){
    else object.append(node('span','k2-vacant',picked?'✓ Повернути':'Резерв поста'));
    const ticket=node('span','k2-ticket');
    const condition=node('span','workbench-condition');
-   condition.append(node('span','',item.unavailable?'Немає':printed(item.condition)));
+   condition.append(node('span','',item.unavailable?'Немає':qualityLabel(item)));
    ticket.append(node('span','workbench-kit-mark',label(item.size)),node('strong','workbench-linen-identity',name));
    if(item.measure)ticket.append(node('span','workbench-linen-measure',label(item.measure)));
    ticket.append(condition);
@@ -243,11 +228,11 @@ function render(host,options){
    stock.setAttribute('aria-label',(picked?'Повернути на полицю · ':item.unavailable?'Немає · ':'Взяти · ')+name+' · '+label(item.size)+' · '+label(item.measure)+' · '+condition.textContent);
    stock.append(object,ticket);card.append(stock);shelves.append(card);
   }
-  if(!selected.size)packed.append(node('p','workbench-muted','Візьми з полиць чисті речі з потрібною літерою.'));
+  if(!selected.size)packed.append(node('p','workbench-muted','Брудні та порвані речі залиш на полиці.'));
   for(const id of selected){
    const item=(board.items||[]).find(x=>x.id===id);
    if(!item)continue;
-   const summary=printed(item.name||item.type)+' · '+label(item.size)+(item.measure?' · '+label(item.measure):'')+' · '+printed(item.condition);
+   const summary=printed(item.name||item.type)+' · '+label(item.size)+(item.measure?' · '+label(item.measure):'')+' · '+qualityLabel(item);
    const entry=node('p','workbench-picked');
    if(scrollMemo?.key===key&&scrollMemo.op==='select'&&scrollMemo.value===id)entry.classList.add('just-picked');
    entry.append(piece(item),node('span','',summary));packed.append(entry);
@@ -261,17 +246,26 @@ function render(host,options){
   }
   if(board.authorizedSubstitution)packet.append(node('p','workbench-reserve-guidance','Дозвіл Клари на заміну · '+board.authorizedSubstitution.mark+' · '+board.authorizedSubstitution.measure));
   packet.append(packed);area.append(packet,shelves);
-  submit('Упакувати комплект',!selected.size||!!board.request?.missingComponent&&!board.reserveGranted);
+  submit('Упакувати комплект',selected.size!==2||!!board.request?.missingComponent&&!board.reserveGranted);
   if(!options.feedback||options.feedback==='Состав комплекта сохранён.'){
-   status.textContent=selected.size?'Щоб повернути річ, натисни її бирку ще раз.':'Вибери простирадло й наволочку для 406-ї.';
+   const pair='«'+board.request.size+'»';
+   if(selected.size>2)status.textContent='У комплекті дві речі. Натисни на зайві, щоб повернути їх на полицю.';
+   else if(board.authorizedSubstitution&&selected.size<2)status.textContent='Візьми дозволену наволочку з резерву та простирадло '+pair+'.';
+   else if(selected.size===0)status.textContent='Вибери чисте простирадло й наволочку з літерою '+pair+'.';
+   else if(selected.size===1){
+    const first=board.items.find(item=>selected.has(item.id));
+    const needed=first?.type==='Наволочка'?'простирадло':'наволочку';
+    if(first?.condition!=='чистая упаковка')status.textContent='Річ із дефектом. Натисни на її бирку й вибери чисту.';
+    else if(first.size!==board.request.size)status.textContent='Потрібна літера '+pair+'. Поверни річ на полицю, натиснувши на бирку.';
+    else status.textContent='Додай '+needed+' '+pair+'. Щоб повернути річ, натисни її бирку.';
+   }else status.textContent='Перевір комплект. Для заміни натисни бирку вибраної речі.';
   }else if(options.feedback.startsWith('Нужны простыня и наволочка')){
-   const reasons=options.feedback.split(': ').slice(1).join(': ')
-    .replace('сейчас выбрано вещей','вибрано речей').replace('из 2','з 2')
-    .replace('в комплекте нужны два разных предмета','потрібні дві різні речі')
-    .replace('резерв поста ещё не разрешён','потрібен дозвіл на резерв')
-    .replace('на выбранных упаковках есть другая маркировка без разрешённой замены','не та літера на бирці')
-    .replace('среди выбранного есть загрязнённая или повреждённая упаковка','є брудна чи пошкоджена упаковка');
-   status.textContent='Потрібні простирадло та наволочка в чистих цілих упаковках. Перевір комплект — '+reasons;
+   const picked=board.items.filter(item=>selected.has(item.id));
+   if(picked.some(item=>item.condition!=='чистая упаковка')){
+    status.textContent='Заміни річ із плямою або діркою. Натисни її бирку ще раз.';
+   }else if(new Set(picked.map(item=>item.type)).size<2){
+    status.textContent='Дві однакові речі. Потрібні простирадло й наволочка.';
+   }else status.textContent='Звір літери на бирках. Потрібен комплект «'+board.request.size+'».';
   }else if(options.feedback.startsWith('Недостача записана.'))status.textContent='Зайди до Клари й уточни заміну.';
 
  }else if(board.kind==='clarification'){
@@ -283,152 +277,61 @@ function render(host,options){
   back.textContent='До кімнати';
   heading.textContent='Палата 406';
   caseNumber.replaceWith(heading);
-  const placed=new Set(board.placed||[]),explicitStart=Object.hasOwn(board,'preparationStarted'),started=!explicitStart||!!board.preparationStarted;
-  if(explicitStart){section.dataset.bedExplicitStart='true';section.dataset.bedPreparation=started?'started':'not-started';}
-  const draft=board.draftScene?.required?board.draftScene:null;
-  const waitingForMethod=Boolean(draft&&started&&!draft.method);
-  const assisted=draft?.method==='assistance';
-  if(assisted)section.dataset.sheetAssistance='true';
-  if(waitingForMethod){
-   section.dataset.bedChoice='true';
-   const methods=node('section','workbench-draft-methods');
-   const context=node('div','workbench-draft-context');
-   context.append(node('h3','','Протяг'),node('p','','Клара підхоплює край. «Прикриємо вікно чи я потримаю?»'));
-   methods.append(context,button('Прикрити вікно','chooseMethod','window','chooseMethod:window'),button('Попросити Клару допомогти','chooseMethod','assistance','chooseMethod:assistance'));
-   area.append(methods);
-  }
-  const pieces=node('section','workbench-bed-pieces');
-  pieces.append(node('h3','','Чиста білизна'));
-  for(const item of board.items||[]){
-   const done=placed.has(item.id),selectedHere=board.selectedPiece===item.id;
-   const choice=button('','selectPiece',item.id,'piece:'+item.id,{
-    pressed:selectedHere,disabled:done||!board.parcel||!started||waitingForMethod,className:'workbench-bed-piece'
-   });
-   const name=item.id==='pillowcase'?'Наволочка':'Простирадло';
-   const art=linenIllustration(item.id==='pillowcase'?'pillowcase':'sheet');
-   art.draggable=false;
-   choice.append(art,node('strong','',name),node('span','',label(item.measure)));
-   if(done||selectedHere)choice.append(node('small','',done?'✓ Готово':'✓ Вибрано'));
-   pieces.append(choice);
-  }
-  const visualPlaced=explicitStart&&!started?new Set(['sheet','pillowcase']):placed;
-  const art=window.PalataQuestBedView?.create({source:board.referenceImage,preparationStarted:started,placed:[...placed],mode:'patient',crop:true});
-  const scheme=node('section','workbench-bed-scheme');scheme.append(node('h3','',art?'Ліжко біля вікна':'Куди покласти білизну'));
-
-  const useRange=Boolean(draft?.method&&!draft.spread);
-  if(useRange&&board.selectedPiece==='sheet')section.dataset.spreading='true';
-  const settled=assisted&&draft.spread&&!placed.has('pillowcase')&&!board.selectedPiece
-   ? window.PalataQuestBedView?.createSheetSpread?.():null;
-  const diagram=node('div','workbench-bed-diagram'+(art?' has-bed-art':''));diagram.append(art||bedDiagram(visualPlaced));
-  if(useRange){
-   const panel=node('div','workbench-sheet-spread');
-   const control=node('div','workbench-sheet-controls');
-   const range=node('input','workbench-sheet-range');
-   range.type='range';range.min='0';range.max='100';range.step='1';range.value='0';
-   range.dataset.sheetSpread='';range.dataset.workFocus='spreadSheet';
-   range.id='workbench-sheet-range';
-   range.disabled=board.selectedPiece!=='sheet'||!board.parcel;
-   range.setAttribute('aria-describedby','workbench-sheet-hint');
-   const caption=node('label','','Розправити простирадло →');
-   caption.htmlFor=range.id;
-   const hint=node('p','workbench-muted',range.disabled?'Візьми простирадло.':'Потягни до кінця вправо. З клавіатури — End.');
-   hint.id='workbench-sheet-hint';
-   const closeup=assisted?window.PalataQuestBedView?.createSheetSpread?.():null;
-   // When the window is shut, reveal the approved sheet under the existing
-   // bare-mattress mask as the player moves the slider. The model still owns placement.
-   const mattress=art?.querySelector('[data-bed-bare-piece="sheet"]');
-   let edge;
-   if(mattress&&!closeup){
-    const mask=nodeSvg('clipPath'),wrap=nodeSvg('g');
-    mask.id='k2-sheet-edge';
-    edge=nodeSvg('rect');
-    edge.setAttribute('width',art.viewBox.baseVal.width);
-    edge.setAttribute('height',art.viewBox.baseVal.height);
-    edge.setAttribute('y',art.viewBox.baseVal.y);
-    mask.append(edge);art.querySelector('defs').append(mask);
-    wrap.setAttribute('clip-path','url(#'+mask.id+')');
-    mattress.replaceWith(wrap);wrap.append(mattress);
-   }
-   const cloth=closeup||edge?null:node('div','workbench-sheet-track');
-   cloth?.setAttribute('aria-hidden','true');
-   function showSpread(){
-    closeup?.setProgress(range.valueAsNumber);
-    if(edge)edge.setAttribute('x',art.viewBox.baseVal.x+art.viewBox.baseVal.width*range.valueAsNumber/100);
-    cloth?.style.setProperty('--sheet-spread',range.value+'%');
-   }
-   showSpread();
-   range.addEventListener('input',showSpread);
-   range.addEventListener('change',()=>{
-    showSpread();
-    if(range.valueAsNumber===100)runWork('spreadSheet');
-   });
-   control.append(caption,hint);
-   if(cloth)control.append(cloth);
-   control.append(range);
-   panel.append(control);
-   if(closeup){
-    panel.classList.add('with-clara');
-    panel.append(closeup.element);
-   }
-   scheme.append(panel);
-  }else if(settled){
-   // Keep the final bedside shot while the player moves on to the pillow.
-   settled.setProgress(100);
-   settled.element.classList.add('quest-bed-sheet-settled');
-   scheme.append(settled.element);
-  }
-  for(const target of board.targets||[]){
-   if(art&&!started||target.id==='sheetZone'&&useRange)continue;
-   const part=target.id==='pillowZone'?'pillowcase':'sheet',done=placed.has(part);
-   const name=part==='sheet'?'Матрац':'Подушка';
-   const zone=button(done?'Готово':name,'place',target.id,'zone:'+target.id,{
-    disabled:!board.parcel||!started||waitingForMethod||!board.selectedPiece||done,
-    className:'workbench-bed-target',ariaLabel:part==='sheet'?'Матрац · застелити простирадло':'Подушка · надіти наволочку'
-   });
-   zone.dataset.bedZone=target.id;
-   if(art)Object.assign(zone.style,window.PalataQuestBedView.placementStyle(part));
-   diagram.append(zone);
-  }
-  if(!settled)scheme.append(diagram);
-  if(!board.parcel)scheme.append(node('p','workbench-reserve-guidance','У вас немає комплекту білизни.'));
-  area.append(pieces,scheme);
-  if(explicitStart&&!started)footer.append(button('Почати зміну білизни','startBedPreparation',undefined,'startBedPreparation',{
-   className:'workbench-button workbench-submit',disabled:!board.parcel
-  }));
-  footer.append(node('strong','workbench-placement-count','Готово · '+placed.size+'/2'));
-
-  const guidance=!started?'Зніми використану білизну з ліжка.':waitingForMethod?'Виріши, як утримати простирадло.':
-   board.selectedPiece==='pillowcase'?'Натисни на подушку, щоб надіти наволочку.':
-   board.selectedPiece==='sheet'?(useRange?'Потягни повзунок праворуч до кінця.':'Натисни на матрац, щоб застелити ліжко.'):
-   placed.has('sheet')?'Залишилось надіти наволочку.':placed.has('pillowcase')?'Залишилось розправити простирадло.':'Візьми річ із комплекту.';
-  if(options.feedback?.startsWith('Это место не соответствует'))status.textContent='Простирадло стелять на матрац, наволочку надягають на подушку.';
-  else if(!options.feedback||/^(Подготовка начата|Сквозняк приподнял|Клара придерживает|Окно прикрыто|Простыня расправлена|Наволочка на подушке|Проведите ползунок|Выбрано|Выбрана|Вещь выбрана)/.test(options.feedback))status.textContent=guidance;
+  const started=board.preparationStarted!==false;
+  const next=!started?'strip':board.placed.includes('pillowcase')?'sheet':'pillowcase';
+  const [action,hint]={
+   strip:['Зняти стару білизну','Чистий комплект із білизняної вже тут.'],
+   pillowcase:['Надіти наволочку','На смугастій подушці ще немає наволочки.'],
+   sheet:['Розгорнути простирадло','Наволочка на місці. Клара допоможе з простирадлом.']
+  }[next];
+  section.dataset.bedStep=next;
+  const control=button('',started?'fitLinen':'startBedPreparation',started?next:undefined,'bed-step',{
+   className:'workbench-submit k2-step',disabled:!board.parcel
+  });
+  control.id='k2-bed-step';
+  if(started)control.append(linenIllustration(next));
+  control.append(node('span','',action));
+  // The label makes the pillow or mattress itself the same single action.
+  const target=node('label','k2-bed-touch');
+  target.htmlFor=control.id;
+  target.setAttribute('aria-hidden','true');
+  footer.append(control);
+  section.append(target);
+  status.textContent=options.failed?options.feedback:board.parcel?hint:'Принеси комплект із білизняної.';
+  window.PalataQuestBedView.prepare(section,board,options.failed?null:scrollMemo?.op);
  }else if(board.kind==='delivery'){
   const delivery=node('div','workbench-delivery');delivery.append(icon('parcel'),node('h3','','Место передачи · палата '+String(board.request?.destination||'406')));
   delivery.append(node('p','',board.parcel?'Проверьте номер на пакете и передайте принесённое бельё.':'Принесённого комплекта нет в инвентаре.'));
   const receipt=node('div','workbench-receipt');receipt.append(node('span','','КВИТАНЦИЯ ПЕРЕДАЧИ · ЧЕРНОВИК'));const details=board.parcel&&board.parcelDetails;if(details){receipt.append(node('p','','Комплект: '+(details.components||[]).join(', ')),node('p','','Маркировка комплекта: '+label(details.size)));for(const item of details.items||[])receipt.append(node('p','workbench-receipt-item',(item.type||'Вещь')+(item.measure?' · '+label(item.measure):'')));}else receipt.append(node('p','','Принесённый комплект не подтверждён.'));receipt.append(node('p','','Палата: '+String(board.request?.destination||'406')),node('small','','Передача ещё не подтверждена. Подписанная квитанция появится после передачи белья.'));delivery.append(receipt);area.append(delivery);footer.append(button('Передать комплект и получить квитанцию','deliver',undefined,'deliver',{className:'workbench-button workbench-submit',disabled:!board.parcel}));
  }else if(board.kind==='caseCompare'){
-  // The original notes stay available from the desk without displacing the three forms.
+  // Keep the three forms in view on desktop. On a small screen each
+  // question links back to the corresponding lines of the forms.
   section.classList.add('klara-case');
+  toolbar.setAttribute('aria-label','Керування звіркою');
+  back.textContent='До кімнати';
+  masthead.remove();
   const note=paper.querySelector('.workbench-brief'),instruction=paper.querySelector('.workbench-instruction');
   heading.setAttribute('aria-label',heading.textContent);
-  heading.replaceChildren(node('span','case-caption',heading.textContent.split(' · ')[0]),node('strong','','Дело №'+board.caseId));
+  heading.replaceChildren(node('span','case-caption',heading.textContent.split(' · ')[0]),node('strong','','Справа №'+board.caseId));
   if(note){
    const memo=node('div','case-memo');
-   memo.append(masthead,instruction,...note.querySelectorAll('.workbench-case-brief-detail,.workbench-brief-deliverable'));
-   note.append(memo);
+   note.setAttribute('aria-label','Прохання Клари');
+   const summary=note.querySelector('summary');
+   summary.replaceChildren(node('strong','',board.brief.giver));
+   memo.append(node('strong','',board.brief.purpose),instruction,node('small','workbench-brief-deliverable','Поверни на пост '+board.brief.deliverable));
+   note.replaceChildren(summary,memo);
    toolbar.insertBefore(note,caseNumber);
    section.addEventListener('pointerdown',event=>{if(!note.contains(event.target))note.open=false;});
    section.addEventListener('focusin',event=>{if(!note.contains(event.target)&&event.target!==heading)note.open=false;});
   }
   toolbar.insertBefore(heading,back.nextSibling);
   const documents=node('div','workbench-case-sources'),sourceCards=new Map(),issues=board.issues||[];
-  documents.setAttribute('aria-label','Документы одной процедуры');
+  documents.setAttribute('aria-label','Два оригінали та запис у журналі');
   for(const doc of board.documents||[]){
    const card=node('article','workbench-case-source');card.dataset.caseSource=String(doc.id);card.id='quest-case-source-'+String(doc.id).replace(/[^a-zA-Z0-9_-]/g,'');card.tabIndex=-1;
    const sourceTitle=node('h3','',doc.title||'Документ');sourceTitle.id=card.id+'-title';card.setAttribute('aria-labelledby',sourceTitle.id);
    const number=node('small','workbench-case-source-number');
-   number.append(node('span','','Лист '+String(doc.number).padStart(2,'0')),node('span','','Дело №'+String(doc.caseId||board.caseId)));
+   number.append(node('span','','Арк. '+doc.number),node('span','','Справа №'+String(doc.caseId||board.caseId)));
    const entries=facts((doc.fields||[]).map(f=>[f.label,f.value]));
    entries.querySelectorAll('dd').forEach((entry,index)=>{entry.dataset.caseEntry=doc.fields[index].id;});
    card.append(number,sourceTitle,entries);
@@ -436,23 +339,23 @@ function render(host,options){
     const crest=emblem.cloneNode();crest.className='case-crest';crest.alt='';
     number.prepend(crest);
    }else if(doc.number==='3'){
-    const copy=node('document-stamp','case-copy');copy.setAttribute('label','КОПИЯ');copy.setAttribute('rotate','-8');
+    const copy=node('document-stamp','case-copy');copy.setAttribute('label','КОПІЯ');copy.setAttribute('rotate','-8');
     number.prepend(copy);
    }
    sourceCards.set(doc.id,{card,doc});documents.append(card);
   }
-  const decisions=node('div','workbench-case-decisions');decisions.setAttribute('aria-label','Выводы по документам');
-  const returnToVerdict=node('button','workbench-case-return','Вернуться к выводу');returnToVerdict.type='button';
+  const decisions=node('div','workbench-case-decisions');decisions.setAttribute('aria-label','Познач по одній відповіді на кожне запитання');
+  const returnToVerdict=node('button','workbench-case-return','До запитання');returnToVerdict.type='button';
   function viewCasePart(part){
    part.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
    part.focus({preventScroll:true});
   }
   for(const [index,issue] of issues.entries()){
    const field=node('fieldset','workbench-case-decision');field.dataset.caseField=String(issue.id);field.tabIndex=-1;
-   const legend=node('legend','',issue.title||'Вывод');
-   legend.prepend(node('span','case-ordinal',String(index+1)+' / '+issues.length));
+   const legend=node('legend','',issue.title||'Відповідь');
+   legend.prepend(node('span','case-ordinal',String(index+1)+'. '));
    field.append(legend);
-   const evidence=node('ul','workbench-case-evidence');evidence.setAttribute('aria-label','Строки документов');
+   const evidence=node('ul','workbench-case-evidence');evidence.setAttribute('aria-label','Дані з документів');
    for(const id of issue.sources||[]){
     const source=sourceCards.get(id);if(!source)continue;
     const number=source.doc.number||id,title=source.doc.title||'Документ';
@@ -460,9 +363,9 @@ function render(host,options){
     const excerpt=fact?fact.label+' · '+label(fact.value):title;
     const row=node('li'),link=node('a','workbench-case-source-link');
     link.href='#'+source.card.id;link.dataset.caseSourceLink=String(id);
-    link.setAttribute('aria-label','Документ '+number+', '+title+'. '+excerpt+'. Открыть целиком.');
-    link.append(node('span','workbench-case-ref','№'+number),node('span','workbench-case-excerpt',excerpt));
-    // Both links only navigate inside the visible document.
+    link.setAttribute('aria-label','Аркуш '+number+', '+title+'. '+excerpt+'. Перейти до рядка.');
+    link.append(node('span','workbench-case-ref',title),node('span','workbench-case-excerpt',excerpt));
+    // An excerpt is only a bookmark. Clicking it never selects an answer.
     link.addEventListener('click',event=>{
      event.preventDefault();
      documents.querySelector('.case-cited')?.classList.remove('case-cited');
@@ -471,6 +374,7 @@ function render(host,options){
      returnToVerdict.onclick=()=>{returnToVerdict.remove();cited?.classList.remove('case-cited');viewCasePart(link);};
      source.card.querySelector('h3').after(returnToVerdict);
      viewCasePart(source.card);
+     focusIssue(issue);
     });
     row.append(link);evidence.append(row);
    }
@@ -480,31 +384,53 @@ function render(host,options){
    }
    decisions.append(field);
   }
-  const jump=node('button','workbench-case-jump','К выводам ↓');jump.type='button';
+  const chosen=Object.keys(board.conclusions).length;
+  const ready=chosen===issues.length;
+  const next=issues.find(issue=>!Object.hasOwn(board.conclusions,issue.id));
+  const focusIssue=issue=>{
+   for(const entry of documents.querySelectorAll('[data-case-entry]')){
+    entry.classList.toggle('case-compare',!!issue?.fields.includes(entry.dataset.caseEntry));
+   }
+  };
+  focusIssue(next);
+  for(const [index,field] of [...decisions.children].entries()){
+   field.addEventListener('pointerenter',()=>focusIssue(issues[index]));
+   field.addEventListener('pointerleave',()=>focusIssue(next));
+   field.addEventListener('focusin',event=>{
+    if(event.target.matches(':focus-visible'))focusIssue(issues[index]);
+   });
+   field.addEventListener('focusout',()=>focusIssue(next));
+  }
+  const jump=node('button','workbench-case-jump',chosen&&!ready?'Далі ↓':'До питань ↓');jump.type='button';
   jump.onclick=()=>{
    returnToVerdict.remove();documents.querySelector('.case-cited')?.classList.remove('case-cited');
-   const next=[...decisions.children].find(field=>!field.querySelector('[aria-pressed=true]'));
-   viewCasePart(next||decisions.firstElementChild||jump);
+   const target=[...decisions.children].find(field=>field.dataset.caseField===next?.id);
+   viewCasePart(target||decisions.firstElementChild||jump);
   };
   caseNumber.replaceChildren(jump);
-  area.append(documents,decisions);
-  const chosen=issues.filter(issue=>(issue.choices||[]).some(choice=>choice.id===board.conclusions?.[issue.id])).length;
-  const progress=node('p','workbench-case-progress','Лист сверки');
+  const prompt=node('p','case-question-intro','Перші два аркуші — оригінали. Третій — запис, який треба перевірити.');
+  area.append(documents,prompt,decisions);
+  // The trays are a final action. An incomplete sheet cannot be sent.
+  const progress=node('p','workbench-case-progress','Відповіді');
   progress.append(node('strong','',chosen+' / '+issues.length));
-  progress.setAttribute('aria-label','Выводов выбрано: '+chosen+' из '+issues.length);
   footer.append(progress);
-  const filing=node('section','workbench-filing');filing.setAttribute('aria-label','Распределение по палатам');
-  const stampHandle=node('span','workbench-filing-stamp');stampHandle.setAttribute('aria-hidden','true');
-  stampHandle.append(deskObject('stamp'));
-  const hint=node('div','workbench-filing-label');hint.append(node('strong','','Куда подшить исправление?'),node('small','','Нажмите на ячейку или перетащите на неё штамп.'));
-  const destinations=['406','407'].map(room=>{
-   const target=button('','submit',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Проштамповать исправление для палаты '+room});
-   target.dataset.routeTray=room;
-   target.append(node('span','case-tray-label','Палата '+room));
-   return {element:target,drop:()=>target.click()};
-  });
-  transferObject(stampHandle,destinations);
-  filing.append(stampHandle,hint,...destinations.map(target=>target.element));footer.append(filing);
+  if(options.failed)status.classList.add('case-correction');
+  if(!options.feedback)status.textContent=ready?'Вибери лоток палати, де зробили перев’язку.':
+   chosen?'Продовж звірку. '+next.title:'У журналі можлива помилка. Познач по одній відповіді за двома оригіналами.';
+  if(ready){
+   const filing=node('section','workbench-filing');filing.setAttribute('aria-label','Лотки для аркуша звірки');
+   const stampHandle=node('span','workbench-filing-stamp');stampHandle.setAttribute('aria-hidden','true');
+   stampHandle.append(deskObject('stamp'));
+   const hint=node('div','workbench-filing-label');hint.append(node('strong','','Куди подати аркуш?'),node('small','','Натисни лоток або перетягни на нього печатку.'));
+   const destinations=['406','407'].map(room=>{
+    const target=button('','submit',room==='406'?undefined:room,'file:'+room,{className:'workbench-file-tray',ariaLabel:'Подати аркуш у лоток палати '+room});
+    target.dataset.routeTray=room;
+    target.append(node('span','case-tray-label','Палата '+room));
+    return {element:target,drop:()=>target.click()};
+   });
+   transferObject(stampHandle,destinations);
+   filing.append(stampHandle,hint,...destinations.map(target=>target.element));footer.append(filing);
+  }
  }else if(board.kind==='compare'){
   area.append(pairedRecords((board.documents||[]).map(doc=>[doc.title||'Запись',doc.fields||[]]),'Лист сверки · отметьте расходящиеся поля'));submit('Оформить лист сверки',!marked.size);
  }else if(board.kind==='diagnostic'){
@@ -710,24 +636,26 @@ function render(host,options){
  }else{
   area.append(node('p','','Этот рабочий лист сейчас недоступен. Вернитесь к осмотру комнаты.'));
  }
- if(board.kind!=='inspection'){
+ if(board.kind==='bedmaking'){
+  footer.append(status);section.append(footer);
+ }else if(board.kind!=='inspection'){
   paper.append(area);scroll.append(paper);footer.append(status);section.append(scroll,footer);
  }
  host.replaceChildren(section);
  if(scrollMemo?.key===key){
-  const {top,nextBed,showObservation}=scrollMemo;
+  const {top,showObservation,op,value}=scrollMemo;
   queueMicrotask(()=>{
    if(!section.isConnected)return;
    scroll.scrollTop=top;
+   // The trays reduce the visible height after the last answer.
+   if(board.kind==='caseCompare'&&op==='conclude'){
+    const field=[...section.querySelectorAll('[data-case-field]')].find(el=>el.dataset.caseField===value?.field);
+    field?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+   }
    if(showObservation){
     const evidence=section.querySelector('.quest-bed-observation, .workbench-observation-evidence');
     evidence?.scrollIntoView({block:'start',inline:'nearest'});
     evidence?.focus({preventScroll:true});
-   }
-   const target=nextBed&&section.querySelector(nextBed);
-   if(target){
-    target.scrollIntoView({block:'nearest',inline:'nearest'});
-    target.querySelector('button:not(:disabled),input:not(:disabled)')?.focus({preventScroll:true});
    }
   });
  }

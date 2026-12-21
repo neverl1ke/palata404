@@ -8,11 +8,10 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
     --sheet: url("assets/quest-living/klara/stock.webp");
     --wood: url("assets/quest-living/klara/desk.webp");
     --tag: url("assets/ui/stepan/name-slip.webp");
-    --room: url("assets/quest-scenes/linen.webp");
+    --room: url("assets/quest-scenes/rounds/linen-store.webp");
     --script: Georgia, 'Times New Roman', serif;
-    background: linear-gradient(90deg,#1d1108a8,#160e08b0 55%,#28150666), var(--room) center/cover;
+    background: linear-gradient(90deg,#2413048c,#160e0866 55%,#28150647), var(--room) center/cover;
     color: #ffe7be;
-    &.k2-bed { --room: url("assets/quest-world/ward406-patient.webp"); }
     & .workbench-masthead, & .workbench-instruction, & .workbench-brief, & .workbench-paper::before,
     & .workbench-paper::after, & .workbench-local-escort, & button[aria-pressed=true]::before { display: none; }
     & .workbench-toolbar, & .workbench-footer {
@@ -66,7 +65,7 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
         grid-template-rows: minmax(0,1fr); gap: 2.5cqw; min-height: 410px;
         flex: 1; align-items: stretch;
     }
-    & .k2-packet, & .workbench-draft-methods {
+    & .k2-packet {
         align-self: center; max-height: 100%; min-height: 0;
         padding: 3cqh 2cqw;
         overflow: auto; scrollbar-width: thin; scrollbar-color: #825935 #d1b288;
@@ -77,7 +76,7 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
     & :is(.workbench-request,.workbench-packing-list,.workbench-shortage) {
         display: block; margin: 0; padding: 0; border: none; box-shadow: none; background: none;
     }
-    & .workbench-request h3, & .workbench-draft-context h3 {
+    & .workbench-request h3 {
         font: 600 clamp(19px,2.2cqw,32px)/1.01 var(--script);
         margin: 0 0 1.3cqh; text-transform: none; letter-spacing: 0;
         padding-bottom: .6cqh; border-bottom: 3px double #683d1f77;
@@ -110,10 +109,9 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
     & .workbench-picked .workbench-object-illustration {
         display: block; width: 6cqw; height: auto; filter: drop-shadow(1px 3px 2px #5d3919aa);
     }
-    & .workbench-shortage button, & .workbench-draft-methods button {
+    & .workbench-shortage button {
         font-weight: bold; text-align: center; padding: .7em .5em; text-shadow: none;
     }
-    & .workbench-draft-methods button:hover { filter: brightness(1.17); }
     /* Each slot is a single button. Its paper label stays on the shelf when the linen is removed. */
     & .workbench-linen-shelf {
         position: relative; min-height: 0; display: grid;
@@ -192,101 +190,16 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
     & .k2-stock:is(:hover,:focus-visible) .k2-ticket { filter: brightness(1.12); }
     & .is-selected .k2-ticket { opacity: .84; }
 
-    /* Ward 406: use the registered mattress and pillow masks in the room's own camera. */
-    & .workbench-draft-methods {
-        grid-column: 1; display: grid; gap: 1.3cqh; grid-template-columns: 100%; padding: 3.6cqh 2.2cqw;
-    }
-    & .workbench-draft-context p { font: italic clamp(15px,1.75cqw,24px)/1.18 var(--script); }
-    &[data-bed-choice] .workbench-bed-pieces { display: none; }
-    & .workbench-bed-pieces, & .workbench-bed-scheme {
-        background: none; border: none; box-shadow: none; min-width: 0; min-height: 0;
-        margin: 0; padding: 0; display: flex; flex-direction: column;
-        justify-content: center; align-items: center; gap: 1.2cqh;
-    }
-    & .workbench-bed-scheme { position: relative; }
-    & .workbench-bed-pieces>h3, & .workbench-bed-scheme>h3 {
-        color: #ffedcd; text-shadow: 1px 2px 4px #1c0c02; text-align: center;
-        margin: 0; font: normal clamp(15px,1.8cqw,24px)/1.1 var(--script);
-    }
-    & button.workbench-bed-piece {
-        display: grid; grid-template-columns: 100%; grid-template-rows: 1fr auto auto;
-        justify-content: center; align-items: center; justify-items: center; position: relative;
-        gap: 0; margin: 0; padding: 0 0 1cqh;
-        isolation: isolate; height: 42%; width: 100%; border: none; background: none; box-shadow: none;
-        font: clamp(14px,1.45cqw,20px)/1 var(--script); color: #351e0b; text-align: center;
-    }
-    & .workbench-bed-piece .workbench-object-illustration {
-        grid-row: 1; height: 100%; width: 100%; min-height: 0; filter: drop-shadow(1px 5px 5px #100702fa); transition: transform .2s;
-    }
-    & .workbench-bed-piece:is([aria-pressed=true],:hover:not(:disabled)) .workbench-object-illustration { transform: translateY(-3%) scale(1.04); }
-    & .workbench-bed-piece::after {
-        content: ''; position: absolute; inset: auto 7% 0; height: 2.6em;
-        background: var(--tag) center / 100% 100% no-repeat; z-index: -1;
-    }
-    & .workbench-bed-piece :is(span,strong) { font: inherit; font-weight: bold; }
-    & .workbench-bed-piece span { font-size: .92em; font-weight: normal; }
-    & .workbench-bed-piece small {
-        position: absolute; top: 5%; right: 7%; padding: .25em .6em; transform: rotate(5deg);
-        color: #feecd2; background: #49512d; border: 1px solid #ac9f68; font: 1em/1 var(--script);
-    }
-    & .workbench-bed-piece:disabled { opacity: .8; }
-    & .workbench-bed-piece:disabled:has(small) .workbench-object-illustration { visibility: hidden; }
-    & .workbench-bed-piece:disabled small { right: auto; top: 22%; }
-    & .workbench-bed-diagram, & .workbench-bed-scheme .workbench-bed-diagram.has-bed-art {
-        position: relative; width: min(100%, 124cqh); max-width: none; margin: 0; padding: 0;
-        background: #24160c; box-shadow: 0 5px 12px #170a03aa;
-        border: 0; aspect-ratio: 940/530; display: block;
-    }
-    & .workbench-bed-diagram>svg { display: block; width: 100%; height: auto; }
-    & .workbench-bed-diagram:not(.has-bed-art) { width: min(100%,92cqh); aspect-ratio: 500/340; }
-    & .workbench-bed-diagram button.workbench-bed-target[data-bed-zone] {
-        position: absolute; min-height: 44px; border-radius: 50%;
-        border: 0; color: #fff2cb; background: radial-gradient(ellipse,#3b1e07ca,transparent 74%);
-        font: bold clamp(14px,1.6cqw,21px)/1 var(--script);
-        text-shadow: 1px 1px 3px #301605; box-shadow: none; padding: 0;
-    }
-    & .workbench-bed-diagram button.workbench-bed-target:disabled { opacity: 0; }
-    & .workbench-bed-diagram button.workbench-bed-target:not(:disabled):hover { text-decoration: underline; }
-    & .workbench-sheet-spread, & .workbench-sheet-spread.with-clara {
-        order: 2; display: flex; flex-direction: column-reverse; gap: 0; width: 100%;
-        padding: 0; margin: 0; border: none; background: none; align-items: center;
-    }
-    & .workbench-sheet-spread:not(:has(.workbench-sheet-range:enabled)) { display: none; }
-    &[data-spreading] .workbench-bed-target:not(:hover,:focus-visible) { opacity: .35; }
-    &[data-spreading] .workbench-bed-scheme .workbench-bed-diagram.has-bed-art { width: min(100%,100cqh); }
-    & .workbench-clara-figure.quest-bed-sheet-view {
-        width: min(100%,87cqh); margin: 0; box-shadow: 0 5px 10px #1c0b02cc;
-    }
-    & .quest-bed-sheet-view.quest-bed-sheet-settled { width: min(100%,106cqh); }
-    & .workbench-sheet-controls { display: flex; flex-direction: column; justify-content: center; width: min(95%,91cqh); position: relative; }
-    & .workbench-sheet-spread label { display: block; margin: .6cqh 0 0; font: 1em/1.1 var(--script); text-align: center; }
-    & #workbench-sheet-hint { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-    & .workbench-sheet-range {
-        appearance: none; background: transparent; cursor: grab; height: 46px; padding: 0;
-        touch-action: none; margin: 0; width: 100%;
-    }
-    & .workbench-sheet-range::-webkit-slider-runnable-track {
-        height: 8px; background: #211309; box-shadow: 0 1px #b7844f, inset 0 1px 2px #000;
-        border: 1px solid #704d2c; border-radius: 6px;
-    }
-    & .workbench-sheet-range::-webkit-slider-thumb {
-        appearance: none; height: 40px; width: 42px; margin-top: -17px;
-        background: #ae7c47 var(--sheet) center/cover; border: 2px solid #735128;
-        box-shadow: inset 0 0 0 2px #fad599, 0 2px 4px #130b03;
-        border-radius: 50%;
-    }
-    & .workbench-placement-count { font: 1em/1.12 var(--script); white-space: nowrap; }
 }
 
 /* A hand-written docket and inset cloth labels, separate from the game's
    universal pinned-button skin. The two shelves fit above the action bar. */
 html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
-    & :is(.workbench-bed-piece,.workbench-request,.workbench-shortage) { border-image: none !important; }
-    & :is(.workbench-marking-note,.workbench-status,.workbench-muted,.workbench-draft-context p,.workbench-picked,.k2-ticket) *,
-    & :is(.workbench-marking-note,.workbench-status,.workbench-muted,.workbench-draft-context p,.workbench-picked,.k2-ticket,.workbench-draft-methods button) {
+    & :is(.workbench-request,.workbench-shortage) { border-image: none !important; }
+    & :is(.workbench-marking-note,.workbench-status,.workbench-muted,.workbench-picked,.k2-ticket) *,
+    & :is(.workbench-marking-note,.workbench-status,.workbench-muted,.workbench-picked,.k2-ticket) {
         font-family: var(--script) !important; font-synthesis: weight style;
     }
-    &.k2-bed .workbench-area { grid-template-columns: minmax(0,29fr) minmax(0,71fr); }
     @container k2 (height < 530px) {
         & .workbench-area { min-height: 190px; gap: 1.3cqw; }
         & .workbench-paper { padding: .4cqh 1.2cqw; }
@@ -294,8 +207,8 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
         & .workbench-submit { padding: 5px 1.7em; }
         & .workbench-toolbar .workbench-back { padding: 5px 1.3em; }
         & .workbench-status { line-height: 1.05; max-height: 43px; }
-        & .k2-packet, & .workbench-draft-methods { transform: none; padding: 3cqh 1.6cqw; }
-        & .workbench-request h3, & .workbench-draft-context h3 {
+        & .k2-packet { transform: none; padding: 3cqh 1.6cqw; }
+        & .workbench-request h3 {
             font-size: 16px; margin: 0 0 1cqh; padding-bottom: .8cqh;
         }
         & .workbench-request .workbench-facts { gap: 1cqh .5cqw; }
@@ -313,28 +226,11 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
         & .workbench-kit-mark { font-size: 1.35em; grid-row: 1/3; }
         & .workbench-condition { grid-column: 1/-1; font-size: .92em; line-height: .92; }
         & .workbench-linen-measure { font-size: .95em; }
-        & .workbench-draft-context p { font-size: 14px; line-height: 1.12; }
-        & .workbench-draft-methods button { padding: 4px; line-height: 1.03; }
-        & .workbench-bed-scheme, & .workbench-bed-pieces { gap: .4cqh; }
-        & .workbench-bed-pieces>h3, & .workbench-bed-scheme>h3 { font-size: 15px; }
-        & .workbench-bed-piece small { right: 1%; font-size: 12px; }
-        & button.workbench-bed-piece { padding-bottom: 1.5cqh; height: 44%; }
-        & .workbench-bed-scheme .workbench-bed-diagram.has-bed-art { width: min(100%,106cqh); }
-        &[data-spreading] .workbench-bed-scheme .workbench-bed-diagram.has-bed-art { width: min(100%,80cqh); }
-        & .workbench-clara-figure.quest-bed-sheet-view { width: min(100%,68cqh); }
-        & .quest-bed-sheet-view.quest-bed-sheet-settled { width: min(100%,89cqh); }
-        & .workbench-sheet-spread label { display: none; }
-        & .workbench-placement-count { font-size: 13px; }
-        &[data-bed-preparation=not-started] .workbench-placement-count { display: none; }
     }
-    &[data-spreading][data-sheet-assistance] .workbench-bed-scheme .workbench-bed-diagram.has-bed-art { display: none; }
     @container k2 (width < 500px) {
-        & .workbench-area, &.k2-bed .workbench-area { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; min-height: max-content; }
+        & .workbench-area { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; min-height: max-content; }
         & .workbench-linen-shelf { min-height: 420px; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: repeat(3,1fr); }
         & .workbench-linen-shelf button.k2-stock { grid-template-rows: 60% 40%; }
-        & .workbench-bed-pieces { display: grid; grid-template-columns: 1fr 1fr; }
-        & .workbench-bed-pieces>h3 { grid-column: 1/-1; }
-        & button.workbench-bed-piece { height: 135px; }
         & .workbench-submit { padding: 6px 14px; }
         & .workbench-status { font-size: 14px; }
         & .k2-packet { padding: 18px; }
@@ -346,4 +242,73 @@ html #quest-location-screen .quest-workbench.k2-scene[data-work-kind] {
 }
 @keyframes k2-take {
     from { transform: translateX(90%) rotate(6deg) scale(1.65); opacity: .25; }
+}
+
+/* The live ward and its registered linen masks stay on screen behind the two
+   control strips. The pillow and mattress are also full-size touch targets. */
+html #quest-location-screen:has(.k2-bed) :is(.quest-room-tools,.scene-paper) { visibility:hidden; }
+html #quest-location-screen .quest-workbench.k2-bed[data-work-kind] {
+    background: transparent;
+    border:0; box-shadow:none; justify-content:space-between;
+    & .workbench-heading { font: bold clamp(18px,2.4cqw,32px)/1.12 var(--script) !important; }
+    & .workbench-footer {
+        min-height: 15cqh; gap: 4cqw; padding: 2cqh 3cqw 1cqh;
+        background: linear-gradient(transparent,#230e02cc 39%,#190d05ed);
+    }
+    & .k2-step {
+        display:flex; align-items:center; justify-content:center; gap:1.1cqw;
+        padding: 1.65cqh 2.4cqw; min-width:24cqw;
+        font: bold clamp(15px,1.8cqw,26px)/1.14 var(--script) !important;
+        filter:drop-shadow(1px 3px 3px #120802a6);
+    }
+    & .k2-step .workbench-object-illustration {
+        flex:none; width:7.4cqw; height:7cqh; object-fit:contain;
+        filter:drop-shadow(0 2px 2px #210d02ce); pointer-events:none;
+    }
+    & .k2-bed-touch {
+        position:absolute; left:16%; top:61%; width:31%; height:18%; min-height:44px;
+        border-radius:50%; cursor:pointer; touch-action:manipulation;
+    }
+    &[data-bed-step=pillowcase] .k2-bed-touch { left:13%; top:54%; width:21%; height:14%; }
+    & .k2-bed-touch:hover { background: radial-gradient(ellipse,#ffde941b,transparent 72%); }
+    &:has(.k2-bed-touch:hover) .k2-step { filter:brightness(1.16); }
+    @container k2 (height < 530px) {
+        & .workbench-footer { padding:1.5cqh 1.8cqw 1cqh; gap:2cqw; }
+        & .k2-step { min-height:44px; padding: .9cqh 2.7cqw; }
+    }
+    @container k2 (width < 500px) {
+        & .workbench-footer { flex-direction:column-reverse; gap:1cqh; text-align:center; }
+        & .k2-step { width:100%; max-width:none; }
+    }
+}
+#quest-location-screen .painted-room .k2-together {
+    position:absolute; inset:0; z-index:6; pointer-events:none;
+    animation:k2-help 3.8s ease-in-out both;
+}
+#quest-location-screen .k2-together>img {
+    display:block; width:100%; height:100%; max-width:none; object-fit:fill;
+}
+#quest-location-screen .painted-room :is(.k2-made, .k2-together p) {
+    position:absolute; inset:auto 0 0; z-index:5; pointer-events:none; margin:0;
+    padding:4.5vh 4vw 2.3vh; text-align:center;
+    background:linear-gradient(transparent,#190c04ce 53%,#190c04e8);
+    color:#ffebc9; font: max(calc(15px * var(--touch-ui-scale,1)), min(1.9vw,26px))/1.2 Georgia,serif !important;
+    text-shadow:1px 1px 3px #110801; outline:0;
+}
+#quest-location-screen .k2-together+.k2-made { animation:k2-home 3.8s ease-in-out both; }
+@keyframes k2-help { 0%,100% { opacity:0; } 14%,82% { opacity:1; } }
+@keyframes k2-home { 0%,90% { opacity:0; } 100% { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+    .k2-just-stripped .quest-bed-room-layer { animation:k2-uncover .52s ease-out both; }
+    @keyframes k2-uncover { from { clip-path:inset(0 87% 0 0); } to { clip-path:inset(0 29% 0 0); } }
+    .quest-bed-room-layer.k2-pillow-transition { animation:k2-cover .68s ease-in-out both; }
+    @keyframes k2-cover { from { clip-path:inset(0 62% 0 0); } to { clip-path:inset(0 87% 0 0); } }
+}
+@media (prefers-reduced-motion:reduce) {
+    .quest-bed-room-layer.k2-pillow-transition { display:none; }
+    /* The global animation reset must not erase the conversation. Hold one
+       still frame without interpolation and let the player leave at any time. */
+    #quest-location-screen .painted-room .k2-together { animation:k2-help-still 3.8s step-end both !important; }
+    #quest-location-screen .k2-together+.k2-made { visibility:hidden; }
+    @keyframes k2-help-still { from {opacity:1;} to {opacity:0;} }
 }

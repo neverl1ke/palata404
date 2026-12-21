@@ -22,8 +22,8 @@ test('new K3 exposes the approved three-source case without a hidden answer key 
  a.equal(board.sourcesRead,false);a.deepEqual(board.conclusions,{});a.equal(board.documents.length,3);
  const sources=Object.fromEntries(board.documents.map(doc=>[doc.id,Object.fromEntries(doc.fields.map(field=>[field.id,field.value]))]));
  a.deepEqual(sources,{
-  'source-1':{ward:'406',plan:'09:15',lot:'Б-17',status:'Назначено'},
-  'source-2':{ward:'406',fact:'09:25',lot:'Б-17',signature:'Неразборчива'},
+  'source-1':{ward:'406',plan:'09:15',lot:'Б-17',status:'Призначено'},
+  'source-2':{ward:'406',fact:'09:25',lot:'Б-17',signature:'Нерозбірливо'},
   'source-3':{ward:'407',fact:'09:25',lot:'Б-17',signature:'Клара'}
  });
  a.deepEqual(board.issues.map(issue=>issue.id),['room','time','author']);
@@ -36,7 +36,7 @@ test('merely reading a public board does not record sources, permit remote concl
  const state=fresh();W.board(state,'job:copies');
  a.equal(state.jobs.k3.work.sourcesRead,false);a.equal(W.description(state,'copies'),null);
  for(const [op,value]of [['conclude',{field:'room',choice:'differs'}],['submit']]){
-  const before=clone(state),result=operate(state,op,value);a.equal(result.ok,false);a.match(result.message,/откройте исходные документы/);a.deepEqual(state,before);
+  const before=clone(state),result=operate(state,op,value);a.equal(result.ok,false);a.match(result.message,/відкрий оригінали/);a.deepEqual(state,before);
  }
 });
 
@@ -51,7 +51,7 @@ test('conclusions persist independently through restore and remain drafts until 
  const state=opened();choose(state,'room','matches');choose(state,'author','unknown');
  const before=clone(state.jobs.k3),restored=W.restore('k3',before);a.deepEqual(restored.work,before.work);a.equal(restored.revision,3);
  state.jobs.k3={...state.jobs.k3,...restored};a.equal(W.validRecord('k3',state.jobs.k3),true);
- const failure=operate(state,'submit');a.equal(failure.ok,false);a.match(failure.message,/время в копии/);a.deepEqual(state.jobs.k3.work.conclusions,{room:'matches',author:'unknown'});
+ const failure=operate(state,'submit');a.equal(failure.ok,false);a.match(failure.message,/Коли зробили перев’язку/);a.deepEqual(state.jobs.k3.work.conclusions,{room:'matches',author:'unknown'});
  choose(state,'time','matchesActual');a.equal(W.description(state,'copies'),null);a.deepEqual(state.jobs.k3.done,{});
 });
 
@@ -63,7 +63,7 @@ test('invalid or old mark commands cannot inject a conclusion or erase another d
 });
 
 test('room, time and unsupported-name errors receive specific explanations without discarding choices',()=>{
- for(const [field,choice,pattern]of [['room','matches',/Номер палаты/],['time','error',/Направление содержит план/],['author','clara',/не означает, что Клара не могла/],['author','other',/не подтверждено оригиналом/]]){
+ for(const [field,choice,pattern]of [['room','matches',/Номер палати/],['time','error',/час за планом/],['author','clara',/підпис на самому листі/],['author','other',/підпис на самому листі/]]){
   const state=resolved();choose(state,field,choice);const before=clone(state),failure=operate(state,'submit');
   a.equal(failure.ok,false);a.match(failure.message,pattern);a.deepEqual(state,before);a.equal(failure.complete,undefined);
  }
@@ -72,9 +72,9 @@ test('room, time and unsupported-name errors receive specific explanations witho
 test('a supported act distinguishes the room discrepancy, matching actual time and unconfirmed original signature',()=>{
  const state=resolved(),result=operate(state,'submit');
  a.equal(result.ok,true);a.equal(result.complete,'copies');a.equal(result.reward,undefined);
- a.match(result.message,/палата расходится/);a.match(result.message,/время проведения перенесено верно/);a.match(result.message,/имя в копии не подтверждено оригиналом/);
+ a.match(result.message,/407 замість 406/);a.match(result.message,/09:25 правильний/);a.match(result.message,/Підпис не розібрати/);
  state.jobs.k3.done.copies=true;a.equal(W.validRecord('k3',state.jobs.k3),true);
- const description=W.description(state,'copies');a.match(description,/406\/407/);a.match(description,/09:25/);a.match(description,/Имя в копии не подтверждено оригиналом/);a.doesNotMatch(description,/Клара не выполняла|исполнитель установлен/);
+ const description=W.description(state,'copies');a.match(description,/407 замість 406/);a.match(description,/09:25/);a.match(description,/Хто зробив перев’язку, невідомо/);a.doesNotMatch(description,/Клара не робила|виконавця встановлено/);
  const completed=clone(state);a.equal(operate(state,'conclude',{field:'author',choice:'clara'}).ok,false);a.deepEqual(state,completed);
 });
 

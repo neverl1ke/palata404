@@ -53,7 +53,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         color: #ffda8f;
         font: 23px/1 var(--document-font);
     }
-    .case-caption::before { content: '· '; }
+    .case-caption::before { content: '\00B7  '; }
     .workbench-case-jump, .workbench-case-return {
         background: #343c31;
         color: #fff1d1;
@@ -76,7 +76,8 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         border-image: var(--ward-tab);
         padding: 7px 16px 3px 23px;
     }
-    .workbench-brief-summary::before { color: #714530; }
+    .workbench-brief-summary::before { content: '\25B8'; color: #714530; }
+    .workbench-brief[open] .workbench-brief-summary::before { content: '\25BE'; }
     .workbench-brief-purpose { display: none; }
     .case-memo {
         position: absolute;
@@ -90,7 +91,18 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         background: #f2dfb9 var(--sheet) center/cover;
         box-shadow: var(--lift);
     }
-    .case-memo :is(p,small.workbench-brief-deliverable) { font-size: 16px; line-height: 1.4; }
+    .case-memo :is(p,strong,small.workbench-brief-deliverable) { font-size: 16px; line-height: 1.4; }
+    .case-memo p { margin: 9px 0; }
+    .case-question-intro {
+        margin: 0;
+        text-shadow: 0 2px 3px #160a00;
+        color: #ffefcc;
+        font: 19px/1.2 Georgia,serif;
+        text-align: center;
+    }
+    .case-compare, .workbench-facts dt:has(+ .case-compare) {
+        background: linear-gradient(180deg, transparent 18%, #e4aa3163 20% 80%, transparent 83%);
+    }
     .workbench-scroll {
         scrollbar-color: #cfac76 #271408b5;
         scroll-padding-block: 8px;
@@ -188,7 +200,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         color: #433720;
         box-shadow: var(--lift), 2px 3px #bb9762, 3px 4px #805634;
     }
-    [data-case-source=source-2] .workbench-facts dd:not([data-case-entry=signature]),
+    [data-case-source=source-2] .workbench-facts dd:is([data-case-entry=ward],[data-case-entry=fact]),
     [data-case-source=source-3] [data-case-entry=signature] {
         font: 25px/1 'Palata Hand', Georgia, serif !important;
     }
@@ -243,7 +255,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         padding: 0;
         font: bold 18px/1.18 Georgia, serif;
     }
-    .case-ordinal { display: none; }
+    .case-ordinal { color: var(--wine); }
     .workbench-case-evidence {
         display: flex;
         gap: 4px;
@@ -268,7 +280,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         line-height: 1.1;
         font: 14px/1.12 Georgia, serif;
     }
-    .workbench-case-ref { font: 13px/1.1 var(--document-font); color: var(--wine); }
+    .workbench-case-ref { font: 14px/1.1 Georgia,serif !important; color: var(--wine); }
     .workbench-case-excerpt { font-family: Georgia,serif !important; }
     .workbench-case-source-link:hover { background: #fff3cc; }
     button.workbench-case-choice {
@@ -343,6 +355,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         color: #ffd68f;
     }
     .workbench-status { align-self: start; font: 16px/1.23 Georgia,serif !important; }
+    .workbench-status.case-correction { border-left: 3px solid #ffb368; padding-left: 8px; color: #ffe0b1; }
     .workbench-filing {
         grid-column: 2;
         grid-row: 1 / span 2;
@@ -389,10 +402,26 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         filter: brightness(1.13);
     }
 }
+/* On small displays the questions are below the originals, so only show
+   the extra cross references when the documents can scroll out of view. */
+@container case-desk (width >= 1020px) and (height >= 675px) {
+    html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
+        .workbench-case-evidence, .workbench-case-number { display: none; }
+        .workbench-area { gap: 15px; }
+        .workbench-case-decision legend {
+            padding-bottom: 6px;
+            width: 100%;
+            border-bottom: 1px solid #80533177;
+        }
+        .workbench-case-decision { padding-inline: 10px; }
+        button.workbench-case-choice { font-size: 18px; }
+    }
+}
 @container case-desk (width < 1020px) {
     html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompare] {
         .workbench-toolbar { min-height: 46px; gap: 9px; padding: 3px 9px; }
         .workbench-heading { gap: 4px; }
+        .case-question-intro { display: none; }
         .workbench-heading strong { font-size: 18px; }
         .case-caption { display: none; }
         .workbench-back, .workbench-brief-summary, .workbench-case-jump, .workbench-case-return {
@@ -403,7 +432,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         }
         .workbench-brief-summary { padding-left: 21px; }
         .case-memo { padding: 12px; }
-        .case-memo :is(p,small.workbench-brief-deliverable) { font-size: 14px; }
+        .case-memo :is(p,strong,small.workbench-brief-deliverable) { font-size: 14px; }
         .workbench-paper { padding: 9px 2.1% 12px; align-items: start; }
         .workbench-area { gap: 16px; }
         .workbench-case-sources { gap: 2%; }
@@ -424,7 +453,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         }
         .workbench-case-source .workbench-facts dd { font-size: 15px; justify-content: center; }
         .workbench-case-source .workbench-facts [data-case-entry=status] { font-size: 12px; letter-spacing: 0; }
-        [data-case-source=source-2] .workbench-facts dd:not([data-case-entry=signature]),
+        [data-case-source=source-2] .workbench-facts dd:is([data-case-entry=ward],[data-case-entry=fact]),
         [data-case-source=source-3] [data-case-entry=signature] { font-size: 19px !important; }
         [data-case-source=source-2] [data-case-entry=signature] { font: 14px/1 Georgia, serif; }
         .workbench-case-return { transform: translateY(-5%); padding: 4px; }
@@ -438,7 +467,7 @@ html #quest-location-screen .quest-workbench.klara-case[data-work-kind=caseCompa
         }
         .workbench-case-decision + .workbench-case-decision { border: 0; }
         .workbench-case-decision legend { font-size: 17px; }
-        .case-ordinal { display: inline; color: var(--wine); margin-right: 14px; font-size: 14px; }
+        .case-ordinal { margin-right: 6px; }
         .workbench-case-evidence { grid-column: 1 / -1; padding: 0 0 4px; margin: 0; }
         .workbench-case-source-link { min-height: 45px; }
         button.workbench-case-choice {

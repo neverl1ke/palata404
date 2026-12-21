@@ -11,14 +11,14 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 const variant=n=>Number.isSafeInteger(n)&&n>=0?n%3:0;
 const rotate=(list,n)=>list.slice(n%list.length).concat(list.slice(0,n%list.length));
 const briefs={
- k1:{giver:'Клара',purpose:'Звір тип комплекту й номер партії. За цією биркою Клара підтвердить видачу в 406-ту.',deliverable:'бирку з потрібного контейнера з цілою пломбою.'},
+ k1:{giver:'Клара',purpose:'За биркою Клара звірить номер партії перед видачею комплекту в палату 406. Якщо червона стрічка на застібці розірвана, комплект брати не можна.',deliverable:'бирку з потрібного контейнера з цілою пломбою.'},
  k2:{giver:'Клара',purpose:'В палате 406 ждут чистое бельё. На полке лежат вещи из разных учётных комплектов.',deliverable:'Квитанция передачи чистых простыни и наволочки в палату 406.'},
  k3:{giver:'Клара',purpose:'Запись процедурной и её копия должны совпадать. Неизвестные сведения нельзя дописывать.',deliverable:'Лист с отмеченными расхождениями двух записей.'},
  d1:{giver:'Врач',purpose:'Нужно выяснить, доходят ли вызовы из палат 407 и 408 до поста, не подменяя наблюдение догадкой.',deliverable:'Два акта: подключение, индикатор и ответ поста в каждой палате.'},
  d2:{giver:'Врач',purpose:'Отдельные листки обхода нужно вернуть в журнал в подтверждённом порядке.',deliverable:'Лист обхода, восстановленный по времени записей.'},
  d3:{giver:'Врач',purpose:'Сначала зафиксируйте увиденное, затем сравните. Причины возможного расхождения пока неизвестны.',deliverable:'Карточка сравнения исходных и повторных показаний коридора A.'}
 };
-function brief(id,revision){if(typeof id!=='string'||!Object.hasOwn(briefs,id))return null;const result={...briefs[id]};if(id==='k3'&&(revision===undefined||revision===3)){result.purpose='Звірити направлення, запис процедури й копію. Відокремити справжню розбіжність від відмінностей між полями.';result.deliverable='аркуш звірки палати, часу й імені виконавця. Невідоме ім’я не дописувати.';}if(id==='d1'&&(revision===undefined||revision===5)){result.purpose='Проверьте вызовы 407 и 408 в любом порядке. Техник уже на связи и обслужит неисправный узел здесь, после вашего акта.';result.deliverable='Два акта и контрольный ответ поста по каждому обслуженному вызову.';}if(id==='d1'&&revision===4){result.purpose='Проверьте оба вызова, получите разрешение врача для обнаруженных проблем и подтвердите результат после обслуживания персоналом.';result.deliverable='Два первичных акта и подтверждённые контрольные вызовы для обслуженных узлов. Награда одна, при окончательной сдаче.';}if(id==='d2'&&(revision===undefined||revision>=3))result.deliverable='Журнал с подтверждённым порядком событий; неразборчивое время остаётся неустановленным.';if(id==='d3'&&(revision===undefined||revision>=4)){result.purpose='Выберите один предмет и дважды выполните одно и то же наблюдение. Совпадение также является результатом.';result.deliverable='Карточка двух сохранённых наблюдений одного предмета.';}if(id==='k2'&&(revision===undefined||revision===5))result.purpose='Взяти в білизняній чисте простирадло й наволочку та перестелити ліжко в палаті 406.';if(id==='k2'&&(revision===undefined||revision>=4))result.deliverable='квитанцію про заміну простирадла й наволочки в палаті 406.';return result;}
+function brief(id,revision){if(typeof id!=='string'||!Object.hasOwn(briefs,id))return null;const result={...briefs[id]};if(id==='k3'&&(revision===undefined||revision===3)){result.purpose='У журналі могли переплутати палати. Звір запис із направленням і листом перев’язки.';result.deliverable='аркуш звірки для Клари.';}if(id==='d1'&&(revision===undefined||revision===5)){result.purpose='Проверьте вызовы 407 и 408 в любом порядке. Техник уже на связи и обслужит неисправный узел здесь, после вашего акта.';result.deliverable='Два акта и контрольный ответ поста по каждому обслуженному вызову.';}if(id==='d1'&&revision===4){result.purpose='Проверьте оба вызова, получите разрешение врача для обнаруженных проблем и подтвердите результат после обслуживания персоналом.';result.deliverable='Два первичных акта и подтверждённые контрольные вызовы для обслуженных узлов. Награда одна, при окончательной сдаче.';}if(id==='d2'&&(revision===undefined||revision>=3))result.deliverable='Журнал с подтверждённым порядком событий; неразборчивое время остаётся неустановленным.';if(id==='d3'&&(revision===undefined||revision>=4)){result.purpose='Выберите один предмет и дважды выполните одно и то же наблюдение. Совпадение также является результатом.';result.deliverable='Карточка двух сохранённых наблюдений одного предмета.';}if(id==='k2'&&(revision===undefined||revision===5))result.purpose='Взяти в білизняній чисте простирадло й наволочку та перестелити ліжко в палаті 406.';if(id==='k2'&&(revision===undefined||revision>=4))result.deliverable='звістку про чисту постіль у 406-й.';return result;}
 const callRooms=['ward407','ward408'];
 const callConditions=['working','disconnected','noResponse','unassessed'];
 const callEquipment=room=>({id:'CALL-'+room.slice(4),connector:'КС-2',postAddress:'ПОСТ-'+room.slice(4)});
@@ -164,6 +164,15 @@ function inspectionData(v){
  const ordered=[];let j=0;for(let i=0;i<4;i++)ordered.push(i===target?values[3]:values[j++]);
  return{request:{kit,lot},items:ordered.map((details,i)=>({id:'pack-'+i,name:'Контейнер '+(i+1),details}))};
 }
+// The tape is visible even at a distance. The tag text is legible only
+// after inspection. The same trolley remains in the room after handoff.
+function trolleyItems(job){
+ const {variant:v,work:w}=restore('k1',job);
+ return inspectionData(v).items.map(({id,name,details})=>{
+  const inspected=w.inspected.includes(id);
+  return {id,name,inspected,held:w.held===id,torn:details.seal==='повреждена',details:inspected?details:null};
+ });
+}
 function packingData(v,r=2,w={}){
  const size=['М','Л','С'][v],other=['Л','С','М'][v];
  const measures={М:['150 × 215 см','70 × 70 см'],Л:['180 × 220 см','70 × 70 см'],С:['120 × 200 см','50 × 70 см']};
@@ -186,13 +195,16 @@ function caseAnswer(w){return w.sourcesRead===true&&w.conclusions?.room==='diffe
 function caseData(){
  const document=(number,title,fields)=>({id:'source-'+number,number:String(number),caseId:'46',title,fields:fields.map(([id,label,value])=>({id,label,value}))});
  return{caseId:'46',documents:[
-  document(1,'Направление',[['ward','Палата','406'],['plan','План','09:15'],['lot','Комплект','Б-17'],['status','Отметка','Назначено']]),
-  document(2,'Лист процедуры',[['ward','Палата','406'],['fact','Факт','09:25'],['lot','Комплект','Б-17'],['signature','Подпись','Неразборчива']]),
-  document(3,'Копия в журнале',[['ward','Палата','407'],['fact','Факт','09:25'],['lot','Комплект','Б-17'],['signature','Подпись','Клара']])
+  document(1,'Направлення',[['ward','Палата','406'],['plan','План','09:15'],['lot','Партія','Б-17'],['status','Відмітка','Призначено']]),
+  document(2,'Лист перев’язки',[['ward','Палата','406'],['fact','Факт','09:25'],['lot','Партія','Б-17'],['signature','Підпис','Нерозбірливо']]),
+  document(3,'Запис у журналі',[['ward','Палата','407'],['fact','Факт','09:25'],['lot','Партія','Б-17'],['signature','Підпис','Клара']])
  ],issues:[
-  {id:'room',title:'Номер палаты в копии',fields:['ward'],sources:['source-1','source-2','source-3'],choices:[{id:'matches',label:'Совпадает с источниками'},{id:'differs',label:'Есть расхождение'},{id:'unknown',label:'Недостаточно данных'}]},
-  {id:'time',title:'Время в копии',fields:['plan','fact'],sources:['source-1','source-2','source-3'],choices:[{id:'error',label:'Не совпадает со временем проведения'},{id:'matchesActual',label:'Совпадает со временем проведения'},{id:'unknown',label:'Время проведения не установлено'}]},
-  {id:'author',title:'Имя исполнителя в копии',fields:['signature'],sources:['source-2','source-3'],choices:[{id:'clara',label:'Подпись Клары подтверждена'},{id:'other',label:'Установлен другой исполнитель'},{id:'unknown',label:'Имя в копии не подтверждено оригиналом'}]}
+  {id:'room',title:'Де робили перев’язку?',fields:['ward'],sources:['source-1','source-2','source-3'],
+   choices:[{id:'differs',label:'Палата 406'},{id:'matches',label:'Палата 407'},{id:'unknown',label:'Палату не вказано'}]},
+  {id:'time',title:'Коли зробили перев’язку?',fields:['plan','fact'],sources:['source-1','source-2','source-3'],
+   choices:[{id:'error',label:'09:15'},{id:'matchesActual',label:'09:25'},{id:'unknown',label:'Час не вказано'}]},
+  {id:'author',title:'Чий підпис на листі?',fields:['signature'],sources:['source-2','source-3'],
+   choices:[{id:'clara',label:'Клари'},{id:'other',label:'Іншої медсестри'},{id:'unknown',label:'Підпис не розібрати'}]}
  ]};
 }
 function diagnosis(v,step){
@@ -233,9 +245,9 @@ function d3Available(s,id) {
   const linen=s.world?.linen406;
   if(!openB)return {available:false,reason:'Чтобы повторить осмотр в Трипе, откройте проход в секцию B.'};
   const pending=s.jobs?.k2;
-  if(pending?.active&&pending.work?.preparationStarted&&!pending.done?.deliver)return {available:false,reason:'Закончите смену белья в палате 406 и сдайте квитанцию Кларе.'};
+  if(pending?.active&&pending.work?.preparationStarted&&!pending.done?.deliver)return {available:false,reason:'Заверши зміну білизни в 406-й та повернись до Клари.'};
   if(pending?.count&&!pending.active&&(!linen?.prepared||!linen.reviewed))return {available:false,reason:'Стара заявка не підтверджує, що ліжко застелено. Оберіть табличку в коридорі A.'};
-  if(!linen?.prepared||!linen.reviewed)return {available:false,reason:'Смените бельё в палате 406 по поручению Клары и передайте ей квитанцию.'};
+  if(!linen?.prepared||!linen.reviewed)return {available:false,reason:'Перестели ліжко в палаті 406 на прохання Клари й повернись до неї на пост.'};
   return {available:true,reason:'Можно осмотреть внутренний подгиб, не перестилая кровать.'};
  }
  const call=s.world?.callEquipment?.ward407;
@@ -358,13 +370,13 @@ function d3Board(s,step,w,base) {
 function board(s,actionId){
  const step=typeof actionId==='string'&&actionId.startsWith('job:')?actionId.slice(4):'',jobId=owner[step],job=s.jobs?.[jobId];if(!job?.active||!supportsRevision(jobId,job.revision))return null;
  const v=variant(job.variant),w=restoreWork(jobId,job.work,v,job.revision),base={jobId,actionId,revision:job.revision,brief:brief(jobId,job.revision)};
- if(step==='tag'){const d=inspectionData(v);return{...base,kind:'inspection',title:'Приёмка контейнера',instruction:'Сверьте заявку с маркировкой и состоянием пломбы. Подтвердите пригодный комплект.',request:d.request,items:d.items.map(x=>({id:x.id,name:x.name,inspected:w.inspected.includes(x.id),held:w.held===x.id,details:w.inspected.includes(x.id)?x.details:null})),inspected:w.inspected,selected:w.selected};}
+ if(step==='tag')return{...base,kind:'inspection',title:'Комплект для палати 406',instruction:'Знайди потрібний комплект з цілою пломбою і віднеси Кларі його бирку.',request:inspectionData(v).request,items:trolleyItems(job),inspected:w.inspected,selected:w.selected};
  if(step==='linen')return{...base,kind:'packing',title:'Комплект для палаты 406',instruction:'Соберите чистый комплект с указанной маркировкой. Непригодные упаковки оставьте на полке.',...packingData(v,job.revision,w),selected:w.selected};
  if(step==='linenReserve'&&job.revision>=3&&v===1)return{...base,kind:'clarification',title:'Уточнение комплекта для 406',instruction:'Наволочка нужной маркировки отсутствует в доступной выдаче. Сопоставьте физический размер и запросите разрешение на замену.',request:{neededType:'Наволочка',neededMeasure:'70 × 70 см'},options:[{id:'reserve-same-size',measure:'70 × 70 см',label:'Наволочка М · резерв поста'},{id:'reserve-small',measure:'50 × 70 см',label:'Наволочка С · резерв поста'}],selected:w.selectedReserve,shortageNoted:w.shortageNoted,reserveGranted:w.reserveGranted};
  if(step==='deliver'){const parcel=s.cargo.includes('linen'),d=packingData(v,job.revision,w),kit=d.items.filter(x=>w.selected.includes(x.id)&&x.condition==='чистая упаковка').map(x=>({id:x.type==='Простыня'?'sheet':'pillowcase',type:x.type,measure:x.measure})),parcelDetails=parcel?{components:d.request.components.slice(),size:d.request.size,items:(job.revision>=3?kit:d.items.filter(x=>x.size===d.request.size&&x.condition==='чистая упаковка').map(x=>({type:x.type,measure:x.measure})))}:null;
- if(job.revision>=3)return{...base,kind:'bedmaking',title:'Подготовить кровать 406',instruction:job.revision===5?'Подготовьте кровать с принесённым бельём.':'Выберите вещь из принесённого комплекта и положите на соответствующую часть кровати. Завершённая подготовка останется в палате.',request:{destination:'406'},parcel,items:parcel?kit:[],selectedPiece:w.selectedPiece,placed:w.placed,...(job.revision>=4?{preparationStarted:w.preparationStarted}:{}),...(job.revision===5?{draftScene:w.draftScene}:{}),targets:[{id:'sheetZone',label:'Матрас · постелить простыню'},{id:'pillowZone',label:'Подушка · сменить наволочку'}],...(parcelDetails?{parcelDetails}:{})};
+ if(job.revision>=3)return{...base,kind:'bedmaking',title:'Палата 406',instruction:'Надінь наволочку, а тоді розгорни простирадло разом із Кларою.',request:{destination:'406'},parcel,items:parcel?kit:[],selectedPiece:w.selectedPiece,placed:w.placed,...(job.revision>=4?{preparationStarted:w.preparationStarted}:{}),...(job.revision===5?{draftScene:w.draftScene}:{}),targets:[{id:'sheetZone',label:'Матрас · постелить простыню'},{id:'pillowZone',label:'Подушка · сменить наволочку'}],...(parcelDetails?{parcelDetails}:{})};
  return{...base,kind:'delivery',title:'Передача комплекта',instruction:'Передайте принесённый комплект на отмеченную кровать. Квитанция останется для сдачи поручения.',request:{destination:'406'},parcel,...(parcelDetails?{parcelDetails}:{})};}
- if(step==='copies'){if(job.revision===3)return{...base,kind:'caseCompare',title:'Сверка медицинских записей · дело №46',instruction:'Решите, какие сведения из копии подтвердить, а какие передать Кларе на проверку. Запишите отдельный вывод о палате, времени и подписи.',...caseData(),sourcesRead:w.sourcesRead,conclusions:{...w.conclusions}};return{...base,kind:'compare',title:'Сверка записей',instruction:'Отметьте только поля, в которых записи расходятся. Не дописывайте неизвестные сведения.',...compareData(v),marked:w.marked};}
+ if(step==='copies'){if(job.revision===3)return{...base,kind:'caseCompare',title:'Перевір запис про перев’язку · справа №46',instruction:'Перший аркуш показує, що призначили. Другий — що зробили. На третьому запис із журналу. Обери палату, фактичний час і підпис за оригіналами. Поклади аркуш у лоток потрібної палати.',...caseData(),sourcesRead:w.sourcesRead,conclusions:{...w.conclusions}};return{...base,kind:'compare',title:'Сверка записей',instruction:'Отметьте только поля, в которых записи расходятся. Не дописывайте неизвестные сведения.',...compareData(v),marked:w.marked};}
  if(step==='bell407'||step==='bell408'){const d=callDiagnosis(s,step),p=w.diagnostics[step];return{...base,kind:'diagnostic',title:'Проверка вызова '+step.slice(4),instruction:'Осмотрите подключение, проверьте вызов и запишите то, что удалось наблюдать.',...(job.revision===5?{escort:escortNotice}:{}),room:step.slice(4),inspected:p.inspected,tested:p.tested,connector:p.inspected?{connected:d.connected,text:d.connected===null?'Состояние подключения не подтверждено. Нужен осмотр персонала.':d.connected?'Разъём установлен, провод цел.':'Разъём отсоединён от кнопки.'}:null,indicator:p.tested?d.indicator:'idle',response:p.tested?d.response:null,reports:[...(job.revision>=4?[{id:'unassessed',label:'Состояние требует обследования персоналом'}]:[]),{id:'working',label:'Сигнал и ответ получены'},{id:'disconnected',label:'Нет подключения кнопки'},{id:'noResponse',label:'Сигнал есть, ответа поста нет'}],selected:p.selected};}
  if(jobId==='d1'&&job.revision===4&&step==='callReview')return{...base,kind:'callReview',title:'Разрешение на обслуживание вызовов',instruction:'Сверьте оба первичных акта. Разрешение привязано к этой заявке и конкретным узлам; награда выдаётся после контрольных вызовов.',authorized:w.authorized,reports:callRooms.map(room=>{const d=callDiagnosis(s,'bell'+room.slice(4));return{room,label:room.slice(4),report:d.type,connected:d.connected,indicator:d.indicator,response:d.response,needsService:d.type!=='working'};})};
  if(jobId==='d1'&&job.revision>=4&&/^callService40[78]$/.test(step)){const room='ward'+step.slice(-3),p=w.services[room],cause=w.initial[room].condition,equipment=callEquipment(room);return{...base,kind:'callService',title:'Обслуживание вызова '+room.slice(4),instruction:job.revision===5?'Техник сверяется с постом на месте. Прочитайте шильдик и выберите запись, совпадающую с оборудованием, штатным соединением и адресом.':cause==='noResponse'?'На посту сверяют регистрацию адреса: светящийся индикатор ещё не подтверждает ответ нужной палаты.':'Персонал сверяет узел и штатное соединение по разрешению врача. Не выбирайте детали по одному похожему признаку.',room,label:room.slice(4),cause,equipment,...(job.revision===5?{escort:'Техник рядом и ждёт выбранную запись. Обслуживание он выполнит сам.'}:{}),inspected:p.inspected,evidence:p.inspected?{equipmentId:equipment.id,connector:equipment.connector,postAddress:equipment.postAddress,observedRegistration:cause==='noResponse'?'Адрес палаты не закреплён в журнале поста':cause==='unassessed'?'Нужна проверка штатного узла персоналом':'Штатное соединение отсоединено',text:'Разрешение '+w.order+' · палата '+room.slice(4)}:null,options:p.inspected?serviceRecords({...job,work:w},room,cause,v):[],selected:p.selected,performed:p.performed};}
@@ -410,10 +422,20 @@ function operate(s,actionId,op,value){
   if(job.revision>=4&&op==='startBedPreparation'){
    if(job.revision===5&&w.preparationStarted)return fail('Подготовка уже началась.');
    w.preparationStarted=true;
-   const message=draft?.required?'Сквозняк приподнял край. Выберите, как его удержать.':'Подготовка начата. Выберите принесённую вещь и её место на кровати.';
-   return {...ok(message),effect:{kind:'startBedPreparation'}};
+   return {...ok('Стару білизну знято. Надінь чисту наволочку.'),effect:{kind:'startBedPreparation'}};
   }
   if(job.revision>=4&&!w.preparationStarted)return fail('Сначала начните подготовку кровати. Новая заявка сама не снимает прежнее бельё.');
+  if(op==='fitLinen'){
+   // Each tap places one packed piece atomically. A prior save may already
+   // have the sheet down. In that case only its missing pillowcase is needed.
+   const next=['pillowcase','sheet'].find(piece=>!w.placed.includes(piece));
+   if(!next||value!==next||!b.items.some(item=>item.id===next))return fail('Ця річ зараз не потрібна.');
+   w.placed.push(next);
+   w.selectedPiece=null;
+   if(draft?.required&&!draft.spread)w.draftScene=bedDraft({required:true,method:'assistance',spread:next==='sheet'});
+   return w.placed.length===2?ok('У 406-й чиста постіль. Повернись до Клари на пост.','deliver'):ok('Наволочка на місці. Розгорни простирадло.');
+  }
+  // Compatibility for older clients completing their existing multi-step order.
   if(op==='chooseMethod'){
    if(!draft?.required||draft.method||!['window','assistance'].includes(value))return fail('Этот способ сейчас недоступен.');
    w.draftScene=bedDraft({required:true,method:value});
@@ -429,7 +451,7 @@ function operate(s,actionId,op,value){
   if(op==='selectPiece'){
    if(!b.items.some(x=>x.id===value)||w.placed.includes(value))return fail('Эта вещь недоступна или уже использована.');
    w.selectedPiece=value;
-   return ok(draft?.required&&value==='sheet'?'Проведите ползунок до конца, чтобы расправить простыню.':'Выбрано: '+b.items.find(x=>x.id===value).type+'. Укажите место на кровати.');
+   return ok(draft?.required&&value==='sheet'?'Розгорни простирадло.':'Выбрано: '+b.items.find(x=>x.id===value).type+'. Укажите место на кровати.');
   }
   if(op==='spreadSheet'){
    if(!draft?.required||draft.spread||w.selectedPiece!=='sheet'||!b.items.some(item=>item.id==='sheet'))return fail('Сначала выберите простыню из принесённого комплекта.');
@@ -440,7 +462,7 @@ function operate(s,actionId,op,value){
    const required={sheet:'sheetZone',pillowcase:'pillowZone'};
    if(!w.selectedPiece)return fail('Сначала выберите вещь из комплекта.');
    if(required[w.selectedPiece]!==value)return fail('Это место не соответствует выбранной вещи. Простыня нужна на матрасе, наволочка — на подушке.');
-   if(draft?.required&&w.selectedPiece==='sheet')return fail('Расправьте простыню ползунком, чтобы закрепить край.');
+   if(draft?.required&&w.selectedPiece==='sheet')return fail('Розгорни простирадло.');
    if(job.revision===5)return placePiece(w.selectedPiece);
    // Issued legacy orders keep their original placement action and receipt.
    w.placed.push(w.selectedPiece);w.selectedPiece=null;
@@ -449,25 +471,27 @@ function operate(s,actionId,op,value){
  }
  if(b.kind==='delivery'&&(op==='deliver'||op==='submit'))return b.parcel?ok('Комплект передан. Получена квитанция для Клары.','deliver'):fail('Принесите упакованный комплект из бельевой.');
  if(b.kind==='caseCompare'){
-  if(op==='readSources'){w.sourcesRead=true;return ok('Три исходных документа дела открыты. Их копии доступны в материалах поручения.');}
-  if(!w.sourcesRead)return fail('Сначала откройте исходные документы дела.');
-  if(job.done?.copies)return fail('Лист сверки уже подтверждён.');
+  if(op==='readSources'){w.sourcesRead=true;return ok('У журналі можлива помилка. Познач по одній відповіді за двома оригіналами.');}
+  if(!w.sourcesRead)return fail('Спершу відкрий оригінали у справі №46.');
+  if(job.done?.copies)return fail('Аркуш звірки вже підшито.');
   if(op==='conclude'){
-   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='choice,field'||typeof value.field!=='string'||typeof value.choice!=='string'||!Object.hasOwn(caseChoiceIds,value.field)||!caseChoiceIds[value.field].includes(value.choice))return fail('Выберите допустимый вывод для указанного поля дела.');
-   w.conclusions[value.field]=value.choice;return ok('Вывод выбран и сохранён в черновике. Проверьте весь акт, когда будете готовы.');
+   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='choice,field'||typeof value.field!=='string'||typeof value.choice!=='string'||!Object.hasOwn(caseChoiceIds,value.field)||!caseChoiceIds[value.field].includes(value.choice))return fail('Обери один із варіантів під запитанням.');
+   w.conclusions[value.field]=value.choice;
+   const next=b.issues.find(issue=>!Object.hasOwn(w.conclusions,issue.id));
+   return ok(next?'Вибір збережено. '+next.title:'Вибери лоток палати, де зробили перев’язку.');
   }
   if(op==='submit'){
    // A previously opened revision-3 worksheet can still be filed without
    // sending the new tray value. Such a sheet uses its original source ward.
-   if(value!==undefined&&value!=='406')return fail(value==='407'?'Ячейка 407 указана только в спорной копии. Найдите палату в направлении и листе процедуры. Черновик сохранён.':'Сверьте номер ячейки с первичными документами.');
-   const missing=b.issues.filter(issue=>!Object.hasOwn(w.conclusions,issue.id));
-   if(missing.length)return fail('Выберите вывод: '+missing.map(issue=>issue.title.toLowerCase()).join(', ')+'. Остальные выбранные выводы сохранены.');
+   if(value!==undefined&&value!=='406')return fail(value==='407'?'407 є лише в журналі. Звір номер лотка з листом перев’язки.':'Звір номер лотка з направленням і листом перев’язки.');
+   const next=b.issues.find(issue=>!Object.hasOwn(w.conclusions,issue.id));
+   if(next)return fail('Бракує відповіді. '+next.title);
    if(!caseAnswer(w)){
-    if(w.conclusions.room!=='differs')return fail('Номер палаты: сопоставьте направление, оригинал и копию одного дела. Два исходных документа важны для проверки записи в журнале. Выбранные выводы не сброшены.');
-    if(w.conclusions.time!=='matchesActual')return fail('Время: сопоставьте фактическое время в оригинале и копии. Направление содержит план — это другое поле, оно не заменяет время проведения. Выбранные выводы не сброшены.');
-    return fail('Исполнитель: разборчивое имя в копии не делает подпись в оригинале читаемой. Имя в копии не подтверждено оригиналом; это не означает, что Клара не могла выполнить процедуру. Выбранные выводы не сброшены.');
+    if(w.conclusions.room!=='differs')return fail('Номер палати в журналі помилковий. Звір два оригінали.');
+    if(w.conclusions.time!=='matchesActual')return fail('У направленні час за планом. Коли зробили перев’язку за листом?');
+    return fail('У журналі вказано Клару. Чи можна прочитати підпис на самому листі?');
    }
-   return ok('Исправление для 406 проштамповано: палата расходится, время проведения перенесено верно, имя в копии не подтверждено оригиналом. Передайте лист Кларе.','copies');
+   return ok('У журналі 407 замість 406. Час 09:25 правильний. Підпис не розібрати. Передай аркуш Кларі.','copies');
   }
  }
  if(b.kind==='compare'){
@@ -591,10 +615,16 @@ function operate(s,actionId,op,value){
 function description(s,cargo){
  const key={tag:'k1',linen:'k2',delivery:'k2',copies:'k3',bell407:'d1',bell408:'d1',log:'d2',baseline:'d3',difference:'d3'}[cargo],j=s.jobs?.[key];if(!supportsRevision(key,j?.revision))return null;
  const v=variant(j.variant);
- if(cargo==='tag'){const r=inspectionData(v).request;return 'Проверен '+r.kit.toLowerCase()+' комплект, партия '+r.lot+'. Пломба целая. Передайте лист приёмки Кларе.';}
- if(cargo==='linen'){const placed=j.revision>=3?j.work?.placed||[]:[];return 'Чистый комплект '+packingData(v).request.size+' для палаты 406.'+(placed.length?' Уже использовано: '+placed.map(x=>x==='sheet'?'простыня':'наволочка').join(', ')+'. Оставшаяся вещь ещё в комплекте.':' Простыня и наволочка при себе.');}
- if(cargo==='delivery')return (j.revision>=3?'Кровать 406 подготовлена: простыня и наволочка на своих местах.':'Комплект передан в палату 406.')+' Квитанцию необходимо вернуть Кларе.';
- if(cargo==='copies'){if(j.revision===3)return j.done?.copies?'Дело №46: подтверждено расхождение палаты 406/407; время проведения 09:25 перенесено верно. Имя в копии не подтверждено оригиналом: подпись в листе процедуры неразборчива. Неизвестное имя не дописывалось.':null;const d=compareData(v),names=d.documents[0].fields.filter((x,i)=>x.value!==d.documents[1].fields[i].value).map(x=>x.label.toLowerCase());return 'Подтверждены расхождения: '+names.join(', ')+'. Неподтверждённые данные не добавлялись.';}
+ if(cargo==='tag'){const r=inspectionData(v).request;return 'Проверен '+r.kit.toLowerCase()+' комплект, партия '+r.lot+'. Пломба целая. Передайте бирку Кларе.';}
+ if(cargo==='linen'){
+  const placed=j.work?.placed||[];
+  if(placed.includes('pillowcase'))return 'Наволочка на місці. Залишилося розгорнути простирадло в 406-й.';
+  if(placed.includes('sheet'))return 'Простирадло вже на ліжку. Залишилося надіти наволочку в 406-й.';
+  return 'Чиста наволочка й простирадло для 406-ї. Комплект '+packingData(v).request.size+'.';
+ }
+ if(cargo==='delivery'&&j.revision>=3)return 'Постіль у 406-й змінено. Повернись до Клари на пост.';
+ if(cargo==='delivery')return 'Комплект передан в палату 406. Квитанцию необходимо вернуть Кларе.';
+ if(cargo==='copies'){if(j.revision===3)return j.done?.copies?'Справа №46. У журналі 407 замість 406. Час перев’язки 09:25 записано правильно. Підпис у листі нерозбірливий. Хто зробив перев’язку, невідомо.':null;const d=compareData(v),names=d.documents[0].fields.filter((x,i)=>x.value!==d.documents[1].fields[i].value).map(x=>x.label.toLowerCase());return 'Подтверждены расхождения: '+names.join(', ')+'. Неподтверждённые данные не добавлялись.';}
  if(cargo==='bell407'||cargo==='bell408'){const d=callDiagnosis(s,cargo);return 'Палата '+cargo.slice(4)+'. '+(d.connected===null?'Подключение не подтверждено. ':d.connected?'Разъём установлен. ':'Разъём отсоединён. ')+(d.indicator==='on'?'Индикатор загорелся. ':'Индикатор не загорелся. ')+d.response;}
  if(cargo==='log')return j.revision>=3?'Порядок подтверждён временем и записью на обороте. Время осмотра 408 не установлено и не дописывалось.':'Записи расположены по указанному времени; неизвестные сведения об исполнителе не добавлялись.';
  if(j.revision===4&&(cargo==='baseline'||cargo==='difference')){
@@ -648,20 +678,16 @@ function route(s,id){
   return{room:'doctor',mode:'patient',action:'claim:d1',text:'Оба результата подтверждены. Передайте врачу итоговые акты и получите прежнюю награду один раз.',plan};
  }
  if(id!=='k2'||j.revision<3)return null;
- if(j.done?.deliver)return{room:'nurse',mode:'patient',action:'claim:k2',text:'Передайте Кларе квитанцию подготовки кровати 406.'};
+ if(j.done?.deliver)return{room:'nurse',mode:'patient',action:'claim:k2',text:'Постіль у 406-й змінено. Повернись до Клари на пост.'};
  const w=j.work||{};
  if(j.done?.linen){
-  let text='Разместите принесённые простыню и наволочку на кровати 406.';
-  if(j.revision>=4&&!w.preparationStarted)text='Начните смену белья на кровати 406.';
-  else if(w.draftScene?.required&&!w.draftScene.method)text='Прикройте окно или попросите Клару придержать дальний край простыни.';
-  else if(w.selectedPiece==='pillowcase'||w.placed?.includes('sheet'))text='Наденьте чистую наволочку на подушку.';
-  else if(w.draftScene?.required&&!w.draftScene.spread)text=w.selectedPiece==='sheet'?'Расправьте выбранную простыню ползунком.':'Выберите простыню и расправьте её ползунком.';
-  else if(w.selectedPiece==='sheet'||w.placed?.includes('pillowcase'))text='Постелите чистую простыню на матрас.';
+  const text=j.revision>=4&&!w.preparationStarted?'У палаті 406 натисни на ліжко й зніми стару білизну.':
+   w.placed?.includes('pillowcase')?'Розгорни простирадло в 406-й. Клара підхопить другий край.':'Надінь чисту наволочку на подушку в 406-й.';
   return{room:'ward406',mode:'patient',action:'job:deliver',text};
  }
  if(j.variant===1&&w.shortageNoted&&!w.reserveGranted)return{room:'nurse',mode:'patient',action:'job:linenReserve',text:'Уточните у Клары замену отсутствующей наволочки по физическому размеру.'};
  const text=j.variant!==1?'У білизняній підбери простирадло й наволочку для 406-ї.':w.reserveGranted?'Заберите разрешённую наволочку из резерва и соберите комплект в бельевой.':'Перевірте обидві речі в білизняній. Якщо бракує потрібної наволочки, зафіксуйте нестачу.';
  return{room:'linen',mode:'patient',action:'job:linen',text};
 }
-return Object.freeze({ids,owner,brief,supportsRevision,validRecord,serviceReady,callEquipment,orderServiceRecords,make,restore,board,operate,observation,captureObservation,description,callResult,kitResult,route});
+return Object.freeze({ids,owner,brief,supportsRevision,validRecord,serviceReady,callEquipment,orderServiceRecords,make,restore,board,trolleyItems,operate,observation,captureObservation,description,callResult,kitResult,route});
 });

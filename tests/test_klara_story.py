@@ -94,7 +94,7 @@ class KlaraStoryTests(unittest.TestCase):
             choose(f'[data-action="accept:{identifier}"]')
             offer = self.check_dialogue('offer', payout, i + 1)
             if identifier == 'k1':
-                self.assertIn('Б-17', offer.inner_text())
+                self.assertIn('Б-17 — номер партії', offer.inner_text())
                 expect(offer.locator('.quest-dialogue-line')).to_contain_text('звірю партію на посту')
                 expect(offer.locator('.kl-slip')).to_contain_text('пломбу залиш цілою')
                 choose('[data-dialogue-close]')
@@ -107,6 +107,12 @@ class KlaraStoryTests(unittest.TestCase):
                 self.check_dialogue('offer', payout, i + 1)
             elif identifier == 'k2':
                 self.assertIn('білизнян', offer.inner_text().casefold())
+                self.assertIn('Літера «М»', offer.inner_text())
+                self.assertIn('наволочку', offer.inner_text())
+                self.assertNotIn('квитанці', offer.inner_text())
+            else:
+                self.assertIn('листом перев’язки', offer.inner_text())
+                self.assertIn('лоток', offer.inner_text())
             choose('[data-dialogue-confirm=offer]')
             self.check_dialogue('active', payout, i + 1)
             self.assertEqual(self.money(), before)
@@ -147,7 +153,20 @@ class KlaraStoryTests(unittest.TestCase):
             choose('[data-dialogue-confirm=ready]')
             self.check_dialogue('complete', payout, i + 1)
             self.assertEqual(self.money(), [a + int(b.split()[0]) for a, b in zip(before, payout[:2])])
-            choose('[data-klara-continue=complete]')
+            if identifier != 'k3' or not touch:
+                choose('[data-klara-continue=complete]')
+                continue
+            paid = self.money()
+            choose('[data-klara-tea]')
+            expect(talk.locator('.kl-line')).to_contain_text('чай')
+            for beat, part in [('history', 'дев’ятому'), ('blackout', 'світло'), ('knocks', 'тричі'),
+                               ('lamp', 'рукав'), ('listen', 'чую'), ('sounds', 'чашці')]:
+                choose(f'[data-klara-next="{beat}"]')
+                expect(talk.locator('.kl-line')).to_contain_text(part)
+                expect(talk.locator('[data-action]')).to_have_count(0)
+            choose('[data-klara-next="jobs"]')
+            choose('[data-klara-journal]')
+            self.assertEqual(self.money(), paid)
         self.check_journal(3)
         paid = self.money()
         self.page.reload(wait_until='domcontentloaded')
@@ -160,6 +179,11 @@ class KlaraStoryTests(unittest.TestCase):
         end = ui.klara_jobs(self.game)
         expect(end.locator('[data-action]')).to_have_count(0)
         expect(end).to_contain_text('чай')
+        choose('[data-klara-next="lamp"]')
+        expect(end).to_contain_text('лампу')
+        choose('[data-klara-next="jobs"]')
+        choose('[data-klara-next="leave"]')
+        expect(end).to_have_count(0)
         self.assertEqual(self.money(), paid)
 
     def test_touch(self):

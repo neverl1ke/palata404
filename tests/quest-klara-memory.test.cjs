@@ -48,3 +48,22 @@ test('Legacy nurse orders imply a meeting only, never a viewed extract', () => {
   }
   assert.equal(reload({...E.initial(), klara: 'unknown'}).klara, '');
 });
+
+test('Returning to the post remembers only an actual conversation and survives a reload', () => {
+  let s = {...E.initial(), room:'nurse'};
+  assert.equal(remember(s, 'return').ok, false);
+  assert.ok(remember(s, 'seen').ok);
+  assert.ok(E.apply(s, {type:'move',room:'ward404'}).ok);
+  assert.equal(remember(s, 'return').ok, false);
+  assert.ok(E.apply(s, {type:'move',room:'nurse'}).ok);
+  assert.equal(s.klaraReturns, 0);
+  for (const count of [1,2,3]) {
+    const before = {...structuredClone(s), klaraReturns:count};
+    assert.ok(remember(s, 'return').ok);
+    assert.deepEqual(s, before);
+    s = reload(s);
+    assert.equal(s.klaraReturns,count);
+  }
+  assert.equal(reload({version:6,klara:'seen',jobs:{k1:{count:1}}}).klaraReturns,1);
+  assert.equal(reload({...s,klaraReturns:-3}).klaraReturns,0);
+});

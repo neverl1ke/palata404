@@ -18,25 +18,42 @@ test('version11 world starts unknown and preserves facts without accepting futur
  for(const raw of [{...initial,version:12},{...initial,world:{...initial.world,version:3}},{...initial,world:{...initial.world,futureEffect:true}},{...initial,jobs:{k2:{active:true,revision:4,variant:0,work:{}}}}]){const before=JSON.stringify(raw);a.equal(E.supportsSave(raw),false);a.equal(JSON.stringify(raw),before);}
 });
 
-test('new bed preparation needs the right item and zone, survives a partial reload, and consumes one parcel once',()=>{
+test('bed preparation accepts a pillowcase before a single assisted sheet action and consumes one parcel once',()=>{
  let s=stateBeforeJob(E,'k2');accept(s,'k2');a.equal(s.jobs.k2.revision,5);
  a.doesNotMatch(E.jobStage(s,'k2').text,/недостач|окно/);
  move(s,'linen');solve(s,'job:linen');move(s,'ward406');a.equal(E.workbench(s,'job:deliver').kind,'bedmaking');
- a.match(E.jobStage(s,'k2').text,/Начните смену/);
- rejected(s,{type:'work',id:'job:deliver',op:'deliver'});rejected(s,{type:'work',id:'job:deliver',op:'place',value:'sheetZone'});
- rejected(s,{type:'work',id:'job:deliver',op:'selectPiece',value:'sheet'});work(s,'job:deliver','startBedPreparation');
- a.match(E.jobStage(s,'k2').text,/Прикройте окно или попросите Клару/);
- work(s,'job:deliver','chooseMethod','window');work(s,'job:deliver','selectPiece','sheet');
- a.match(E.jobStage(s,'k2').text,/Расправьте выбранную простыню ползунком/);
- rejected(s,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'});work(s,'job:deliver','spreadSheet');
- a.equal(s.world.linen406,null);a.deepEqual(s.jobs.k2.work.placed,['sheet']);a.ok(s.cargo.includes('linen'));a.match(E.cargoDescription(s,'linen'),/Уже использовано: простыня/);
- s=E.restore(clone(s));a.deepEqual(s.jobs.k2.work.placed,['sheet']);a.match(E.jobStage(s,'k2').text,/наволочку/);rejected(s,{type:'work',id:'job:deliver',op:'selectPiece',value:'sheet'});
- work(s,'job:deliver','selectPiece','pillowcase');const result=work(s,'job:deliver','place','pillowZone');a.equal(result.completed,'deliver');a.equal(result.reward,undefined);
+ a.match(E.jobStage(s,'k2').text,/натисни на ліжко/);
+ const bed=(op,value)=>({type:'work',id:'job:deliver',op,value});
+ rejected(s,bed('deliver'));rejected(s,bed('fitLinen','pillowcase'));
+ apply(s,bed('startBedPreparation'));
+ a.match(E.jobStage(s,'k2').text,/наволочку/);
+ rejected(s,bed('fitLinen','sheet'));rejected(s,bed('fitLinen','other'));
+ apply(s,bed('fitLinen','pillowcase'));
+ a.equal(s.world.linen406,null);a.deepEqual(s.jobs.k2.work.placed,['pillowcase']);a.ok(s.cargo.includes('linen'));a.match(E.cargoDescription(s,'linen'),/розгорнути простирадло/);
+ a.ok(E.supportsSave(s));s=E.restore(clone(s));
+ a.deepEqual(s.jobs.k2.work.placed,['pillowcase']);a.match(E.jobStage(s,'k2').text,/простирадло/);
+ rejected(s,bed('fitLinen','pillowcase'));
+ const result=apply(s,bed('fitLinen','sheet'));
+ a.equal(result.completed,'deliver');a.equal(result.reward,undefined);
+ a.equal(s.jobs.k2.work.draftScene.method,'assistance');a.equal(s.jobs.k2.work.draftScene.spread,true);
+ rejected(s,bed('fitLinen','sheet'));
  a.ok(!s.cargo.includes('linen'));a.deepEqual(s.cargo.filter(x=>x==='delivery'),['delivery']);a.equal(s.world.linen406.prepared,true);a.equal(s.world.linen406.order,'k2:1');a.equal(s.world.linen406.items.length,2);a.equal(E.supportsSave(s),true);
  rejected(s,{type:'work',id:'job:deliver',op:'place',value:'pillowZone'});move(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k2'});a.deepEqual(paid.reward,{kind:'job',job:'k2',id:'k2:1',...E.payouts.k2});a.match(paid.message,/Клара: подготовку кровати/);
  const fact=clone(s.world.linen406);rejected(s,{type:'action',id:'accept:k2'});s=issuedLinenRepeat(s);a.deepEqual(s.world.linen406,fact);s=E.restore(clone(s));a.deepEqual(s.world.linen406,fact);a.equal(E.roomEffects(s,'ward406')[0].prepared,true);a.deepEqual(E.roomEffects(s,'ward406','trip'),[]);
  const previous=E.roomEffects(s,'nurse').find(effect=>effect.id==='linenReview');
  a.equal(previous.order,'k2:1');a.match(previous.title,/Предыдущее поручение/);a.doesNotMatch(previous.text,/подтверждаю/);
+});
+
+test('legacy bed with a selected window and a sheet down resumes with just the pillow',()=>{
+ let s=stateBeforeJob(E,'k2');accept(s,'k2');move(s,'linen');solve(s,'job:linen');move(s,'ward406');
+ work(s,'job:deliver','startBedPreparation');work(s,'job:deliver','chooseMethod','window');
+ work(s,'job:deliver','selectPiece','sheet');work(s,'job:deliver','spreadSheet');
+ s=E.restore(clone(s));a.deepEqual(s.jobs.k2.work.placed,['sheet']);
+ a.match(E.jobStage(s,'k2').text,/наволочку/);a.doesNotMatch(E.jobStage(s,'k2').text,/вікн|окно|ползун/);
+ a.match(E.cargoDescription(s,'linen'),/надіти наволочку/);
+ rejected(s,{type:'work',id:'job:deliver',op:'fitLinen',value:'sheet'});
+ a.equal(work(s,'job:deliver','fitLinen','pillowcase').completed,'deliver');
+ a.ok(E.supportsSave(s));a.ok(s.world.linen406.prepared);
 });
 
 test('missing linen requires a recorded shortage and an explicitly matching authorized reserve',()=>{

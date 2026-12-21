@@ -164,14 +164,14 @@ function roomEffects(s,room,mode=s.mode){
   }else if(linen.reviewed){
    text=linen.prepared?'Клара: подготовку кровати 406 подтверждаю. Чистое бельё на своих местах.':'Клара: передачу комплекта в 406 подтверждаю.';
   }else{
-   text=linen.prepared?'Клара: кровать 406 подготовлена. Передайте квитанцию, чтобы я закрыла поручение.':'Клара: бельё доставлено в 406. Передайте квитанцию, чтобы я закрыла поручение.';
+   text=linen.prepared?'Клара чекає на посту, щоб закрити доручення.':'Клара: бельё доставлено в 406. Передайте квитанцию, чтобы я закрыла поручение.';
   }
   effects.push({id:'linenReview',kind:'review',order:linen.order,...(previous?{title:'Предыдущее поручение по белью'}:{}),text});
  }
  return effects;
 }
 function syncRoute(s){s.flags.route=s.flags.route===true||!!(s.visited.A&&s.visited.B&&s.visited.C&&s.flags.stairsSeen);}
-function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',klara:'',flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
+function initial(){return {version:11,world:emptyWorld(),cargo:[],transaction:0,lastReceipt:'',interactions:{},exerciseCount:0,allSectionsUnlocked:false,mode:'patient',room:'ward404',klara:'',klaraReturns:0,flags:{},visited:{A:true},jobs:{},materials:0,trip:0,log:[],collectorAt:0,collectorCount:0,battle:null};}
 function minimumSaveVersion(id, revision) {
  if(revision===5)return 11;
  if(revision===4)return ['d2','d3'].includes(id)?11:9;
@@ -201,6 +201,8 @@ if(raw.jobs?.k3?.revision===3&&(raw.version<10||!Work?.supportsRevision?.('k3',3
 // An old assignment proves a conversation, never that the extract was read.
 if(raw.klara==='met'||raw.klara==='seen')s.klara=raw.klara;
 else if(raw.klara===undefined&&Object.entries(s.jobs).some(([id,j])=>jobs[id].giver==='nurse'&&(j.active||j.count>0)))s.klara='met';
+// Prior hand-ins also establish a return to the post on older profiles.
+if(s.klara)s.klaraReturns=raw.klaraReturns===undefined?klaraStory(s).completed:integer(raw.klaraReturns);
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
 }
@@ -278,7 +280,7 @@ if(r==='collector'&&now-s.collectorAt>=60000)add('collect','Получить п�
 function workOwner(s,id){const key=Work?.owner?.[typeof id==='string'&&id.startsWith('job:')?id.slice(4):''];return key&&s.jobs[key]?.active&&Work?.supportsRevision?.(key,s.jobs[key].revision)?key:null;}
 function workbench(s,id){return Work&&workOwner(s,id)&&actions(s).some(a=>a.id===id)?Work.board(s,id):null;}
 function observation(s){return Work?Work.observation(s):{time:s.mode==='trip'?'03:00':'08:00',route:'Палаты 404–408',mark:'—'};}
-function cargoName(s,id){if(id==='log'&&s.jobs?.d2?.revision>=3)return'Лист обхода · порядок подтверждён';return id==='difference'&&s.jobs?.d3?.revision>=3?'Карточка наблюдения · результат':cargoCatalog[id]?.name||'';}
+function cargoName(s,id){if(s.jobs?.k2?.revision>=3){if(id==='delivery')return 'Зміна постелі · 406';if(id==='linen')return 'Чиста білизна · 406';}if(id==='log'&&s.jobs?.d2?.revision>=3)return'Лист обхода · порядок подтверждён';return id==='difference'&&s.jobs?.d3?.revision>=3?'Карточка наблюдения · результат':cargoCatalog[id]?.name||'';}
 function cargoDescription(s,id){return Work?Work.description(s,id):null;}
 function jobBrief(id,revision){return Work?.brief?.(id,revision)||null;}
 function jobStage(s,id){return Work?.route?.(s,id)||null;}
@@ -287,14 +289,16 @@ function finishJobStep(s,step){
  if(step==='deliver')s.cargo=s.cargo.filter(x=>x!=='linen');if(step==='difference')s.cargo=s.cargo.filter(x=>x!=='baseline');
  if(!s.cargo.includes(stepCargo[step]))s.cargo.push(stepCargo[step]);
  recordWorldStep(s,step);
+ if(s.jobs.k2?.revision>=3&&['linen','deliver'].includes(step))return (step==='linen'?'При собі «':'Запис у журналі «')+cargoName(s,stepCargo[step])+'».';
  return(step==='deliver'?'Использовано: комплект белья. ':'')+'Получено: '+cargoName(s,stepCargo[step])+'. Предмет доступен в инвентаре.';
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
 if(event.type==='klara'){
- if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen'].includes(event.step))
+ if(s.room!=='nurse'||s.mode!=='patient'||s.battle||s.floor09?.active||!['met','seen','return'].includes(event.step)||event.step==='return'&&!s.klara)
   return fail('Розмова з Кларою зараз недоступна.');
- if(s.klara!=='seen')s.klara=event.step;
+ if(event.step==='return')s.klaraReturns=Math.min(Number.MAX_SAFE_INTEGER,s.klaraReturns+1);
+ else if(s.klara!=='seen')s.klara=event.step;
  return {ok:true,message:''};
 }
 if(event.type==='work'){

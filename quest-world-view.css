@@ -1,34 +1,14 @@
 .quest-world-effect{margin:12px 0;padding:12px;background:#efe5cc;border:1px solid #ad9a75;border-left:4px solid #6c795a;color:#3c3425;font-family:var(--document-font,'Courier New',monospace)}
 #quest-location-screen .scene-paper.document-paper::before,#quest-location-screen .scene-paper.document-paper::after{transform:translateY(var(--scene-paper-scroll,0px))}
-.quest-bed-pending-linen{position:absolute;left:49%;top:64%;width:11%;height:9%;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 1px #211a1455)}.quest-bed-pending-linen>svg{width:100%;height:100%;display:block}
 .quest-world-effect h4{margin:0 0 8px;font:normal 15px/1.3 var(--document-font,'Courier New',monospace)}.quest-world-effect p{margin:7px 0;font-size:13px;line-height:1.5}.quest-world-post-response{padding:8px;border:1px dotted #9a8c70;background:#e4e4ce}.quest-world-effect[data-world-maintenance=true]{border-left-color:#935b40}
-.quest-bed-service-tag{position:absolute;z-index:3;left:62.6%;top:73.7%;width:clamp(34px,3.6vw,61px);min-height:45px;padding:5px 3px;background:#d7c9a6;border:1px solid #87765b;box-shadow:1px 3px 4px #19140e77;transform:rotate(-8deg);color:#3f4130;pointer-events:none;text-align:center;font-family:var(--document-font,'Courier New',monospace)}.quest-bed-service-tag::before{content:'';position:absolute;width:1px;height:18px;left:50%;top:-18px;background:#8f8167}.quest-bed-service-tag strong{display:block;font-size:14px;font-weight:normal}.quest-bed-service-tag small{display:block;font-size:6px;line-height:1.2;border-top:1px solid #9c9071;margin-top:3px;padding-top:3px}
 .quest-call-service-tag{position:absolute;z-index:3;left:72.3%;top:43.2%;width:22px;height:30px;background:#d5c7a3;border:1px solid #8c7756;box-shadow:1px 2px 3px #16130d66;color:#744d32;transform:rotate(6deg);font:18px/28px var(--document-font,'Courier New',monospace);text-align:center;pointer-events:none}
 .quest-observation-physical-mark{position:absolute;left:26.5%;top:31.1%;width:2.7%;height:4.1%;z-index:2;pointer-events:none;fill:none;stroke:#362c1c;stroke-width:4;stroke-linecap:round;opacity:.83;mix-blend-mode:multiply}
 @media(max-height:600px){.quest-world-effect{padding:9px;margin:9px 0}.quest-world-effect h4{font-size:13px}.quest-world-effect p{font-size:12px}}
 
 /* Documentary consequences and physical paper tags use the same fine stock. */
 .quest-world-effect,.quest-world-post-response{background:#d8b989 var(--paper-material-landscape) center/cover no-repeat}
-.quest-bed-service-tag,.quest-call-service-tag{background:#d8b989 var(--paper-material-portrait) center/cover no-repeat}
+.quest-call-service-tag{background:#d8b989 var(--paper-material-portrait) center/cover no-repeat}
 
-/* Separate remaining pieces; the old duplicated towel crop is never reused. */
-.quest-bed-pending-piece{position:absolute;display:block;pointer-events:none}
-.quest-bed-pending-piece[data-pending-piece=sheet]{left:0;top:36%;width:100%;height:64%}
-.quest-bed-pending-piece[data-pending-piece=pillowcase]{left:15%;top:0;width:73%;height:46%}
-.quest-bed-pending-linen:not(:has([data-pending-piece=sheet])) .quest-bed-pending-piece[data-pending-piece=pillowcase]{top:38%}
-.quest-bed-pending-piece .workbench-object-illustration{display:block;width:100%;height:100%;object-fit:contain;object-position:center;filter:none}
-.quest-bed-pending-linen.has-bed-pieces-art{left:0;top:0;width:100%;height:100%;filter:none}
-.quest-bed-pending-linen.has-bed-pieces-art .quest-bed-pending-piece{filter:drop-shadow(0 2px 1px #211a1440)}
-.quest-bed-service-tag[data-world-item=preparing-linen]{color:#755538;border-color:#8a6e46}
-.quest-call-service-tag[data-call-physical-status=verified]{color:#4e603d;border-color:#71805c}
-.quest-call-service-tag[data-call-physical-status=awaiting-retest]{color:#725b3e;border-color:#8a7654}
-/* Remaining parcel items follow this order's work, independently of historical
-   prepared bedding. The default uses distinct schematic pieces; new painted
-   artwork appears only under the explicit review URL. */
-.quest-bed-pending-piece{position:absolute;display:block;left:0;top:32%;width:100%;height:68%}
-.quest-bed-pending-piece[data-pending-piece=pillowcase]{left:15%;top:0;width:73%;height:47%}
-.quest-bed-pending-piece>.workbench-object-illustration{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.quest-bed-pending-linen.has-bed-pieces-art{inset:0;width:100%;height:100%}
 .quest-call-service-tag[data-call-physical-status=verified]{color:#425b3c;border-color:#697a51}
 .quest-call-service-tag[data-call-physical-status=awaiting-retest]{color:#765f37;border-color:#8e764b}
-.quest-bed-service-tag[data-world-item=preparing-linen]{color:#755837;border-color:#a07c4e}
+.quest-bed-inventory{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}

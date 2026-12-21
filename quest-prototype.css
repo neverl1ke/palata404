@@ -133,10 +133,6 @@
 .quest-floor .quest-plan-label[data-label-room=toilet]{writing-mode:vertical-rl;text-orientation:mixed}
 
 /* Runtime quest props: separate collectable parcel, not a replacement background. */
-.quest-world-item{position:absolute;width:18%;aspect-ratio:1.8;transform:translate(-50%,-50%);z-index:3;pointer-events:none;filter:drop-shadow(2px 5px 3px #0009)}
-.quest-world-item svg,.quest-parcel-choice svg{width:100%;height:100%}
-.quest-parcel-choice{z-index:4!important}
-.quest-object-status{position:absolute;left:2%;bottom:2%;max-width:65%;background:#1b251de8;color:#f5eed8!important;padding:8px;font:13px/1.4 sans-serif;pointer-events:none}
 .quest-cargo-panel{border-top:2px solid #857055;margin-top:12px;padding-top:8px;font:13px/1.4 sans-serif}
 .quest-cargo-panel h4{margin:0 0 6px}.quest-cargo-panel p{margin:6px 0;overflow-wrap:anywhere}.quest-cargo-panel button{width:100%}
 .quest-receipt{background:#e6eacb;border-left:3px solid #52693c;padding:8px}

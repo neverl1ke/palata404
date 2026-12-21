@@ -44,21 +44,54 @@ function interactionImage(name,width,height,alt){
  image.src=interactionArt+name+'.webp';image.width=width;image.height=height;
  image.alt=alt;image.decoding='async';image.draggable=false;return image;
 }
-function createSheetSpread(){
- const element=document.createElement('figure');
- element.className='workbench-clara-figure quest-bed-sheet-view';
- element.dataset.bedCloseup='sheet';
- const held=interactionImage('k2-held',436,285,'Клара держит дальний край простыни обеими руками');
- const spreading=interactionImage('k2-spreading',436,285,'');
- const spread=interactionImage('k2-spread',436,285,'');
- element.append(held,spreading,spread);
- function setProgress(value){
-  const position=Math.max(0,Math.min(value/100,1));
-  spreading.style.opacity=String(Math.min(position*2,1));
-  spread.style.opacity=String(Math.max(position*2-1,0));
+const together='assets/quest-scenes/rounds/with-klara.webp';
+function prepare(section,board,operation){
+ // The live ward already paints both linen masks. The controls float above
+ // that exact camera, so there is no second, cropped room over the bed.
+ const scene=document.querySelector('#quest-location-screen .painted-room');
+ if(!scene)return;
+ if(board.revision===3){
+  const legacy=createRoomLayer({mode:'patient',preparationStarted:true,placed:board.placed});
+  if(legacy)scene.append(legacy);
  }
- setProgress(0);
- return {element,setProgress};
+ if(operation==='startBedPreparation')scene.classList.add('k2-just-stripped');
+ if(operation==='fitLinen'&&board.placed.includes('pillowcase')&&matchMedia('(prefers-reduced-motion:no-preference)').matches){
+  const before=createRoomLayer({mode:'patient',preparationStarted:true,placed:['sheet']});
+  if(before){
+   before.classList.add('k2-pillow-transition');
+   before.addEventListener('animationend',()=>before.remove(),{once:true});
+   scene.append(before);
+  }
+ }
+ if(section.dataset.bedStep==='sheet'){
+  const image=new Image();
+  image.src=together;
+  image.decode().catch(()=>{});
+ }
+}
+function showMadeBed(scene,board){
+ // Called only after a successful, journalled placement. Leaving or reloading
+ // during this visual beat never replays an action or changes a saved step.
+ const finishesWithSheet=!board.placed.includes('sheet');
+ if(finishesWithSheet){
+  const moment=document.createElement('div');
+  moment.className='k2-together';
+  const image=new Image();
+  image.src=together;
+  image.alt='Клара підхоплює дальній край простирадла. Ви заправляєте ліжко разом.';
+  const speech=document.createElement('p');
+  speech.textContent='Клара  ·  «Тримай свій край. Я з цього боку… Ось так!»';
+  moment.append(image,speech);
+  moment.addEventListener('animationend',e=>{if(e.target===moment)moment.remove();});
+  scene.append(moment);
+ }
+ const home=document.createElement('p');
+ home.className='k2-made';
+ home.setAttribute('role','status');
+ home.tabIndex=-1;
+ home.textContent='Постіль змінено. Повернись до Клари на пост.';
+ scene.append(home);
+ home.focus({preventScroll:true});
 }
 function createObservation({repeat,fields}){
  let phase='closed';
@@ -87,5 +120,5 @@ function createObservation({repeat,fields}){
  }
  figure.append(image);return figure;
 }
-window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece,createSheetSpread,createObservation});
+window.PalataQuestBedView=Object.freeze({enabled,reviewEnabled:enabled,create,createRoomLayer,placementStyle,pendingStyle,createPiece,prepare,showMadeBed,createObservation});
 })();

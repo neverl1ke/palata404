@@ -696,7 +696,7 @@ function renderTasks(){
    const g=guideFor(r.id);
    if(shift&&r.order){
     const place={nurse:'Медпункт',procedure:'Процедурна',linen:'Білизняна',ward406:'Палата 406'};
-    const text=r.ready?r.order.proof+' у тебе. Повернися до Клари.':r.active?g.text:'Поговори з Кларою в медпункті, щоб узяти доручення.';
+    const text=r.ready?r.order.proof+' Повернися до Клари.':r.active?g.text:'Поговори з Кларою в медпункті, щоб узяти доручення.';
     body.append(window.PalataQuestJournal.nextStep({...g,text},place[g.room]||E.rooms[g.room]?.[1],true));
    }else body.append(window.PalataQuestJournal.nextStep(g,E.rooms[g.room]?.[1]||'продолжение маршрута'));
    if(g.room){
@@ -966,10 +966,10 @@ function isKlaraRoom(room=state.room){
 }
 function rememberKlara(step){
  if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
- const before=state.klara;
+ const before=state.klara,returns=state.klaraReturns;
  if(!E.apply(state,{type:'klara',step}).ok)return false;
  if(save())return true;
- state.klara=before;
+ state.klara=before;state.klaraReturns=returns;
  return false;
 }
 // The room can be redrawn while a request is open. Remember the control, not its DOM node.
@@ -996,7 +996,8 @@ function mountKlara(scene,message){
 
 function talkToKlara(startJobs=false){
  window.PalataKlara.open({
-  memory:state.klara,remember:rememberKlara,actions:()=>E.actions(state),
+  memory:state.klara,returns:state.klaraReturns,remember:rememberKlara,actions:()=>E.actions(state),
+  onJournal:()=>openTasks('nurse'),
   nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
   priority:focusQuest,onAction:beginAction,startJobs,story:E.klaraStory(state)
  });

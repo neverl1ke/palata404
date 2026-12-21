@@ -69,7 +69,7 @@ test('malformed source flags, conclusions and forged completion fail closed with
 
 test('new K3 result qualifies room, actual time and unknown authorship, with the existing cargo and one payout',()=>{
  let s=accept();conclude(s);a.equal(E.ready(s,'k3'),true);a.deepEqual(s.cargo,['copies']);a.deepEqual(E.requiredCargo.k3,['copies']);
- const description=E.cargoDescription(s,'copies');a.match(description,/406\/407/);a.match(description,/09:25.*верно/);a.match(description,/не подтверждено оригиналом/);a.match(description,/неразборчива/);a.doesNotMatch(description,/подписала Клара|Клара подписала/);
+ const description=E.cargoDescription(s,'copies');a.match(description,/407 замість 406/);a.match(description,/09:25.*правильно/);a.match(description,/Хто зробив перев’язку, невідомо/);a.match(description,/нерозбірливий/);a.doesNotMatch(description,/підписала Клара|Клара підписала/);
  s=restoreSupported(clone(s));go(s,'nurse');const paid=apply(s,{type:'action',id:'claim:k3'});a.deepEqual(paid.reward,{kind:'job',job:'k3',id:'k3:1',exp:15,silver:8});
  a.equal(s.jobs.k3.active,false);a.equal(s.jobs.k3.count,1);a.deepEqual(s.cargo,[]);a.equal(E.cargoDescription(s,'copies'),description);
  s=restoreSupported(clone(s));rejected(s,{type:'action',id:'claim:k3'});rejected(s,{type:'action',id:'accept:k3'});

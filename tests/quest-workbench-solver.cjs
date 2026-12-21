@@ -21,11 +21,9 @@ function nextOperation(b){
   case 'delivery':return{op:'deliver'};
   case 'bedmaking':{
    if(b.revision>=4&&!b.preparationStarted)return{op:'startBedPreparation'};
-   if(b.draftScene?.required&&!b.draftScene.method)return{op:'chooseMethod',value:'window'};
-   const item=b.items.find(x=>!b.placed.includes(x.id));if(!item)throw Error('No unplaced item remains in an unfinished bed preparation.');
-   if(b.selectedPiece!==item.id)return{op:'selectPiece',value:item.id};
-   if(item.id==='sheet'&&b.draftScene?.required&&!b.draftScene.spread)return{op:'spreadSheet'};
-   return{op:'place',value:item.id==='sheet'?'sheetZone':'pillowZone'};
+   const value=['pillowcase','sheet'].find(id=>!b.placed.includes(id));
+   if(!b.items.some(item=>item.id===value))throw Error('No matching clean linen for the empty part of the bed.');
+   return {op:'fitLinen',value};
   }
   case 'clarification':{
    const choice=b.options.find(x=>x.measure===b.request.neededMeasure);if(!choice)throw Error('No reserve item matches the requested physical size.');
@@ -39,7 +37,7 @@ function nextOperation(b){
    // An appointment is a plan, not proof of the time the procedure occurred.
    const room=direction.ward&&original.ward&&copy.ward&&direction.ward===original.ward?(copy.ward===original.ward?'matches':'differs'):'unknown';
    const time=original.fact&&copy.fact?(original.fact===copy.fact?'matchesActual':'error'):'unknown';
-   const unreadable=value=>!value||/нера[зс]борчив|не установлен|неизвест|^—$/i.test(value);
+   const unreadable=value=>!value||/нера[зс]борчив|нерозбірлив|не установлен|неизвест|^—$/i.test(value);
    const author=unreadable(original.signature)||unreadable(copy.signature)?'unknown':original.signature===copy.signature&&original.signature==='Клара'?'clara':original.signature!==copy.signature?'other':'unknown';
    for(const [field,choice]of Object.entries({room,time,author})){
     const issue=b.issues.find(item=>item.id===field);

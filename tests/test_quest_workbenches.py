@@ -163,6 +163,12 @@ class QuestWorkbenchTests(unittest.TestCase):
         before=self.ledger()
         ui.room(self.page,'linen')
         self.assertEqual(self.page.locator('[data-world-item="linen"]').count(),0)
+        self.assertTrue(self.page.locator('.scene-painting').get_attribute('src').endswith('rounds/linen-store.webp'))
+        cabinet=self.page.locator('.round-target[data-round="linen"]')
+        self.assertTrue(cabinet.evaluate('''b=>{
+            const scene=b.closest('.painted-room').getBoundingClientRect();
+            return document.elementFromPoint(scene.x+scene.width*.43,scene.y+scene.height*.50).closest('button')===b;
+        }'''))
         ui.complete(self.page,'job:linen')
         saved=self.progress()['jobs']['k2']
         self.assertIn('linen',self.ledger()['cargo'])
@@ -250,11 +256,22 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.accept('k1')
         ui.room(self.page,'procedure')
         self.page.locator('.round-target[data-action="job:tag"]').click()
+        # The red strip is part of the clasp even before the lettering is
+        # inspected. Both lower lids start below the 52.5% upper shelf lip.
+        self.assertEqual(self.page.locator('.round-bin .round-steel.broken').count(),1)
+        self.assertIn('Партія Б-17', self.page.locator('.round-order').inner_text())
+        self.assertTrue(self.page.locator('.round-shelves').evaluate('''rack=>{
+            const r=rack.getBoundingClientRect();
+            const boxes=[...rack.querySelectorAll('.round-bin')].map(el=>el.getBoundingClientRect());
+            const lip=r.top+r.height*.525;
+            return boxes.length===4 && boxes.slice(0,2).every(b=>b.bottom<lip) &&
+                   boxes.slice(2).every(b=>b.top>lip+r.height*.06);
+        }'''))
         for item in ui.board(self.page,'job:tag')['items']:
             ui.operate(self.page,'inspect',item['id'])
         before=self.ledger()
         broken=self.page.locator('.round-bin.is-broken')
-        self.assertTrue(broken.locator('.round-wax.broken').is_visible())
+        self.assertTrue(broken.locator('.round-steel.broken').is_visible())
         broken.locator('.round-grip').click()
         ui.operate(self.page,'submit')
         self.assertIn('Пломба пошкоджена', self.page.locator('.workbench-status').inner_text())
@@ -265,14 +282,23 @@ class QuestWorkbenchTests(unittest.TestCase):
         ui.complete(self.page,'job:tag',open_board=False)
         evidence=self.page.locator('.round-distance')
         self.assertEqual(evidence.locator('.round-ticket').count(),3)
-        self.assertEqual(evidence.locator('.round-wax.broken').count(),1)
-        self.assertEqual(evidence.locator('.round-box:not(:has(.round-ticket)) .round-wax.intact').count(),1)
+        self.assertEqual(evidence.locator('.round-steel.broken').count(),1)
+        self.assertEqual(evidence.locator('.round-box:not(:has(.round-ticket)) .round-steel.untagged').count(),1)
         self.reload_home()
         ui.room(self.page,'procedure')
         self.assertEqual(evidence.locator('.round-ticket').count(),3)
-        self.assertEqual(evidence.locator('.round-wax.broken').count(),1)
+        self.assertEqual(evidence.locator('.round-steel.broken').count(),1)
         self.assertEqual(self.page.locator('[data-action="job:tag"]').count(),0)
         self.assertEqual(self.ledger()['cargo'].count('tag'),1)
+        picked=evidence.locator('.round-box:has(.untagged)').get_attribute('data-number')
+        ui.room(self.page,'nurse')
+        ui.action(self.page,'claim:k1')
+        self.reload_home()
+        ui.room(self.page,'procedure')
+        self.assertEqual(evidence.locator('.round-box').count(),3)
+        self.assertEqual(evidence.locator(f'.round-box[data-number="{picked}"]').count(),0)
+        self.assertEqual(evidence.locator('.round-steel.broken').count(),1)
+        self.assertNotIn('tag',self.ledger()['cargo'])
 
     def test_wrong_inspection_and_packing_keep_progress_and_saved_variant(self):
         self.load();self.accept('k1');ui.room(self.page,'procedure');ui.action(self.page,'job:tag')
@@ -295,9 +321,14 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.accept('k2');ui.room(self.page,'linen');ui.action(self.page,'job:linen')
         packing=ui.board(self.page,'job:linen')
         bad=next(x for x in packing['items'] if x['condition']!='чистая упаковка')
-        ui.operate(self.page,'select',bad['id']);before=self.ledger();selected=ui.board(self.page,'job:linen')
+        ui.operate(self.page,'select',bad['id'])
+        self.assertTrue(self.page.locator('.workbench-submit').is_disabled())
+        self.assertIn('дефектом',self.page.locator('.workbench-status').inner_text())
+        other=next(item for item in packing['items'] if item['type']!=bad['type'] and item['condition']=='чистая упаковка' and item['size']==bad['size'])
+        ui.operate(self.page,'select',other['id'])
+        before=self.ledger();selected=ui.board(self.page,'job:linen')
         ui.operate(self.page,'submit')
-        self.assertIn('чистих цілих упаковках',self.page.locator('.workbench-status').inner_text())
+        self.assertIn('Заміни річ із плямою або діркою',self.page.locator('.workbench-status').inner_text())
         self.assertEqual(self.ledger(),before)
         self.assertEqual(ui.board(self.page,'job:linen'),selected)
         self.assertNotIn('linen',self.ledger()['cargo'])
@@ -592,7 +623,10 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.accept('k2');ui.room(self.page,'linen');ui.action(self.page,'job:linen')
         board=ui.board(self.page,'job:linen');before=self.ledger()
         names={'Простыня':'Простирадло','Наволочка':'Наволочка'}
-        conditions={'чистая упаковка':'чиста упаковка','повреждена упаковка':'пошкоджено','загрязнена':'забруднено'}
+        def condition(item):
+            if item['condition']=='чистая упаковка':
+                return 'чисте' if item['type']=='Простыня' else 'чиста'
+            return {'повреждена упаковка':'з діркою','загрязнена':'з плямою'}[item['condition']]
         self.assertIn('Маркування комплекту',self.page.locator('.workbench-request').inner_text())
         note=self.page.locator('.workbench-marking-note').evaluate('e=>({width:e.getBoundingClientRect().width,request:e.parentElement.getBoundingClientRect().width})')
         self.assertGreaterEqual(note['width'],note['request']*.75,note)
@@ -602,7 +636,7 @@ class QuestWorkbenchTests(unittest.TestCase):
             card=self.page.locator(f'[data-work-item="{item["id"]}"]')
             self.assertIn(item['size'],card.locator('.workbench-kit-mark').inner_text())
             self.assertIn(item['measure'],card.locator('.workbench-linen-measure').inner_text())
-            self.assertEqual(card.locator('.workbench-condition span').inner_text(),conditions[item['condition']])
+            self.assertEqual(card.locator('.workbench-condition span').inner_text(),condition(item))
             self.assertEqual(card.locator('.workbench-linen-identity').inner_text(),names[item['type']])
             self.assertTrue(card.locator('button img.quest-bed-piece-art').is_visible())
         wrong=[item for item in board['items'] if item['type']=='Простыня'][:2]
@@ -611,7 +645,7 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(packed.locator('.workbench-picked').count(),2)
         for item in wrong:
             summary=next(text for text in packed.locator('.workbench-picked').all_inner_texts() if item['measure'] in text)
-            for value in [names[item['type']],item['size'],item['measure'],conditions[item['condition']]]:self.assertIn(value,summary)
+            for value in [names[item['type']],item['size'],item['measure'],condition(item)]:self.assertIn(value,summary)
             self.assertEqual(self.page.locator(f'[data-work-item="{item["id"]}"] .quest-bed-piece-art').count(),0)
         self.assertEqual(packed.locator('.quest-bed-piece-art').count(),2)
         selected=ui.board(self.page,'job:linen')
@@ -619,7 +653,7 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertEqual(ui.board(self.page,'job:linen'),selected)
         self.assertEqual(self.ledger(),before)
         self.assertNotIn('linen',self.ledger()['cargo'])
-        self.assertIn('чистих цілих упаковках',self.page.locator('.workbench-status').inner_text())
+        self.assertIn('Дві однакові речі',self.page.locator('.workbench-status').inner_text())
 
     def test_mobile_map_panning_preview_and_room_documents_remain_readable(self):
         self.page.set_viewport_size({'width':390,'height':844})
