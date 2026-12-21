@@ -954,6 +954,7 @@ function mountKlara(scene,message){
  message.textContent='Щоб обговорити доручення, звернися до Клари.';
  const talk=button('',()=>window.PalataKlara.open({
   memory:state.klara,remember:rememberKlara,actions:()=>E.actions(state),
+  nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
   priority:focusQuest,onAction:beginAction
  }));
  talk.dataset.klaraTalk='';

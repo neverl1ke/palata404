@@ -1911,3 +1911,24 @@ test('remembered raid backup weapon survives wardrobe normalization without doub
     const reloaded=game(Object.fromEntries(g.storage));reloaded.run('startBossFight("doctor")');
     assert.equal(reloaded.run('battleWeaponSlots.ranged.descriptorId'),'gear-aks');assert.equal(reloaded.run('stats.damage'),18);
 });
+
+test('the order and settings use one nickname, preserving the original profile on failure or a change of account', () => {
+    const shared = new Map([['palata404_nickname', 'Рись']]);
+    const first = game({}, false, [], 701, shared);
+    assert.equal(first.run('playerName'), 'Рись');
+    first.failedKeys.add('palata404_nickname');
+    assert.ok(first.run('savePlayerNickname("Сова").error'));
+    assert.equal(first.run('playerName'), 'Рись');
+    assert.equal(shared.get('palata404_nickname'), 'Рись');
+    first.failedKeys.clear();
+    assert.ok(first.run('savePlayerNickname("  ").error'));
+    assert.equal(first.run('savePlayerNickname("  Сова  ").name'), 'Сова');
+    assert.equal(first.elements.get('player-name').textContent, 'Сова');
+    const other = game({}, false, [], 702, shared);
+    assert.equal(other.run('playerName'), 'Пацієнт 702');
+    assert.equal(other.run('safeStorageGet(nicknameKey())'), null);
+    other.run('prompt = () => "Обрій"; changeNickname()');
+    assert.equal(game({}, false, [], 702, shared).run('playerName'), 'Обрій');
+    assert.equal(game({}, false, [], 701, shared).run('playerName'), 'Сова');
+    assert.equal(other.run('getPlayerUniqueId().id'), '702');
+});

@@ -14,7 +14,7 @@
     color: #fff1d4;
     border: none;
     --accent: #f1c184;
-    --paper: url('assets/quest-living/klara/unfolded.webp');
+    --paper: url('assets/quest-living/klara/stock.webp');
     --touch: var(--touch-ui-scale, 1);
 }
 #klara-dialogue::backdrop { background: #170f09; }
@@ -78,17 +78,31 @@
     display: flex;
     gap: 1.2vw;
     align-items: center;
-    font: normal 4.1vw/1.12 'Palata Hand', cursive !important;
+    font: bold 2.86vw/1.2 Georgia, serif !important;
     margin: 0;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--accent);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #f7d199;
+}
+#klara-dialogue .kl-name::before {
+    content: "";
+    width: .93em;
+    aspect-ratio: 1;
+    background:
+        linear-gradient(#912f23,#7e251b) center/54% 18% no-repeat,
+        linear-gradient(#912f23,#7e251b) center/18% 54% no-repeat,
+        radial-gradient(circle at 36% 28%, #ffe9c2, #ddbc87 72%, #856247);
+    border-radius: 50%;
+    border: .07em double #b48c5b;
+    box-shadow: inset 0 0 0 2px #604226, 0 2px 4px #130a04;
+    margin: .08em 0;
 }
 #klara-dialogue .kl-name::after {
     content: "";
-    height: 1px;
+    height: 3px;
     flex: 1;
-    background: linear-gradient(90deg,#d8a667ba, transparent);
+    background: linear-gradient(90deg,#d8a667a6, transparent);
+    clip-path: polygon(0 0,100% 0,100% 33%,0 33%,0 67%,100% 67%,100% 100%,0 100%);
 }
 #klara-dialogue .kl-line {
     font: normal 2.36vw/1.32 Georgia, serif !important;
@@ -133,128 +147,203 @@
 #klara-dialogue .kl-take:is(:hover,:focus-visible) { box-shadow: inset 0 0 2vw #ffe198a1; }
 #klara-dialogue .kl-warning:not(:empty) {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    background: #2d1612;
-    padding: .4em;
-    font-size: 2vw;
+    left: 50%;
+    top: 2%;
+    transform: translateX(-50%);
+    color: #fff2dc;
+    background: #4d2116;
+    padding: .35em .8em;
+    font: normal max(1.5vw,14px * var(--touch))/1.25 Georgia,serif !important;
+    pointer-events: none;
+    z-index: 2;
 }
 
-/* Both sides of the fold use the hospital's existing stock. */
+/* The two halves share the crease in the paper. Keep the binding holes clear. */
 #klara-dialogue .kl-order {
     position: absolute;
     left: 50%;
-    top: 45%;
-    width: 47vw;
-    height: 81vh;
-    transform: translate(-50%, -50%) rotate(-2deg);
-    color: #382416;
+    top: 44.5%;
+    width: 52vw;
+    height: 84vh;
+    transform: translate(-50%, -50%) rotate(-1.35deg);
+    color: #302318;
     text-align: left;
-    font: 1.75vw/1.3 'Courier New', monospace !important;
+    font: 1.44vw/1.2 'Courier New', monospace !important;
     letter-spacing: 0;
     text-shadow: none;
     perspective: 150vh;
+    transition: transform .36s ease;
 }
 #klara-dialogue .kl-order * { box-sizing: border-box; font-family: inherit !important; }
 #klara-dialogue .kl-order :is(header,.kl-clause) {
     position: absolute;
     left: 0;
-    height: 50.1%;
+    height: 50.05%;
     width: 100%;
-    padding: 4vh 4vw;
+    padding: 0 7% 0 9%;
     background: var(--paper) center top/100% 200% no-repeat;
-    filter: drop-shadow(.35vw .55vh .64vh #17090070);
 }
 #klara-dialogue .kl-order header {
     z-index: 1;
     transform-origin: center bottom;
-    animation: kl-unfold .58s cubic-bezier(.18,.65,.32,1);
-    filter: none;
+    animation: kl-unfold .55s cubic-bezier(.18,.65,.32,1);
 }
 #klara-dialogue .kl-order :is(h2,p) { margin: 0; color: inherit; text-align: inherit; }
-#klara-dialogue .kl-index {
-    display: flex;
-    justify-content: space-between;
+#klara-dialogue .kl-masthead {
+    height: 31%;
+    padding-top: 3.2vh;
+    display: grid;
+    grid-template-columns: 1fr 36% 1fr;
     align-items: center;
-    font-size: 1.2vw;
-    letter-spacing: .15em;
-    color: #685038;
-    padding-bottom: 1.5vh;
-    border-bottom: 3px double #6e462e8c;
 }
-#klara-dialogue .kl-index b {
-    padding: .12em .7em;
-    color: #963825;
-    border: .15em double;
-    transform: rotate(5deg);
+#klara-dialogue .kl-index {
+    font-size: 1.1vw;
+    color: #5d432d;
+    letter-spacing: .06em;
+    line-height: 1.38;
+}
+#klara-dialogue .kl-index b { color: #312416; font-size: 1.1em; }
+#klara-dialogue .kl-arms {
+    height: 100%;
+    background: url('assets/quest-living/klara/varta.svg') center / contain no-repeat;
+    mix-blend-mode: multiply;
+}
+#klara-dialogue .kl-copy {
+    justify-self: end;
+    border: .19em double;
+    padding: .13em .32em .12em .47em;
+    color: #893321dd;
+    font: bold 1.5vw/1.1 'Palata Typewriter','Courier New',monospace !important;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    transform: rotate(7deg);
+    mix-blend-mode: multiply;
+}
+#klara-dialogue .kl-unit {
+    height: 13%;
+    padding-block: .5vh;
+    border-bottom: 3px double #5d4531bf;
+    text-align: center;
+    font: bold 1.14vw/1.25 Georgia,serif !important;
+    letter-spacing: .14em;
     text-transform: uppercase;
 }
 #klara-dialogue .kl-order h2 {
-    font: bold 2.5vw/1.2 'Courier New', monospace !important;
+    font: bold 2.38vw/1.1 Georgia,serif !important;
     text-transform: uppercase;
-    letter-spacing: .08em;
+    letter-spacing: .07em;
     text-align: center;
-    margin-top: 3.7vh;
+    padding-top: 1.45vh;
+    height: 18%;
 }
-#klara-dialogue .kl-order header p { font-size: 1.5vw; text-align: center; }
-#klara-dialogue .kl-record {
-    margin-top: 4vh;
+#klara-dialogue .kl-meta {
     display: flex;
-    align-items: baseline;
-    gap: 1.5vw;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.24vw;
+    height: 11%;
+    padding-bottom: .7vh;
+    border-bottom: 1px solid #8d6a418a;
 }
-#klara-dialogue .kl-record strong {
+#klara-dialogue .kl-meta i {
+    display: inline-block;
+    width: 1.15em;
+    height: .76em;
+    background: repeating-linear-gradient(177deg,#362b22 0 1px,#49392a 2px 3px);
+    transform: rotate(-5deg);
+}
+#klara-dialogue .kl-record {
+    display: flex;
+    align-items: center;
+    height: 25%;
+    gap: 1vw;
+    position: relative;
+}
+#klara-dialogue .kl-record label {
+    font-weight: bold;
+    letter-spacing: .02em;
+    font-size: 1.62vw;
+}
+#klara-dialogue .kl-nick {
     flex: 1;
-    font: 2.8vw/1 'Palata Hand',cursive !important;
-    border-bottom: 1px dotted #6b4b3c;
-    color: #303848;
-    padding-left: 1em;
+    min-width: 0;
+    height: min(94%, max(6.4vh,44px * var(--touch)));
+    margin: 0;
+    padding: 0 max(3.55vw,44px * var(--touch)) 0 .4em;
+    border: 0;
+    border-bottom: 2px solid #2a466b;
+    border-radius: 0;
+    background: #fff4d77a;
+    color: #172e58;
+    font: italic bold 1.95vw/1.1 Georgia,serif !important;
+    text-align: left;
+    letter-spacing: 0;
+    caret-color: #142951;
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+    box-shadow: inset 0 0 .6em #a1744626;
 }
-#klara-dialogue .kl-record i {
-    width: 8vw;
-    height: .8em;
-    transform: rotate(-1deg);
-    background: repeating-linear-gradient(180deg,#352c23 0 1px,#403529 2px 3px);
+#klara-dialogue .kl-nick::placeholder { color: #485469; font-weight: normal; opacity: 1; }
+#klara-dialogue .kl-nick:focus { background: #fff4ced9; outline: 1px solid #46658b; }
+#klara-dialogue .kl-nick:read-only { background: transparent; box-shadow: none; border-width: 1px; }
+#klara-dialogue .kl-nick[aria-invalid=true] { border-color: #aa3120; }
+#klara-dialogue .kl-edit {
+    position: absolute;
+    right: 0;
+    width: max(3.5vw, 42px * var(--touch));
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: #273e5c;
 }
+#klara-dialogue .kl-edit svg { width: 48%; }
 #klara-dialogue .kl-order .kl-clause {
     bottom: 0;
     background-position: center bottom;
-    padding-top: 4.4vh;
+    filter: drop-shadow(.35vw .55vh .64vh #17090070);
 }
-#klara-dialogue .kl-clause p { font-size: 1.88vw; line-height: 1.35; }
+#klara-dialogue .kl-clause p {
+    position: relative;
+    padding-top: 2.8vh;
+    font-size: 1.85vw;
+    line-height: 1.35;
+}
 #klara-dialogue .kl-clause strong {
     text-decoration: underline #9e3525b3;
     text-underline-offset: .16em;
     text-decoration-thickness: .08em;
 }
-#klara-dialogue .kl-signature {
-    margin-top: 4.6vh;
-    display: flex;
-    align-items: baseline;
-    gap: 1.2vw;
-    font-size: 1.33vw;
+#klara-dialogue .kl-cert {
+    position: absolute;
+    top: 68.5%;
+    width: 55%;
+    border-top: 1px solid #68462975;
+    padding-top: 1.1vh;
+    font-size: 1.36vw;
 }
-#klara-dialogue .kl-signature span {
-    font: 3vw/.85 'Palata Hand', cursive !important;
-    color: #2a3e53;
-    transform: rotate(-9deg) skewX(-18deg);
-    letter-spacing: -.13em;
-    text-decoration: underline;
+#klara-dialogue .kl-seal {
+    position: absolute;
+    right: 7.5%;
+    height: 51%;
+    bottom: 9%;
+    aspect-ratio: 1;
+    background: url('assets/quest-living/klara/varta-seal.svg') center/contain no-repeat;
+    transform: rotate(-14deg);
+    opacity: .9;
+    mix-blend-mode: multiply;
 }
-#klara-dialogue .kl-signature span::after {
-    content: "";
-    display: block;
-    margin-left: 58%;
-    width: 67%;
-    height: .055em;
-    background: currentColor;
-    transform: rotate(-46deg) translate(.18em,-.25em);
+#klara-dialogue .kl-stub {
+    position: absolute;
+    bottom: 8.5%;
+    font: 1.08vw/1 'Palata Typewriter',monospace !important;
+    color: #6d533b;
 }
 #klara-dialogue .kl-fold {
     position: absolute;
     top: 17%;
-    left: 0;
-    width: 100%;
+    width: 92%;
+    left: 4%;
     aspect-ratio: 1.75;
     color: #603419;
     background: url('assets/quest-living/klara/packet.webp') center/contain no-repeat;
@@ -292,31 +381,60 @@ html:not([data-touch-ui=true]) #quest-staff-dialogue:is([data-job=k1],[data-job=
 html[data-touch-ui=true] #klara-dialogue .kl-answer { font-size: 2.36vw !important; }
 html[data-touch-ui=true] #klara-dialogue .kl-line { font-size: 2.68vw !important; margin-bottom: 3.6vh; }
 html[data-touch-ui=true] #klara-dialogue .kl-talk { left: 3.6%; width: 42%; }
-html[data-touch-ui=true] #klara-dialogue .kl-order { width: 61vw; height: 79vh; top: 43%; }
-html[data-touch-ui=true] #klara-dialogue .kl-clause p { font-size: 2.45vw; }
-html[data-touch-ui=true] #klara-dialogue .kl-signature { font-size: 1.8vw; margin-top: 2vh; }
-html[data-touch-ui=true] #klara-dialogue .kl-after { font-size: 2.4vw !important; bottom: 1vh; }
+html[data-touch-ui=true] #klara-dialogue .kl-name { font-size: 3.45vw !important; }
+html[data-touch-ui=true] #klara-dialogue .kl-order { width: 72vw; height: 81vh; top: 42.6%; }
+html[data-touch-ui=true] #klara-dialogue .kl-index { font-size: 1.54vw; }
+html[data-touch-ui=true] #klara-dialogue .kl-copy { font-size: 1.92vw !important; }
+html[data-touch-ui=true] #klara-dialogue .kl-unit { font-size: 1.63vw !important; }
+html[data-touch-ui=true] #klara-dialogue .kl-order h2 { font-size: 2.83vw !important; padding-top: .8vh; }
+html[data-touch-ui=true] #klara-dialogue .kl-meta { font-size: 1.88vw; }
+html[data-touch-ui=true] #klara-dialogue .kl-record label { font-size: 2.23vw; }
+html[data-touch-ui=true] #klara-dialogue .kl-nick { font-size: max(2.42vw,16px * var(--touch)) !important; height: max(95%,40px * var(--touch)); }
+html[data-touch-ui=true] #klara-dialogue .kl-clause p { font-size: 2.31vw; line-height: 1.22; padding-top: 2vh; }
+html[data-touch-ui=true] #klara-dialogue .kl-cert { font-size: 2vw; }
+html[data-touch-ui=true] #klara-dialogue .kl-stub { font-size: 1.53vw !important; }
+html[data-touch-ui=true] #klara-dialogue .kl-after { font-size: 2.46vw !important; bottom: 1vh; }
 @keyframes kl-in { from { opacity: 0; } }
 @keyframes kl-lay { from { opacity: 0; transform: translateY(22vh) rotate(9deg); } }
 @keyframes kl-unfold { from { transform: rotateX(-178deg); } }
 @media (prefers-reduced-motion: reduce) {
     #klara-dialogue * { animation: none !important; }
 }
-#klara-dialogue .kl-order { transition: transform .36s ease; }
-#klara-dialogue .kl-order.kl-closer { transform: translate(-50%,-87%) scale(1.52) rotate(.6deg); }
+#klara-dialogue .kl-order.kl-closer { transform: translate(-50%,-87%) scale(1.45) rotate(.6deg); }
 #klara-dialogue .kl-order .kl-loupe {
     position: absolute;
-    inset: auto 25% 8% 43%;
-    height: 18%;
+    inset: auto 37% 18.25% 9%;
+    height: 14.75%;
+    background: url('assets/quest-living/klara/initials.svg') 24% center / auto 100% no-repeat;
+    mix-blend-mode: multiply;
     color: #54442f;
     text-align: right;
     cursor: zoom-in;
 }
 #klara-dialogue .kl-loupe svg { vertical-align: middle; width: max(1.85vw, 15px * var(--touch)); }
-#klara-dialogue .kl-loupe:is(:hover,:focus-visible) { outline: 1px dashed currentColor; }
+#klara-dialogue .kl-order .kl-loupe:focus-visible { outline: none; }
+#klara-dialogue .kl-loupe:focus-visible svg { outline: 2px solid #314459; outline-offset: 2px; }
+@media (hover: hover) {
+    #klara-dialogue .kl-loupe:hover svg { color: #173961; transform: scale(1.25); }
+}
 #klara-dialogue .kl-loupe[aria-pressed=true] { cursor: zoom-out; }
 #klara-dialogue .kl-loupe[aria-pressed=true] svg path { d: path("M15 15l6 6M6.5 10h7"); }
 #klara-dialogue .kl-after { white-space: nowrap; }
+#klara-dialogue .kl-after[hidden] { display: none; }
+#klara-dialogue .kl-order button:focus-visible { outline-color: #314459; }
+html[data-touch-ui=true] #klara-dialogue .kl-typing .kl-order {
+    top: var(--kl-mid);
+    transform: translate(-50%,-50%);
+    transition: none;
+}
+html[data-touch-ui=true] #klara-dialogue .kl-typing .kl-after {
+    top: calc(var(--kl-mid) + 1.5vh);
+    bottom: auto;
+    background: #321e10;
+}
+#klara-dialogue .kl-typing .kl-clause p { visibility: hidden; }
+#klara-dialogue .kl-line, #klara-dialogue .kl-answer { overflow-wrap: anywhere; }
+html[data-touch-ui=true] #klara-dialogue .kl-closer { transform: translate(-50%,-86%) scale(1.35); }
 @media (prefers-reduced-motion: reduce) {
     #klara-dialogue .kl-order { transition: none; }
 }

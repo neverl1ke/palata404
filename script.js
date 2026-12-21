@@ -56,8 +56,16 @@ function profileWritesAllowed() {
     catch (_) { return false; }
 }
 
+// The original profile keeps its old key. Other identities on the same device
+// have independent nicknames. Never prefill a document with Telegram details.
+function nicknameKey() {
+    return raidArchiveOwnerId === raidArchiveLegacyOwnerId
+        ? 'palata404_nickname'
+        : 'palata404_nickname:' + encodeURIComponent(raidArchiveOwnerId);
+}
+
 function getInitialUsername() {
-    const savedName = safeStorageGet('palata404_nickname');
+    const savedName = safeStorageGet(nicknameKey());
     if (savedName) return savedName;
 
     if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -69,7 +77,7 @@ function getInitialUsername() {
     return "Пацієнт #404";
 }
 
-let playerName = getInitialUsername();
+let playerName;
 
 function updatePlayerNameDisplay() {
     const nameElement = document.getElementById('player-name');
@@ -78,14 +86,23 @@ function updatePlayerNameDisplay() {
     }
 }
 
+function savePlayerNickname(value) {
+    const name = String(value ?? '').normalize('NFC')
+        .replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 20).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+    if (!name) return {error: 'Впиши позивний.'};
+    if (!safeStorageSet(nicknameKey(), name)) return {error: 'Не вдалося зберегти позивний. Спробуй ще раз.'};
+    playerName = name;
+    updatePlayerNameDisplay();
+    window.PalataHUD?.refresh();
+    return {name};
+}
+
 function changeNickname() {
-    const newName = prompt("Введіть ваш новий нікнейм:", playerName);
-    if (newName && newName.trim() !== "") {
-        playerName = newName.trim().substring(0, 20);
-        safeStorageSet('palata404_nickname', playerName);
-        updatePlayerNameDisplay();
-        closeSettings();
-    }
+    const value = prompt("Введіть ваш новий нікнейм:", playerName);
+    if (!value?.trim()) return;
+    const result = savePlayerNickname(value);
+    if (result.error) showCustomToast(result.error);
+    else closeSettings();
 }
 
 // === Система ідентифікації та «Сусіди по блоку» (Telegram + Web) ===
@@ -113,6 +130,7 @@ function getPlayerUniqueId() {
 }
 
 initializeRaidArchive();
+playerName = getInitialUsername();
 pendingBattleReward = readPendingBattleReward();
 initializeStaffArchive();
 

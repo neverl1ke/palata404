@@ -1,4 +1,5 @@
-"""Klara's Patient scene and first assignment in the scaled play.html game."""
+"""Klara's Patient scene, callsign and first assignment through play.html."""
+import re
 import unittest
 
 from playwright.sync_api import expect
@@ -12,6 +13,25 @@ class KlaraRoomTests(unittest.TestCase):
     tearDownClass = classmethod(test_game.GameTests.tearDownClass.__func__)
     open_game = test_first_latch.FirstLatchTests.open_game
     ready = test_first_latch.FirstLatchTests.ready
+
+    def reload(self):
+        self.page.reload(wait_until='domcontentloaded')
+        self.ready()
+
+    def talk(self, memory=''):
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), memory)
+        self.game.locator('#location-card-box').click()
+        self.game.locator('.quest-map-pin[data-room="nurse"]').click()
+        self.game.locator('[data-klara-talk]').click()
+        dialogue = self.game.locator('#klara-dialogue[open]')
+        expect(dialogue).to_have_attribute('data-beat', memory or 'intro')
+        return dialogue
+
+    def read_order(self, dialogue):
+        dialogue.locator('[data-klara-next="offer"]').click()
+        dialogue.locator('[data-klara-take]').click()
+        dialogue.locator('[data-klara-unfold]').click()
+        expect(dialogue).to_have_attribute('data-beat', 'read')
 
     def check_room(self, touch):
         self.open_game(touch)
@@ -73,25 +93,74 @@ class KlaraRoomTests(unittest.TestCase):
         dialogue = self.game.locator('#klara-dialogue[open]')
         expect(dialogue).to_have_attribute('data-beat', 'intro')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
-        activate('[data-klara-next="again"]')
-        activate('[data-klara-next="call"]')
-        expect(dialogue).to_contain_text('майже все життя')
-        activate('[data-klara-next="file"]')
-        expect(dialogue).to_contain_text('Можеш показати')
-        activate('[data-klara-next="offer"]')
-        expect(dialogue).not_to_contain_text('звільнити', ignore_case=True)
+        # Both Klara's lines and the player's answers precede the revelation.
+        spoilers = re.compile(r'Крук|Круче|вою[вює]|війн|військ|майже все життя|звільнити', re.I)
+        for beat in ('again', 'call', 'file', 'offer'):
+            expect(dialogue).not_to_contain_text(spoilers)
+            activate(f'[data-klara-next="{beat}"]')
+            expect(dialogue).to_have_attribute('data-beat', beat)
+        expect(dialogue).not_to_contain_text(spoilers)
         # Take the actual prop in her hand, independent of the text alternative.
         activate('[data-klara-take]')
         expect(dialogue).to_have_attribute('data-beat', 'folded')
+        expect(dialogue).not_to_contain_text(spoilers)
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), 'met')
         activate('[data-klara-unfold]')
         expect(dialogue).to_contain_text('Звільнити з військової служби')
-        expect(dialogue).to_contain_text('Крук')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), 'seen')
+        field = dialogue.locator('input[data-klara-callsign]')
+        expect(field).to_have_value('')
+        player = self.game.locator('#player-name')
+        original = player.text_content()
+        field.press('Enter')
+        expect(field).to_have_attribute('aria-invalid', 'true')
+        field.fill('   ')
+        field.press('Enter')
+        expect(dialogue).to_have_attribute('data-beat', 'read')
+        expect(field).to_have_attribute('aria-invalid', 'true')
+        expect(dialogue.locator('[data-klara-return]')).to_be_hidden()
+        expect(player).to_have_text(original)
+
+        activate('[data-klara-callsign]')
+        if touch:
+            # Approximate the outer viewport shrinking under a landscape keyboard.
+            self.page.evaluate("""() => {
+                Object.defineProperty(visualViewport, 'height', {configurable: true, value: 125});
+                visualViewport.dispatchEvent(new Event('resize'));
+            }""")
+            try:
+                for part in (field, dialogue.locator('[data-klara-save]')):
+                    bounds = part.bounding_box()
+                    self.assertGreaterEqual(bounds['y'], 0)
+                    self.assertLessEqual(bounds['y'] + bounds['height'], 125)
+            finally:
+                self.page.evaluate("""() => {
+                    delete visualViewport.height;
+                    visualViewport.dispatchEvent(new Event('resize'));
+                }""")
+        field.fill('Сивий')
+        field.press('End')
+        field.press('Space')
+        self.page.keyboard.insert_text('Яструб')
+        expect(field).to_have_value('Сивий Яструб')
+        if touch:
+            activate('[data-klara-save]')
+        else:
+            field.press('Enter')
+        expect(player).to_have_text('Сивий Яструб')
+        expect(field).to_have_value('Сивий Яструб')
+        expect(field).not_to_be_editable()
+        signature = dialogue.locator('[data-klara-zoom]').bounding_box()
+        paragraph = dialogue.locator('.kl-clause p').bounding_box()
+        self.assertLess(paragraph['y'] + paragraph['height'], signature['y'])
+        self.assertLess(signature['y'] + signature['height'], dialogue.locator('.kl-cert').bounding_box()['y'])
         activate('[data-klara-zoom]')
         expect(dialogue.locator('[data-klara-zoom]')).to_have_attribute('aria-pressed', 'true')
+        activate('[data-klara-zoom]')
         activate('[data-klara-return]')
-        expect(dialogue).to_contain_text('останню літеру')
+        expect(dialogue).to_have_attribute('data-beat', 'return')
+        expect(dialogue).to_contain_text('Сивий Яструб')
+        expect(dialogue).to_contain_text('майже все життя')
         activate('[data-klara-next="where"]')
         activate('[data-klara-next="stay"]')
         activate('[data-klara-jobs]')
@@ -105,38 +174,98 @@ class KlaraRoomTests(unittest.TestCase):
         expect(scene.locator('[data-klara-talk]')).to_be_focused()
         activate('[data-klara-talk]')
         expect(dialogue).to_have_attribute('data-beat', 'seen')
+        expect(dialogue).to_contain_text('Сивий Яструб')
+        activate('[data-klara-next="offer"]')
+        activate('[data-klara-take]')
+        activate('[data-klara-unfold]')
+        expect(field).to_have_value('Сивий Яструб')
+        expect(field).not_to_be_editable()
+        expect(dialogue.locator('[data-klara-return]')).to_be_visible()
+        activate('[data-klara-callsign]')
+        expect(field).to_be_editable()
+        expect(dialogue.locator('[data-klara-save]')).to_be_visible()
+        field.fill('Ш' * 20)
+        activate('[data-klara-save]')
+        expect(field).to_have_value('Ш' * 20)
+        self.assertTrue(field.evaluate('el => el.scrollWidth <= el.clientWidth + 1'))
         activate('[data-klara-close]')
         expect(dialogue).to_have_count(0)
 
     def test_reload_before_and_after_reading(self):
         self.open_game()
-        def talk(memory, beat):
-            self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), memory)
-            self.game.locator('#location-card-box').click()
-            self.game.locator('.quest-map-pin[data-room="nurse"]').click()
-            self.game.locator('[data-klara-talk]').click()
-            expect(self.game.locator('#klara-dialogue')).to_have_attribute('data-beat', beat)
-
-        talk('', 'intro')
-        self.game.locator('[data-klara-next="call"]').click()
-        self.game.locator('[data-klara-next="file"]').click()
-        self.game.locator('[data-klara-next="offer"]').click()
-        self.game.locator('[data-klara-take]').click()
-        self.page.reload(wait_until='domcontentloaded')
-        self.ready()
-        talk('met', 'met')
-        self.game.locator('[data-klara-next="file"]').click()
-        self.game.locator('[data-klara-next="offer"]').click()
-        self.game.locator('[data-klara-take]').click()
-        self.game.locator('[data-klara-unfold]').click()
-        self.page.reload(wait_until='domcontentloaded')
-        self.ready()
-        talk('seen', 'seen')
-        self.game.locator('[data-klara-next="offer"]').click()
+        dialogue = self.talk()
+        dialogue.locator('[data-klara-next="call"]').click()
+        dialogue.locator('[data-klara-next="file"]').click()
+        dialogue.locator('[data-klara-next="offer"]').click()
+        dialogue.locator('[data-klara-take]').click()
+        self.reload()
+        dialogue = self.talk('met')
+        dialogue.locator('[data-klara-next="file"]').click()
+        self.read_order(dialogue)
+        # A saved 'seen' without a callsign also occurs on older profiles.
+        self.reload()
+        dialogue = self.talk('seen')
+        self.read_order(dialogue)
+        field = dialogue.locator('input[data-klara-callsign]')
+        expect(field).to_have_value('')
+        field.fill('Сивий Яструб')
+        dialogue.locator('[data-klara-save]').click()
+        expect(self.game.locator('#player-name')).to_have_text('Сивий Яструб')
+        self.reload()
+        expect(self.game.locator('#player-name')).to_have_text('Сивий Яструб')
+        dialogue = self.talk('seen')
+        expect(dialogue).to_contain_text('Сивий Яструб')
+        self.read_order(dialogue)
+        expect(dialogue.locator('[data-klara-callsign]')).to_have_value('Сивий Яструб')
+        dialogue.locator('[data-klara-return]').click()
+        expect(dialogue).to_have_attribute('data-beat', 'seen')
         self.page.keyboard.press('Escape')
         expect(self.game.locator('#klara-dialogue')).to_have_count(0)
         expect(self.game.locator('[data-klara-talk]')).to_be_focused()
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().jobs'), {})
+
+    def test_previous_nickname_and_failed_write_then_literal_text(self):
+        self.open_game()
+        self.game.locator('[onclick="openSettings()"]:visible').click()
+        self.page.once('dialog', lambda prompt: prompt.accept('Обрій'))
+        self.game.locator('[onclick="changeNickname()"]').click()
+        player = self.game.locator('#player-name')
+        expect(player).to_have_text('Обрій')
+        dialogue = self.talk()
+        dialogue.locator('[data-klara-next="call"]').click()
+        dialogue.locator('[data-klara-next="file"]').click()
+        self.read_order(dialogue)
+        field = dialogue.locator('input[data-klara-callsign]')
+        expect(field).to_have_value('Обрій')
+        field.fill('Нове ім’я')
+        restore = self.game.evaluate_handle("""() => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (key === 'palata404_nickname') throw new DOMException('Full', 'QuotaExceededError');
+                return write.call(this, key, value);
+            };
+            return () => { Storage.prototype.setItem = write; };
+        }""")
+        try:
+            dialogue.locator('[data-klara-save]').click()
+            expect(field).to_have_value('Нове ім’я')
+            expect(dialogue).to_contain_text('Не вдалося зберегти')
+            expect(player).to_have_text('Обрій')
+            self.assertEqual(self.game.evaluate("localStorage.getItem('palata404_nickname')"), 'Обрій')
+        finally:
+            restore.evaluate('undo => undo()')
+            restore.dispose()
+
+        literal = '<b>Сич</b>'
+        field.fill(literal)
+        field.press('Enter')
+        expect(player).to_have_text(literal)
+        expect(player.locator('b')).to_have_count(0)
+        expect(field).to_have_value(literal)
+        dialogue.locator('[data-klara-return]').click()
+        expect(dialogue).to_contain_text(literal)
+        self.reload()
+        expect(self.game.locator('#player-name')).to_have_text(literal)
 
     def test_desktop(self):
         self.check_room(touch=False)
