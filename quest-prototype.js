@@ -956,6 +956,7 @@ function openRoom(id){
  // Decode the medpoint during the walk, without delaying navigation.
  if(isKlaraRoom(id))window.PalataKlara.preload();
  if(hasKlaraStation(id))window.PalataKlaraProps.preload(id);
+ if(markoHere(id))window.PalataMarko.preload(E.markoStage(state),id);
  if(id==='nurse'&&state.mode==='patient'&&id!==state.room){
   const art=window.PalataFloorArt.resolve(id,state.mode);
   for(const src of [art.background,art.sprite]){

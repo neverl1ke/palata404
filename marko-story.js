@@ -2,7 +2,29 @@
    confirms each hand-off, including the last word, before the scene changes. */
 (function (root) {
     'use strict';
-    const images = 'assets/quest-living/marko/';
+    const images = {
+        base:'assets/quest-living/marko/base.webp?v=2',
+        panic:'assets/quest-living/marko/panic.webp?v=2',
+        friend:'assets/quest-living/marko/friend.webp?v=2',
+        bench:'assets/quest-living/marko/bench.webp?v=2',
+        knock:'assets/quest-living/marko/knock.webp?v=2',
+        window:'assets/quest-living/marko/window.webp'
+    };
+    // Warm only the upcoming cut, while the player is still on the plan.
+    function preload({step, room}, destination) {
+        if (room !== destination) return;
+        const poses = {
+            arrival:['base'], first:['base','panic'], carrying:['base','friend'],
+            bench:['base','bench','knock'], seat:['bench','knock'], signal:['bench','knock'],
+            second:['base','friend'], friends:['friend'], reply:['friend'], walk:['base','window'], trust:['base']
+        };
+        for (const pose of poses[step] || []) {
+            const image = new Image();
+            image.src = images[pose];
+            image.decode().catch(() => {}); // A failed preload must not block navigation.
+        }
+    }
+
     const notes = {
         arrival: 'Біля дверей у коридорі B чути голос Клари.',
         warning: 'Клара провела новенького до 406-ї. Розпитаю її на посту.',
@@ -235,7 +257,7 @@
     }
     function actor(parent, pose, css) {
         const img = node('img', css);
-        img.src = images + pose + '.webp?v=2';
+        img.src = images[pose];
         img.alt = 'Марко';
         img.draggable = false;
         parent.append(img);
@@ -244,8 +266,6 @@
     function talk(scene, step, nickname, commit, refresh, words) {
         if (document.getElementById('marko-dialogue')) return;
         const pages = scenes(nickname);
-        if (step === 'signal') new Image().src = 'assets/quest-living/marko/knock.webp?v=2';
-        if (step === 'walk') new Image().src = 'assets/quest-living/marko/window.webp';
         const dialog = node('dialog', 'kl-stage');
         dialog.id = 'marko-dialogue';
         dialog.lang = 'uk';
@@ -412,5 +432,5 @@
         });
         scene.append(target);
     }
-    root.PalataMarko = Object.freeze({room, klara, note});
+    root.PalataMarko = Object.freeze({room, klara, note, preload});
 })(window);
