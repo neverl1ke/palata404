@@ -3,6 +3,7 @@
 (function (root) {
     'use strict';
     const images = {
+        arrival:'assets/quest-living/marko/arrival.webp',
         base:'assets/quest-living/marko/base.webp?v=2',
         panic:'assets/quest-living/marko/panic.webp?v=2',
         friend:'assets/quest-living/marko/friend.webp?v=2',
@@ -14,7 +15,7 @@
     function preload({step, room}, destination) {
         if (room !== destination) return;
         const poses = {
-            arrival:['base'], first:['base','panic'], carrying:['base','friend'],
+            arrival:['arrival'], first:['base','panic'], carrying:['base','friend'],
             bench:['base','bench','knock'], seat:['bench','knock'], signal:['bench','knock'],
             second:['base','friend'], friends:['friend'], reply:['friend'], walk:['base','window'], trust:['base']
         };
@@ -400,8 +401,10 @@
         scene.dataset.visit = step;
         if (hall) {
             if (step === 'arrival') {
-                actor(scene, 'base', 'mk-man');
-                scene.append(node('div', 'mk-nurse'));
+                // The escort and its cast shadows are painted in the same perspective as the corridor.
+                const painting = scene.querySelector('.scene-painting');
+                painting.src = images.arrival;
+                painting.alt = 'Клара підтримує Марка під лікоть біля дверей у коридорі.';
             }
             if (step === 'bench' || step === 'seat' || step === 'walk') actor(scene, 'base', 'mk-man');
             if (step === 'signal') actor(scene, 'bench', 'mk-sitting');

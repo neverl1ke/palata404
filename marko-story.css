@@ -1,6 +1,6 @@
 /* Place the actors in painting coordinates. Only the marked area takes input. */
 #quest-location-screen [data-marko] {
-    & :is(.mk-man,.mk-nurse,.mk-sitting,.mk-paper) {
+    & :is(.mk-man,.mk-sitting,.mk-paper) {
         position:absolute;
         z-index:3;
         pointer-events:none;
@@ -34,14 +34,9 @@
         filter:brightness(.93) drop-shadow(0 .55vw .3vw #160b03ab);
     }
 }
-#quest-location-screen [data-marko=arrival] {
-    & .mk-man { left:51%; filter:brightness(.91) drop-shadow(.4vw .2vw .26vw #1309047a); }
-    & .mk-nurse {
-        left:58%; bottom:8%; height:74%; aspect-ratio:400/887;
-        background:url(assets/quest-scenes/rounds/klara-ward.webp) 102% center / 443.5% 100% no-repeat;
-        filter:brightness(.86) saturate(.84) drop-shadow(.4vw .3vw .35vw #150d09a6);
-    }
-    & .mk-target { left:45%; top:20%; width:30%; height:63%; }
+#quest-location-screen [data-marko=arrival] .mk-target {
+    left:46%; top:34%; width:23%; height:60%;
+    &::after { top:10%; right:0; }
 }
 #quest-location-screen [data-scene-room=B].mode-patient {
     &::before {
@@ -51,8 +46,7 @@
         font:700 1.74vw/1.1 'Courier New',monospace; letter-spacing:.04em;
     }
     & .scene-live-mark { top:17%; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
-    & .mk-man { height:67%; bottom:11%; }
-    &:not([data-marko=arrival]) .mk-man { left:47%; }
+    & .mk-man { left:47%; height:67%; bottom:11%; }
     & .mk-sitting { height:48%; left:19%; bottom:12%; }
     & .mk-paper { top:65%; left:20%; width:12%; transform:rotate(4deg) skew(-17deg) scaleY(.51); }
     & .mk-target[data-marko-target=signal] { top:38%; left:18%; width:20%; height:49%; }
@@ -72,20 +66,15 @@
     top:88%; left:62%; width:24%; height:10%;
     background:radial-gradient(ellipse closest-side,#230f05be,transparent);
 }
-#quest-location-screen [data-marko=arrival]:has(.mk-man)::after {
-    top:78%; left:44%; width:38%; height:19%;
-    background:radial-gradient(ellipse 26% 22% at 18% 54%,#180d05da,transparent),
-        radial-gradient(ellipse 32% 24% at 63% 66%,#180d05e0,transparent);
-}
 #quest-location-screen [data-marko]:has(.mk-sitting)::after { top:82%; left:18%; width:20%; }
 #quest-location-screen :is([data-marko=bench],[data-marko=seat],[data-marko=walk])::after { top:84%; left:35%; }
-body:has(#marko-dialogue[open]:not([data-visit=arrival])) #quest-location-screen [data-marko]::after { visibility:hidden; }
+body:has(#marko-dialogue[open]) #quest-location-screen [data-marko]::after { visibility:hidden; }
 
 /* Keep the real ward or corridor in view through the dialogue. */
 body #marko-dialogue.kl-stage { background:none; }
 #marko-dialogue::backdrop { background:transparent; }
 body:has(#marko-dialogue[open]) #quest-location-screen :is(.quest-room-tools,.scene-paper,.mk-target,.painted-prop) { visibility:hidden; opacity:0; }
-body:has(#marko-dialogue[open]:not([data-visit=arrival])) #quest-location-screen :is(.mk-man,.mk-sitting) { visibility:hidden; }
+body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) { visibility:hidden; }
 #marko-dialogue.kl-stage .kl-scene {
     background:linear-gradient(90deg,#150e08f5,#1c100bd4 35%,#180d0740 65%,#180e0942);
 }

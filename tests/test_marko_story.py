@@ -16,6 +16,7 @@ PATIENT_ART = {
     'nurse': 'assets/floor10-approved/nurse/Background_Normal.png',
     'ward406': 'assets/quest-world/ward406-patient.webp',
 }
+ARRIVAL_ART = 'assets/quest-living/marko/arrival.webp'
 DIALOG = '#marko-dialogue[open]'
 
 
@@ -40,7 +41,10 @@ class MarkoStoryTests(unittest.TestCase):
     def visit(self, room):
         ui.room(self.game, room)
         painting = self.game.locator('#quest-location-screen .mode-patient .scene-painting')
-        expect(painting).to_have_attribute('src', PATIENT_ART[room])
+        arriving = room == 'B' and self.stage() in (None, 'arrival')
+        expect(painting).to_have_attribute('src', ARRIVAL_ART if arriving else PATIENT_ART[room])
+        if arriving:
+            expect(self.game.locator('[data-marko=arrival] :is(.mk-man, .mk-nurse)')).to_have_count(0)
         painting.evaluate('img => img.decode()')
         if room == 'B' and self.stage() in (None, 'bench'):
             # The default travel notice would cover Marko's face.
@@ -141,6 +145,7 @@ class MarkoStoryTests(unittest.TestCase):
 
         # Seeing the escort does not entitle us to talk to the patient.
         self.speak('B', 'warning')
+        expect(self.game.locator('#quest-location-screen .scene-painting')).to_have_attribute('src', PATIENT_ART['B'])
         self.visit('ward406')
         expect(self.game.locator('[data-marko-target]')).to_have_count(0)
         self.assertEqual(self.stage(), 'warning')
