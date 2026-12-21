@@ -11,7 +11,6 @@
         packet: 'assets/quest-living/klara/packet.webp',
         unfolded: 'assets/quest-living/klara/stock.webp',
         emblem: 'assets/quest-living/klara/varta.svg',
-        seal: 'assets/quest-living/klara/varta-seal.svg',
         signature: 'assets/quest-living/klara/initials.svg'
     };
     function preload() {
@@ -307,6 +306,7 @@
             paper.innerHTML = `
                 <header>
                     <div class="kl-portrait">
+                        <div class="kl-photo-seal" aria-hidden="true"></div>
                         <div class="kl-photo" role="img" aria-label="Фотографія з особової справи">
                             <div class="character-paperdoll" aria-hidden="true"></div>
                         </div>
@@ -337,8 +337,11 @@
                     </div>
                     <div class="kl-cert">З наказом ознайомлено</div>
                     <div class="kl-attest">Згідно з оригіналом<br>Служба кадрів</div>
-                    <div class="kl-seal" aria-hidden="true"></div>
-                    <div class="kl-stub">Особова справа № 404 / 17 &nbsp; · &nbsp; Арк. 1</div>
+                    <div class="kl-seal" role="img" aria-label="Печатка гарнізону «Варта», військова частина В-0417">
+                        <b>ВАРТА</b>
+                        <span>В-0417</span>
+                    </div>
+                    <div class="kl-stub">Особова справа № 17 &nbsp; · &nbsp; Арк. 1</div>
                 </div>`;
             // The document and HUD use the same registered avatar layers.
             // A dedicated prefix leaves the live HUD portrait in place.

@@ -225,7 +225,7 @@
     box-shadow: inset .12vh .2vh .7vh #4b331a80;
 }
 #klara-dialogue .kl-portrait::before,
-#klara-dialogue .kl-portrait::after {
+#klara-dialogue .kl-photo-seal {
     content: "";
     position: absolute;
     z-index: 1;
@@ -238,15 +238,31 @@
     background: url('assets/ui/documents/paperclip.png') center/contain no-repeat;
     transform: rotate(-15deg);
 }
-#klara-dialogue .kl-portrait::after {
+#klara-dialogue .kl-photo-seal {
     bottom: -4%;
-    left: -13%;
-    width: 46%;
+    left: -11%;
+    width: 43%;
     aspect-ratio: 1;
-    transform: rotate(18deg);
-    opacity: .62;
-    background: url('assets/quest-living/klara/varta-seal.svg') center/contain no-repeat;
+    color: #1e417c;
+    border: .55vh double;
+    border-radius: 50%;
+    transform: rotate(10deg);
     mix-blend-mode: multiply;
+    opacity: .82;
+    pointer-events: none;
+}
+#klara-dialogue .kl-photo-seal::before {
+    content: "";
+    position: absolute;
+    inset: 0 5%;
+    background: currentColor;
+    mask: url('assets/quest-living/klara/varta.svg') center/contain no-repeat;
+}
+#klara-dialogue .kl-photo-seal::after {
+    content: "";
+    position: absolute;
+    inset: 20% 34%;
+    border-block: .35vh solid;
 }
 #klara-dialogue .kl-masthead {
     margin-left: var(--inset);
@@ -410,21 +426,55 @@
 #klara-dialogue .kl-attest {
     position: absolute;
     top: 67%;
-    right: 26%;
+    right: 30.5%;
     font-size: 1.24vw;
     line-height: 1.6;
 }
+/* A large, level line for the unit code instead of microtype on the ring. */
 #klara-dialogue .kl-seal {
     position: absolute;
-    right: 8.5%;
-    height: 44%;
-    bottom: 5.5%;
-    aspect-ratio: 1;
-    background: url('assets/quest-living/klara/varta-seal.svg') center/contain no-repeat;
-    transform: rotate(-14deg);
-    opacity: .9;
+    right: 6.8%;
+    height: 38%;
+    width: 21.5%;
+    bottom: 8.5%;
+    container-type: size;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    color: #183d78;
+    border: max(1.5px,.38vh) solid;
+    border-radius: 50%;
+    transform: rotate(-6deg);
     mix-blend-mode: multiply;
 }
+#klara-dialogue .kl-seal::before {
+    content: "";
+    position: absolute;
+    inset: 4% 2.75%;
+    border: max(1px,.15vh) solid;
+    border-radius: inherit;
+}
+#klara-dialogue .kl-seal b {
+    font: 800 min(14cqw,24cqh)/1.1 Arial,sans-serif !important;
+    letter-spacing: .08em;
+    padding-left: .08em;
+}
+#klara-dialogue .kl-seal span {
+    font: 800 min(19cqw,33cqh)/1.08 Arial,sans-serif !important;
+    letter-spacing: .018em;
+    border-top: 1px solid;
+    margin-top: 2cqh;
+    padding-top: 1cqh;
+}
+#klara-dialogue .kl-seal b::before,
+#klara-dialogue .kl-seal b::after {
+    content: "★";
+    position: absolute;
+    top: 28%;
+    font-size: .69em;
+}
+#klara-dialogue .kl-seal b::before { left: 12%; }
+#klara-dialogue .kl-seal b::after { right: 12%; }
 #klara-dialogue .kl-stub {
     position: absolute;
     bottom: 6.5%;
@@ -485,7 +535,8 @@ html[data-touch-ui=true] #klara-dialogue .kl-board { font-size: 2.2vw !important
 html[data-touch-ui=true] #klara-dialogue .kl-ruling { font-size: 1.97vw !important; line-height: 1.2 !important; }
 html[data-touch-ui=true] #klara-dialogue .kl-findings { padding-block: .2vh; }
 html[data-touch-ui=true] #klara-dialogue .kl-cert { font-size: 1.92vw; padding-top: .5vh; }
-html[data-touch-ui=true] #klara-dialogue .kl-attest { font-size: 1.85vw; right: 21%; line-height: 1.4; }
+html[data-touch-ui=true] #klara-dialogue .kl-attest { font-size: 1.85vw; right: 29%; line-height: 1.4; }
+html[data-touch-ui=true] #klara-dialogue .kl-seal { width: 19.8%; height: 39%; bottom: 6.3%; right: 8%; }
 html[data-touch-ui=true] #klara-dialogue .kl-stub { font-size: 1.75vw !important; bottom: 4%; }
 html[data-touch-ui=true] #klara-dialogue .kl-after { font-size: 2.46vw !important; bottom: 1vh; }
 @keyframes kl-in { from { opacity: 0; } }

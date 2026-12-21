@@ -509,11 +509,6 @@ html #quest-location-screen .quest-workbench.k2-bed[data-bed-step=pillowcase] .k
 #quest-location-screen .painted-room .round-target[data-round=chair] {
     min-height:44px; min-width:50px;
 }
-#quest-location-screen .round-target[data-round=chair]::after {top:50%;right:50%;transform:translate(50%,-50%)}
-#quest-location-screen .round-target:is([data-round=chair],[data-round=laundry])::after {
-    border-color:#4e2610; border-width:max(1.5px,.17vw);
-    box-shadow:0 0 0 .23vw #fff3d7cf,0 0 .34vw .34vw #51210ad1,0 0 1.3vw .45vw #f9d693ad;
-}
 #quest-location-screen .painted-room:has([data-round=chair]:is(:hover,:focus-visible)) .k2-used-linen {
     filter:drop-shadow(0 .32vw .2vw #2a1005c9) brightness(1.03);
 }

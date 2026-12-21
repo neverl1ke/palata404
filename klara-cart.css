@@ -25,18 +25,22 @@
 #quest-location-screen .round-target::after {
     content:"";
     position:absolute;
-    width:1.1vw;height:1.1vw;
-    top:28%;right:9%;
-    background:#ffe6a4;
-    border-radius:50%;border:.16vw solid #533818;
-    box-shadow:0 0 0 .29vw #fff3d7b0,0 0 1.3vw .45vw #f9d693ad;
+    pointer-events:none;
+    height:clamp(26px,3vw,48px);
+    aspect-ratio:20/44;
+    top:50%;right:50%;
+    transform:translate(50%,-50%);
+    transform-origin:50% 100%;
+    background:url(assets/ui/interaction-mark.svg) center/contain no-repeat;
+    filter:drop-shadow(0 .13vw .1vw #2d180c9c);
 }
+html[data-touch-ui=true] #quest-location-screen .round-target::after {height:min(4vw,48px)}
 #quest-location-screen .round-target:is(:hover,:focus-visible)::after {opacity:0}
-#quest-location-screen .round-target[data-round=tray]::after {top:5%;right:10%}
-#quest-location-screen .round-target[data-round=linen]::after {top:48%;right:48%}
-#quest-location-screen .round-target[data-round=laundry]::after {top:9%;right:42%}
-#quest-location-screen .round-target[data-round=bed]::after {top:39%;right:42%}
-#quest-location-screen .round-target[data-round=case46]::after {top:47%;right:14%}
+#quest-location-screen .round-target[data-round=tray]::after {top:16%;right:12%}
+#quest-location-screen .round-target[data-round=linen]::after {top:26%}
+#quest-location-screen .round-target[data-round=laundry]::after {top:18%;right:45%}
+#quest-location-screen .round-target[data-round=bed]::after {top:43%;right:44%}
+#quest-location-screen .round-target[data-round=case46]::after {right:20%}
 #quest-location-screen .round-docket {
     position:absolute;
     inset:0;
@@ -100,8 +104,11 @@
     filter:brightness(1.09) drop-shadow(.16vw .38vw .17vw #311708bd) drop-shadow(.52vw .5vw .43vw #35190375);
 }
 @media(prefers-reduced-motion:no-preference){
-    #quest-location-screen .round-target::after{animation:round-gleam 2.9s ease-in-out infinite}
-    @keyframes round-gleam {50%{transform:scale(.76);filter:brightness(.9)}}
+    #quest-location-screen .round-target::after{animation:round-nudge 2.4s ease-in-out infinite}
+    @keyframes round-nudge {
+        0%,100% {transform:translate(50%,-50%) rotate(-3deg)}
+        50% {transform:translate(50%,-62%) rotate(3deg)}
+    }
 }
 /* Real objects on the two shelves. No underlying work sheet in this scene. */
 #quest-location-screen .quest-workbench-host .quest-workbench[data-work-kind=inspection] {

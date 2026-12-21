@@ -141,7 +141,17 @@ class KlaraStoryTests(unittest.TestCase):
                 ui.room(self.game, room)
                 expect(self.game.locator('[data-room-info-toggle]')).to_have_attribute('aria-expanded', 'false')
                 target = f'.round-target[data-action="{work}"]'
+                marker = self.game.locator(target).evaluate("""el => {
+                    const style = getComputedStyle(el, '::after');
+                    return [style.backgroundImage, style.pointerEvents, style.animationName];
+                }""")
+                self.assertIn('interaction-mark.svg', marker[0])
+                self.assertEqual(marker[1:], ['none', 'none'])  # reduced motion
                 if work == 'job:tag':
+                    self.page.emulate_media(reduced_motion='no-preference')
+                    self.assertNotEqual(self.game.locator(target).evaluate(
+                        "el => getComputedStyle(el, '::after').animationName"), 'none')
+                    self.page.emulate_media(reduced_motion='reduce')
                     boxes = self.game.locator('.round-distance .round-box')
                     expect(boxes).to_have_count(4)
                     self.assertTrue(self.game.locator(target).evaluate("""anchor=>{
