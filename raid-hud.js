@@ -62,6 +62,11 @@ function weaponThumbnail(source){
  const c=crops[source?.split('?')[0]];
  return c?`<svg viewBox="${c.slice(0,4).join(' ')}" aria-hidden="true"><image href="${esc(source)}" width="${c[4]}" height="${c[5]}"/></svg>`:`<img src="${esc(source)}" alt="" draggable="false">`;
 }
+function weaponLabel(item,compact=false){
+ const id=weaponModelId(item);
+ const name=compact && id==='gear-pm'?'ПМ':WEAPON_MODELS[id]?.name;
+ return name?weaponItemLabel({...item,name}):archiveWeaponLabel(item);
+}
 function renderWeapons(){
  const state=$('weapon-battle-state');
  const snapshot=battleWeaponSnapshot(),signature=JSON.stringify([snapshot?.active,...['ranged','melee'].map(k=>{const s=snapshot?.slots[k];const i=weaponInventoryItem(s?.itemId);return [s?.itemId,i?.rarity,i?.upgradeLevel,i?.absolute];})]);
@@ -70,8 +75,8 @@ function renderWeapons(){
   if(state)arena.append(state); // Preserve the live reload control before rebuilding card markup.
   $('raid-weapon-cards').innerHTML=['ranged','melee'].map(kind=>{
    const s=snapshot?.slots[kind],item=weaponInventoryItem(s?.itemId),descriptor=PAPER_DOLL_ITEMS.find(i=>i.id===s?.descriptorId),rarity=item?.rarity||'common',source=descriptor?wardrobeItemImage(descriptor):null;
-   const label=item?archiveWeaponLabel(item):kind==='ranged'?'Вогнепальна зброя':'Холодна зброя';
-   return `<article class="raid-weapon-slot" data-raid-slot="${kind}"><button type="button" class="wardrobe-item-card raid-weapon-select" data-rarity="${esc(rarity)}" data-raid-weapon="${kind}" aria-pressed="${snapshot?.active===kind}" aria-label="${esc(label)}: вибрати"${!s?' disabled':''}><span class="wardrobe-item-image weapon-icon-frame">${source?weaponThumbnail(source):item?iconHTML(item.icon||'knife'):'—'}</span><strong class="wardrobe-item-name">${esc(label)}</strong>${s?`<span class="archive-rarity-mark"><b>${({common:'I',improved:'II',rare:'III',experimental:'IV'})[rarity]}</b><small>${esc(WEAPON_RARITIES[rarity].label)}</small></span>`:''}<span class="raid-weapon-caption"></span></button><div class="raid-cooldown hidden" aria-hidden="true">${ring}</div></article>`;
+   const label=item?weaponLabel(item):kind==='ranged'?'Вогнепальна зброя':'Холодна зброя';
+   return `<article class="raid-weapon-slot" data-raid-slot="${kind}"><button type="button" class="wardrobe-item-card raid-weapon-select" data-rarity="${esc(rarity)}" data-raid-weapon="${kind}" aria-pressed="${snapshot?.active===kind}" aria-label="${esc(label)}: вибрати"${!s?' disabled':''}><span class="wardrobe-item-image weapon-icon-frame">${source?weaponThumbnail(source):item?iconHTML(item.icon||'knife'):'—'}</span><strong class="wardrobe-item-name">${esc(item?weaponLabel(item,true):label)}</strong>${s?`<span class="archive-rarity-mark"><b>${({common:'I',improved:'II',rare:'III',experimental:'IV'})[rarity]}</b><small>${esc(WEAPON_RARITIES[rarity].label)}</small></span>`:''}<span class="raid-weapon-caption"></span></button><div class="raid-cooldown hidden" aria-hidden="true">${ring}</div></article>`;
   }).join('');
   $('raid-weapon-cards').querySelectorAll('[data-raid-weapon]').forEach(b=>b.onclick=()=>selectBattleWeapon(b.dataset.raidWeapon));
  }
@@ -224,6 +229,6 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('raid-team-state',renderMembers);
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
-window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact});
+window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponThumbnail,fitField});
 sync();renderLog();frame=requestAnimationFrame(animate);document.fonts?.ready.then(fitLabels);
 })();

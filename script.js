@@ -2660,7 +2660,9 @@ function autoScaleBattleArena() {
     const height = window.visualViewport?.height || window.innerHeight;
     const portrait = height > width;
     const scale = portrait ? Math.min(width / 675, height / 1200) : Math.min(width / 1200, height / 675);
-    wrapper.style.transform = `scale(${scale})${portrait ? ' rotate(90deg)' : ''}`;
+    const transform = `scale(${scale})${portrait ? ' rotate(90deg)' : ''}`;
+    wrapper.style.transform = transform;
+    document.documentElement?.style.setProperty('--raid-transform', transform);
 }
 window.addEventListener('resize', autoScaleBattleArena);
 window.visualViewport?.addEventListener('resize', autoScaleBattleArena);

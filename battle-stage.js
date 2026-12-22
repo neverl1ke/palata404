@@ -23,11 +23,12 @@ window.PalataBattleStage = (() => {
             image.before(figure);
         }
         figure.dataset.actor = id;
-        const cast = layer('actor-cast');
-        cast.style.backgroundImage = 'url("' + image.src + '")';
+        figure.style.setProperty('--actor-silhouette','url("' + image.src + '")');
+        const penumbra = layer('actor-penumbra');
+        penumbra.append(layer('actor-cast'));
         const body = layer('actor-motion');
         body.append(image);
-        figure.replaceChildren(cast);
+        figure.replaceChildren(penumbra);
         for (const [x,y,w] of feet[id]) {
             const contact = layer('actor-foot');
             contact.style.cssText = 'left:'+x+'%;top:'+y+'%;width:'+w+'%';
@@ -35,6 +36,76 @@ window.PalataBattleStage = (() => {
         }
         figure.append(body);
         return animate(image, figure, id);
+    }
+
+    // Room light in portrait coordinates. Each pool opens the shadow over
+    // a face or a shoulder (x, y, radius). Each bounce has a side, a height
+    // and a colour matching the corresponding lamp or window.
+    const lights = {
+        nurse: {
+            shadow:'#180f15', pools:[[.49,.105,.24],[.37,.25,.36]],
+            bounce:[[-1,.23,'#ffc58152'],[1,.51,'#839caf2b']]
+        },
+        doctor: {
+            shadow:'#0a101b', pools:[[.50,.10,.28]],
+            bounce:[[0,.07,'#ffcd8654'],[-1,.54,'#789bb224']]
+        },
+        fixator: {
+            shadow:'#160f18', pools:[[.39,.13,.21],[.20,.28,.42]],
+            bounce:[[-1,.25,'#ff9c3c87'],[1,.21,'#7abaff4a']]
+        },
+        metronome: {
+            shadow:'#051e39', pools:[[.40,.09,.18],[.16,.34,.33]],
+            bounce:[[-1,.29,'#84caff74'],[1,.63,'#ffb45935']]
+        },
+        duo: {
+            shadow:'#120f18', pools:[[.21,.13,.20],[.56,.10,.22],[.74,.32,.33]],
+            bounce:[[-1,.36,'#80c4fb60'],[1,.31,'#ffac4970']]
+        }
+    };
+
+    // Bake a low-frequency lighting pass once per entrance, independent of
+    // the viewport. Soft, displaced occlusion keeps reflected light on the
+    // side facing its source, including the gaps between limbs and braces.
+    function lightMap(image,id) {
+        const {shadow,pools,bounce}=lights[id];
+        const map=document.createElement('canvas');
+        const h=192, w=Math.round(h*image.naturalWidth/image.naturalHeight);
+        map.width=w; map.height=h;
+        const ctx=map.getContext('2d');
+        if (!ctx) return null;
+        function pool(c,x,y,r,colour) {
+            const wash=c.createRadialGradient(x*w,y*h,0,x*w,y*h,r*h);
+            wash.addColorStop(0,colour);
+            wash.addColorStop(1,colour.slice(0,7)+'00');
+            c.fillStyle=wash;
+            c.fillRect(0,0,w,h);
+        }
+        const shade=ctx.createLinearGradient(0,0,0,h);
+        shade.addColorStop(0,shadow+'36');
+        shade.addColorStop(.62,shadow+'56');
+        shade.addColorStop(1,shadow+'72');
+        ctx.fillStyle=shade;
+        ctx.fillRect(0,0,w,h);
+        ctx.globalCompositeOperation='destination-out';
+        for (const [x,y,r] of pools) pool(ctx,x,y,r,'#000000c0');
+        ctx.globalCompositeOperation='source-over';
+        const spill=document.createElement('canvas');
+        spill.width=w; spill.height=h;
+        const c=spill.getContext('2d');
+        if (!c) return null;
+        for (const [side,y,colour] of bounce) {
+            c.clearRect(0,0,w,h);
+            c.save();
+            pool(c,.5+side*.29,y,.63,colour);
+            c.globalCompositeOperation='destination-out';
+            c.filter='blur(4px)';
+            c.drawImage(image,-side*5,side?2:6,w,h);
+            c.restore();
+            ctx.drawImage(spill,0,0);
+        }
+        image.parentElement.style.setProperty('--actor-light','url("'+map.toDataURL()+'")');
+        return map;
     }
 
     // Local joint coordinates and timing in the approved poses. The two
@@ -108,11 +179,14 @@ window.PalataBattleStage = (() => {
     const fragment = `
         precision mediump float;
         uniform sampler2D portrait;
+        uniform sampler2D illumination;
         varying vec2 texcoord;
         varying float light;
         void main(){
             vec4 pixel = texture2D(portrait,texcoord);
-            gl_FragColor = vec4(pixel.rgb*light,pixel.a);
+            vec4 room = texture2D(illumination,texcoord);
+            vec3 colour = pixel.rgb*(1.-room.a) + room.rgb*pixel.a;
+            gl_FragColor = vec4(colour*light,pixel.a);
         }`;
 
     // One reusable context, including when alternating floors. The original
@@ -139,20 +213,27 @@ window.PalataBattleStage = (() => {
             gl.enableVertexAttribArray(loc);
             gl.vertexAttribPointer(loc,length,gl.FLOAT,false,32,offset*4);
         }
-        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        for (const [unit,name] of ['portrait','illumination'].entries()) {
+            gl.activeTexture(gl.TEXTURE0+unit);
+            gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+            gl.uniform1i(gl.getUniformLocation(program,name),unit);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        }
         let count;
         return {
-            load(image,id) {
+            load(image,id,map) {
                 const aspect=image.naturalWidth/image.naturalHeight;
                 const mesh=skin(id,aspect);
                 count=mesh.indices.length;
                 gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
                 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+                gl.activeTexture(gl.TEXTURE0);
                 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+                gl.activeTexture(gl.TEXTURE1);
+                gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,map);
             },
             resize(image) {
                 const box=image.getBoundingClientRect();
@@ -202,13 +283,14 @@ window.PalataBattleStage = (() => {
         if (!active) return;
         const {image,id,figure,living,visible}=active;
         if (!figure.isConnected) return detach();
-        if (!visible || !living.size || reduced.matches ||
-            document.hidden || !image.complete || !image.naturalWidth) return pause();
-        if (frame) return;
+        if (!visible || document.hidden || !image.complete || !image.naturalWidth) return pause();
         try {
+            if (active.map===undefined) active.map=lightMap(image,id);
+            if (!active.map || !living.size || reduced.matches) return pause();
+            if (frame) return;
             if (gpu===undefined) gpu=renderer(canvas);
             if (!gpu) return;
-            gpu.load(image,id);
+            gpu.load(image,id,active.map);
             gpu.resize(image);
             image.after(canvas);
             paint(performance.now());

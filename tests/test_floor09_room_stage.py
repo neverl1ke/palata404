@@ -41,6 +41,24 @@ class Floor09RoomStageTests(unittest.TestCase):
             cy = footprint['y'] + footprint['height'] / 2
             self.assertAlmostEqual((cx - bounds['x']) / bounds['width'], x, delta=.025)
             self.assertTrue(.93 <= (cy - bounds['y']) / bounds['height'] <= 1)
+        # The same painted rail, notebook, player card and controls must frame
+        # each fight without covering a face, a contact point or a target.
+        arena = self.game.locator('.floor09-raid')
+        expect(arena.locator('.raid-hud-art')).to_be_visible()
+        expect(arena.locator('.raid-room b')).to_have_text(room)
+        rail = arena.locator('.raid-boss').bounding_box()
+        actions = arena.locator('.raid-loadout').bounding_box()
+        journal = arena.locator('.raid-journal').bounding_box()
+        card = arena.locator('.raid-player').bounding_box()
+        self.assertGreaterEqual(bounds['y'], rail['y'] + rail['height'])
+        self.assertLess(bounds['y'] + bounds['height'], actions['y'])
+        self.assertLess(bounds['x'] + bounds['width'], journal['x'])
+        self.assertGreater(bounds['x'], card['x'] + card['width'])
+        toggle = arena.locator('.raid-log-toggle')
+        self.activate(toggle)
+        expect(arena.locator('#floor09-hit-log')).to_be_visible()
+        self.activate(toggle)
+        expect(arena.locator('.raid-observation')).to_be_visible()
         return bounds
 
     def test_rooms_and_recorder_use_the_actual_save(self):

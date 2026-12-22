@@ -2,37 +2,45 @@
    approved cutout. Keep the contact plane independent of hit animations. */
 .battle-figure {
     position: absolute;
-    left: 50%; bottom: 9%; width: min(96cqw, 60.75cqh);
+    left: var(--solo-center, 50%); bottom: var(--figure-bottom, 9%);
+    width: var(--solo-width, min(96cqw, 60.75cqh));
     aspect-ratio: 1054/1492;
     transform: translateX(-50%);
     pointer-events: none;
     --cast: matrix(1,0,-.42,-.095,0,0);
     --ground: 98.3%;
-    --tone: sepia(.12) saturate(.9) brightness(.93);
+    --tone: saturate(.88) brightness(.91);
+    --floor-tint: #190a03a8;
 }
-.battle-figure[data-actor=fixator] { left: calc(50% + min(2cqw,1.26cqh)); }
+.battle-figure[data-actor=fixator] {
+    left: var(--solo-center, calc(50% + min(2cqw,1.26cqh)));
+}
 .battle-figure[data-actor=metronome] {
     --cast: matrix(1,0,-.51,-.11,0,0);
     --ground: 99.1%;
-    --tone: saturate(.68) brightness(.92);
+    --tone: saturate(.76) brightness(.88);
+    --floor-tint: #020911ac;
 }
 .battle-figure[data-actor=duo] {
     left: var(--pair-center); width: var(--pair-width);
     --cast: matrix(1,0,.46,-.14,0,0);
     --ground: 95.3%;
+    --tone: saturate(.87) brightness(.87);
 }
-.raid-arena .battle-figure {
-    left: var(--focus-x); bottom: 21%; height: 63%; width: auto; aspect-ratio: 2/3;
+#battle-arena-screen .battle-figure {
+    left: var(--focus-x); bottom: var(--figure-bottom, 21%); height: var(--figure-height, 63%);
+    width: auto; aspect-ratio: 2/3;
     --ground: 99.5%;
     --cast: matrix(1,0,-.48,.125,0,0);
-    --tone: saturate(.92) brightness(.96);
+    --tone: saturate(.85) brightness(.95);
 }
-.raid-arena .battle-figure[data-actor=doctor] {
+#battle-arena-screen .battle-figure[data-actor=doctor] {
     aspect-ratio: 3/2;
     --ground: 99.1%;
     --cast: matrix(1,0,.18,.115,0,0);
+    --floor-tint: #06070da8;
 }
-.battle-figure .actor-motion, .battle-figure .actor-cast,
+.battle-figure .actor-motion, .battle-figure .actor-penumbra, .battle-figure .actor-cast,
 .battle-figure .actor-motion > img, .battle-figure #nurse-boss-sprite,
 .battle-figure canvas {
     display: block; position: absolute; inset: 0; width: 100%; height: 100%;
@@ -40,28 +48,50 @@
 }
 .battle-figure .actor-motion {
     transform-origin: 50% var(--ground);
-    filter: var(--tone) drop-shadow(1px 1.5px 1px #10070480);
+    filter: var(--tone);
 }
 .battle-figure #nurse-boss-sprite.boss-attacking { animation:none!important; }
 .battle-figure .actor-motion > img { opacity:1; transition:none!important; }
 .battle-figure[data-moving] .actor-motion > img { opacity:0; }
+.battle-figure .actor-penumbra {
+    /* Soften the edges in floor space after projecting the silhouette. */
+    filter: blur(1.6px);
+}
+@supports (mask-image: linear-gradient(black,transparent)) {
+    /* The still image and the moving mesh share the same scene lights. */
+    .battle-figure:not([data-moving]) .actor-motion::after {
+        content: ""; position: absolute; inset: 0;
+        background: var(--actor-light, none) center/100% 100% no-repeat;
+        mask: var(--actor-silhouette) center/100% 100% no-repeat;
+    }
+    /* Only the dance hall has polished boards. The reflection fades below
+       the supporting shoe, before it could catch the raised foot. */
+    .battle-figure[data-actor=metronome] .actor-penumbra::before {
+        content:""; position:absolute; inset:0;
+        background:var(--actor-silhouette) center/100% 100% no-repeat;
+        transform-origin:50% var(--ground); transform:scaleY(-.65);
+        mask-image:linear-gradient(to top,#000,transparent 19%);
+        opacity:.23;
+    }
+}
 .battle-figure .actor-cast {
     transform-origin: 50% var(--ground);
     transform: var(--cast);
-    background: center/100% 100% no-repeat;
-    filter: brightness(0) blur(4px);
-    mask-image: linear-gradient(to top,#000 2%,#0009 70%,#0003);
-    opacity: .61;
+    background: var(--actor-silhouette) center/100% 100% no-repeat;
+    filter: brightness(0) blur(5px);
+    mask-image: linear-gradient(to top,#000 3%,#0009 50%,#0002);
+    opacity: .69;
 }
 .battle-figure::before {
-    content: ""; position: absolute; left: 6%; top: var(--ground); width: 78%; height: 9%;
-    transform: translateY(-50%); background: radial-gradient(ellipse closest-side,#0b0504ba,transparent);
+    content: ""; position: absolute; left: 6%; top: var(--ground); width: 78%; height: 12%;
+    transform: translateY(-50%); background: radial-gradient(ellipse closest-side,var(--floor-tint),transparent);
 }
 .battle-figure[data-actor=doctor]::before {left:26%;width:48%}
 .battle-figure[data-actor=duo]::before {left:0;width:67%}
+.battle-figure[data-actor=metronome]::before {left:19%;width:55%}
 .actor-foot {
-    position: absolute; height: 3.6%; transform:translate(-50%,-50%);
-    background: radial-gradient(ellipse closest-side, #090403 4%, #0c0503de 34%,#10070470 60%,transparent);
+    position: absolute; height: 3.4%; transform:translate(-50%,-50%);
+    background: radial-gradient(ellipse closest-side, #040302 8%, #060402ee 34%,#08050370 64%,transparent);
 }
 /* Soft light on the floor, below the silhouettes and target labels. */
 .floor09-battle-art::after {

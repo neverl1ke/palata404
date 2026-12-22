@@ -383,7 +383,7 @@ function renderFloor09(){
  }
  const battle=state.floor09Battle,report=state.floor09Report;
  if(battle){
-  floor09View.renderBattle(floor09Screen,{...floor09Combat.view(battle,Date.now()),message:floor09Message},{battleAction:floor09BattleAction});
+  floor09View.renderBattle(floor09Screen,{...floor09Combat.view(battle,Date.now()),startedAt:battle.startedAt,message:floor09Message},{battleAction:floor09BattleAction});
   if(floor09Timer===null)floor09Timer=setTimeout(tickFloor09Battle,100);
   return;
  }
