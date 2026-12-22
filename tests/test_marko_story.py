@@ -38,11 +38,14 @@ class MarkoStoryTests(unittest.TestCase):
     def words(self):
         return self.game.evaluate('PalataQuestPrototype.snapshot().markoWords || []')
 
+    def recorded_choice(self):
+        return self.game.evaluate('PalataQuestPrototype.snapshot().markoTestimony')
+
     def restart(self):
-        before = (self.stage(), self.words())
+        before = (self.stage(), self.words(), self.recorded_choice())
         self.page.reload(wait_until='domcontentloaded')
         self.ready()
-        self.assertEqual((self.stage(), self.words()), before)
+        self.assertEqual((self.stage(), self.words(), self.recorded_choice()), before)
 
     def visit(self, room):
         ui.room(self.game, room)
@@ -188,41 +191,73 @@ class MarkoStoryTests(unittest.TestCase):
         board().locator('[data-crossword="done"]').tap()
         self.assertEqual(self.words(), [1, 2, 3, 4] if stopped else [])
 
+    def listen_to_recording(self, dialog):
+        recorder = dialog.locator('.mk-recorder')
+        expect(recorder).to_have_attribute('data-fragment', '0')
+        # The right clipping alone is not enough. Find all three sounds first.
+        recorder.locator('[data-recorder="paper"]').tap()
+        recorder.locator('[data-recorder="quarters"]').tap()
+        self.assertEqual(self.stage(), 'errand')
+        recorder.locator('[data-recorder="return"]').tap()
+        for fragment in ('1', '2', '3'):
+            recorder.locator('[data-recorder="next"]').tap()
+            expect(recorder).to_have_attribute('data-fragment', fragment)
+        recorder.locator('[data-recorder="paper"]').tap()
+        recorder.locator('[data-recorder="hour"]').tap()
+        self.assertEqual(self.stage(), 'errand')
+        self.assertEqual(self.words(), [1, 2, 3, 4])
+        recorder.locator('[data-recorder="quarters"]').tap()
+        expect(dialog.locator('[data-marko-next="leave"]')).to_be_visible()
+        self.assertEqual(self.stage(), 'dispatch')
+
+    def trace_number(self, dialog):
+        dialog.locator('[data-marko-next="trace"]').tap()
+        expect(dialog.locator('[data-trace]')).to_have_count(6)
+        for area in (5, 0, 4, 1, 3, 3):
+            dialog.locator(f'[data-trace="{area}"]').tap()
+        expect(dialog.locator('[data-trace][aria-pressed="true"]')).to_have_count(5)
+        expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
+        self.assertEqual(self.stage(), 'rounds')
+        dialog.locator('[data-trace="2"]').tap()
+        expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+
+    def dial_and_knock(self, dialog):
+        for digit in '222':
+            dialog.locator(f'[data-dial="{digit}"]').tap()
+        expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
+        self.assertEqual(self.stage(), 'lights')
+        dialog.locator('[data-dial="clear"]').tap()
+        for digit in '831':
+            dialog.locator(f'[data-dial="{digit}"]').tap()
+        dialog.locator('[data-tap="pause"]').tap()
+        expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
+        for beat in ('knock', 'knock', 'pause', 'knock'):
+            dialog.locator(f'[data-tap="{beat}"]').tap()
+        expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+
     def speak(self, room, next_stage, *, issue=None, knocks=0):
         dialog = self.open_dialogue(room)
         expect(dialog).to_be_visible()
         if room == 'nurse' and self.stage() == 'asking':
             dialog.locator('[data-klara-next="bed"]').tap()
             expect(dialog).to_contain_text('так ніхто і не приїхав')
+        if room == 'ward406' and self.stage() == 'missing':
+            dialog.locator('[data-marko-next="silence"]').tap()
+            expect(dialog.locator('.kl-line')).to_contain_text('закреслив рядок')
         if room == 'collector':
-            slips = dialog.locator('.mk-slip')
-            expect(slips).to_have_count(3)
-            slips.filter(has_text='Вечірня').tap()
-            expect(dialog.locator('.kl-line')).to_contain_text('Потрібна ранкова')
-            slips.filter(has_text='Візок №1').tap()
-            expect(dialog.locator('.kl-line')).to_contain_text('Лікар просив другий')
-            self.assertEqual(self.stage(), 'errand')
-            self.assertEqual(self.words(), [1, 2, 3, 4])
-            slips.filter(has_text='Візок №2').filter(has_text='Ранкова').tap()
+            self.listen_to_recording(dialog)
         if room == 'ward407':
-            strips = dialog.locator('[data-marko-strip]')
-            expect(strips).to_have_count(3)
-            dialog.locator('[data-marko-strip="ack"]').tap()
-            expect(dialog.locator('[data-marko-next="end"]')).to_have_count(0)
-            self.assertEqual(self.stage(), 'rounds')
-            for item in ('call', 'ack', 'reset'):
-                dialog.locator(f'[data-marko-strip="{item}"]').tap()
-            expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+            self.trace_number(dialog)
         if self.stage() == 'lights':
-            dialog.locator('[data-marko-time="06:52"]').tap()
-            expect(dialog.locator('[data-marko-next="end"]')).to_have_count(0)
-            self.assertEqual(self.stage(), 'lights')
-            dialog.locator('[data-marko-time="06:45"]').tap()
-            expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+            self.dial_and_knock(dialog)
         if room == 'doctor' and self.stage() == 'answer':
+            expect(dialog.locator('[data-testimony]')).to_have_count(3)
+            dialog.locator('[data-testimony="name"]').tap()
+            self.assertEqual(self.stage(), 'answer')
             dialog.locator('[data-marko-next="term"]').tap()
             expect(dialog.locator('.kl-line')).to_contain_text('Екмнезія')
             self.assertEqual(self.stage(), 'medical')
+            self.assertEqual(self.recorded_choice(), 'name')
             # The doctor spoke. Closing before we even unfold the paper must be final.
             self.restart()
             self.visit('ward406')
@@ -278,10 +313,8 @@ class MarkoStoryTests(unittest.TestCase):
         self.speak('nurse', 'paper')
 
         # First we leave the paper quietly. Only a later invitation opens it.
-        self.visit('B')
-        self.game.locator('[data-marko-target="paper"]').tap()
+        self.speak('B', 'delivery')
         expect(self.game.locator('[data-marko-target]')).to_have_count(0)
-        self.assertEqual(self.stage(), 'delivery')
         self.speak('ward406', 'pause')
         self.speak('nurse', 'carrying')
         self.speak('ward406', 'bench', issue=1)
@@ -315,9 +348,7 @@ class MarkoStoryTests(unittest.TestCase):
         self.speak('ward406', 'walk', issue=2)
         self.speak('B', 'trust')
         self.speak('ward406', 'tomorrow')
-        self.visit('B')
-        self.game.locator('[data-marko-target="tomorrow"]').tap()
-        self.assertEqual(self.stage(), 'lastPaper')
+        self.speak('B', 'lastPaper')
         self.speak('ward406', 'askWord', issue=3)
         self.revisit('taps', 'cold')
         self.speak('nurse', 'bargain')
@@ -325,6 +356,7 @@ class MarkoStoryTests(unittest.TestCase):
         self.assertEqual(self.words(), [1, 2, 3, 4])
         self.restart()
         self.speak('collector', 'dispatch')
+        self.restart()
         self.speak('doctor', 'rounds')
         self.revisit('trees')
         self.speak('ward407', 'lights')
@@ -332,7 +364,9 @@ class MarkoStoryTests(unittest.TestCase):
         self.speak('B', 'answer')
         self.revisit()
         self.speak('doctor', 'missing', issue=3)
+        self.assertEqual(self.recorded_choice(), 'name')
         self.speak('ward406', 'overnight')
+        self.assertIsNone(self.recorded_choice())
         self.restart()
         self.inspect_newspaper('overnight')
         self.speak('ward404', 'asking')

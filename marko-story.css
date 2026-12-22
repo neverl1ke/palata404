@@ -44,7 +44,10 @@
         font:700 1.74vw/1.1 'Courier New',monospace; letter-spacing:.04em;
     }
     & .scene-live-mark { top:17%; z-index:2; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
-    & .mk-paper { top:66.7%; left:25.7%; width:10.8%; transform:rotate(1deg) skew(-24deg) scaleY(.29); }
+    & .mk-edition {
+        position:absolute; z-index:3; pointer-events:none;
+        left:24.16268%; top:66.52497%; width:16.02871%; height:12.32731%;
+    }
     & .mk-target[data-marko-target=signal] { top:44%; left:22%; width:20%; height:49%; }
     & .mk-target:is([data-marko-target=bench],[data-marko-target=walk]) { top:23%; left:40%; width:16%; }
     & .mk-target:is([data-marko-target=paper],[data-marko-target=tomorrow],[data-marko-target=seat]) {
@@ -60,11 +63,12 @@
 #quest-location-screen [data-marko] {
     & .mk-target[data-marko-target=proof] { left:28%; top:57%; width:20%; height:24%; }
     & .mk-target[data-marko-target=overnight] { left:19%; top:45%; width:47%; height:40%; }
-    & .mk-target[data-marko-target=rounds] { left:84%; top:30%; width:13%; height:22%; }
-    & .mk-target[data-marko-target=lights] { left:72%; top:56%; width:19%; height:23%; }
+    & .mk-target[data-marko-target=rounds] { left:73%; top:28%; width:19%; height:65%; }
+    & .mk-target[data-marko-target=lights] { left:73%; top:54%; width:17%; height:20%; }
     & .mk-target:is([data-marko-target=lights],[data-marko-target=rounds],[data-marko-target=proof],[data-marko-target=overnight])::after {
         right:47%; top:12%;
     }
+    & .mk-target[data-marko-target=rounds]::after { top:-1%; }
     & .mk-target[data-marko-target=rounds] .round-label { left:auto; right:0; }
 }
 
@@ -161,7 +165,7 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-occupied,.quest-n
 }
 #quest-location-screen [data-marko=doctor] .mk-target { left:43%; width:18%; height:72%; }
 #quest-location-screen [data-marko=collector] .mk-target {
-    left:61%; top:64%; width:17%; height:17%;
+    left:60%; top:54%; width:20%; height:26%;
     &::after { right:50%; }
 }
 #marko-dialogue .mk-physician { height:155%; top:0; }
@@ -169,28 +173,6 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-occupied,.quest-n
     background:linear-gradient(-90deg,#190d04f5,#170f0add 33%,transparent 68%);
 }
 #marko-dialogue.kl-stage:is([data-visit=missed],[data-visit=bench],[data-visit=overnight]) .kl-talk { left:auto; right:6%; }
-#marko-dialogue.kl-stage[data-beat=errand] .kl-talk { width:36%; }
-#marko-dialogue .mk-slips {
-    position:absolute; left:46%; width:48%; top:10%; bottom:9%;
-    display:grid; align-content:center; gap:2vh;
-}
-#marko-dialogue .mk-slip {
-    width:100%; position:relative; min-height:20vh; display:grid; grid-template-columns:1fr auto;
-    align-items:center; justify-items:start; gap:.12em; padding:.45em 1em;
-    color:#38281a; font:700 2.25vw/1.15 Georgia,serif;
-    border:1px solid #8e6f46; border-left:.65em double #aa7956; border-radius:2px;
-    box-shadow:0 .25em .4em #130b07a8,inset 0 0 1em #bc864471;
-    background:linear-gradient(100deg,#efd6a855,#fff2cb55 65%,#e6c59766),
-        #efdfb9 url(assets/ui/documents/weapon-paper-fine-landscape.webp) center / cover;
-    cursor:pointer; transform:rotate(-1deg);
-    & small { font:700 1.55vw/1.1 monospace; letter-spacing:.05em; }
-    & strong { grid-row:2; font-size:1.15em; }
-    & span { grid-row:1/3; grid-column:2; color:#843926; border:.14em double; padding:.28em; transform:rotate(-4deg); }
-    & i { grid-row:3; font:italic 1.68vw/1.15 Georgia,serif; }
-    &:nth-child(2) { transform:rotate(1deg); & span { color:#32444b; transform:rotate(3deg); } }
-    &:is(:hover,:focus-visible) { outline:.18em solid #ffd573; }
-}
-
 body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-paper { visibility:hidden; }
 #marko-dialogue.kl-stage[data-visit=dazed] .kl-scene {
     background:linear-gradient(90deg,#140e0bee,#231408c2 32%,transparent 62%),
@@ -209,46 +191,18 @@ body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-
     }
 }
 
-/* Recorder strips sit on the lit side, alongside the current observation. */
-#marko-dialogue.kl-stage:is([data-beat=rounds],[data-beat=lights]) .kl-talk { width:37%; }
-#marko-dialogue :is(.mk-strips,.mk-clockbook) {
-    position:absolute; left:47%; width:46%; top:50%; transform:translateY(-50%);
-    display:grid; gap:2.5vh; color:#32281b; font:2vw/1.15 Georgia,serif;
-}
-#marko-dialogue :is(.mk-strip,.mk-clockbook) {
-    text-align:left; padding:1.4vw 2vw;
-    background:linear-gradient(100deg,#fff6dc99,#e2c99788),
-        #efdfb9 url(assets/ui/documents/weapon-paper-fine-landscape.webp) center / cover;
-    border:1px solid #a17b48; box-shadow:0 .35vw .55vw #211204ab;
-}
-#marko-dialogue .mk-strip {
-    font:inherit; color:inherit; display:grid; gap:.18em .85em; align-items:center;
-    grid-template-columns:1.9em auto; cursor:pointer; transform:rotate(-1deg);
-    border-inline:.27em dotted #71492a;
-    &:nth-child(2) { transform:rotate(1.5deg); }
-    & span {
-        grid-row:1/3; font:bold 1.25em/1.4 monospace; text-align:center;
-        color:#843926; border:1px dashed; border-radius:50%; transform:rotate(-9deg);
-    }
-    & small { font:.9em/1.1 monospace; }
-    &:disabled { transform:none; color:#354d40; border-color:#425744; cursor:default; }
-}
-#marko-dialogue .mk-clockbook {
-    padding:2.1vw; gap:3.2vh;
-    & h3, & p { font:700 1.08em/1.2 Georgia,serif; text-align:center; margin:0; }
-    & .mk-stamps, & .mk-times { display:grid; grid-template-columns:1fr 1fr; gap:.65em; }
-    & .mk-stamps div { text-align:center; color:#394849; border:.2em double; padding:.3em; transform:rotate(-2deg); }
-    & .mk-stamps div+div { transform:rotate(2deg); color:#803d2c; }
-    & strong { display:block; font:bold 1.75em/1.25 monospace; }
-    & button {
-        color:#ffedc9; background:#3c3c33; border:1px solid #67503b; border-radius:.12em;
-        padding:.42em .15em; font:bold 1.25em/1.25 monospace; cursor:pointer;
-    }
-}
-#marko-dialogue :is(.mk-strip,.mk-times button):enabled:is(:hover,:focus-visible) {
-    outline:.15em solid #f9c77a; outline-offset:.06em; box-shadow:0 0 0 .28em #422b1c;
-}
-
 @media (prefers-reduced-motion:reduce) {
     #marko-dialogue .kl-talk { animation:none; }
+}
+
+#marko-dialogue.kl-stage:is([data-beat=paper],[data-beat=tomorrow]) {
+    & .kl-scene {
+        background:linear-gradient(90deg,#130c06f5,#241406cf 27%,transparent 47%),
+            url(assets/quest-living/marko/newsstand.webp) center / cover;
+    }
+    & .kl-talk { width:31%; }
+}
+#marko-dialogue.kl-stage:is([data-beat=rounds],[data-beat=nightShift],[data-beat=listener]) .kl-scene {
+    background:linear-gradient(90deg,#130c06c9,#24140675 36%,transparent 60%),
+        url(assets/quest-living/marko/notebook.webp) center / cover;
 }

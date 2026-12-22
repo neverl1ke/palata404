@@ -1,0 +1,99 @@
+/* All coordinates are relative to the painted two-page spread and phone chassis. */
+#marko-dialogue :is(.nl-leaf,.nl-phone) {
+    position:absolute; inset:0; color:#ffefcf; font:2.08vw/1.27 Georgia,serif;
+    & button { cursor:pointer; margin:0; padding:0; border:none; touch-action:manipulation; }
+    & h2 { font:700 2.97vw/1.1 Georgia,serif!important; margin:0 0 1vw; color:#f9cd98; }
+    & p { font:inherit!important; color:inherit; margin:0 0 1.1vw; }
+    & .nl-act {
+        color:#ffdeb1; font:700 1.95vw/1.18 Georgia,serif!important; background:#20170f80;
+        text-align:left; border-left:2px solid #c6935a; padding:.66em .9em; min-height:6.9vh;
+        text-shadow:0 1px .3em #1b1006; box-shadow:none;
+    }
+    & .nl-act:is(:hover,:focus-visible) { color:#fff; background:#794921ba; }
+    & [hidden] { display:none!important; }
+}
+#marko-dialogue .nl-leaf {
+    background:linear-gradient(90deg,#1009028a,#1a0904ad 27%,transparent 46%),
+        url(assets/quest-living/marko/leaf.webp) center / 100% 100%;
+}
+.nl-notes { position:absolute; top:11%; left:10.3%; width:31%; text-shadow:0 .14em .28em #170803; }
+.nl-count { color:#ddb887; font:italic 2vw Georgia,serif; }
+.nl-imprint {
+    position:absolute; left:48%; top:13%; width:35%; height:74%; transform:rotate(-1.5deg);
+}
+.nl-graphite, .nl-patches { position:absolute; inset:0; }
+.nl-graphite {
+    mask-image:linear-gradient(transparent,transparent); color:#2e2621;
+    background:repeating-linear-gradient(-21deg,#38282221,#32261f0a .18vw,transparent .24vw);
+    box-shadow:0 0 2vw #50220921 inset;
+    border-radius:12% 19% 15% 10%;
+    mix-blend-mode:multiply;
+}
+.nl-sketch { display:block; height:100%; width:100%; font:bold 36px "Palata Hand",Georgia,serif; }
+.nl-patches {
+    display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr;
+    user-select:none; touch-action:none;
+}
+#marko-dialogue .nl-patches button {
+    position:relative; background:none; box-shadow:none; color:#795837; touch-action:none;
+    &:not(.rubbed)::before {
+        position:absolute; content:""; inset:31% 13%;
+        background:repeating-linear-gradient(167deg,#765a3766 0 1px,transparent 2px .55vw);
+        mask-image:radial-gradient(ellipse closest-side,#000,transparent);
+    }
+    &:not(.rubbed):is(:hover,:focus-visible) { background:radial-gradient(ellipse closest-side,#67381233,transparent); }
+    &:focus-visible { outline-color:#6f3d19; }
+}
+#marko-dialogue .nl-phone {
+    background:linear-gradient(90deg,#100802e6,#160b04c9 35%,transparent 49%),
+        url(assets/quest-living/marko/rotary.webp) center / 100% 100%;
+}
+.nl-copy { position:absolute; left:5.7%; top:50%; transform:translateY(-50%); width:34%; text-shadow:0 2px .35em #0b0703; }
+.nl-actions { display:flex; gap:.7vw; align-items:stretch; }
+.nl-dial {
+    position:absolute; left:65.3%; top:49.5%; width:34.5%; aspect-ratio:1;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(circle,#241e17 0 26%,transparent 27% 43%,#31291e 44% 47%,#b0824e 48% 49%,#30261e 50%),
+      conic-gradient(#8c6543,#48301b,#b88453,#48301b,#d69b5c,#8c6543);
+    box-shadow:.1vw .35vw .6vw .25vw #0b0706d1, inset 0 .13vw .18vw #ffe1ac;
+}
+.nl-wheel {
+    position:absolute; inset:2.5%; border-radius:50%; border:.2vw solid #221611;
+    background:repeating-conic-gradient(#302419 0deg .9deg,transparent 1deg 6deg),
+        linear-gradient(135deg,#eed4aa,#613c26 52%,#e2b485);
+    mask-image:radial-gradient(circle,transparent 32%,black 33% 36%,transparent 37% 65%,black 66%);
+}
+#marko-dialogue .nl-dial button {
+    position:absolute; top:50%; left:50%; width:19%; aspect-ratio:1; border-radius:50%;
+    transform:translate(-50%,-50%) rotate(var(--angle)) translateX(191%) rotate(calc(-1 * var(--angle)));
+    font:700 3.44vw/1 Georgia,serif!important; color:#2d2014;
+    background:radial-gradient(circle at 50% 49%,#f6e4bf 5%,#deb985 58%,#816143 62%,#171009 65%);
+    box-shadow:inset .2vw .36vw .37vw #100803ad,0 .13vw .06vw #ffe0a391;
+    text-shadow:0 .065em .05em #ffebb5;
+    &:hover:not(:disabled), &:focus-visible { color:#883b14; outline:.2vw solid #ffd191; }
+    &:disabled { cursor:default; opacity:.66; }
+}
+.nl-dial output {
+    position:absolute; display:grid; place-items:center; inset:31%; border-radius:50%;
+    background:radial-gradient(circle at 50% 55%,#f1d69e,#ba9966 64%,#382315 69%,#16100c);
+    border:.59vw solid #281b10; color:#372515; font:700 3.7vw/1 'Palata Typewriter',monospace;
+    box-shadow:0 .28vw .5vw #140c07a6; letter-spacing:.03em;
+}
+.nl-dial.connected output { font:700 2.88vw/1 monospace; }
+.nl-stop {
+    position:absolute; width:20%; height:9%; top:57%; right:-2%; border-radius:20% 0 0 30%;
+    transform:rotate(14deg);
+    background:linear-gradient(#6b4c30,#e3c594 20%,#a47d55 52%,#4a331f);
+    box-shadow:0 .3vw .4vw #100602cf; pointer-events:none;
+}
+.nl-guide {
+    position:absolute; inset:7% 17% 5% auto; width:35%; padding:2% 2.8%;
+    display:flex; flex-direction:column; align-items:center;
+    background:#eed4a6 url(assets/ui/documents/weapon-paper-fine-landscape.webp) center/cover;
+    color:#352518; transform:rotate(-1.4deg); box-shadow:.3em .6em 1em #0d0705d9;
+    & .nl-sketch { min-height:0; flex:1; }
+    & strong { font:700 2.3vw/1.1 Georgia,serif; }
+}
+#marko-dialogue .nl-guide button {
+    background:#653421; color:#fff1d1; padding:.45em 1em; font:700 2vw/1.25 Georgia,serif!important;
+}

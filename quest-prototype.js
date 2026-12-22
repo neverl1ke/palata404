@@ -992,13 +992,14 @@ function selectRoomDoor(id){openRoom(id);}
 function isKlaraRoom(room=state.room){
  return room==='nurse'&&state.mode==='patient'&&!!window.PalataKlara;
 }
-function meetMarko(step,ids){
+function meetMarko(step,ids,evidence){
  if(protectedSave||!modelReady||rewardRecoveryError||!profileWritesAllowed())return false;
- const before=state.marko,words=state.markoWords;
- if(!E.apply(state,ids?{type:'markoWord',step,ids}:{type:'marko',step}).ok)return false;
+ const before=state.marko,words=state.markoWords,testimony=state.markoTestimony;
+ if(!E.apply(state,ids?{type:'markoWord',step,ids}:{type:'marko',step,evidence}).ok)return false;
  if(save())return true;
  if(before)state.marko=before;else delete state.marko;
  if(words)state.markoWords=words;else delete state.markoWords;
+ if(testimony)state.markoTestimony=testimony;else delete state.markoTestimony;
  return false;
 }
 function markoHere(room){
@@ -1323,7 +1324,7 @@ const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
 if(!interaction&&markoHere(state.room)){
- window.PalataMarko.room(scene,state.room,E.markoStage(state),safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap(),state.markoWords);
+ window.PalataMarko.room(scene,state.room,E.markoStage(state),safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap(),state.markoWords,state.markoTestimony);
 }
 // Required answers must not remain hidden after an interaction advances.
 if(interaction && info.querySelector('[data-choice],.scene-document-actions'))roomInfoCollapsed=false;

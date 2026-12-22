@@ -38,6 +38,16 @@ const markoRoute={
 // The third paper travels with the player. Only the doctor's answer unlocks its last entry.
 const carriesPaper=new Set(['puzzled','askWord','bargain','errand','dispatch','rounds','lights','answer','medical']);
 const markoWordCount=step=>step==='medical'?5:4;
+const testimonies=new Set(['name','silent','sound']);
+function correctEvidence(step,evidence){
+ switch(step){
+  case 'errand': return evidence?.clue==='quarters';
+  case 'rounds': return evidence?.rubbing===63;
+  case 'lights': return evidence?.line==='831'&&evidence?.beat==='..|.';
+  case 'answer': return testimonies.has(evidence?.testimony);
+  default: return true;
+ }
+}
 function validMarkoWords(ids,step){
  const limit=markoWordCount(step);
  if(!Array.isArray(ids)||ids.length>limit)return false;
@@ -248,6 +258,8 @@ if(s.klara)s.klaraReturns=raw.klaraReturns===undefined?klaraStory(s).completed:i
 s.klaraTea=raw.klaraTea===true&&klaraStory(s).finished;
 if(typeof raw.marko==='string'&&Object.hasOwn(markoRoute,raw.marko)&&klaraStory(s).finished){
  s.marko=raw.marko;
+ if((s.marko==='medical'||s.marko==='missing')&&testimonies.has(raw.markoTestimony))
+  s.markoTestimony=raw.markoTestimony;
  // An unfinished newspaper survives leaving the ward and changing mode.
  if(carriesPaper.has(s.marko)){
   s.markoWords=validMarkoWords(raw.markoWords,s.marko)&&raw.markoWords.length>=4?raw.markoWords.slice():[1,2,3,4];
@@ -374,6 +386,9 @@ if(event.type==='marko'||event.type==='markoWord'){
  }else{
   if(stage.issue&&(!validMarkoWords(solved,stage.step)||solved.length!==markoWordCount(stage.step)))
    return fail('Спершу допишіть кросворд.');
+  if(!correctEvidence(stage.step,event.evidence))return fail('З’ясуйте, що сталося з викликом.');
+  if(stage.step==='answer')s.markoTestimony=event.evidence.testimony;
+  if(stage.step==='missing')delete s.markoTestimony;
   if(!carriesPaper.has(stage.next))delete s.markoWords;
   s.marko=stage.next;
  }
