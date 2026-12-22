@@ -161,9 +161,13 @@
         location.append(image,caption);
         return location;
     }
-    function roomBackdrop(id, mode) {
+    function roomBackdrop(id, mode, battle = false) {
         const image=node('img','floor09-room-backdrop');
-        image.src='assets/floor09/rooms/'+id+'-'+mode+'.webp';
+        const file=id+'-'+mode+'.webp';
+        if (battle) image.addEventListener('error', () => {
+            image.src='assets/floor09/rooms/'+file;
+        }, {once:true});
+        image.src='assets/floor09/'+(battle?'arenas/':'rooms/')+file;
         image.alt='';
         image.draggable=false;
         return image;
@@ -524,7 +528,7 @@
             impact.setAttribute('aria-hidden', 'true');
             const label = incoming ? 'Вам ' : event.critical ? 'Крит. ' : '';
             impact.append(node('span', '', miss ? 'Промах' : label + '−' + event.damage + ' HP'));
-            state.image.parentElement.append(impact);
+            state.art.append(impact);
             // Also remove the static number if the user prefers reduced motion.
             setTimeout(() => impact.remove(), 950);
         }
@@ -541,9 +545,10 @@
             state={root,id:view.id,view,handlers,selected:null,enemyNodes:new Map(),artPath:null};battles.set(host,state);
             const header=node('header','floor09-header'),identity=node('div','floor09-identity');identity.append(node('p','floor09-kicker','Палата 404 · 9-й поверх · Трип'));state.title=node('h1');identity.append(state.title);header.append(identity);state.player=meter('Здоров’я гравця');header.append(state.player.box);root.append(header);
             const body=node('div','floor09-battle-body'),art=node('figure','floor09-battle-art');state.image=document.createElement('img');state.image.draggable=false;state.image.decoding='async';state.artMissing=reason('Погоджений образ зустрічі недоступний.','floor09-package-note');state.artMissing.hidden=true;state.image.addEventListener('error',()=>{state.image.hidden=true;state.artMissing.hidden=false;});art.append(state.image,state.artMissing);
+            state.art=art;
             const arena=encounterRoomIds[encounter]||encounter;
             if(Object.hasOwn(encounterRooms,arena)){
-                art.dataset.arena=arena;art.prepend(roomBackdrop(arena,'trip'));
+                art.dataset.arena=arena;art.prepend(roomBackdrop(arena,'trip',true));
             }
             if(duo)addDuoArtTargets(art,state,host);
             body.append(art);
@@ -573,6 +578,10 @@
         put(state.title,encounterNames[encounter]||'Зустріч на дев’ятому поверсі');state.player.box.hidden=!view.player;if(view.player)health(state.player,view.player.hp,view.player.maxHp);
         const artPath=battleArt[encounter];if(state.artPath!==artPath){state.artPath=artPath;state.image.hidden=!artPath;state.artMissing.hidden=Boolean(artPath);if(artPath){state.image.src=artPath;state.image.alt=encounterNames[encounter]+' · погоджений образ';}}
         const enemies=Array.isArray(view.enemies)?view.enemies:[],living=enemies.filter(enemy=>enemy.alive);
+        if (artPath && !state.figure) {
+            state.figure = globalThis.PalataBattleStage?.mount(state.image,encounterRooms[state.art.dataset.arena]);
+        }
+        state.figure?.setLiving(ended ? [] : living.map(enemy => enemy.id));
         if(!living.some(enemy=>enemy.id===state.selected))state.selected=living[0]?.id||null;
         for (const [id, entry] of state.enemyNodes) {
             if (enemies.some(enemy => enemy.id === id)) continue;
@@ -607,7 +616,9 @@
                 figure.hidden=ended||!enemy.alive;
                 figure.setAttribute('aria-pressed',String(state.selected===enemy.id));
             }
-            put(entry.status, !enemy.alive ? 'Подолано' : (enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль') + ' · звичайне влучання: −' + enemy.normalHit + ' HP');
+            const stance = enemy.guarded ? 'Захищена стійка' : 'Відкрита ціль';
+            const strike = duo ? 'влучання' : 'звичайне влучання';
+            put(entry.status, !enemy.alive ? 'Подолано' : stance + ' · ' + strike + ': −' + enemy.normalHit + '\u00a0HP');
             entry.button.dataset.guarded = String(Boolean(enemy.guarded));
         }
         const cue = view.cue;

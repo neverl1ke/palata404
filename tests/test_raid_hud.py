@@ -29,6 +29,28 @@ class RaidHUDTests(unittest.TestCase):
   self.assertEqual(self.page.evaluate('currentBattleSession.bossKey'),boss)
   self.assertEqual(self.page.evaluate('PalataQuestPrototype.snapshot().room'),boss)
   self.page.wait_for_function('document.getElementById("raid-player-portrait").querySelector("img")?.complete')
+ def test_boss_stage_preserves_pose_on_reduced_motion_and_minimize(self):
+  self.page.emulate_media(reduced_motion='reduce')
+  self.enter()
+  stage=self.page.locator('.raid-arena .battle-figure[data-actor=nurse]')
+  stage.locator('#nurse-boss-sprite').wait_for(state='visible')
+  self.assertEqual(stage.locator('.actor-foot').count(),2)
+  self.assertTrue(stage.locator('.actor-cast').is_visible())
+  self.assertIsNone(stage.get_attribute('data-moving'))
+  if not self.page.evaluate("Boolean(document.createElement('canvas').getContext('webgl'))"):
+   return
+  self.page.emulate_media(reduced_motion='no-preference')
+  stage.locator('canvas').wait_for(state='visible')
+  before=stage.locator('.actor-foot').first.bounding_box()
+  self.page.emulate_media(reduced_motion='reduce')
+  stage.locator('canvas').wait_for(state='hidden')
+  self.assertEqual(stage.locator('#nurse-boss-sprite').evaluate('el=>getComputedStyle(el).opacity'),'1')
+  self.assertEqual(stage.locator('.actor-foot').first.bounding_box(),before)
+  self.page.emulate_media(reduced_motion='no-preference')
+  stage.locator('canvas').wait_for(state='visible')
+  self.page.locator('.raid-minimize').click()
+  stage.locator('canvas[hidden]').wait_for(state='attached')
+  self.assertTrue(self.page.evaluate('isBattleActive'))
  def test_encounter_preview_is_read_only_until_start(self):
   self.plan()
   state='JSON.stringify([PalataQuestPrototype.snapshot(), isBattleActive, raidEndsAt, staffArchiveState])'

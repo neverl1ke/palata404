@@ -99,18 +99,24 @@
 [data-floor09-room-stage="906"] .floor09-patient-photo { left: 3.5%; right: auto; transform: rotate(-2deg); }
 .floor09-payout,.floor09-recording-hint { margin: 7px 0 0; color: #543b25; font-size: 13px; line-height: 1.35; }
 .floor09-recording-hint { padding: 7px 0 0; border-top: 1px solid #b09872; }
-.floor09-battle-art { container: floor09-battle-art / size; }
+.floor09-battle-art {
+    container: floor09-battle-art / size;
+    --pair-width: min(88cqw, 59.34cqh);
+    --pair-center: calc(50% + var(--pair-width)*.085);
+}
+.floor09-battle-art > .floor09-room-backdrop { object-position: 50% 60%; }
 .floor09-pair-figures {
-    position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%);
-    /* Same intrinsic ratio and base line as the contained duo artwork above. */
-    width: min(100cqw, calc(92cqh * .70643)); aspect-ratio: 1054 / 1492; pointer-events: none;
+    /* Split at the joined hands, not the centre of the raised leg. */
+    position: absolute; left: var(--pair-center); bottom: 2%; transform: translateX(-50%);
+    width: var(--pair-width); height: 89%; pointer-events: none;
 }
 .floor09-pair-figures > .floor09-button {
-    position: absolute; top: 5%; bottom: 0; width: 48%; padding: 0; border: 0;
+    position: absolute; top: 0; bottom: 0; width: 40%; padding: 0; border: 0;
     background: none; border-radius: 0; pointer-events: auto; outline-offset: -4px;
 }
 .floor09-pair-figures > .floor09-button:first-child { left: 0; }
-.floor09-pair-figures > .floor09-button:last-child { right: 0; }
+.floor09-pair-figures > .floor09-button:last-child { left: 40%; width: 58%; }
+.floor09-pair-figures > .floor09-button:last-child span { left: 37%; }
 .floor09-pair-figures > .floor09-button:hover:not(:disabled) { background: none; }
 .floor09-pair-figures > .floor09-button:focus-visible { outline: 2px dashed #ffe5a6; }
 .floor09-pair-figures > .floor09-button span {
@@ -130,7 +136,6 @@
     box-shadow: 2px 3px 8px #1c171c80; font-size: 14px;
 }
 .floor09-ui[data-mode=trip] .floor09-room-stage :is(.floor09-story-object:disabled,.floor09-story-positions) { display: none; }
-.floor09-battle-art:is([data-arena="906"],[data-arena="912"]) > .floor09-room-backdrop,
 .floor09-duo-prelude-scene > .floor09-room-backdrop { object-position: 82% center; }
 .floor09-battle[data-outcome]:not([data-outcome=""]) .floor09-pair-figures { display: none; }
 @container floor09 (min-width:431px) and (max-width:760px) and (max-height:400px) {

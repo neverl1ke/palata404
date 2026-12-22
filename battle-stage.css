@@ -1,0 +1,83 @@
+/* Every cue and footprint is registered to the transparent bounds of the
+   approved cutout. Keep the contact plane independent of hit animations. */
+.battle-figure {
+    position: absolute;
+    left: 50%; bottom: 9%; width: min(96cqw, 60.75cqh);
+    aspect-ratio: 1054/1492;
+    transform: translateX(-50%);
+    pointer-events: none;
+    --cast: matrix(1,0,-.42,-.095,0,0);
+    --ground: 98.3%;
+    --tone: sepia(.12) saturate(.9) brightness(.93);
+}
+.battle-figure[data-actor=fixator] { left: calc(50% + min(2cqw,1.26cqh)); }
+.battle-figure[data-actor=metronome] {
+    --cast: matrix(1,0,-.51,-.11,0,0);
+    --ground: 99.1%;
+    --tone: saturate(.68) brightness(.92);
+}
+.battle-figure[data-actor=duo] {
+    left: var(--pair-center); width: var(--pair-width);
+    --cast: matrix(1,0,.46,-.14,0,0);
+    --ground: 95.3%;
+}
+.raid-arena .battle-figure {
+    left: var(--focus-x); bottom: 21%; height: 63%; width: auto; aspect-ratio: 2/3;
+    --ground: 99.5%;
+    --cast: matrix(1,0,-.48,.125,0,0);
+    --tone: saturate(.92) brightness(.96);
+}
+.raid-arena .battle-figure[data-actor=doctor] {
+    aspect-ratio: 3/2;
+    --ground: 99.1%;
+    --cast: matrix(1,0,.18,.115,0,0);
+}
+.battle-figure .actor-motion, .battle-figure .actor-cast,
+.battle-figure .actor-motion > img, .battle-figure #nurse-boss-sprite,
+.battle-figure canvas {
+    display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+    transform: none; pointer-events: none;
+}
+.battle-figure .actor-motion {
+    transform-origin: 50% var(--ground);
+    filter: var(--tone) drop-shadow(1px 1.5px 1px #10070480);
+}
+.battle-figure #nurse-boss-sprite.boss-attacking { animation:none!important; }
+.battle-figure .actor-motion > img { opacity:1; transition:none!important; }
+.battle-figure[data-moving] .actor-motion > img { opacity:0; }
+.battle-figure .actor-cast {
+    transform-origin: 50% var(--ground);
+    transform: var(--cast);
+    background: center/100% 100% no-repeat;
+    filter: brightness(0) blur(4px);
+    mask-image: linear-gradient(to top,#000 2%,#0009 70%,#0003);
+    opacity: .61;
+}
+.battle-figure::before {
+    content: ""; position: absolute; left: 6%; top: var(--ground); width: 78%; height: 9%;
+    transform: translateY(-50%); background: radial-gradient(ellipse closest-side,#0b0504ba,transparent);
+}
+.battle-figure[data-actor=doctor]::before {left:26%;width:48%}
+.battle-figure[data-actor=duo]::before {left:0;width:67%}
+.actor-foot {
+    position: absolute; height: 3.6%; transform:translate(-50%,-50%);
+    background: radial-gradient(ellipse closest-side, #090403 4%, #0c0503de 34%,#10070470 60%,transparent);
+}
+/* Soft light on the floor, below the silhouettes and target labels. */
+.floor09-battle-art::after {
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background: var(--lamp);
+}
+.floor09-battle-art[data-arena="903"] {--lamp:radial-gradient(ellipse 34% 43% at 20% 17%,#ffa54255,transparent),linear-gradient(60deg,transparent 58%,#a2ceff12 70%,transparent 87%)}
+.floor09-battle-art[data-arena="906"] {--lamp:linear-gradient(40deg, transparent 35%,#badfff21 46%, transparent 54%, #bfe2ff1c 60%,transparent 68%)}
+.floor09-battle-art[data-arena="912"] {--lamp:radial-gradient(ellipse 33% 40% at 85% 33%,#f294345c,transparent),radial-gradient(ellipse 45% 47% at 6% 41%,#529ce036,transparent)}
+@media (prefers-reduced-motion:no-preference) {
+    .floor09-battle[data-outcome=""] .floor09-battle-art::after {animation:stage-current 7.6s ease-in-out infinite}
+    .floor09-battle[data-outcome=""] [data-arena="906"]::after {animation-duration:13s}
+    @keyframes stage-current {0%,39%,52%,100%{opacity:.95}43%,48%{opacity:.38}46%,84%{opacity:.74}}
+}
+/* Leave headroom above caps and hands on the extremes of a breath. */
+.battle-figure .actor-motion canvas {
+    inset:-2%; width:104%; height:104%;
+}
+.battle-figure canvas[hidden] { display:none }

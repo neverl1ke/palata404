@@ -411,37 +411,125 @@ html[data-touch-ui=true] .combat-specialization-dialog {
     transform: translate(-50%, -50%) scale(var(--touch-ui-scale));
     transform-origin: center;
 }
-.combat-specialization-action{position:absolute;left:26.6%;top:70%;width:46.3%;z-index:5;box-sizing:border-box;pointer-events:auto;color:#f2dfb7;font:14px/1.25 var(--document-font,monospace)}
-.combat-specialization-use{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:2px solid #aa8659;border-radius:1px;color:#2c2018;background:#dac199 url('assets/ui/wardrobe/clipboard-v2/action-plaque.webp') center/100% 100% no-repeat;box-shadow:1px 3px 5px #0009;font:14px/1.2 var(--document-font,monospace);text-align:left;cursor:pointer}
-.combat-specialization-action-copy{min-width:0}.combat-specialization-action-copy strong{display:block;font-size:15px;font-weight:normal}.combat-specialization-action-copy small{display:block;margin-top:3px;font-size:13px}
-.combat-specialization-action-state{max-width:100px;padding:4px 6px;border:1px solid #795337;font-size:12px;text-align:center}
-.combat-specialization-use:disabled{cursor:default;background-color:#b8aa91;color:#41392c;box-shadow:none}.combat-specialization-use:disabled .combat-specialization-action-state{border-style:dashed}
-.combat-specialization-action-reason{margin:4px 0 0;padding:2px 5px;color:#f7e5c2;background:#19110be8;font-size:13px;line-height:1.3}.combat-specialization-action-reason:empty{display:none}
-.combat-specialization-warning{position:absolute;left:26.6%;top:57%;width:46.3%;min-height:58px;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border:3px solid #7a3025;color:#24180f;background:#f4dfb5;box-shadow:0 0 0 2px #f1c770,2px 4px 9px #000b;box-sizing:border-box;font:14px/1.3 var(--document-font,monospace);pointer-events:auto}
-.combat-specialization-warning strong{display:block;font-size:18px;font-weight:normal}.combat-specialization-warning p{margin:4px 0 0}.combat-specialization-countdown{min-width:64px;font-size:25px;font-variant-numeric:tabular-nums;text-align:right}
-.combat-specialization-action[hidden],.combat-specialization-warning[hidden]{display:none}
-.combat-specialization-announcer{position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-.raid-arena .combat-specialization-use:disabled { opacity: 1; }
-.combat-specialization-action[data-specialization=medic] { top: auto; bottom: 17.5%; }
-.combat-specialization-action-copy small[data-medic-charges] {
-    display: inline-block;
-    color: #572f23;
-    border-bottom: 1px solid #936d4f;
-    font-weight: bold;
+/* Fixed arena coordinates. The lower left has a clear strip above the
+   patient card, leaving the centre and the floor free for the actors. */
+.raid-arena {
+    --skill-left: 1.65%;
+    --skill-width: 25.6%;
+    --skill-title: 18px;
+    --skill-label: 15px;
+    --skill-height: 80px;
+}
+html[data-touch-ui=true] .raid-arena {
+    --skill-title: 21px;
+    --skill-label: 18px;
+    --skill-height: 96px;
+}
+.combat-specialization-action {
+    display: flex;
+    flex-direction: column-reverse;
+    position: absolute;
+    left: var(--skill-left);
+    bottom: 35%;
+    width: var(--skill-width);
+    z-index: 5;
+    color: #f2dfb7;
+    font: var(--skill-label)/1.18 var(--document-font,monospace);
+}
+.raid-arena .combat-specialization-use {
+    display: grid;
+    grid-template-columns: 31px 1fr auto;
+    align-items: center;
+    gap: 4px 7px;
+    width: 100%;
+    min-height: var(--skill-height);
+    padding: 10px 14px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 3% / 17%;
+    color: #251a12;
+    background: url('assets/ui/wardrobe/clipboard-v2/action-plaque.webp') center / 100% 100% no-repeat,
+                linear-gradient(#dac199, #dac199) center / 94% 88% no-repeat;
+    filter: drop-shadow(1px 3px 3px #0009);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.combat-specialization-use .combat-specialization-icon { width: 31px; height: 31px; }
+.combat-specialization-action-copy { display: contents; }
+.raid-arena .combat-specialization-action-copy strong {
+    grid-column: 2/-1;
+    font-size: var(--skill-title);
+    line-height: 1.08;
+    text-wrap: balance;
+}
+.combat-specialization-action-copy small {
+    grid-column: 1/3;
+    font-size: var(--skill-label);
+    color: #40291b;
     font-variant-numeric: tabular-nums;
 }
-.combat-specialization-action[data-specialization=medic] .combat-specialization-result:not(:empty) {
-    position: absolute;
-    bottom: 100%;
+.combat-specialization-action-state {
+    padding: 3px 6px;
+    color: #fff2d2;
+    background: #653327;
+    border: 1px solid #643526;
+    text-align: center;
+}
+.combat-specialization-use:enabled:hover { filter: drop-shadow(0 0 3px #efcc8f); }
+.raid-arena .combat-specialization-use:disabled { opacity: 1; cursor: default; }
+.combat-specialization-use:disabled .combat-specialization-action-state {
+    border-style: dashed;
+    color: #40291b;
+    background: #66452516;
+}
+/* Status messages grow upwards so that the action never jumps during a tap. */
+.combat-specialization-action :is(.combat-specialization-action-reason, .combat-specialization-result):not(:empty) {
     width: 100%;
     box-sizing: border-box;
-    margin: 0 0 3px;
-    padding: 5px 9px;
+    margin: 0 0 4px;
+    padding: 6px 9px;
+    font: inherit;
     color: #fff2ce;
-    background: #2b2519f2;
-    pointer-events: none;
+    background: #211912ee;
+    border-left: 3px solid #caa36f;
+    cursor: default;
 }
+.combat-specialization-action-reason:empty,
+.combat-specialization-action[hidden],
+.combat-specialization-warning[hidden] { display: none; }
+.combat-specialization-warning, .raid-arena .raid-target-warning {
+    position: absolute;
+    left: var(--skill-left);
+    top: 15.8%;
+    max-width: 28.5%;
+    box-sizing: border-box;
+    border: 1px solid #b19267;
+    border-left: 6px solid #873b2e;
+    box-shadow: 1px 3px 6px #000a;
+    color: #2d1e14;
+    background: #eedbb4;
+    font: var(--skill-title)/1.15 var(--document-font,monospace);
+}
+.raid-target-warning span { overflow-wrap: anywhere; }
+.combat-specialization-warning {
+    z-index: 6;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 7px;
+    align-items: center;
+    padding: 9px 11px;
+}
+.raid-arena .combat-specialization-warning strong { display: block; font-weight: bold; }
+.combat-specialization-warning p { margin: 4px 0 0; font-size: var(--skill-label); }
+.combat-specialization-countdown {
+    color: #6c2e25;
+    font-size: 23px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.combat-specialization-announcer{position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
 .medic-picker {
     position: fixed;
     inset: 0;
@@ -609,16 +697,6 @@ html[data-touch-ui=true] .medic-target-name { font-size: 17px; }
 html[data-touch-ui=true] .medic-target-hp { font-size: 14px; }
 html[data-touch-ui=true] .medic-target-action { padding-top: 3px; }
 html[data-touch-ui=true] .medic-picker-cancel { margin-top: 3px; }
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-use {
-    grid-template-columns: auto minmax(0,1fr) auto;
-    gap: calc(4px * var(--touch-ui-scale));
-    min-height: calc(44px * var(--touch-ui-scale));
-}
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-copy strong { font-size: calc(14px * var(--touch-ui-scale)); }
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-copy small,
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-state,
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-result { font-size: calc(12px * var(--touch-ui-scale)); }
-html[data-touch-ui=true] .combat-specialization-action[data-specialization=medic] .combat-specialization-action-state { max-width: calc(60px * var(--touch-ui-scale)); }
 @media (prefers-reduced-motion: reduce) {
     .combat-specialization-dialog *, .combat-specialization-action *, .combat-specialization-warning * { animation: none!important; transition: none!important; }
 }

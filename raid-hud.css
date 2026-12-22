@@ -82,46 +82,38 @@ html[data-touch-ui=true] .raid-member:has([data-member-hp]) .raid-health-track{g
 #friend-invite-modal .btn-outfit{background:#654b32!important;color:#f7e3bf!important;border:1px solid #b89c6b!important;border-radius:2px!important}
 #friends-checkbox-container label{background:#d3bc93!important;border-color:#92724f!important;border-radius:1px!important;color:#3c2c1f!important;overflow-wrap:anywhere}#friends-checkbox-container label span{color:inherit!important}#friends-checkbox-container input{accent-color:#714435}
 body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!important;left:22%!important;max-width:340px!important;background:#ddc99f!important;color:#352318!important;border:3px double #765031!important;border-radius:2px!important;font:13px/1.4 var(--document-font,monospace)!important;box-shadow:2px 4px 12px #0008!important}
-.raid-arena .boss-attacking{animation:raidBossCounter .45s ease-in-out!important}@keyframes raidBossCounter{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) translateY(7px) scale(1.04)}}
-@media(prefers-reduced-motion:reduce){.raid-cooldown svg{filter:none}.raid-arena .boss-attacking{animation:none!important}}
+.raid-arena .actor-motion:has(.boss-attacking){animation:raidBossCounter .45s ease-in-out!important}@keyframes raidBossCounter{50%{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){.raid-cooldown svg{filter:none}.raid-arena .actor-motion:has(.boss-attacking){animation:none!important}}
 
 /* Pool of light over the treatment area. Never tint the paperwork or controls. */
-#battle-arena-screen.raid-arena{--focus-x:40.8%}
+#battle-arena-screen.raid-arena{--focus-x:46.9%}
+#battle-arena-screen[data-boss=doctor]{--focus-x:49.3%}
 #battle-arena-screen::before{
  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
  background:radial-gradient(ellipse 30% 70% at var(--focus-x) 35%,#7c514324 4%,#25191a45 49%,#0c121786 83%,#090e12bd),
             linear-gradient(180deg,#0710187d,#280d1305 40%,#0911193d);
 }
 #battle-arena-screen[data-boss=doctor]::before{
- background:radial-gradient(ellipse 26% 74% at 40% 12%,#361e1333,#1213179e 72%,#070e15c4);
+ background:radial-gradient(ellipse 26% 74% at var(--focus-x) 12%,#361e1333,#1213179e 72%,#070e15c4);
 }
 #damage-floating-container::before{
- content:"";position:absolute;inset:13% 27% 16% 8%;pointer-events:none;
+ content:"";position:absolute;inset:13% 20% 16% 16%;pointer-events:none;
  background:radial-gradient(ellipse 37% 106% at 50% 1%,#ffd9a51c,transparent 86%);
  mask-image:linear-gradient(transparent,black 8%,black 88%,transparent);
 }
-#nurse-boss-sprite{
- left:var(--focus-x);bottom:18.4%;height:66.2%;transform-origin:50% 95%;
- filter:drop-shadow(3px 2px 2px #1709066e) drop-shadow(10px 6px 11px #0a08078c);
-}
-.raid-floor-shadow{
- position:absolute;left:var(--focus-x);bottom:14.8%;width:22%;height:7%;
- transform:translateX(-50%);opacity:.95;
- background:radial-gradient(ellipse 17% 23% at 34% 45%,#0c0502ee,transparent),
-            radial-gradient(ellipse 17% 22% at 66% 45%,#0c0502ee,transparent),
-            radial-gradient(ellipse closest-side,#090609dc,transparent);
-}
 .raid-hit-wash{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 55% at 9% 94%,#ba311ab0,transparent 70%),radial-gradient(ellipse,#64050000 35%,#9f140e7a)}
 .raid-float{
- position:absolute;left:51%;top:35%;font-weight:bold;font-size:36px;color:#ffe3a9;
+ position:absolute;left:calc(var(--focus-x) + 10%);top:35%;font-weight:bold;font-size:36px;color:#ffe3a9;
  text-shadow:0 2px 2px #000,0 0 9px #090604,0 0 15px #170c05;
  -webkit-text-stroke:2px #2a1810;paint-order:stroke fill;max-width:22%;
  animation:raid-number .94s both;overflow-wrap:anywhere;line-height:1.08;
 }
 .raid-float.counter{left:10%;top:59%;color:#ffab91;font-size:32px}
+.raid-arena:has(.combat-specialization-action:not([hidden])) .raid-float.counter{left:27%;top:68%}
 .raid-float.critical{color:#ffcb69}
 .raid-float.miss{font-size:24px;color:#f3eadd}
 .raid-float.ally{left:6%;top:calc(32% + var(--lane) * 6%);font-size:22px;max-width:26%}
+.raid-arena:has(.combat-specialization-action:not([hidden])) .raid-float.ally{top:calc(30% + var(--lane) * 4%);font-size:20px}
 @keyframes raid-number{
  0%{transform:translateY(9px) scale(.86)}
  18%{transform:translateY(0) scale(1.08)}
@@ -206,7 +198,7 @@ body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!im
 #weapon-battle-state button:disabled{display:none}
 @media(prefers-reduced-motion:reduce){.raid-health-track>div{transition:none}}
 .raid-arena[data-equipped=unarmed] .raid-weapon-select:enabled::after{
- content:'Обрати';position:absolute;right:5%;bottom:7%;padding:3px 7px;
+ content:'Обрати';position:absolute;inset:auto 5% 7% auto;width:auto;height:auto;white-space:nowrap;padding:3px 7px;opacity:1;border:0;
  color:#fff0c8;background:#563424;font-size:15px
 }
 html[data-touch-ui=true] .raid-boss-health>span{font-size:22px}

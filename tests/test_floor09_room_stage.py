@@ -20,11 +20,28 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.page.set_default_timeout(90000)
         scenes.Floor09SceneTests.ready(self)
 
-    def assert_painting(self, selector, filename):
+    def assert_painting(self, selector, filename, directory='rooms'):
         art = self.game.locator(selector + ' > .floor09-room-backdrop')
         expect(art).to_be_visible()
-        self.assertTrue(art.get_attribute('src').endswith('/' + filename))
         self.assertGreater(art.evaluate('async i=>{await i.decode();return i.naturalWidth}'), 800)
+        self.assertTrue(art.get_attribute('src').endswith(f'/floor09/{directory}/{filename}'))
+
+    def assert_arena(self, room, actor, soles):
+        self.assert_painting('.floor09-battle-art', room + '-trip.webp', directory='arenas')
+        figure = self.game.locator(f'.floor09-battle-art .battle-figure[data-actor="{actor}"]')
+        expect(figure.locator('.actor-cast')).to_be_visible()
+        # Contact points belong to the static frame even when WebGL is unavailable.
+        feet = figure.locator('.actor-foot')
+        expect(feet).to_have_count(len(soles))
+        bounds = figure.bounding_box()
+        for i, x in enumerate(soles):
+            footprint = feet.nth(i).bounding_box()
+            self.assertIsNotNone(footprint)
+            cx = footprint['x'] + footprint['width'] / 2
+            cy = footprint['y'] + footprint['height'] / 2
+            self.assertAlmostEqual((cx - bounds['x']) / bounds['width'], x, delta=.025)
+            self.assertTrue(.93 <= (cy - bounds['y']) / bounds['height'] <= 1)
+        return bounds
 
     def test_rooms_and_recorder_use_the_actual_save(self):
         self.open_floor(after_duo=True)
@@ -42,6 +59,21 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.reload()
         self.assertTrue(self.snapshot()['notes']['apparatus'])
         expect(self.game.locator('[data-floor09-action=record-apparatus]')).to_be_disabled()
+
+    def test_solo_arenas_revert_to_room_paintings_after_retreat(self):
+        self.open_floor(after_duo=True)
+        self.move('901')
+        self.activate(self.game.locator('[data-floor09-action=alarm]'))
+        plan = self.game.locator('[data-floor09-panel=plan]')
+        for room, actor, soles in [('903', 'fixator', [.14, .69]), ('906', 'metronome', [.465])]:
+            if plan.is_visible():
+                self.activate(plan)
+            self.activate(self.game.locator(f'[data-floor09-map-room="{room}"] [data-floor09-map-hit]'))
+            self.activate(self.game.locator('#encounter-sheet[open] .encounter-start'))
+            self.assert_arena(room, actor, soles)
+            self.activate(self.game.locator('[data-floor09-battle-action=retreat]'))
+            self.activate(self.game.locator('[data-floor09-battle-action=continue]'))
+            self.assert_painting('.floor09-room-stage', room + '-trip.webp')
 
     def test_touch_duo_art_and_buttons_share_the_selected_target(self):
         self.open_floor(touch=True, after_duo=True)
@@ -66,10 +98,14 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
         self.assertFalse(self.game.evaluate('PalataQuestPrototype.snapshot().floor09Battle'))
         self.activate(self.game.locator('[data-floor09-duo-start]'))
-        self.assert_painting('.floor09-battle-art','912-trip.webp')
+        bounds = self.assert_arena('912', 'duo', [.14, .34, .53])
         self.assertEqual(self.snapshot()['room'], '912')
         self.assertTrue(self.snapshot()['story']['preludeSeen'])
         actor=self.game.locator('[data-floor09-actor-target=metronome]')
+        # Tap the actual torsos so a misplaced but still clickable hit zone fails.
+        for target, x in [('metronome', .56), ('fixator', .22)]:
+            self.page.touchscreen.tap(bounds['x'] + x * bounds['width'], bounds['y'] + .23 * bounds['height'])
+            expect(self.game.locator(f'[data-floor09-target={target}]')).to_have_attribute('aria-pressed', 'true')
         self.activate(actor)
         expect(self.game.locator('[data-floor09-target=metronome]')).to_have_attribute('aria-pressed','true')
         self.activate(self.game.locator('[data-floor09-target=fixator]'))
@@ -89,7 +125,7 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.assert_painting('.floor09-room-stage','912-trip.webp')
         self.activate(self.game.locator('[data-floor09-start-encounter=duo]'))
         self.activate(sheet.locator('.encounter-start'))
-        self.assert_painting('.floor09-battle-art','912-trip.webp')
+        self.assert_arena('912', 'duo', [.14, .34, .53])
         expect(self.game.locator('[data-floor09-duo-prelude]')).to_have_count(0)
 
     def test_unprepared_trip_door_keeps_player_on_the_plan(self):

@@ -128,6 +128,7 @@ function renderNotes(){
    (loot.experimentalComponents?' · Компонент +'+loot.experimentalComponents:'')+(loot.experimentalComponents?'':' за перемогу');
  const face=$('nurse-boss-sprite');
  face.alt=raidBoss();
+ window.PalataBattleStage?.mount(face,id);
  for(const element of arena.querySelectorAll('.raid-float,.raid-contact'))element.remove();
 }
 
@@ -150,7 +151,7 @@ function impact(text,counter,outcome){
   target.animate([{translate:'0 0'},{translate:'-3px 4px',offset:.26},{translate:'2px -2px',offset:.5},{translate:'0 0'}],290);
   if(!outcome?.ally)arena.querySelector('.raid-hit-wash').animate([{opacity:0},{opacity:.8,offset:.16},{opacity:0}],520);
  }else if(outcome?.hit){
-  face.animate([{translate:'0 0'},{translate:kind==='cut'?'7px -3px':'0 -5px',offset:.23},{translate:'0 0'}],275);
+  (face.closest('.actor-motion')||face).animate([{translate:'0 0'},{translate:kind==='cut'?'7px -3px':'0 -5px',offset:.23},{translate:'0 0'}],275);
   const contact=document.createElement('span');
   contact.setAttribute('aria-hidden','true');
   contact.className='raid-contact '+kind;
