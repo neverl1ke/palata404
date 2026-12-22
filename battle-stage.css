@@ -9,7 +9,7 @@
     pointer-events: none;
     --cast: matrix(1,0,-.42,-.095,0,0);
     --ground: 98.3%;
-    --tone: saturate(.88) brightness(.91);
+    --tone: saturate(.9) brightness(.98);
     --floor-tint: #190a03a8;
 }
 .battle-figure[data-actor=fixator] {
@@ -18,21 +18,21 @@
 .battle-figure[data-actor=metronome] {
     --cast: matrix(1,0,-.51,-.11,0,0);
     --ground: 99.1%;
-    --tone: saturate(.76) brightness(.88);
+    --tone: saturate(.79) brightness(.925);
     --floor-tint: #020911ac;
 }
 .battle-figure[data-actor=duo] {
     left: var(--pair-center); width: var(--pair-width);
     --cast: matrix(1,0,.46,-.14,0,0);
     --ground: 95.3%;
-    --tone: saturate(.87) brightness(.87);
+    --tone: saturate(.88) brightness(.935);
 }
 #battle-arena-screen .battle-figure {
     left: var(--focus-x); bottom: var(--figure-bottom, 21%); height: var(--figure-height, 63%);
     width: auto; aspect-ratio: 2/3;
     --ground: 99.5%;
     --cast: matrix(1,0,-.48,.125,0,0);
-    --tone: saturate(.85) brightness(.95);
+    --tone: saturate(.84) brightness(.98);
 }
 #battle-arena-screen .battle-figure[data-actor=doctor] {
     aspect-ratio: 3/2;
@@ -49,6 +49,7 @@
 .battle-figure .actor-motion {
     transform-origin: 50% var(--ground);
     filter: var(--tone);
+    isolation: isolate;
 }
 .battle-figure #nurse-boss-sprite.boss-attacking { animation:none!important; }
 .battle-figure .actor-motion > img { opacity:1; transition:none!important; }
@@ -63,6 +64,7 @@
         content: ""; position: absolute; inset: 0;
         background: var(--actor-light, none) center/100% 100% no-repeat;
         mask: var(--actor-silhouette) center/100% 100% no-repeat;
+        mix-blend-mode:overlay;
     }
     /* Only the dance hall has polished boards. The reflection fades below
        the supporting shoe, before it could catch the raised foot. */

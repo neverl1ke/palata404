@@ -24,7 +24,6 @@
     .floor09-commission button.commission-control,
     .rehab-boxing header button, .rehab-pullups header button, .rehab-exercise header button,
     .rehab-training .rehab-session button, .rehab-training .rehab-mat button,
-    .raid-top-controls > button, .raid-medkits button, #weapon-battle-state button,
     #friend-invite-modal > div > button:first-child, #settings-modal button.menu-btn,
     .report-actions .report-button-secondary, #level-notice button, .scene-loading-paper button,
     .training-page-down, .training-study-toggle) {

@@ -51,8 +51,8 @@
 <link rel="stylesheet" href="rehab-scene.css?v=c42ed30135ef">
 <link rel="stylesheet" href="rehab-exercises.css?v=8c66fcc2c0df">
 <link rel="stylesheet" href="quarantine-archive.css?v=9e22bafdc47e">
-<link rel="stylesheet" href="raid-hud.css?v=ec09c6bb23f3">
-<link rel="stylesheet" href="battle-stage.css?v=982c1fe07d45">
+<link rel="stylesheet" href="raid-hud.css?v=2b73a4009a40">
+<link rel="stylesheet" href="battle-stage.css?v=9d153e03b3ca">
 <link rel="stylesheet" href="combat-specialization.css?v=05c3b7059312">
 <link rel="stylesheet" href="klara-bed.css?v=535d59c99633">
 <link rel="stylesheet" href="klara-case.css?v=fa18cd914bc1">
@@ -67,14 +67,14 @@
 <link rel="stylesheet" href="medpoint.css?v=e59de03b7f2b">
 <link rel="stylesheet" href="quartermaster.css?v=216533a60ae0">
 <link rel="stylesheet" href="paper-material.css?v=f7c4c15e3b96">
-<link rel="stylesheet" href="paper-embedded.css?v=01088b75d35f">
+<link rel="stylesheet" href="paper-embedded.css?v=70520fb2e8c5">
 <link rel="stylesheet" href="ui-text-alignment.css?v=6af4c26bd9f2">
-<link rel="stylesheet" href="quest-journal.css?v=35e74a098e5d">
-<link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
+<link rel="stylesheet" href="quest-journal.css?v=bf7df9bdaf57">
+<link rel="stylesheet" href="ward-controls.css?v=686983377879">
 <link rel="stylesheet" href="floor-directory.css?v=f44c52d5a0ac">
 <link rel="stylesheet" href="encounter-sheet.css?v=dc739b56ade2">
 <link rel="stylesheet" href="night-call.css?v=915531b7e78a">
-<link rel="stylesheet" href="combat-frame.css?v=d202c77f9cb7">
+<link rel="stylesheet" href="combat-frame.css?v=1be5ad20f21f">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -629,18 +629,16 @@
    </section>
   </div>
   <aside class="raid-journal" aria-label="Бойовий журнал">
-   <div class="raid-journal-body">
-    <div class="floor09-battle-scroll">
-     <section class="raid-observation">
-      <div class="raid-notebook-title"><span>ЦІЛЬ</span><b data-opponent></b></div>
-      <div class="raid-stance"></div><div data-impact></div>
-     </section>
-     <p class="floor09-battle-status" role="status"></p>
-     <section class="floor09-battle-history raid-recent"></section>
-    </div>
-    <ol id="floor09-hit-log" hidden aria-label="Перебіг бою"></ol>
+   <button class="raid-log-toggle" aria-controls="floor09-log-drawer" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5ZM3 7h4m-4 5h4m-4 5h4m3-9h7m-7 4h7m-7 4h4"/></svg>Журнал</button>
+   <section class="raid-observation">
+    <div class="raid-notebook-title"><span>ЦІЛЬ</span><b data-opponent></b></div>
+    <div class="raid-stance"></div><div data-impact></div>
+   </section>
+   <p class="floor09-battle-status" role="status"></p>
+   <div class="raid-journal-body" id="floor09-log-drawer" hidden>
+    <section class="floor09-battle-history raid-recent"></section>
+    <ol id="floor09-hit-log" aria-label="Перебіг бою"></ol>
    </div>
-   <button class="raid-log-toggle" aria-controls="floor09-hit-log" aria-expanded="false" type="button">Перебіг бою</button>
   </aside>
   <section class="raid-player" aria-label="Картка гравця">
    <h2></h2>
@@ -673,16 +671,22 @@
     <img id="nurse-boss-sprite" src="nurse_sprite.png" alt="Бос">
     <div class="raid-hit-wash" aria-hidden="true"></div>
    </div>
-   <img class="raid-hud-art" src="assets/ui/raid/hud-frame.png" alt="" aria-hidden="true" draggable="false">
+   <div class="raid-hud-art" aria-hidden="true"></div>
    <header class="raid-boss" onclick="event.stopPropagation()"><span class="raid-boss-tag">БОС</span><strong id="battle-boss-name">Клара</strong><div class="raid-boss-health"><span>HP <b id="b-boss-hp">0/0</b></span><div class="raid-health-track"><div id="b-boss-hpbar"></div></div></div><img id="battle-boss-avatar" alt="" hidden></header>
    <nav class="raid-top-controls" aria-label="Керування боєм" onclick="event.stopPropagation()"><button type="button" class="raid-minimize" onclick="minimizeNurseBattle()"><img src="assets/icons/back.svg" alt=""><span class="raid-control-copy">Згорнути</span></button><div class="raid-clock"><small>ЗАЛИШИЛОСЬ</small><time id="battle-timer-display">05:00.000</time></div><button type="button" class="raid-exit" onclick="openFleeConfirmModal()"><img src="assets/icons/door.svg" alt=""><span class="raid-control-copy">Вийти</span></button></nav>
    <div class="raid-target-warning" data-raid-threat hidden><span role="status"></span><time aria-hidden="true"></time></div>
    <aside class="raid-journal" onclick="event.stopPropagation()" aria-label="Бойовий журнал">
-    <header class="raid-journal-header"><h2>БОЙОВИЙ<br>ЖУРНАЛ</h2><div><img src="assets/ui/wardrobe/requested-header-emblem.webp" alt="Эмблема учреждения"><small>ЛІКАРНЯ №404<span class="raid-department">НІЧНА ЗМІНА</span></small></div></header>
-    <div class="raid-journal-body">
-     <section class="raid-accordion" data-raid-section="members"><h3><button type="button" id="raid-members-toggle" aria-expanded="false" aria-controls="battle-raid-panel" onclick="toggleRaidPanel()"><span class="raid-toggle-label">Учасники рейду</span><span data-raid-toggle-icon>+</span></button></h3><div id="battle-raid-panel" class="hidden" role="region" aria-labelledby="raid-members-toggle"><div id="raid-members-container"></div></div></section>
-     <section class="raid-accordion" data-raid-section="actions"><h3><button type="button" id="raid-actions-toggle" aria-expanded="false" aria-controls="raid-actions-panel" onclick="PalataRaidHUD.toggle('actions')"><span class="raid-toggle-label">Перебіг бою</span><span data-raid-toggle-icon>+</span></button></h3><div id="raid-actions-panel" class="hidden" role="region" aria-labelledby="raid-actions-toggle"><ol id="raid-actions-list"></ol></div></section>
-     <div class="raid-field-notes">
+    <header class="raid-journal-header"><h2>БОЙОВИЙ<br>ЖУРНАЛ</h2><div><img src="assets/ui/wardrobe/requested-header-emblem.webp" alt=""><small>ЛІКАРНЯ №404<span class="raid-department">НІЧНА ЗМІНА</span></small></div></header>
+    <div class="raid-tabs">
+     <button type="button" id="raid-notes-toggle" title="Справа й останні дії" aria-expanded="false" aria-controls="raid-notes-panel" onclick="PalataRaidHUD.toggle('notes')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h8l2 2h10v12H2ZM4 6V3h8l2 2h6v3M9 14h6m-3-3v6"/></svg>Справа</button>
+     <button type="button" id="raid-actions-toggle" title="Перебіг бою" aria-expanded="false" aria-controls="raid-actions-panel" onclick="PalataRaidHUD.toggle('actions')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5ZM3 7h4m-4 5h4m-4 5h4m3-9h7m-7 4h7m-7 4h4"/></svg>Журнал</button>
+     <button type="button" id="raid-members-toggle" title="Учасники рейду" aria-expanded="false" aria-controls="battle-raid-panel" onclick="PalataRaidHUD.toggle('members')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-2a6 6 0 0 0-12 0v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m1 3c3 1 4 3 4 7"/></svg>Загін</button>
+     <button type="button" class="raid-invite" title="Запросити в рейд" aria-label="Запросити в рейд" onclick="openFriendInviteModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-2a6 6 0 0 0-12 0v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-1h7m-3.5-3.5v7"/></svg>Покликати</button>
+    </div>
+    <div class="raid-journal-body" hidden>
+     <section id="battle-raid-panel" class="hidden" aria-labelledby="raid-members-toggle"><div id="raid-members-container"></div></section>
+     <section id="raid-actions-panel" class="hidden" aria-labelledby="raid-actions-toggle"><ol id="raid-actions-list"></ol></section>
+     <section id="raid-notes-panel" class="raid-field-notes hidden" aria-labelledby="raid-notes-toggle">
       <section class="raid-observation">
        <div class="raid-notebook-title"><span>СПРАВА <b data-case-id></b></span><span data-wins></span></div>
        <div class="raid-memory-title"><span data-goal></span><span data-memory></span></div>
@@ -690,9 +694,8 @@
        <div data-materials></div>
       </section>
       <div class="raid-recent"><h3>Останні дії</h3><ol></ol></div>
-     </div>
+     </section>
     </div>
-    <button type="button" class="raid-invite" onclick="openFriendInviteModal()">Запросити в рейд</button>
    </aside>
    <section class="raid-player" onclick="event.stopPropagation()" aria-label="Планшетка пациента"><h2 id="b-player-name">Пациент №404</h2><div class="raid-player-health"><span>HP <b id="b-player-hp">100/100</b></span><div class="raid-health-track"><div id="b-player-hpbar"></div></div></div><div id="player-battle-avatar-box" class="raid-player-photo"><div id="raid-player-portrait" class="character-paperdoll"></div></div><div class="raid-medkits"><span id="raid-quarantine-rule">АПТЕЧКИ</span><button type="button" id="medkit-btn-small" onclick="useBattleMedkit('small')" title="Малая аптечка: +10% HP" aria-label="Малая аптечка: восстановить 10% HP"><img src="assets/icons/medkit.svg" alt=""> ×<span id="medkit-count-small">0</span></button><button type="button" id="medkit-btn-big" onclick="useBattleMedkit('big')" title="Большая аптечка: полное восстановление HP" aria-label="Большая аптечка: восстановить всё HP"><img src="assets/icons/surgery.svg" alt=""> ×<span id="medkit-count-big">0</span></button></div></section>
    <section id="raid-weapon-cards" class="raid-loadout" aria-label="Зброя рейду" onclick="event.stopPropagation()"></section>
@@ -913,8 +916,8 @@
 <script src="floor09-report-events.js?v=a5748b141acb" defer></script>
 <script src="floor09-story-ui.js?v=4730a6bf5c45" defer></script>
 <script src="floor09-map.js?v=b25993141251" defer></script>
-<script src="battle-stage.js?v=8034dcea512f" defer></script>
-<script src="floor09-ui.js?v=949dc728e7d0" defer></script>
+<script src="battle-stage.js?v=30237eb98e0e" defer></script>
+<script src="floor09-ui.js?v=03ee98beafc6" defer></script>
 <script src="quest-engine.js?v=324675027997" defer></script>
 <script src="quest-art.js?v=31ecb539756e" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
@@ -990,7 +993,7 @@
 <script src="encounter-sheet.js?v=c61886fff99a" defer></script>
 <script src="night-encounters.js?v=f8e7751edc6f" defer></script>
 <script src="quest-prototype.js?v=1d95f92db0e7" defer></script>
-<script src="raid-hud.js?v=d8246a744c6f" defer></script>
+<script src="raid-hud.js?v=1a88210f26d6" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">
 <article class="document-paper"><document-header variant="center" department="ПОВЫШЕНИЕ УРОВНЯ"></document-header><h2 id="level-notice-title">Вы получили новый уровень!</h2><p class="level-notice-number" id="level-notice-number"></p><p>Награда уже начислена</p><ul><li>100 серебра</li><li>50 таблеток</li><li>5 баксов</li><li>1 очко боевой специализации</li></ul><button type="button" onclick="closeLevelNotice()">Продолжить</button></article></dialog>

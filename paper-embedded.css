@@ -16,7 +16,6 @@ body .hospital-hud .hud-tabs .hud-menu-tab,
    their paper interiors are replaced; the authored clamp and pins are exact. */
 .archive-wardrobe .p404-board-art{content:url('assets/ui/documents/composed/weapon-board.svg')}
 .archive-wardrobe .p404-slip-art{content:url('assets/ui/documents/composed/weapon-slip.svg')}
-.raid-hud-art{content:url('assets/ui/documents/composed/raid-frame.svg')}
 #friend-invite-modal>div{background:#dfc495 var(--paper-material-portrait) center/cover no-repeat!important}
 
 /* A map changes shape with the viewport. Its material is a separate uniform

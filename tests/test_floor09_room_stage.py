@@ -41,8 +41,7 @@ class Floor09RoomStageTests(unittest.TestCase):
             cy = footprint['y'] + footprint['height'] / 2
             self.assertAlmostEqual((cx - bounds['x']) / bounds['width'], x, delta=.025)
             self.assertTrue(.93 <= (cy - bounds['y']) / bounds['height'] <= 1)
-        # The same painted rail, notebook, player card and controls must frame
-        # each fight without covering a face, a contact point or a target.
+        # The actor must have a clear column even when the log is open.
         arena = self.game.locator('.floor09-raid')
         expect(arena.locator('.raid-hud-art')).to_be_visible()
         expect(arena.locator('.raid-room b')).to_have_text(room)
@@ -54,11 +53,18 @@ class Floor09RoomStageTests(unittest.TestCase):
         self.assertLess(bounds['y'] + bounds['height'], actions['y'])
         self.assertLess(bounds['x'] + bounds['width'], journal['x'])
         self.assertGreater(bounds['x'], card['x'] + card['width'])
+        # The lowest marker used to disappear underneath the weapon card.
+        for marker in arena.locator('.floor09-pair-figures button span').all():
+            box = marker.bounding_box()
+            self.assertLess(box['y'] + box['height'], actions['y'])
         toggle = arena.locator('.raid-log-toggle')
+        expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
         self.activate(toggle)
         expect(arena.locator('#floor09-hit-log')).to_be_visible()
         self.activate(toggle)
+        expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
         expect(arena.locator('.raid-observation')).to_be_visible()
+        self.assertEqual(bounds, figure.bounding_box())
         return bounds
 
     def test_rooms_and_recorder_use_the_actual_save(self):

@@ -600,12 +600,10 @@
         state.reload.onclick=()=>{if(state.view.reloadAvailable)state.handlers.battleAction?.({type:'reload'});};
         state.retreat.onclick=()=>state.handlers.battleAction?.({type:'retreat'});
         const toggle=get('.raid-log-toggle');
+        const drawer=get('#floor09-log-drawer');
         toggle.onclick=()=>{
-            const open=state.log.hidden;
-            state.log.hidden=!open;
-            get('.floor09-battle-scroll').hidden=open;
-            toggle.setAttribute('aria-expanded',String(open));
-            put(toggle,open?'До спостережень':'Перебіг бою');
+            drawer.hidden=!drawer.hidden;
+            toggle.setAttribute('aria-expanded',String(!drawer.hidden));
         };
         host.replaceChildren(root);
         loadout?.fitField(get('.raid-player h2'),19,10.5);

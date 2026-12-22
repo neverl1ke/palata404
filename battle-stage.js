@@ -38,29 +38,42 @@ window.PalataBattleStage = (() => {
         return animate(image, figure, id);
     }
 
-    // Room light in portrait coordinates. Each pool opens the shadow over
-    // a face or a shoulder (x, y, radius). Each bounce has a side, a height
-    // and a colour matching the corresponding lamp or window.
+    // Soft keys in portrait coordinates (x, y, radius, colour) follow the
+    // lit planes of the face, collar and hands. Bias each one towards the
+    // window or overhead lamp, keeping the far side and lower body in shade.
     const lights = {
         nurse: {
-            shadow:'#180f15', pools:[[.49,.105,.24],[.37,.25,.36]],
-            bounce:[[-1,.23,'#ffc58152'],[1,.51,'#839caf2b']]
+            shadow:'#100f1a',
+            pools:[[.465,.093,.155,'#fff2d771'],[.43,.235,.221,'#ffeac464'],
+                [.25,.515,.165,'#ffdfbc96'],[.78,.53,.145,'#c7e1ff71']],
+            bounce:[[-1,.23,'#ffc58167'],[1,.51,'#97bcdf48']]
         },
         doctor: {
-            shadow:'#0a101b', pools:[[.50,.10,.28]],
-            bounce:[[0,.07,'#ffcd8654'],[-1,.54,'#789bb224']]
+            shadow:'#0a101b',
+            pools:[[.497,.087,.14,'#fff1d95b'],[.48,.259,.28,'#ffeccf48'],
+                [.23,.29,.18,'#ffe6c66f'],[.31,.445,.145,'#dae5ff71'],
+                [.77,.275,.23,'#ffe2c87b'],[.702,.47,.18,'#fbe1cc7b']],
+            bounce:[[0,.07,'#ffcd8658'],[-1,.54,'#8eb9e349']]
         },
         fixator: {
-            shadow:'#160f18', pools:[[.39,.13,.21],[.20,.28,.42]],
-            bounce:[[-1,.25,'#ff9c3c87'],[1,.21,'#7abaff4a']]
+            shadow:'#100d1d',
+            pools:[[.38,.137,.135,'#ffedcd7b'],[.425,.255,.21,'#ffe3c261'],
+                [.269,.452,.148,'#ffdfb576'],[.862,.205,.185,'#cbe4ff71']],
+            bounce:[[-1,.25,'#ffad5485'],[1,.21,'#89bfff65']]
         },
         metronome: {
-            shadow:'#051e39', pools:[[.40,.09,.18],[.16,.34,.33]],
-            bounce:[[-1,.29,'#84caff74'],[1,.63,'#ffb45935']]
+            shadow:'#051e39',
+            pools:[[.397,.073,.142,'#e1f5ff48'],[.365,.214,.21,'#d4edff58'],
+                [.108,.456,.179,'#cde9ff63'],[.79,.141,.168,'#e9f6ff60']],
+            bounce:[[-1,.29,'#84caff75'],[1,.63,'#ffbf845b']]
         },
         duo: {
-            shadow:'#120f18', pools:[[.21,.13,.20],[.56,.10,.22],[.74,.32,.33]],
-            bounce:[[-1,.36,'#80c4fb60'],[1,.31,'#ffac4970']]
+            shadow:'#120f18',
+            pools:[[.198,.117,.126,'#e1f4ff70'],[.17,.248,.17,'#d1e9ff58'],
+                [.572,.083,.145,'#fff0d345'],[.598,.216,.167,'#ffe8ca5a'],
+                [.073,.381,.118,'#cce4ff56'],[.395,.419,.095,'#fff1d275'],
+                [.807,.42,.166,'#ffdcaf63']],
+            bounce:[[-1,.36,'#9dcdfb63'],[1,.31,'#ffb96072']]
         }
     };
 
@@ -82,14 +95,13 @@ window.PalataBattleStage = (() => {
             c.fillRect(0,0,w,h);
         }
         const shade=ctx.createLinearGradient(0,0,0,h);
-        shade.addColorStop(0,shadow+'36');
-        shade.addColorStop(.62,shadow+'56');
-        shade.addColorStop(1,shadow+'72');
+        shade.addColorStop(0,shadow+'24');
+        shade.addColorStop(.43,shadow+'42');
+        shade.addColorStop(.71,shadow+'72');
+        shade.addColorStop(1,shadow+'90');
         ctx.fillStyle=shade;
         ctx.fillRect(0,0,w,h);
-        ctx.globalCompositeOperation='destination-out';
-        for (const [x,y,r] of pools) pool(ctx,x,y,r,'#000000c0');
-        ctx.globalCompositeOperation='source-over';
+        for (const [x,y,r,colour] of pools) pool(ctx,x,y,r,colour);
         const spill=document.createElement('canvas');
         spill.width=w; spill.height=h;
         const c=spill.getContext('2d');
@@ -185,7 +197,10 @@ window.PalataBattleStage = (() => {
         void main(){
             vec4 pixel = texture2D(portrait,texcoord);
             vec4 room = texture2D(illumination,texcoord);
-            vec3 colour = pixel.rgb*(1.-room.a) + room.rgb*pixel.a;
+            // Overlay in premultiplied space shapes midtones without
+            // whitening dark creases, clipping highlights or lifting alpha.
+            vec3 range = min(pixel.rgb, pixel.a - pixel.rgb);
+            vec3 colour = pixel.rgb + range*(2.*room.rgb - room.a);
             gl_FragColor = vec4(colour*light,pixel.a);
         }`;
 
