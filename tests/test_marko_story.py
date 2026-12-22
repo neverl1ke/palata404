@@ -16,7 +16,7 @@ PATIENT_ART = {
     'nurse': 'assets/floor10-approved/nurse/Background_Normal.png',
     'ward406': 'assets/quest-world/ward406-patient.webp',
 }
-ARRIVAL_ART = 'assets/quest-living/marko/arrival.webp?v=2'
+ARRIVAL_ART = 'assets/quest-living/marko/arrival.webp?v=3'
 DIALOG = '#marko-dialogue[open]'
 
 
