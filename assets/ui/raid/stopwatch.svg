@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132">
+  <defs>
+    <linearGradient id="bezel" x2=".72" y2="1">
+      <stop stop-color="#593920"/><stop offset=".12" stop-color="#b49767"/>
+      <stop offset=".22" stop-color="#eee0bd"/><stop offset=".35" stop-color="#775c44"/>
+      <stop offset=".46" stop-color="#473422"/><stop offset=".68" stop-color="#ac9265"/>
+      <stop offset=".87" stop-color="#4e3c2a"/><stop offset="1" stop-color="#b89a61"/>
+    </linearGradient>
+    <radialGradient id="ivory" cx=".56" cy=".55" r=".54">
+      <stop stop-color="#d4c097"/><stop offset=".72" stop-color="#d3be92"/>
+      <stop offset=".9" stop-color="#ac9468"/><stop offset="1" stop-color="#563e2c"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#fffad6" stop-opacity=".54"/><stop offset=".94" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="tick" d="M60 27v8m0 74v8M15 72h8m74 0h8"/>
+  </defs>
+  <g fill="url(#bezel)" stroke="#180e07" stroke-width="2">
+    <circle cx="60" cy="14" r="12" fill="none" stroke="url(#bezel)" stroke-width="4"/>
+    <rect x="50" y="7" width="20" height="12" rx="3"/>
+    <path d="M53 8v9m4-9v9m5-9v9m4-9v9" stroke-opacity=".65"/>
+    <circle cx="60" cy="72" r="58"/>
+    <circle cx="60" cy="72" r="51" fill="#32241c" stroke="#483326"/>
+    <circle cx="60" cy="72" r="48" fill="url(#ivory)" stroke="#d3b884"/>
+  </g>
+  <g stroke="#352821" fill="none">
+    <circle cx="60" cy="72" r="43" pathLength="60" stroke-dasharray=".24 .76" stroke-width="4" transform="rotate(-.7 60 72)"/>
+    <circle cx="60" cy="72" r="35.5" stroke-opacity=".54"/>
+    <g stroke-width="3"><use href="#tick"/><use href="#tick" transform="rotate(30 60 72)"/><use href="#tick" transform="rotate(60 60 72)"/></g>
+    <circle cx="60" cy="72" r="55.7" stroke="#f4d2a1" stroke-opacity=".52"/>
+  </g>
+  <path d="M56 43h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#873429"/>
+  <path d="M31 89q15-3 29-2t29 2M38 93h44" fill="none" stroke="#654939" opacity=".68"/>
+  <path d="M15 80A46 46 0 0 1 92 40Q53 41 15 80" fill="url(#glass)"/>
+  <path d="m76 95 17-21m-55-7 2-10 21-14m-26 53 11-10" fill="none" stroke="#ffefd4" opacity=".43"/>
+</svg>

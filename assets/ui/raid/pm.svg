@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 122">
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#292b2a"/><stop offset=".11" stop-color="#727979"/>
+      <stop offset=".2" stop-color="#b3b3a8"/><stop offset=".26" stop-color="#626866"/>
+      <stop offset=".62" stop-color="#394147"/><stop offset=".91" stop-color="#292b2c"/>
+      <stop offset="1" stop-color="#686965"/>
+    </linearGradient>
+    <linearGradient id="grip">
+      <stop stop-color="#2c1c17"/><stop offset=".18" stop-color="#824c35"/>
+      <stop offset=".78" stop-color="#563024"/><stop offset="1" stop-color="#211913"/>
+    </linearGradient>
+    <pattern id="cut" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="m0 0 5 5m0-5L0 5" stroke="#201007" opacity=".72" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="serrations" width="5" height="30" patternUnits="userSpaceOnUse">
+      <path d="M1 0v30" stroke="#111414" stroke-width="3"/>
+      <path d="M3 0v30" stroke="#a19d90"/>
+    </pattern>
+  </defs>
+  <g stroke="#171516" stroke-width="2.8" stroke-linejoin="round">
+    <path fill="url(#blue)" d="m30 35-9-13 4-7 12 5 8-16h10l1 6h109l2-5h6v5l7 2v6h4v20h-4l-12 6H56L39 55 14 49l1-9Z"/>
+    <path fill="url(#blue)" d="M30 37h143l-6 12-56 2-2 16-5 8-7 3H65l-8 33-47-3 18-52-12-5ZM72 52l-6 20 27 1 9-4 3-14-5-3Z" fill-rule="evenodd"/>
+    <path fill="#717572" d="m83 51-7 2q-4 12 11 15c-5-6-7-9-4-17Z"/>
+    <path fill="#34312f" d="m9 107 48 3 6 7-8 2-49-5Z"/>
+    <path fill="url(#grip)" d="m31 51-21 56 45 5 13-54-5-6Z"/>
+    <path fill="url(#cut)" d="m34 57-16 45 33 4 11-48Z" stroke-width="1.2"/>
+    <circle cx="40" cy="76" r="9" fill="#6b4738"/>
+    <path d="M35 77h10" stroke="#c89968" stroke-width="2"/>
+    <path fill="url(#serrations)" d="M38 19h32v16H38Z" stroke-width="1"/>
+    <path fill="#616260" d="m77 21 17-1 2 5-15 4-5-3Z"/>
+    <circle cx="76" cy="25" r="4" fill="#292824"/>
+  </g>
+  <path fill="none" d="M54 11h118M47 16h102m8 0h19M39 37h133M28 57l-16 47m58-55h34m9 0h48" stroke="#ede0c2" opacity=".66" stroke-width="1.7"/>
+</svg>

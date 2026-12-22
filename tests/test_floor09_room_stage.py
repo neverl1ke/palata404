@@ -45,6 +45,13 @@ class Floor09RoomStageTests(unittest.TestCase):
         arena = self.game.locator('.floor09-raid')
         expect(arena.locator('.raid-hud-art')).to_be_visible()
         expect(arena.locator('.raid-room b')).to_have_text(room)
+        room_label = arena.locator('.raid-room').bounding_box()
+        badge = arena.locator('.raid-boss-tag').bounding_box()
+        self.assertLess(room_label['x'] + room_label['width'], badge['x'])
+        self.assertTrue(arena.locator('.raid-clock').evaluate('''clock =>
+            clock.style.getPropertyValue('--hand') ===
+            (Number(clock.querySelector('time').textContent.split(':')[1]) * 6) + 'deg'
+        '''))
         rail = arena.locator('.raid-boss').bounding_box()
         actions = arena.locator('.raid-loadout').bounding_box()
         journal = arena.locator('.raid-journal').bounding_box()

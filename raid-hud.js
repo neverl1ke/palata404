@@ -59,6 +59,11 @@ function showThreatTime(now){
   threatBanner.querySelector('time').textContent=seconds+' с';
  }
 }
+// Keep battle-only illustrations out of the wardrobe and equipment model.
+function weaponImage(descriptor){
+ if(!descriptor)return null;
+ return wardrobeItemImage(descriptor)||(descriptor.id==='gear-pm'?'assets/ui/raid/pm.svg':null);
+}
 // Crop only transparent thumbnail margins for the card; source PNGs stay intact.
 function weaponThumbnail(source){
  const crops={'avatar-core/assets/weapons/knife-view-20261025/knife-view.thumb.png':[6,30,242,62,256,128],'avatar-core/assets/weapons/user-ak47-20261026/ak47-thumb.png':[0,29,319,104,320,160]};
@@ -77,7 +82,7 @@ function renderWeapons(){
   weaponSignature=signature;
   if(state)arena.append(state); // Preserve the live reload control before rebuilding card markup.
   $('raid-weapon-cards').innerHTML=['ranged','melee'].map(kind=>{
-   const s=snapshot?.slots[kind],item=weaponInventoryItem(s?.itemId),descriptor=PAPER_DOLL_ITEMS.find(i=>i.id===s?.descriptorId),rarity=item?.rarity||'common',source=descriptor?wardrobeItemImage(descriptor):null;
+   const s=snapshot?.slots[kind],item=weaponInventoryItem(s?.itemId),descriptor=PAPER_DOLL_ITEMS.find(i=>i.id===s?.descriptorId),rarity=item?.rarity||'common',source=weaponImage(descriptor);
    const label=item?weaponLabel(item):kind==='ranged'?'Вогнепальна зброя':'Холодна зброя';
    return `<article class="raid-weapon-slot" data-raid-slot="${kind}"><button type="button" class="wardrobe-item-card raid-weapon-select" data-rarity="${esc(rarity)}" data-raid-weapon="${kind}" aria-pressed="${snapshot?.active===kind}" aria-label="${esc(label)}: вибрати"${!s?' disabled':''}><span class="wardrobe-item-image weapon-icon-frame">${source?weaponThumbnail(source):item?iconHTML(item.icon||'knife'):'—'}</span><strong class="wardrobe-item-name">${esc(item?weaponLabel(item,true):label)}</strong>${s?`<span class="archive-rarity-mark"><b>${({common:'I',improved:'II',rare:'III',experimental:'IV'})[rarity]}</b><small>${esc(WEAPON_RARITIES[rarity].label)}</small></span>`:''}<span class="raid-weapon-caption"></span></button><div class="raid-cooldown hidden" aria-hidden="true">${ring}</div></article>`;
   }).join('');
@@ -203,11 +208,19 @@ function paintRing(host,remaining,total,label){
  host.querySelector('.raid-cd-fill').style.strokeDashoffset=String(100*Math.min(1,remaining/Math.max(1,total)));
  const text=host.querySelector('.raid-cooldown-label');if(text)text.textContent=label+(remaining/1000).toFixed(1);
 }
+// Both faces use the seconds printed on the existing combat clock. No
+// independent timer to drift when the arena is minimised or restored.
+function setDial(timer,seconds){
+ const dial=timer.parentElement;
+ const angle=(seconds%60)*6+'deg';
+ if(dial.style.getPropertyValue('--hand')!==angle)dial.style.setProperty('--hand',angle);
+}
 function animate(){
  if(isBattleActive&&!modal.classList.contains('hidden')&&!document.hidden){
   const now=Date.now(),left=Math.max(0,raidEndsAt-now);
   if(threatDeadline)showThreatTime(now);
   renderRaidClock(left);
+  setDial($('battle-timer-display'),Math.floor(left/1000));
   if(left<=0)updateRaidTimerTick();
   const cooldown=Math.max(0,attackCooldownEndsAt-now),duration=currentBattleSession?.attackCooldownMs||getBattleAttackProfile().cooldown*1000;
   for(const kind of ['ranged','melee']){
@@ -231,6 +244,6 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('raid-team-state',renderMembers);
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
-window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponThumbnail,fitField});
+window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponImage,weaponThumbnail,fitField,setDial});
 sync();renderLog();frame=requestAnimationFrame(animate);document.fonts?.ready.then(fitLabels);
 })();

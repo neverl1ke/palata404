@@ -82,10 +82,6 @@ body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!im
 @keyframes raid-spark{0%{scale:.4;opacity:1}100%{scale:1.4;opacity:0}}
 @media(prefers-reduced-motion:reduce){.raid-float{animation:none}}
 .raid-health-track>div{transition:width .22s ease-out}
-.raid-boss-health .raid-health-track::after{
- content:'';position:absolute;inset:0;pointer-events:none;
- background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#130c0b94 calc(10% - 2px) 10%);
-}
 .raid-journal-header small{font-size:12px;color:#382316}
 .raid-journal-header .raid-department{font-size:11px}
 .raid-observation{

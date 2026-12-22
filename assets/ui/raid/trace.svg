@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 34" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="pin">
+      <stop stop-color="#dec490" stop-opacity="0"/><stop offset=".27" stop-color="#dec490"/>
+      <stop offset=".74" stop-color="#dec490"/><stop offset="1" stop-color="#dec490" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path stroke="url(#pin)" stroke-width="1.7" stroke-linejoin="round" fill="none"
+    d="M0 19h49q5 0 8-5t8 1l3 4h8l5 6 6-23 7 30 5-13h9q4 0 9-6t12 1l4 5h11l3-2 2 2h51"/>
+</svg>

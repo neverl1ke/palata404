@@ -584,7 +584,7 @@
         const ranged=view.player.maxAmmo>0;
         const armed=item && raidWeaponKind(item)===(ranged?'ranged':'melee');
         const descriptor=armed && PAPER_DOLL_ITEMS.find(i=>i.id===item.paperDollId);
-        const source=descriptor && wardrobeItemImage(descriptor);
+        const source=loadout?.weaponImage(descriptor);
         const title=get('.raid-loadout-name');
         put(title,armed && loadout ? loadout.weaponLabel(item,true) : ranged?'Вогнепальна зброя':'Без зброї');
         if (armed && loadout) title.title=loadout.weaponLabel(item);
@@ -762,6 +762,7 @@
         const now=Number.isFinite(view.now)?view.now:Date.now();
         const elapsed=Math.max(0,Math.floor((now-(view.startedAt??now))/1000));
         put(state.elapsed,String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0'));
+        globalThis.PalataRaidHUD?.setDial?.(state.elapsed,elapsed);
         const target=view.enemies?.find(enemy=>enemy.id===state.selected && enemy.alive);
         const inactive=typeof state.handlers.battleAction!=='function';
         state.attack.disabled=inactive||!view.attackAvailable||!target;

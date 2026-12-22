@@ -147,6 +147,13 @@ class RaidHUDTests(unittest.TestCase):
   self.page.locator('#nav-raid-btn').click();self.assertTrue(self.page.locator('#nurse-battle-modal').is_visible());self.assertEqual(self.page.evaluate('raidEndsAt'),before['end']);self.assertTrue(self.page.locator('#battle-raid-panel').is_visible());self.assertEqual(self.page.locator('#raid-members-toggle').get_attribute('aria-expanded'),'true')
  def test_responsive_controls_and_legacy_checkpoint(self):
   self.enter(weapon='gear-pm')
+  self.page.wait_for_function('''() => {
+   const timer = document.getElementById('battle-timer-display');
+   const seconds = Math.floor(Number(timer.textContent.split(':')[1]));
+   return timer.parentElement.style.getPropertyValue('--hand') === (seconds * 6) + 'deg';
+  }''')
+  self.assertTrue(self.page.locator('[data-raid-weapon="ranged"] .weapon-icon-frame img').evaluate(
+   '''async img => { await img.decode(); return img.src.endsWith('/raid/pm.svg') && img.naturalWidth > 0; }'''))
   for w,h in [(1672,941),(1280,800),(844,390),(390,844),(320,568)]:
    self.page.set_viewport_size({'width':w,'height':h});self.page.wait_for_timeout(80)
    self.page.screenshot(path=str(OUT/f'check-{w}x{h}.png'))
