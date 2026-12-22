@@ -209,6 +209,7 @@ function setBattleReportText(id, value) {
 }
 
 function renderBattleSummary(result) {
+    window.PalataNightCall?.summary(result);
     document.getElementById('victory-training-unlock')?.classList.toggle('hidden', result.openedTraining !== true);
     const materialInfo=document.getElementById('victory-weapon-materials');
     if(materialInfo) materialInfo.textContent=result.weaponMaterials ? `Детали: +${result.weaponMaterials.equipmentParts || 0} · Эксп. компоненты: +${result.weaponMaterials.experimentalComponents || 0}` : '';

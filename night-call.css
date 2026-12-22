@@ -1,0 +1,69 @@
+/* The wall switch kills the warm light, leaving window light and a red pilot.
+   Both layers sit below the interactive ward hotspots. */
+.hospital-hud .hud-main::after {
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:3;
+    background:
+        radial-gradient(ellipse 14% 20% at 63% 50%,#aa250e54,transparent 79%),
+        radial-gradient(ellipse 38% 98% at 48% 53%,#18354c21 12%,#0b1625a8 78%,#0c131ce0),
+        linear-gradient(110deg,#0e202e8c,#1f455955 45%,#0f252877 77%);
+    opacity:0; transition:opacity .48s;
+}
+.hospital-hud[data-room-mode=trip] .hud-main::after{opacity:.79}
+.hospital-hud[data-room-mode=trip] .room-lamp-glow{visibility:hidden}
+.hospital-hud[data-room-mode=trip] .room-switch-art::after{
+    opacity:1;box-shadow:0 0 .45cqw #f58e59,0 0 1.6cqw .55cqw #ab210b99;
+}
+.hospital-hud[data-room-mode=trip] .room-scene::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 6% 5% at 50% 12%,#18110bef 3%,transparent 86%),
+        linear-gradient(116deg, transparent 32%,#7ab8d12a 40%,transparent 46%);
+}
+.night-change .hud-main::before {
+    content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    animation:ward-line-dip .75s ease-out both;
+}
+@keyframes ward-line-dip {0%,100%{background:transparent}22%{background:#090b0fe0}}
+.hospital-hud .night-call{
+    position:absolute; z-index:6; pointer-events:none; left:3.8%;top:53%;width:39%;
+    transform:translateY(-50%); color:#f7e7c7; font:1.6cqw/1.29 Georgia,serif;
+    padding:.6em 1em .7em; box-sizing:border-box; text-align:left;
+    background:linear-gradient(97deg,#151212f5 20%,#151212cf 79%,#15121200);
+    border-left:.22em solid #b97747; text-shadow:0 1px 3px #000;
+}
+.hospital-hud .night-call[hidden],.hospital-hud[data-scene-paused=true] .night-call,
+.hospital-hud:has(.hud-card-toggle[aria-expanded=true]) .night-call{display:none}
+.hospital-hud .night-call b{
+    display:flex;gap:.7em;align-items:center;font-weight:400;
+    margin-bottom:.4em;font-size:.78em;text-transform:uppercase;letter-spacing:.08em;color:#f3bc87
+}
+.night-call b::before{
+    content:"";width:3.2em;height:1.15em;
+    background:repeating-linear-gradient(90deg,currentColor 0 6%,transparent 6% 10%);
+    clip-path:polygon(0 45%,12% 42%,21% 19%,35% 45%,50% 0,62% 48%,76% 18%,90% 40%,100% 48%,100% 60%,85% 65%,77% 90%,64% 56%,49% 100%,35% 55%,22% 78%,10% 60%,0 60%);
+}
+.hospital-hud .night-call span{font-family:Georgia,serif!important;display:block}
+.hospital-hud .night-call em{font:normal 1.35em/1.25 'Palata Hand',cursive!important;color:#ffdfa9}
+html[data-touch-ui=true] .hospital-hud .night-call{font-size:2.18cqw;width:42.5%;left:2.5%}
+.night-change .night-call{animation:night-call-in .6s ease both}
+@keyframes night-call-in {0%,35%{opacity:0}100%{opacity:1}}
+.scene-paper .night-question{font-family:Georgia,serif!important;font-size:1.08em;line-height:1.28;color:#382116}
+.scene-paper .night-aim{font-size:.92em;line-height:1.2;color:#59281a;text-align:center;margin:.25em 0 .6em}
+.scene-paper .night-fight{color:#ffefc8!important;background:#692c20 url('assets/ui/wardrobe/aged-leather.webp') center/cover!important;background-blend-mode:multiply;border:2px ridge #ab7651!important}
+#victory-night-note,.night-memories {
+    color:#362519;text-align:left;border-left:3px solid #7b3523;
+    background:#724a2011;padding:.6em .9em; margin:.55em 0;font-size:1em;
+}
+#victory-night-note{font-family:Georgia,serif!important;line-height:1.33}
+#victory-night-note strong,.night-memories summary{font-weight:normal;display:block;color:#712f1c;margin-bottom:.22em}
+.night-memories summary{display:list-item;cursor:pointer;margin:0;padding:.35em 0}
+.night-memories ol{padding-left:1.75em;margin:.45em 0}
+.night-memories li{font-family:Georgia,serif!important;line-height:1.45;padding:.35em 0}
+@media(prefers-reduced-motion:reduce){
+ .night-change .hud-main::before,.night-change .night-call{animation:none}
+ .hospital-hud .hud-main::after{transition:none}
+}
+/* On phones a raised chart occupies over half of the room. Keep the actor in
+   the remaining space, then restore the central composition on collapse. */
+html[data-touch-ui=true] #quest-location-screen .quest-location:has(.scene-paper[data-paper-side=left]:not(.is-collapsed) .night-fight) .quest-npc-trip{left:80%;max-width:39%}
+html[data-touch-ui=true] #quest-location-screen .quest-location:has(.scene-paper[data-paper-side=right]:not(.is-collapsed) .night-fight) .quest-npc-trip{left:20%;max-width:39%}
+#quest-location-screen .quest-npc-trip{filter:drop-shadow(6px 6px 8px #0f05047a)}

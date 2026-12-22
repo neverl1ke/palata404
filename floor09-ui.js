@@ -484,6 +484,47 @@
         art.append(pair);
     }
 
+    function showBattleHistory(state, view) {
+        const strikes = (view.events || []).filter(e => e.type === 'attack' || e.type === 'enemy-attack').slice(-3);
+        state.history.hidden = !strikes.length;
+        if (state.lastStrike === strikes.at(-1)?.id) return;
+        state.lastStrike = strikes.at(-1)?.id;
+        state.history.replaceChildren(node('strong', '', 'Останні удари'));
+        for (const strike of strikes) {
+            const row = node('div');
+            const incoming = strike.type === 'enemy-attack';
+            const opponent = encounterNames[incoming ? strike.actor : strike.target];
+            const action = incoming ? opponent + ' → ви' : 'Ви → ' + opponent;
+            const effect = strike.hit === false ? 'Промах' : '−' + strike.damage + ' HP';
+            row.append(node('span', '', action), node('b', '', effect));
+            state.history.append(row);
+        }
+    }
+
+    // Consume only new journal entries. Repainting the same target or loading a
+    // fight in progress must not replay the impact that preceded the save.
+    function showBattleImpacts(state, view) {
+        const last = state.shownEvent;
+        state.shownEvent = view.lastEvent?.id ?? null;
+        if (last === undefined || state.shownEvent === last || !view.events) return;
+        const first = view.events.findIndex(event => event.id === last) + 1;
+        for (const event of view.events.slice(first)) {
+            if (event.type !== 'attack' && event.type !== 'enemy-attack') continue;
+            if (view.now - event.at > 1000) continue;
+            const incoming = event.type === 'enemy-attack';
+            const miss = !incoming && !event.hit;
+            const impact = node('div', 'floor09-impact');
+            impact.dataset.effect = miss ? 'miss' : incoming ? 'counter' : 'hit';
+            impact.dataset.actor = incoming ? event.actor : event.target;
+            impact.setAttribute('aria-hidden', 'true');
+            const label = incoming ? 'Вам ' : event.critical ? 'Крит. ' : '';
+            impact.append(node('span', '', miss ? 'Промах' : label + '−' + event.damage + ' HP'));
+            state.image.parentElement.append(impact);
+            // Also remove the static number if the user prefers reduced motion.
+            setTimeout(() => impact.remove(), 950);
+        }
+    }
+
     function renderBattle(host,view={},handlers={}){
         if(!host?.replaceChildren)throw new TypeError('Floor09 battle UI requires a host element.');
         const encounter = view.encounter || view.report?.encounter;
@@ -513,10 +554,13 @@
             const enemies=node('div','floor09-targets');enemies.setAttribute('role','group');enemies.setAttribute('aria-label','Оберіть ціль');state.enemies=enemies;scroll.append(enemies);
             if (duo) scroll.append(state.cue);
             state.status=reason('','floor09-battle-status');state.status.setAttribute('role','status');state.status.setAttribute('aria-live','polite');scroll.append(state.status);
+            state.history=node('section','floor09-battle-history');
+            state.history.hidden=true;
+            scroll.append(state.history);
             state.result=node('section','floor09-battle-result');state.result.setAttribute('role','status');scroll.append(state.result);controls.append(scroll);
             state.readiness=reason('','floor09-battle-readiness');controls.append(state.readiness);
             const footer=node('footer','floor09-battle-actions');state.attack=button('Атакувати',()=>{const latest=state.view;if(latest.attackAvailable&&state.selected&&latest.enemies?.some(enemy=>enemy.id===state.selected&&enemy.alive))state.handlers.battleAction?.({type:'attack',target:state.selected});},{floor09BattleAction:'attack'});state.attack.classList.add('floor09-primary');
-            state.reload=button('Перезарядити',()=>{if(state.view.reloadAvailable)state.handlers.battleAction?.({type:'reload'});},{floor09BattleAction:'reload'});state.reload.hidden=true;
+            state.reload=button('Зарядити',()=>{if(state.view.reloadAvailable)state.handlers.battleAction?.({type:'reload'});},{floor09BattleAction:'reload'});state.reload.hidden=true;
             state.retreat=button('Відступити',()=>state.handlers.battleAction?.({type:state.ended?'continue':'retreat'}),{floor09BattleAction:'retreat'});footer.append(state.attack,state.brace,state.reload,state.retreat);controls.append(footer);body.append(controls);root.append(body);state.announcer=node('p','floor09-announcer');state.announcer.setAttribute('role','alert');state.announcer.setAttribute('aria-atomic','true');root.append(state.announcer);host.replaceChildren(root);
         }
         state.view=view;state.handlers=handlers;
@@ -626,6 +670,12 @@
             const keyEvents = duo ? globalThis.buildFloor09KeyEvents?.(report.floor09KeyEvents) : null;
             if (keyEvents) state.result.append(keyEvents);
         }
+        if (!ended) {
+            showBattleImpacts(state, view);
+            showBattleHistory(state, view);
+        } else {
+            state.history.hidden = true;
+        }
         updateBattleClock(host,view);
         return state.root;
     }
@@ -636,7 +686,7 @@
         state.attack.disabled=state.ended||view.attackAvailable!==true||!target||typeof state.handlers.battleAction!=='function';
         state.brace.disabled=state.ended||!view.canBrace||typeof state.handlers.battleAction!=='function';
         const ranged=Number(view.player?.maxAmmo)>0;state.reload.hidden=!ranged||state.ended;state.reload.disabled=view.reloadAvailable!==true||typeof state.handlers.battleAction!=='function';
-        put(state.reload,view.reloadMs>0?'Перезаряджання '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с':'Перезарядити');
+        put(state.reload,view.reloadMs>0?'Заряджання '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с':'Зарядити');
         let readiness=state.ended?'':view.reloadMs>0?'Перезаряджання: '+(Math.ceil(view.reloadMs/100)/10).toFixed(1).replace('.',',')+' с.':view.attackAvailable?'Атака готова':view.cooldownMs>0?'До наступної атаки: '+(Math.ceil(view.cooldownMs/100)/10).toFixed(1).replace('.',',')+' с.':'Атака зараз недоступна.';
         if(ranged&&!state.ended)readiness='Набої: '+text(view.player.ammo)+' / '+text(view.player.maxAmmo)+' · '+readiness;
         put(state.readiness,readiness);state.readiness.hidden=state.ended;state.readiness.dataset.ready=String(Boolean(view.attackAvailable));

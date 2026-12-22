@@ -2304,11 +2304,26 @@ class GameTests(unittest.TestCase):
 
     def test_staff_journal_documents_and_reward_cards_are_read_only_and_responsive(self):
         self.load()
-        self.page.evaluate('''() => {
-            stats.baseDamage=300; recalculateEquipmentStats(); Math.random=()=>0;
-            for (const boss of ['nurse','doctor']) { startBossFight(boss); performPlayerAttack(); }
-            openStaffArchive('nurse');
-        }''')
+        self.go_to_trip_boss()
+        self.page.evaluate('stats.baseDamage=300; recalculateEquipmentStats()')
+        for boss in ['nurse','doctor']:
+            if boss == 'doctor':
+                self.page.evaluate('toggleMapModal(true)')
+                self.page.locator('.quest-map-pin[data-room="doctor"]').click()
+                self.page.wait_for_selector('[data-scene-room="doctor"]')
+            self.page.evaluate('''boss => {
+                startBossFight(boss);
+                const random = Math.random;
+                // Hit first, then grant the first eligible observation.
+                const rolls = [0.99, 0.99];
+                try { Math.random=()=>rolls.shift() ?? 0; performPlayerAttack(); }
+                finally { Math.random=random; }
+            }''', boss)
+            self.assertIn('Спогад 1/5', self.page.locator('#victory-night-note').inner_text())
+            if self.page.locator('#level-notice').is_visible():
+                self.page.locator('#level-notice button').click()
+            self.page.evaluate('closeLastBattleResult()')
+        self.page.evaluate("openStaffArchive('nurse')")
         before=self.page.evaluate('JSON.stringify({stats,inventory,gameProgress,staffArchiveState,storage:{...localStorage}})')
         results=ROOT/'test-results'
         results.mkdir(exist_ok=True)
@@ -2328,6 +2343,7 @@ class GameTests(unittest.TestCase):
                             self.assertGreater(sheet.locator('.staff-record-locked').count(),0)
                             self.assertNotIn('Фрагмент журналу експериментів' if boss=='nurse' else 'Незаповнена графа наказу',sheet.inner_text())
                             if tab=='observations':
+                                self.assertEqual(sheet.locator('.night-memories li').count(),1)
                                 self.assertEqual(sheet.locator('.staff-observation-journal').count(),1)
                                 self.assertGreater(sheet.locator('.staff-observation-text').count(),0)
                             sheet.get_by_role('button',name='Читати документ',exact=True).first.click()

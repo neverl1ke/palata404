@@ -2066,7 +2066,9 @@ function updateRaidListUI() {
     `).join('');
 }
 
-function showFloatingDamage(text, isHit = false, x = null, y = null) {
+function showFloatingDamage(text, isHit = false, x = null, y = null, outcome = null) {
+    // Only present resolved events. Cooldowns, rolls and counters remain in the battle engine.
+    if (window.PalataRaidHUD?.impact) return window.PalataRaidHUD.impact(text, isHit, outcome);
     const container = document.getElementById('damage-floating-container');
     if (!container) return;
     const el = document.createElement('div');
@@ -2193,7 +2195,7 @@ function resolveBossCounter(triggerId, entry) {
             ally.hp -= damage;
             if (ally.hp === 0) ally.active = false;
             triggerBossAttackAnimation();
-            showFloatingDamage(`${ally.name}: −${damage} HP`, true);
+            showFloatingDamage(`${ally.name}: −${damage} HP`, true, null, null, {ally:true});
             updateBattleUI();
             updateRaidListUI();
             return true;
@@ -2323,7 +2325,7 @@ function performCombatAttack(event, interceptProfile = null) {
         return false;
     }
     const label = interceptProfile ? 'Перехоплення · ' : aimed ? 'Вивірений удар · ' : '';
-    showFloatingDamage(label + (hit ? `${critical ? 'КРИТ ' : ''}-${dmg}` : 'ПРОМАХ'), false, event?.clientX, event?.clientY);
+    showFloatingDamage(label + (hit ? `${critical ? 'КРИТ ' : ''}-${dmg}` : 'ПРОМАХ'), false, event?.clientX, event?.clientY, {hit, critical, ranged: Boolean(weapon.capacity)});
     updateRaidListUI();
     updateBattleUI();
     if (bossCurrentHp <= 0) {

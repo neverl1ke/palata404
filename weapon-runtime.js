@@ -91,7 +91,7 @@ function restoreBattleWeapons(saved, legacy) {
 function renderWeaponBattleState() {
     const panel=document.getElementById('weapon-battle-state');if(!panel)return;
     const profile=getBattleAttackProfile(),reloading=Date.now()<weaponReloadEndsAt;
-    panel.innerHTML=`<span>${profile.capacity?reloading?'Перезарядка…':`Магазин: ${battleWeaponAmmo}/${profile.capacity}`:'Ближний бой'} · КД ${profile.cooldown.toFixed(1)} с</span><button type="button" onclick="event.stopPropagation();startWeaponReload()"${!profile.capacity||reloading||battleWeaponAmmo>=profile.capacity?' disabled':''}>Перезарядить</button>`;
+    panel.innerHTML=`<span>${profile.capacity?reloading?'Перезарядка…':`Магазин: ${battleWeaponAmmo}/${profile.capacity}`:'Ближний бой'} · КД ${profile.cooldown.toFixed(1)} с</span><button type="button" onclick="event.stopPropagation();startWeaponReload()"${!profile.capacity||reloading||battleWeaponAmmo>=profile.capacity?' disabled':''}>Зарядити</button>`;
     window.PalataRaidHUD?.renderWeapons();
 }
 let wardrobeSession = null;

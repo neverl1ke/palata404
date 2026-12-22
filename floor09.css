@@ -191,3 +191,151 @@ html[data-touch-ui=true] #floor09-screen>.floor09-ui{width:100%;height:100%;tran
         background: #765741;
     }
 }
+
+/* Active encounters only. The report and the prelude keep their own paper. */
+.floor09-battle[data-outcome=""] {
+    background: linear-gradient(110deg,#14141199,#29170dac), url('assets/ui/documents/quartermaster-ledger-cover.webp') center/cover;
+    box-shadow: inset 0 0 24px #120b07aa;
+    color: #f6e8cb;
+    text-shadow: 0 2px 2px #130c09;
+}
+.floor09-battle[data-outcome=""] .floor09-header { border-color: #bca578; }
+.floor09-battle[data-outcome=""] .floor09-kicker { color:#e2bf8c; letter-spacing:.1em; }
+.floor09-battle .floor09-header > .floor09-health {
+    width: clamp(175px,25%,300px);
+    padding-left: 32px;
+    background: url('assets/icons/heart.svg') left center / 25px no-repeat;
+}
+.floor09-battle .floor09-header > .floor09-health span { font-size: 16px; }
+.floor09-battle .floor09-health meter {
+    appearance: none; background: #281d17; border: 1px solid #a88459;
+    border-radius: 2px; height: 10px; overflow: hidden; box-shadow: inset 0 1px 2px #110a08;
+    --fill: linear-gradient(#d28060, #952f23 45%, #6b241d);
+}
+.floor09-battle .floor09-header meter { --fill: linear-gradient(#bfcb90,#778c59 55%,#52683b); }
+.floor09-health meter::-webkit-meter-bar { border:0; background:transparent; height:100%; }
+.floor09-health meter::-webkit-meter-optimum-value { background:var(--fill); }
+.floor09-health meter::-moz-meter-bar { background:var(--fill); }
+.floor09-battle[data-outcome=""] .floor09-battle-art {
+    border-color: #b49868; box-shadow: 0 0 0 2px #261a12, 0 2px 10px #090602;
+}
+.floor09-battle[data-outcome=""] .floor09-battle-art::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 36% 4% at 48% 94%,#130d09bf,transparent),
+                radial-gradient(ellipse at 50% 36%,#ebbe7921,transparent 51%,#0d09079c 100%);
+    box-shadow: inset 0 0 18px #1e120b94;
+}
+.floor09-battle .floor09-pair-figures > [aria-pressed=true] span {
+    background: #792b21; border-color: #f8d69c; box-shadow: 0 2px 5px #0e0805;
+}
+.floor09-battle[data-outcome=""] .floor09-battle-controls {
+    background: #e5cd9f url('assets/ui/boss-dossiers/case-sheet.webp') center/cover;
+    color: #312216; text-shadow: none; border-color: #8d6e48;
+    box-shadow: inset 0 0 18px #5f321d50, 2px 5px 12px #110a06a8;
+}
+.floor09-battle .floor09-target[aria-pressed=false]:enabled {
+    background: #f8eaca80; box-shadow: inset 0 0 7px #ad815347; border: 1px solid #735737;
+}
+.floor09-battle .floor09-target[aria-pressed=false]:enabled:hover { background-color:#fbebc5; }
+.floor09-battle .floor09-cue, .floor09-battle .floor09-duo-note {
+    box-shadow: 0 2px 3px #5b41244a;
+}
+.floor09-battle .floor09-battle-status {
+    color:#3c281a; background:#f8eace80; border-left:3px solid #795135;
+}
+.floor09-battle .floor09-battle-readiness {
+    background:#4f3629; color:#ffebc6; border-top:1px solid #8b6d4e;
+}
+.floor09-battle .floor09-battle-readiness[data-ready=true] { background:#3a4936; color:#fff3cc; }
+.floor09-battle[data-outcome=""] .floor09-battle-actions {
+    background: #4a3323 url('assets/ui/documents/quartermaster-ledger-cover.webp') center/cover;
+    border-color:#9c835b;
+}
+.floor09-battle-history { display: none; }
+@container floor09 (min-height: 540px) and (min-width: 800px) {
+    .floor09-battle[data-outcome=""] .floor09-battle-scroll::before {
+        content: "Лист спостереження";
+        display: block; padding-bottom: 9px; margin-bottom: 14px;
+        color: #60422b; font-size: 15px; text-transform: uppercase;
+        letter-spacing: .09em; border-bottom: 3px double #836039;
+    }
+    .floor09-battle[data-duo=false] .floor09-targets { grid-template-columns: 1fr; }
+    .floor09-battle .floor09-target { font-size: 15px; }
+    .floor09-battle .floor09-target > strong { font-size: 22px; }
+    .floor09-battle .floor09-target-state { font-size: 14px; }
+    .floor09-battle .floor09-target .floor09-health { font-size: 15px; }
+    .floor09-battle .floor09-battle-status { font-size: 16px; }
+    .floor09-battle .floor09-battle-readiness { font-size: 15px; }
+    .floor09-battle-history { display:block; margin:24px 0 0; color:#513520; font-size:15px; }
+    .floor09-battle-history strong { display:block; color:#65311e; margin-bottom:5px; }
+    .floor09-battle-history div {
+        display:flex; justify-content:space-between; gap:4px; padding: 5px 0;
+        border-bottom:1px solid #77583a75; font-variant-numeric:tabular-nums;
+    }
+}
+/* Leave space for the full interactive cue above the fixed action row. */
+@container floor09 (max-height: 420px) and (min-width: 431px) {
+    .floor09-battle[data-outcome=""] .floor09-header { padding-bottom:4px; }
+    .floor09-battle .floor09-header > .floor09-health {
+        width: 37%; min-width:180px; display:grid; grid-template-columns: auto 1fr;
+        align-items:center; background-size:19px; padding-left:22px;
+    }
+    .floor09-battle .floor09-header > .floor09-health span { font-size:13px; }
+    .floor09-battle[data-duo] .floor09-battle-status { font-size:13px; padding:5px 6px; margin-top:6px; }
+    .floor09-battle[data-duo] .floor09-battle-readiness { padding:3px 7px; }
+    .floor09-battle[data-outcome=""] .floor09-battle-actions { padding:5px; gap:5px; }
+    .floor09-battle[data-outcome=""] .floor09-battle-actions button { padding:4px; }
+    .floor09-battle[data-duo=true] .floor09-duo-note { padding:3px 5px; gap:2px 5px; }
+}
+
+/* Fit a fourth action when the player brings a firearm. */
+.floor09-battle-actions:has([data-floor09-battle-action=reload]:not([hidden])) {
+    container: floor09-loadout / inline-size;
+}
+@container floor09-loadout (max-width: 490px) {
+    .floor09-battle[data-outcome=""] .floor09-battle-actions button {
+        padding-inline: 2px; font-size: clamp(12px,3.2cqw,15px); letter-spacing:-.35px;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Keep the graphic response inside the picture. The figures' hit areas never move. */
+.floor09-impact {
+    --x:50%; position:absolute; inset:0; pointer-events:none;
+    display:grid; place-items:center; font-size:clamp(14px,4cqw,25px);
+}
+.floor09-battle[data-duo=true] .floor09-impact[data-actor=fixator] { --x:calc(50% - min(25cqw,16cqh)); }
+.floor09-battle[data-duo=true] .floor09-impact[data-actor=metronome] { --x:calc(50% + min(21cqw,13cqh)); }
+.floor09-impact span {
+    position:absolute; top:49%; left:var(--x); transform: translate(-50%, -50%);
+    color:#fff5da; white-space:nowrap; line-height:1; padding:.25em .36em;
+    border:1px solid #eed69c; background:#431811ed; box-shadow:1px 2px 5px #170b06bd;
+}
+.floor09-impact[data-effect=counter] span { left:50%; top:75%; background:#802a1f; }
+.floor09-impact[data-effect=miss] span { background:#39382e; }
+@media (prefers-reduced-motion:no-preference) {
+    .floor09-impact span { animation:floor09-rise .95s ease-out both; }
+    .floor09-impact[data-effect=hit]::before {
+        content:""; position:absolute; left:var(--x); top:40%; width:20%; height:22%;
+        background:radial-gradient(ellipse,#fff8dd,#dfab61aa 12%,transparent 70%);
+        animation:floor09-contact .26s ease-out both;
+    }
+    .floor09-impact[data-effect=counter]::before {
+        content:""; position:absolute; inset:0; box-shadow:inset 0 0 12cqw #a72f18;
+        animation:floor09-edge .55s ease-out both;
+    }
+    .floor09-battle-art:has(.floor09-impact[data-effect=counter]) > img:not(.floor09-room-backdrop) {
+        animation:floor09-advance .35s ease-out; transform-origin:50% 80%;
+    }
+}
+@keyframes floor09-advance { 35% { transform:translateY(1%) scale(1.04); } }
+@keyframes floor09-edge { to { opacity:0; } }
+@keyframes floor09-contact {
+    from { transform:translate(-50%,-50%) scale(.3); }
+    to { transform:translate(-50%,-50%) scale(1.6); opacity:0; }
+}
+@keyframes floor09-rise {
+    from { transform:translate(-50%,0); }
+    70% { opacity:1; }
+    to { transform:translate(-50%,-110%); opacity:0; }
+}

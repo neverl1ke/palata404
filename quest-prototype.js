@@ -1358,6 +1358,7 @@ function renderLocation(){if(interaction&&!isC1Inspection(interaction)&&!E.actio
 });const tools=document.createElement('nav');tools.className='quest-room-tools';tools.setAttribute('aria-label','Управление комнатой');
 const rounds=isKlaraRoom()||markoHere(state.room)||state.mode==='patient'&&(['procedure','linen','ward406'].includes(state.room)||state.room==='B'&&E.markoStage(state));
 const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
+if(state.mode==='trip'&&!interaction)window.PalataNightCall?.room(info,message,state.room);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
 if(!interaction&&markoHere(state.room)){
@@ -1507,7 +1508,7 @@ function refresh(){
  updateTrailInvite();
  byId('current-location-name').textContent=currentRoom.name;
  byId('current-location-desc').textContent=floor09Active()?currentRoom.desc:(state.mode==='trip'?'Трип':'Пациент')+' · секция '+E.rooms[state.room][0];
- const b=document.querySelector('.room-trip-switch'), trip=state.mode==='trip', label=trip?'Выйти из Трипа':'Войти в Трип';
+ const b=document.querySelector('.room-trip-switch'), trip=state.mode==='trip', label=trip?'Вийти з Трипу':state.trip?'Повернутись у Трип':'Викликати сестру · Трип';
  b.disabled=false;b.setAttribute('aria-pressed',String(trip));b.setAttribute('aria-label',label);
  b.querySelector('.room-action-label').textContent=label;b.dataset.mode=state.mode;
  document.querySelector('.hospital-hud').dataset.roomMode=state.mode;
@@ -1531,7 +1532,6 @@ function claraQuarantineBlock(){
   return 'Для початку випробування зайдіть до медпункту Клари в Трипі на 10-му поверсі.';
  return '';
 }
-let lastModeNotice=null;
 function dispatch(event){
  const workHasSurface=()=>event.type==='work'&&!!locationScreen.querySelector('.quest-workbench');
  const deny=message=>{if(event.type==='work'){workNotice=message;workFailed=true;}if(!workHasSurface())showCustomToast(message);return false;};
@@ -1587,7 +1587,13 @@ function dispatch(event){
  if(result.ok&&event.type==='move'&&locationView&&(hasKlaraStation(event.room)||markoHere(event.room)))return true;
  if(result.ok&&event.type==='move'&&event.room==='nurse'&&state.mode==='patient'&&locationView&&result.message===E.rooms.nurse[1])return true;
  if(result.ok&&locationView&&(event.id==='job:laundry'||event.id==='job:pickupLinen'))return true;
- if(result.ok&&event.type==='switch')lastModeNotice=result.message;
+ if(result.ok&&event.type==='switch'){
+  window.PalataNightCall?.transition(state);
+  return true;
+ }
+ if(result.ok&&event.type==='battleEnd'&&event.victory)return true;
+ if(result.ok&&event.type==='action'&&event.id.startsWith('boss:')&&isBattleActive)return true;
+ if(result.ok&&event.type==='move'&&locationView&&state.mode==='trip'&&['nurse','doctor'].includes(state.room))return true;
  // The signed slip already displays acceptance or the actual hand-in reward.
  if(result.ok&&isKlaraRoom()&&event.type==='action'&&/^(accept|claim):k[123]$/.test(event.id))return true;
  if(event.type!=='work'||!locationView){const accepted=result.ok&&event.type==='action'&&event.id?.startsWith('accept:');showCustomToast(accepted?'Поручение принято: '+E.jobs[event.id.slice(7)].title+'. Подробности — в журнале и рабочем листе.':result.message);}return result.ok;
@@ -1668,9 +1674,6 @@ function descentBlock(){
  return '';
 }
 function renderDirectory(){
- // The board already shows the mode. Retire only that notice, never errors.
- if(lastModeNotice&&byId('toast-message')?.textContent.trim()===lastModeNotice)
-  byId('custom-toast-notification')?.classList.add('hidden');
  const reason=descentBlock();
  directory.querySelector('.directory-mode').textContent=state.mode==='trip'?'Трип':'Пацієнт';
  ninthFloor.setAttribute('aria-disabled',String(!!reason));

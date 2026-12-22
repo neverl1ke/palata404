@@ -233,7 +233,7 @@ function renderStaffDocuments(bossId, observationsOnly = false) {
     const archiveNote = `<header class="staff-section-heading"><span class="staff-section-code">${observationsOnly ? 'ЖУРНАЛ СО-04' : 'РЕЄСТР АРХІВНИХ МАТЕРІАЛІВ'}</span><h3>${iconHTML(observationsOnly ? 'eye' : 'clipboard')}${observationsOnly ? 'Журнал службових спостережень' : 'Документи особової справи'}</h3><p class="report-caption">Архівні матеріали можуть бути виявлені після успішного обстеження. Частина справ доповнюється під час службових подій.</p></header>`;
     const selected = documents.find(doc => doc.id === selectedStaffDocumentId && Object.hasOwn(entry.documents, doc.id));
     const recordTypes = { initial: 'РЕЄСТРАЦІЯ', raid: 'СВІДЧЕННЯ', achievement: 'ЗІСТАВЛЕННЯ', quest: 'СЛУЖБОВИЙ АКТ' };
-    return `${archiveNote}<ul class="staff-document-list${observationsOnly ? ' staff-observation-journal' : ''}">${documents.map((doc, index) => {
+    return `${archiveNote}${observationsOnly ? window.PalataNightCall?.observations(bossId) || '' : ''}<ul class="staff-document-list${observationsOnly ? ' staff-observation-journal' : ''}">${documents.map((doc, index) => {
         const unlocked = Object.hasOwn(entry.documents, doc.id);
         const title = unlocked || !doc.secret ? doc.title : `ДОКУМЕНТ №${doc.id} — ЗАСЕКРЕЧЕНО`;
         return `<li class="staff-document-item${unlocked ? ' staff-record-open' : ' staff-record-locked'}">
