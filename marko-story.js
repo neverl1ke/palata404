@@ -3,7 +3,7 @@
 (function (root) {
     'use strict';
     const images = {
-        arrival:'assets/quest-living/marko/arrival.webp',
+        arrival:'assets/quest-living/marko/arrival.webp?v=2',
         base:'assets/quest-living/marko/base.webp?v=2',
         panic:'assets/quest-living/marko/panic.webp?v=2',
         friend:'assets/quest-living/marko/friend.webp?v=2',
