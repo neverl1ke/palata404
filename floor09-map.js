@@ -88,7 +88,7 @@
             if(view.room===id)marker(architecture,x,y+42);
         }
         for(const id of ['AB','BC']){
-            const [x,y]=gatePoints[id],available=view.mode==='patient'||view.gates?.[id]?.open===true,gate=view.gates?.[id],name=id==='AB'?'Прохід A/B':'Прохід B/C';
+            const [x,y]=gatePoints[id],available=(view.mode==='patient'&&!view.referral)||view.gates?.[id]?.open===true,gate=view.gates?.[id],name=id==='AB'?'Прохід A/B':'Прохід B/C';
             architecture.append(svg('path',{d:'M'+x+' 440V520',class:'floor09-map-gate-divider'}));
             const control=target(doors,{id,gate:true,x,y,available,selected:view.selectedGate===id,current:false,name:name+' · '+(available?'відкрито':'зачинено — показати умови'),reason:!available?(gate?.missing||[]).join('; '):'',callback:handlers.selectGate});
             control.setAttribute('data-open',String(available));control.append(svg('path',{d:available?'M'+x+' 448l-28 28M'+x+' 512l28-28':'M'+x+' 448V512',class:'floor09-map-gate-leaf'}));if(!available)lock(control,x,y);

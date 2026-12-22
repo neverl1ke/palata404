@@ -11,11 +11,8 @@
         startled:'assets/quest-living/marko/startled.webp',
         crossword:'assets/quest-living/marko/crossword.webp',
         confide:'assets/quest-living/marko/confide.webp',
-        levko:'assets/quest-living/marko/levko.webp',
-        notebook:'assets/quest-living/marko/notebook.webp',
         leaf:'assets/quest-living/marko/leaf.webp',
         tape:'assets/quest-living/marko/collector-tape.webp',
-        phone:'assets/quest-living/marko/phone-hall.webp',
         rotary:'assets/quest-living/marko/rotary.webp',
         edition:'assets/quest-living/marko/edition.webp',
         newsstand:'assets/quest-living/marko/newsstand.webp',
@@ -30,7 +27,7 @@
     };
     // While the last clue is unanswered the player can drop in without moving
     // the main objective. Once the doctor speaks even a half-filled paper is too late.
-    const visiting = new Set(['askWord','bargain','errand','dispatch','rounds','lights','answer']);
+    const visiting = new Set(['askWord','bargain','errand','dispatch','rounds','lights','callback','answer']);
     const occupied = new Set(['first','carrying','puzzle1','friends','dazed','tea','ease','issue',
         'second','puzzle2','reply','trust','tomorrow','lastPaper','puzzle3','puzzled', ...visiting]);
     const hallScene = step => step === 'signal' ? 'seated' :
@@ -40,8 +37,8 @@
         if (room !== destination && destination !== 'ward406' && destination !== 'B') return;
         const poses = {
             arrival:['arrival'], dazed:['dazed'], first:['startled','alarm'], carrying:['crossword'],
-            bench:['seated'], seat:['seated','knock'], signal:['knock'], rounds:['levko','notebook','leaf'], overnight:['night'],
-            errand:['tape'], lights:['phone','rotary','leaf'], paper:['edition','newsstand'], tomorrow:['edition','newsstand'],
+            bench:['seated'], seat:['seated','knock'], signal:['knock'], rounds:['leaf'], overnight:['night'],
+            errand:['tape'], lights:['rotary','leaf'], callback:['rotary','leaf'], paper:['edition','newsstand'], tomorrow:['edition','newsstand'],
             second:['crossword'], friends:['crossword'], reply:['crossword'], walk:['window'], trust:['confide']
         };
         const upcoming = destination === 'ward406' ? ['empty', ...(occupied.has(step) ? ['ward'] : [])] :
@@ -88,8 +85,9 @@
         bargain: 'Клара порадила показати газету черговому лікарю в його кабінеті.',
         errand: 'Ординаторська · Знайду магнітофон і перевірю, чи можна вірити даті на плівці.',
         dispatch: 'На плівці чути передзвін чвертей. Покажу лікарю замітку з №26.',
-        rounds: '407 · Левко проводив у лікарні телефони. Запитаю, як подзвонити на нічну лінію.',
-        lights: 'Коридор B · Наберу номер за схемою Левка на чорному телефоні біля лави.',
+        rounds: 'Направлення до Фіксатора · спущуся сходами в 901 і зайду до кабінету 903.',
+        lights: '9-й поверх · зайду до Метронома в залу 906 зі схемою з 903-ї.',
+        callback: '9-й поверх · повернуся до телефону в 906-й і наберу номер за схемою з 903-ї.',
         answer: 'У слухавці я почув наш знак. Лікар чекає в кабінеті. Що йому сказати?',
         medical: 'У кабінеті лікаря допишу «ЕКМНЕЗІЯ» в №26.',
         missing: 'Повернуся в 406-ту з газетою. Марко чекає.',
@@ -355,38 +353,72 @@
             lastClue: ['Марко', 'Мені хоч раз хочеться до кінця. Слухай, спитаєш для мене? Ти ж на пост ідеш.', [
                 ['Запитаю в Клари. Почекай, я з газетою повернусь.', 'end']
             ]],
-            bargain: ['Черговий лікар', 'У мене за дверима пів поверху. А ти з кросвордом. Поклади газету… Стривай. Сьогоднішня?', [
+            bargain: ['Черговий лікар', 'Я другу ніч без сну. А ти з кросвордом. Поклади газету… Стривай. Сьогоднішня?', [
                 ['Так. Для друга з 406-ї шукаю одне слово.', 'deal']
             ]],
-            deal: ['Черговий лікар', 'З 406-ї? Тоді послухаєш одну розмову. Нічну лінію відключили ще у вівторок. Сьогодні з неї знову відповіли.', [
+            deal: ['Черговий лікар', 'З 406-ї? На цьому поверсі зайняті всього дві палати. А на нічній лінії 406-ї я чую ще один голос.', [
                 ['Хтось кликав на допомогу?', 'tray']
             ]],
-            tray: ['Черговий лікар', 'Сестра вже там. А я маю з’ясувати, хто взяв слухавку раніше за неї. В ординаторській є запис. Перевір дату на плівці. Тоді поговоримо про слово.', [
+            tray: ['Черговий лікар', 'Клара перевірила обидві палати. В ординаторській є запис. На котушці стоїть дата, коли лінію вимкнули. Перевір її. Тоді поговоримо про слово.', [
                 ['Забрати газету й піти до магнітофона.', 'end']
             ]],
             found: ['Ординаторська', 'На котушці вівторок. А чверті на ратуші почали відбивати лише сьогодні. Ще раз прокручую початок. Двічі, пауза… і ще раз.', [
-                ['Залишити плівку. Показати лікарю замітку.', 'leave']
+                ['Забрати котушку й показати лікарю замітку.', 'leave']
             ]],
-            dispatch: ['Черговий лікар', 'То не старий запис. Хтось досі користується лінією. Левко з 407-ї її монтував. Мені він навіть дверей не відчинить.', [
-                ['А чому ви її вимкнули?', 'instructions']
+            dispatch: ['Черговий лікар', 'Четвер… Отже, запис свіжий. Нічна лінія йде до центру реабілітації поверхом нижче. Звідти мені клялися, що телефон мовчить.', [
+                ['То мені тепер на дев’ятий?', 'instructions']
             ]],
-            instructions: ['Черговий лікар', 'Бо ніхто не знає, хто на тому кінці. Довідайся в Левка, як туди подзвонити. Чорний телефон я залишу на візку біля лави. І слухай уважно.', [
-                ['Зайти до Левка в 407-му.', 'end']
+            instructions: ['Черговий лікар', 'У центрі працюють дві сестри. Віднеси котушку в 903-тю, там тебе направлять далі. З’ясуй, звідки дзвонили й хто відповів.', [
+                ['А якщо на сходах зупинять?', 'pass']
             ]],
-            rounds: ['Левко', 'Від лікаря? Уже раз вирвав сторінку з номером. Знав би він, як сильно я тисну на олівець. Ану, заштрихуй наступну.', [
-                ['Покласти грифель плазом і проявити слід.', 'trace'],
-                ['Левку, а хто там чергував уночі?', 'nightShift']
+            pass: ['Черговий лікар', 'Покажеш моє направлення. Сходи в кінці секції C. Назад через 901-шу. І щоб про 406-ту в коридорі ні слова.', [
+                ['Взяти направлення й котушку.', 'end']
             ]],
-            nightShift: ['Левко', 'Я тягнув дріт до сестринської. А хлопці потай протягли ще один, з палати в палату. Не спиться тобі — дзвониш. По той бік теж хтось не спить.', [
-                ['І про що ви говорили?', 'listener']
+            rounds: ['Фіксатор', 'Не клади котушку на край. Я вже одну ловила. Ти від чергового? Мене тут Фіксатором кличуть. Допомагаю людям знову стати на ноги.', [
+                ['Ви знаєте, як працює нічна лінія?', 'examine'],
+                ['А чому саме Фіксатор?', 'hand']
             ]],
-            listener: ['Левко', 'Здебільшого мовчали. Я колись до ранку слухав, як чоловік на тому кінці гортає газету. Ану, дай сюди олівця.', [
-                ['Разом заштрихувати сторінку.', 'trace']
+            hand: ['Фіксатор', 'Колись тримала за лікоть кожного, хто вчився ходити. А потім сестра показала, як важливо вчасно прибрати руку. Прізвисько лишилось.', [
+                ['Ваша сестра теж тут працює?', 'sister']
+            ]],
+            sister: ['Фіксатор', 'Через коридор, у залі ходьби. Почуєш, як вона рахує кроки, одразу впізнаєш. Ану, покажи плівку.', [
+                ['На коробці написано «406».', 'examine']
+            ]],
+            examine: ['Фіксатор', 'Пам’ятаєш кнопку біля ліжка? За нею мікрофон. Навіть коли гасло світло, ми з сестрою чули одна одну з різних поверхів. Тут у журналі була схема…', [
+                ['Сторінку вирвали. А на наступній щось видно.', 'trace']
+            ]],
+            afterRounds: ['Фіксатор', 'Збережи схему. Віднеси котушку моїй сестрі в 906-ту. У неї друга половина запису.', [
+                ['Як мені її впізнати?', 'recognition']
+            ]],
+            recognition: ['Фіксатор', 'Вона відбиває ритм, навіть коли гортає журнал. Тільки не кажи, що я назвала її диригенткою.', [
+                ['Піду до неї.', 'leave']
+            ]],
+            lights: ['Метроном', 'Раз, два… Стій, далі самостійно. Ой, це я за звичкою. Тут мене звуть Метроном. Тобі на заняття чи від моєї сестри?', [
+                ['Від сестри. Ось запис лінії 406-ї. Хто стукав першим?', 'tapes'],
+                ['Ви завжди рахуєте вголос?', 'pace']
+            ]],
+            pace: ['Метроном', 'Хіба що не уві сні. Сестра вчить тримати рівновагу, я допомагаю знайти свій крок. А от у тебе олівець у кишені відбиває дуже знайомий такт.', [
+                ['Його мені дав друг із 406-ї. Я приніс запис.', 'tapes']
+            ]],
+            tapes: ['Метроном', 'Із 406-ї? Зачекай. Кожен кінець лінії має свій самописець. Ось наша стрічка, а ось твоя. Коли вмикаю запис, на обох з’являється червона риска.', [
+                ['Покласти стрічки поруч і звірити час.', 'align']
+            ]],
+            callback: ['Метроном', 'Перший стукіт з десятого. А ось тут йому відповіли з цієї зали. Я знаю цей голос. Мій. Тільки я сьогодні до телефону ще не підходила.', [
+                ['Можна передзвонити?', 'call']
+            ]],
+            call: ['Метроном', 'Набери три цифри зі схеми. Коли хтось підніме слухавку, постукай, як на плівці. А я залишу обидві руки на столі. Бачиш?', [
+                ['Зняти слухавку.', 'dial']
+            ]],
+            afterCall: ['Метроном', 'Ти теж це чув? Я ж весь час була поруч із тобою. Телефон більше не чіпай. Повертайся через 901-шу.', [
+                ['Забрати котушку.', 'leave']
+            ]],
+            afterFixator: ['Фіксатор', 'Вона теж почула себе? Тоді не проси її слухати вдруге. Скажи черговому, що обидві були на місці.', [
+                ['Дякую. Повернуся на десятий.', 'leave']
             ]],
             connected: ['Нічна лінія', '«Я тут. Побуду з тобою». Ті самі слова, що на плівці. Потім з того боку хтось теж стукає. Двічі… й раз.', [
                 ['Я знаю цей знак. Покласти слухавку.', 'end']
             ]],
-            answer: ['Черговий лікар', 'Голос мені знайомий. А от хто стукає, ніяк не второпаю. Ти знаєш, чиє ім’я мені тут записати?', [
+            answer: ['Черговий лікар', 'Значить, відповідь із 906-ї. А виклик із 406-ї… Номер палати я бачу. Чиє ім’я мені записати?', [
                 ['Сказати, що так стукає Марко.', 'name'],
                 ['Повторити стукіт. Імені не називати.', 'sound'],
                 ['Мовчки закрити його журнал.', 'silent']
@@ -407,6 +439,18 @@
                 ['Пам’ятаєш наш знак?', 'taps'],
                 ['А пам’ятаєш, що ми побачили за вікном?', 'trees'],
                 ['Я ще пошукаю слово. До зустрічі.', 'leave']
+            ]],
+            steady: ['Марко', 'Вона носить олівець за вухом? Пам’ятаю, як мені тримали лікоть. Потім кажуть «далі сам». Озираюсь, а вона вже за три кроки від мене.', [
+                ['І ти дійшов?', 'stepBack']
+            ]],
+            stepBack: ['Марко', 'Дійшов. Вона ще пожартувала, що тепер доведеться самому йти по чай.', [
+                ['Тоді завтра твоя черга.', 'leave']
+            ]],
+            phoneMemory: ['Марко', 'Дзвінка? Тут навіть телефону немає. Але поки тебе не було, я чув, як за стіною хтось стукає. Двічі, пауза…', [
+                ['І ще раз. Ти відповів?', 'knockBack']
+            ]],
+            knockBack: ['Марко', 'А ти б на моєму місці не відповів? Я думав, це ти.', [
+                ['Я скоро повернуся. Газету не ховай.', 'leave']
             ]],
             taps: ['Марко', 'Два рази й ще раз. Я вночі спробував. Чутно аж з того кінця коридору. Ти як, побудеш трохи?', [
                 ['Посидіти разом. Чай знову охолоне.', 'cold']
@@ -453,13 +497,20 @@
     function talk(scene, step, nickname, commit, refresh, words, testimony) {
         if (document.getElementById('marko-dialogue')) return;
         const pages = scenes(nickname, testimony);
+        if (step === 'revisit') {
+            const visit = scene.dataset.visit;
+            if (visit === 'lights' || visit === 'callback')
+                pages.revisit[2].unshift(['Пам’ятаєш Фіксатора з дев’ятого?', 'steady']);
+            if (visit === 'answer')
+                pages.revisit[2].unshift(['Ти часом не чув дзвінка?', 'phoneMemory']);
+        }
         const sound = root.PalataNightLine.sound();
         let evidence;
         const dialog = node('dialog', 'kl-stage');
         dialog.id = 'marko-dialogue';
         dialog.lang = 'uk';
         dialog.dataset.visit = step;
-        dialog.setAttribute('aria-label', 'Олівцем · Палата 406');
+        dialog.setAttribute('aria-label',scene.dataset.referralRoom ? 'Реабілітація · '+scene.dataset.referralRoom : 'Олівцем · Палата 406');
         const stage = node('section', 'kl-scene');
         const warning = node('p', 'kl-warning');
         warning.setAttribute('role', 'alert');
@@ -491,6 +542,12 @@
             changed = true;
             if (step === 'errand') {
                 show('found');
+            } else if (step === 'rounds' || step === 'callback') {
+                show(step === 'rounds' ? 'afterRounds' : 'afterCall');
+            } else if (step === 'lights') {
+                step = 'callback';
+                evidence = undefined;
+                show(step);
             } else if (nextPage[step]) {
                 step = nextPage[step];
                 // Commit the doctor's answer before it is visible, even if the player
@@ -540,7 +597,12 @@
                     evidence = result;
                     complete();
                 });
-            } else if (key === 'lights') {
+            } else if (key === 'align') {
+                root.PalataStrips.mount(stage, result => {
+                    evidence = result;
+                    return complete();
+                });
+            } else if (key === 'dial') {
                 root.PalataNightLine.dial(stage, sound, result => {
                     evidence = result;
                     show('connected');
@@ -628,7 +690,7 @@
         const action = revisit ? 'revisit' : proof ? 'proof' : step;
         const label = {
             revisit:'Побути з Марком', proof:'Перечитати №26', overnight:'Лягти спати',
-            dispatch:'Показати замітку', rounds:'Поговорити з Левком', lights:'Підняти слухавку',
+            dispatch:'Показати замітку',
             missed:'Чекати на Марка', absence:'Залишити записку до ранку', tea:'Взяти чай для двох',
             dazed:'Постукати в 406-ту', ease:'Занести чай',
             lastPaper:'Розгорнути №26', puzzle3:'Продовжити кросворд', puzzled:'Звірити останнє слово',
@@ -655,7 +717,6 @@
             if (step === 'absence') scene.append(node('span','mk-note','Не пий холодного'));
             if (['bench','seat','paper','tomorrow'].includes(step))
                 actor(scene, 'edition','mk-edition','Складена газета з червоним олівцем');
-            if (step === 'lights') actor(scene,'phone','mk-setting','Телефон на візку');
         } else if (id === 'ward406') {
             // Keep the same tenth-floor view when the dialogue moves into close-up.
             const backdrop = node('img','mk-ward');
@@ -665,8 +726,6 @@
             if (occupied.has(step)) actor(scene, 'ward', 'mk-ward mk-occupied');
             if (step === 'pause' || step === 'carrying') placePaper(scene, step === 'pause');
             if (proof) placePaper(scene, true, 3, true);
-        } else if (id === 'ward407' && step === 'rounds') {
-            actor(scene,'levko','mk-setting','Левко сидить із записником біля дверей');
         } else if (id === 'collector' && step === 'errand') {
             actor(scene,'tape','mk-setting','На столі лежить магнітофон');
         } else if (id === 'ward404' && step === 'overnight') {
@@ -693,5 +752,5 @@
         });
         scene.append(target);
     }
-    root.PalataMarko = Object.freeze({room, klara, note, preload});
+    root.PalataMarko = Object.freeze({room, klara, note, preload, talk});
 })(window);

@@ -31,19 +31,20 @@ const markoRoute={
  reply:['ward406','walk'], walk:['B','trust'], trust:['ward406','tomorrow'], tomorrow:['B','lastPaper'],
  lastPaper:['ward406','puzzle3'], puzzle3:['ward406','puzzled',3], puzzled:['ward406','askWord'],
  askWord:['nurse','bargain'], bargain:['doctor','errand'], errand:['collector','dispatch'],
- dispatch:['doctor','rounds'], rounds:['ward407','lights'], lights:['B','answer'],
+ dispatch:['doctor','rounds'], rounds:['903','lights'], lights:['906','callback'], callback:['906','answer'],
  answer:['doctor','medical'], medical:['doctor','missing',3],
  missing:['ward406','overnight'], overnight:['ward404','asking'], asking:['nurse','gone'], gone:[null,null]
 };
 // The third paper travels with the player. Only the doctor's answer unlocks its last entry.
-const carriesPaper=new Set(['puzzled','askWord','bargain','errand','dispatch','rounds','lights','answer','medical']);
+const carriesPaper=new Set(['puzzled','askWord','bargain','errand','dispatch','rounds','lights','callback','answer','medical']);
 const markoWordCount=step=>step==='medical'?5:4;
 const testimonies=new Set(['name','silent','sound']);
 function correctEvidence(step,evidence){
  switch(step){
   case 'errand': return evidence?.clue==='quarters';
   case 'rounds': return evidence?.rubbing===63;
-  case 'lights': return evidence?.line==='831'&&evidence?.beat==='..|.';
+  case 'lights': return evidence?.offset===0&&evidence.source==='406';
+  case 'callback': return evidence?.line==='831'&&evidence?.beat==='..|.';
   case 'answer': return testimonies.has(evidence?.testimony);
   default: return true;
  }
@@ -55,11 +56,32 @@ function validMarkoWords(ids,step){
  return unique.size===ids.length&&[...unique].every(id=>Number.isInteger(id)&&id>=1&&id<=limit)
   &&(step!=='medical'||[1,2,3,4].every(id=>unique.has(id)));
 }
+// A patient referral is a round trip, independent of the combat stair key.
+const referralSteps=new Set(['rounds','lights','callback']);
+function referral(s){
+ if(s.mode!=='patient'||s.battle||s.floor09?.active||s.floor09Battle||!klaraStory(s).finished)return null;
+ const returning=s.marko==='answer'&&s.markoVisit;
+ if(!returning&&!referralSteps.has(s.marko))return null;
+ const target=returning?'901':markoRoute[s.marko][0];
+ const rooms=['901','A','903'];
+ if(s.marko!=='rounds')rooms.push('B','906');
+ return {target,rooms};
+}
+function moveOnReferral(s,to){
+ const route=referral(s),here=s.markoVisit;
+ if(!route||s.room!=='stairs'||(!here&&to!=='901')||to===here)
+  return {ok:false,message:'Потрібне направлення чергового лікаря.'};
+ if(here==='901'&&to==='stairs')delete s.markoVisit;
+ else if(route.rooms.includes(to))s.markoVisit=to;
+ else return {ok:false,message:to==='906'?'Спершу звернися до Фіксатора в 903-й.':'Цих дверей немає в направленні.'};
+ return {ok:true,message:''};
+}
 function markoStage(s){
  if(s.mode!=='patient'||s.battle||s.floor09?.active||!klaraStory(s).finished)return null;
  const step=s.marko||'arrival';
  if(!Object.hasOwn(markoRoute,step))return null;
  const [room,next,issue]=markoRoute[step];
+ if(!s.markoVisit&&referralSteps.has(step))return {step,room:'stairs',next};
  return issue?{step,room,next,issue}:{step,room,next};
 }
 function klaraBlock(s,id){
@@ -99,7 +121,7 @@ Object.assign(interactions,{
  record:{title:'Где хранится ключ C',steps:[{text:'В процедурной на столе — опись служебных вещей. Откройте запись о переходе B/C.',choices:[['record','Открыть опись на столе'],['blank','Пустой бланк']],answer:'record'},{text:'Опись: «Резерв перехода B/C хранить отдельно от лекарств: сухая низкая ёмкость с крышкой, служебная тележка справа от перехода». На тележке есть и высокая бутылка — её трогать не нужно. Сохраните описание места, а не догадку о коде.',choices:[['copy','Запомнить место хранения ключа']],answer:'copy'}]},
  observation:{title:'Как открыть переход C',steps:[{text:'Врач показывает памятку на столе: у перехода B/C обычный замок, отличный от засовного механизма A/B. Прочитайте порядок открытия.',choices:[['document','Прочитать памятку о замке C'],['chair','Осмотреть стул']],answer:'document'},{text:'Памятка: «Служебный ключ с биркой B/C подходит к замку между ручками. Повернуть до упора, затем потянуть створку; не ломать дверь. Резерв хранится на служебной тележке B. Ключи от других помещений к этому замку не подходят».',choices:[['confirm','Запомнить порядок работы с замком']],answer:'confirm'}]},
  unlockC:{title:'Запасной ключ перехода C',steps:[{text:'Трип · коридор B. Створки B/C заперты, ручки свободны: здесь нужен ключ, а не рукоять A/B. В описи сказано: резерв лежит отдельно от лекарств, в низкой металлической ёмкости с крышкой. На тележке справа есть высокая бутылка и низкая круглая ёмкость. Осмотрите ёмкость; тянуть запертую дверь бесполезно.',choices:[['tray','Открыть низкую ёмкость на тележке'],['frame','Тянуть запертую дверь']],answer:'tray'},{text:'Под крышкой — один служебный ключ с биркой B/C. На схеме крупного плана показано содержимое ёмкости. Возьмите сам ключ: открытая крышка ещё не отпирает дверь.',choices:[['keyC','Взять ключ с биркой B/C']],answer:'keyC'},{text:'Ключ B/C взят из ёмкости. Вставьте его в замок между ручками и поверните до упора, как указано в памятке врача.',choices:[['lock','Вставить ключ и отпереть замок'],['force','Дёрнуть створку без ключа']],answer:'lock'},{text:'Язычок замка убран, ключ остаётся в замке. Теперь потяните створку и проверьте проход. Доступ открывает выполненное действие с замком, а не запись в журнале или победа над боссом.',choices:[['frame','Потянуть незапертую створку B/C']],answer:'frame'}]},
- stairsPatient:{title:'Осмотр лестницы',steps:[{text:'Осмотрите указатель направления, затем проверьте дверь.',choices:[['sign','Указатель вниз'],['wall','Стена']],answer:'sign'},{text:'В режиме Пациента спуск запрещён. Отметьте лестницу на маршруте.',choices:[['mark','Отметить лестницу'],['descend','Спуститься']],answer:'mark'}]},
+ stairsPatient:{title:'Осмотр лестницы',steps:[{text:'Осмотрите указатель направления, затем проверьте дверь.',choices:[['sign','Указатель вниз'],['wall','Стена']],answer:'sign'},{text:'Для спуска в реабилитационный центр нужно направление. Отметьте лестницу на маршруте.',choices:[['mark','Отметить лестницу'],['descend','Спуститься']],answer:'mark'}]},
  exit:{title:'Проверка выхода',steps:[{text:'Проверьте замок лестничной двери.',choices:[['lock','Замок'],['wall','Стена']],answer:'lock'},{text:'Проверьте направление и зафиксируйте доступ к выходу.',choices:[['sign','Указатель вниз'],['return','Назад к палате']],answer:'sign'}]}
 });
 // Prototype rewards use existing profile currencies and the existing small medkit.
@@ -273,6 +295,10 @@ if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s
 s.room=roomAvailable(s,raw.room)?raw.room:raw.room==='quartermaster'?'A':'ward404';
 // The adapter validates the actual raid checkpoint against the existing raid ledger.
 s.battle=['nurse','doctor'].includes(raw.battle)&&s.mode==='trip'&&s.room===raw.battle?raw.battle:null;
+if(s.room==='stairs'&&typeof raw.markoVisit==='string'){
+ const route=referral({...s,markoVisit:raw.markoVisit});
+ if(route?.rooms.includes(raw.markoVisit))s.markoVisit=raw.markoVisit;
+}
 syncRoute(s);return s;}
 function supportsSave(raw){
  if(!raw||![1,2,3,4,5,6,7,8,9,10,11,12].includes(raw.version))return false;
@@ -311,9 +337,9 @@ function roomAvailable(s,id){
  return Object.hasOwn(rooms,id)&&accessible(s,rooms[id][0])&&(id!=='quartermaster'||s.mode==='trip');
 }
 // A room is reachable only if every intervening section is open.
-function destinations(s){if(s.battle||!rooms[s.room])return [];const from=rooms[s.room][0].charCodeAt(0);return Object.keys(rooms).filter(id=>{if(id===s.room||!roomAvailable(s,id))return false;const to=rooms[id][0].charCodeAt(0);for(let c=Math.min(from,to);c<=Math.max(from,to);c++)if(!accessible(s,String.fromCharCode(c)))return false;return true;});}
+function destinations(s){if(s.markoVisit||s.battle||!rooms[s.room])return [];const from=rooms[s.room][0].charCodeAt(0);return Object.keys(rooms).filter(id=>{if(id===s.room||!roomAvailable(s,id))return false;const to=rooms[id][0].charCodeAt(0);for(let c=Math.min(from,to);c<=Math.max(from,to);c++)if(!accessible(s,String.fromCharCode(c)))return false;return true;});}
 function ready(s,id){const j=s.jobs[id];return j?.active&&jobs[id].steps.every(x=>j.done[x])&&(id!=='k2'||!laundryPending(j))&&requiredCargo[id].every(x=>s.cargo.includes(x))&&(id!=='d1'||j.revision<4||Work.serviceReady(s));}
-function actions(s,now=Date.now()){if(s.battle)return [];const a=[];const add=(id,label)=>a.push({id,label});const patient=s.mode==='patient',r=s.room,f=s.flags;
+function actions(s,now=Date.now()){if(s.markoVisit||s.battle)return [];const a=[];const add=(id,label)=>a.push({id,label});const patient=s.mode==='patient',r=s.room,f=s.flags;
 if(patient){if(r==='gym')add('exercise','Практика на мате · выполнено '+s.exerciseCount);if(r==='A'&&!f.doorKnown)add('inspectDoor','Осмотреть исправный механизм двери A/B');if(r==='collector'&&!f.reserveKnown)add('supplyNote','Проверить хозяйственный резерв для двери A/B');if(r==='stairs'&&!f.stairsSeen)add('stairsPatient','Осмотреть лестницу');if(r==='A'&&s.jobs.d3?.active&&[2,3].includes(s.jobs.d3.revision)&&!s.jobs.d3.work?.baselineCaptured)add('job:baseline','Записать первичное наблюдение');if(r==='procedure'&&!f.cKeyKnown&&!f.unlockC)add('record','Найти в описи место хранения ключа C');if(r==='doctor'&&!f.cLockKnown&&!f.unlockC)add('observation','Прочитать у врача памятку о замке C');
 if(r==='ward406'&&laundryPending(s.jobs.k2)&&s.jobs.k2.work.linenOnChair&&!s.cargo.includes('dirtyLinen'))add('job:pickupLinen','Забрати брудну постіль зі стільця');
 if(r==='linen'&&carryingLaundry(s.jobs.k2)&&s.cargo.includes('dirtyLinen'))add('job:laundry','Покласти брудну білизну в кошик');
@@ -373,9 +399,12 @@ function finishJobStep(s,step){
 }
 function recordRoomObservation(s){const work=Work?.captureObservation?.(s);if(work)s.jobs.d3.work=work;}
 function apply(s,event,now=Date.now()){const fail=message=>({ok:false,message});
+if(event.type==='markoVisit')return moveOnReferral(s,event.room);
+if(s.markoVisit&&event.type!=='marko')return fail('Спершу повернися на десятий поверх через 901.');
 if(event.type==='marko'||event.type==='markoWord'){
  const stage=markoStage(s);
- if(!stage?.next||stage.room!==s.room||stage.step!==event.step)return fail('Ця зустріч зараз недоступна.');
+ if(!stage?.next||stage.room!==(s.markoVisit||s.room)||stage.step!==event.step||
+    (referralSteps.has(stage.step)&&(!s.markoVisit||s.room!=='stairs'||!referral(s))))return fail('Ця зустріч зараз недоступна.');
  const solved=s.markoWords??[];
  if(event.type==='markoWord'){
   const {ids}=event;
@@ -434,7 +463,7 @@ if(event.type==='action'&&event.id?.startsWith('accept:')&&s.room==='nurse'&&s.m
 }
 if(event.type!=='action'||event.id?.startsWith('talk:')||!actions(s,now).some(a=>a.id===event.id))return fail('Сейчас это действие недоступно.');const id=event.id,f=s.flags;if(workOwner(s,id))return fail('Сначала завершите рабочий лист поручения.');if(interactions[id]&&(s.interactions[id]||0)<interactions[id].steps.length)return fail('Сначала выполните взаимодействие с предметами.');let reward=null,message='Запись добавлена в задания.';
 if(id==='exercise'){s.exerciseCount++;s.interactions.exercise=0;message='Практика завершена. Повтор доступен без затрат энергии.';}else if(['inspectDoor','supplyNote','takeHandle'].includes(id))f[{inspectDoor:'doorKnown',supplyNote:'reserveKnown',takeHandle:'tripHandle'}[id]]=true;else if(['record','observation'].includes(id))f[{record:'cKeyKnown',observation:'cLockKnown'}[id]]=true;
-else if(id==='stairsPatient'){f.stairsSeen=true;message='Персонал не разрешает спуск. Маршрут лестницы записан.';}
+else if(id==='stairsPatient'){f.stairsSeen=true;message=referral(s)?'Сходи позначено. Покажи направлення, щоб спуститися.':'Персонал не разрешает спуск. Маршрут лестницы записан.';}
 else if(id==='unlockB'){if(!f.doorKnown||!f.reserveKnown||!f.tripHandle)return fail('Нужны знание механизма и аварийная рукоять из ординаторской A.');f.unlockB=true;message='Засов отведён. B открыта: аварийная рукоять остаётся в приводе. Дверь C имеет другую причину блокировки.';}
 else if(id==='unlockC'){if(!f.cKeyKnown||!f.cLockKnown)return fail('Нужны опись хранения ключа в процедурной и памятка о замке у врача в Пациенте. Поручения необязательны.');f.unlockC=true;message='Замок отперт ключом из тележки. Створка B/C открыта; можно пройти в C.';}
 else if(id==='exit'){if(!f.doctorWon||!f.route)return fail('Нужны маршрут и первая победа над врачом в Трипе.');f.exit=true;message='Лестница открыта в Трипе. Можно спуститься на 9-й этаж.';}
@@ -471,7 +500,7 @@ syncRoute(s);s.log.push(message);s.log=s.log.slice(-12);return {ok:true,message,
 function story(s){const f=s.flags;return [
  {id:'С1',mode:'patient',title:'Аварийный порядок',done:!!f.unlockB||!!(f.doorKnown&&f.reserveKnown),detail:`Механизм двери A/B ${f.doorKnown||f.unlockB?'изучен':'не изучен'}; резерв ординаторской A ${f.reserveKnown||f.unlockB?'найден':'не найден'}.`},
  {id:'П3',mode:'patient',title:'Подготовка к переходу C',done:!!f.unlockC||!!(f.cKeyKnown&&f.cLockKnown),detail:`Опись в процедурной: ${f.cKeyKnown||f.unlockC?'✓':'—'}. Памятка о замке у врача: ${f.cLockKnown||f.unlockC?'✓':'—'}. Здесь собираются сведения; дверь открывается в Трипе.`},
- {id:'П4',mode:'patient',title:'Лестница секции C',done:!!f.stairsSeen||!!f.exit,detail:'Осмотрите лестницу C и запрет спуска. Это запись маршрута, не разрешение спускаться в Пациенте.'},
+ {id:'П4',mode:'patient',title:'Лестница секции C',done:!!f.stairsSeen||!!f.exit,detail:'Осмотрите указатель на лестнице C и отметьте маршрут. Для посещения центра нужно направление.'},
  {id:'С2',mode:'trip',title:'Дверь без питания',done:!!f.unlockB,detail:`Рукоять ${f.tripHandle?'найдена':'в резервном шкафу ординаторской A'}; засов ${f.unlockB?'отведён':'зажат створкой'}. Подготовка в Пациенте — С1.`},
  {id:'С3',mode:'trip',title:'Ключ от перехода C',done:!!f.unlockC,detail:`Дверь B/C ${f.unlockC?'открыта':'заперта'}. Найдите резервный ключ и отоприте замок. Подготовка в Пациенте — П3.`},
  {id:'С4',mode:'trip',title:'Право на выход',done:!!f.exit,detail:`Первая победа над врачом: ${f.doctorWon?'✓':'—'}. Затем проверить двери лестницы в Трипе C. Маршрут в Пациенте — П4.`},
@@ -493,7 +522,7 @@ function guide(s,id){
  let g;
  if(id==='С1')g=f.unlockB||f.doorKnown&&f.reserveKnown?target('collector','patient',f.unlockB?'Подготовка завершена. Дверь A/B уже открыта в Трипе.':'Подготовка завершена: механизм изучен, резерв найден.'):route();
  else if(id==='П3')g=f.unlockC||f.cKeyKnown&&f.cLockKnown?target('procedure','patient','Подготовка завершена. Сведения о переходе C записаны.'):!f.cKeyKnown?target('procedure','patient','Прочитайте опись служебного резерва на столе процедурной.'):target('doctor','patient','Прочитайте памятку о замке на столе врача.');
- else if(id==='П4')g=target('stairs','patient',f.stairsSeen||f.exit?'Маршрут лестницы уже записан. В Пациенте спуск запрещён.':'Осмотрите табличку запрета спуска на лестнице C.');
+ else if(id==='П4')g=target('stairs','patient',f.stairsSeen||f.exit?'Маршрут лестницы уже записан.':'Осмотрите указатель на лестнице C.');
  else if(id==='С2'||id==='lockB')g=f.unlockB?target('B','trip','Секция B уже открыта.'):openB();
  else if(id==='С3'||id==='lockC')g=f.unlockC?target('C','trip','Секция C уже открыта.'):openC();
  else if(id==='С4'||id==='С5')g=f.exit?target('stairs','trip','Лестница открыта. Спуститесь на 9-й этаж.'):exit();
@@ -523,5 +552,5 @@ function routePoints(s,target){if(!destinations(s).includes(target))return [];co
  return [...a,...ap,...middle,...bp.slice().reverse(),...b.slice().reverse()].filter((p,i,all)=>!i||p[0]!==all[i-1][0]||p[1]!==all[i-1][1]);}
 const sectionPolygons={B:[[600,310],[1100,310],[1100,1050],[600,1050]],C:[[1100,310],[1650,310],[1650,950],[1100,950]]};
 
-return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,doctorAway,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage};
+return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,doctorAway,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage,referral};
 });

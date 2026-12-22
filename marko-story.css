@@ -63,13 +63,9 @@
 #quest-location-screen [data-marko] {
     & .mk-target[data-marko-target=proof] { left:28%; top:57%; width:20%; height:24%; }
     & .mk-target[data-marko-target=overnight] { left:19%; top:45%; width:47%; height:40%; }
-    & .mk-target[data-marko-target=rounds] { left:73%; top:28%; width:19%; height:65%; }
-    & .mk-target[data-marko-target=lights] { left:73%; top:54%; width:17%; height:20%; }
-    & .mk-target:is([data-marko-target=lights],[data-marko-target=rounds],[data-marko-target=proof],[data-marko-target=overnight])::after {
+    & .mk-target:is([data-marko-target=proof],[data-marko-target=overnight])::after {
         right:47%; top:12%;
     }
-    & .mk-target[data-marko-target=rounds]::after { top:-1%; }
-    & .mk-target[data-marko-target=rounds] .round-label { left:auto; right:0; }
 }
 
 /* Keep the real ward or corridor in view through the dialogue. */
@@ -192,7 +188,7 @@ body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-
 }
 
 @media (prefers-reduced-motion:reduce) {
-    #marko-dialogue .kl-talk { animation:none; }
+    #marko-dialogue.kl-stage .kl-talk { animation:none; }
 }
 
 #marko-dialogue.kl-stage:is([data-beat=paper],[data-beat=tomorrow]) {
@@ -201,8 +197,4 @@ body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-
             url(assets/quest-living/marko/newsstand.webp) center / cover;
     }
     & .kl-talk { width:31%; }
-}
-#marko-dialogue.kl-stage:is([data-beat=rounds],[data-beat=nightShift],[data-beat=listener]) .kl-scene {
-    background:linear-gradient(90deg,#130c06c9,#24140675 36%,transparent 60%),
-        url(assets/quest-living/marko/notebook.webp) center / cover;
 }

@@ -114,6 +114,12 @@ class FloorDirectoryTests(unittest.TestCase):
             return ['palata404_floor10_progress:' + encodeURIComponent(raidArchiveOwnerId),
                     JSON.stringify(save)];
         }""")
+        self.load_directory_save(key, saved)
+        state = self.game.evaluate('PalataQuestPrototype.snapshot()')
+        self.assertTrue(state['flags']['exit'])
+        self.assertEqual((state['mode'], state['room']), ('patient', 'ward404'))
+
+    def load_directory_save(self, key, saved):
         self.page.add_init_script("""if (location.pathname.endsWith('/index.html')
             && !sessionStorage.directoryFixture) {
                 sessionStorage.directoryFixture = '1';
@@ -121,9 +127,36 @@ class FloorDirectoryTests(unittest.TestCase):
             }""" % (json.dumps(key), json.dumps(saved)))
         self.page.reload(wait_until='domcontentloaded')
         self.ready()
+
+    def test_patient_referral_round_trip_from_directory(self):
+        self.touch = True
+        self.open_game(self.touch)
+        # A player can receive the referral without ever visiting the landing.
+        key, saved = self.game.evaluate("""() => {
+            const save = PalataQuestPrototype.snapshot();
+            Object.assign(save, {marko:'rounds', markoWords:[1,2,3,4], room:'doctor'});
+            for (const id of ['k1','k2','k3']) save.jobs[id]={active:false,count:1};
+            return ['palata404_floor10_progress:' + encodeURIComponent(raidArchiveOwnerId),
+                    JSON.stringify(save)];
+        }""")
+        self.load_directory_save(key, saved)
+        self.open_directory('patient')
+        ninth = '#floor-directory [data-floor="9"]'
+        expect(self.game.locator(ninth)).to_contain_text('направленням')
+        self.activate(ninth)
+        expect(self.game.locator('[data-visit-room="906"]')).to_have_attribute('aria-disabled', 'true')
+        self.activate('[data-visit-room="903"]')
+        self.activate('[data-referral-plan]')
+        self.activate('[data-visit-room="901"]')
+        self.activate('[data-floor09-return]')
+        expect(self.game.locator('[data-action="stairsPatient"]')).to_be_visible()
+        # Returning must not obscure the descent with the inspection sheet.
+        self.activate('[data-marko-target="referral"]')
         state = self.game.evaluate('PalataQuestPrototype.snapshot()')
-        self.assertTrue(state['flags']['exit'])
-        self.assertEqual((state['mode'], state['room']), ('patient', 'ward404'))
+        self.assertEqual((state['mode'], state['markoVisit']), ('patient', '901'))
+        self.assertFalse(state['flags']['exit'])
+        self.assertFalse(state['flags']['stairsSeen'])
+        self.assertFalse(state.get('floor09'))
 
     def check_route(self, touch):
         self.touch = touch

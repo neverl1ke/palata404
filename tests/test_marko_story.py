@@ -18,7 +18,6 @@ PATIENT_ART = {
     'nurse': 'assets/floor10-approved/nurse/Background_Normal.png',
     'ward404': 'assets/quest-scenes/ward404.webp',
     'ward406': 'assets/quest-world/ward406-patient.webp',
-    'ward407': 'assets/quest-scenes/ward407.webp',
     'doctor': 'assets/floor10-approved/doctor/Background_Normal.png',
     'collector': 'assets/quest-scenes/collector-patient-pilot.webp',
 }
@@ -41,11 +40,17 @@ class MarkoStoryTests(unittest.TestCase):
     def recorded_choice(self):
         return self.game.evaluate('PalataQuestPrototype.snapshot().markoTestimony')
 
+    def referral_room(self):
+        return self.game.evaluate('PalataQuestPrototype.snapshot().markoVisit || null')
+
     def restart(self):
-        before = (self.stage(), self.words(), self.recorded_choice())
+        def progress():
+            return self.stage(), self.words(), self.recorded_choice(), self.referral_room()
+
+        before = progress()
         self.page.reload(wait_until='domcontentloaded')
         self.ready()
-        self.assertEqual((self.stage(), self.words(), self.recorded_choice()), before)
+        self.assertEqual(progress(), before)
 
     def visit(self, room):
         ui.room(self.game, room)
@@ -210,8 +215,41 @@ class MarkoStoryTests(unittest.TestCase):
         expect(dialog.locator('[data-marko-next="leave"]')).to_be_visible()
         self.assertEqual(self.stage(), 'dispatch')
 
-    def trace_number(self, dialog):
-        dialog.locator('[data-marko-next="trace"]').tap()
+    def door(self, number):
+        self.game.locator(f'[data-floor09-room="{number}"] [data-floor09-map-hit]').tap()
+
+    def descend(self):
+        self.game.locator('.quest-room-tools button').first.tap()
+        self.game.locator('.quest-map-pin[data-room="stairs"]').tap()
+        self.game.locator('[data-marko-target="referral"]').tap()
+        expect(self.game.locator('[data-floor09-return]')).to_be_visible()
+        self.assertEqual(self.referral_room(), '901')
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().mode'), 'patient')
+        expect(self.game.locator('[data-floor09-action="alarm"]')).to_be_hidden()
+
+    def ascend(self):
+        self.game.locator('[data-referral-plan]').tap()
+        self.door('901')
+        self.game.locator('[data-floor09-return]').tap()
+        self.assertIsNone(self.referral_room())
+        self.assertEqual(self.words(), [1, 2, 3, 4])
+
+    def advance_to(self, beat):
+        dialog = self.game.locator(DIALOG)
+        for _ in range(8):
+            if dialog.get_attribute('data-beat') == beat:
+                return dialog
+            dialog.locator('[data-marko-next]').first.tap()
+        self.fail(f'Did not reach {beat}')
+
+    def trace_number(self):
+        self.door('903')
+        self.assertEqual(self.referral_room(), '903')
+        self.game.locator('[data-marko-target="rounds"]').tap()
+        dialog = self.game.locator(DIALOG)
+        expect(dialog.locator('.kl-name')).to_have_text('Фіксатор')
+        dialog.locator('[data-marko-next="hand"]').tap()
+        dialog = self.advance_to('trace')
         expect(dialog.locator('[data-trace]')).to_have_count(6)
         for area in (5, 0, 4, 1, 3, 3):
             dialog.locator(f'[data-trace="{area}"]').tap()
@@ -219,13 +257,43 @@ class MarkoStoryTests(unittest.TestCase):
         expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
         self.assertEqual(self.stage(), 'rounds')
         dialog.locator('[data-trace="2"]').tap()
-        expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+        dialog.locator('[data-marko-next="end"]').tap()
+        expect(dialog).to_have_attribute('data-beat', 'afterRounds')
+        expect(dialog.locator('.kl-line')).to_contain_text('906')
+        self.advance_to('recognition')
+        dialog.locator('[data-marko-next="leave"]').tap()
+        expect(dialog).to_be_hidden()
+        self.assertEqual(self.stage(), 'lights')
+        self.assertEqual(self.referral_room(), '903')
 
-    def dial_and_knock(self, dialog):
+    def align_strip(self):
+        self.door('906')
+        self.assertEqual(self.referral_room(), '906')
+        self.game.locator('[data-marko-target="lights"]').tap()
+        dialog = self.game.locator(DIALOG)
+        expect(dialog.locator('.kl-name')).to_have_text('Метроном')
+        dialog.locator('[data-marko-next="pace"]').tap()
+        dialog = self.advance_to('align')
+        strip = dialog.get_by_role('slider')
+        expect(strip).to_have_attribute('aria-valuenow', '2')
+        # Neither a lucky guess before alignment nor the receiving room is sufficient.
+        dialog.locator('[data-align="406"]').tap()
+        self.assertEqual(self.stage(), 'lights')
+        for _ in range(2):
+            dialog.locator('[data-align="left"]').tap()
+        expect(strip).to_have_attribute('aria-valuenow', '0')
+        dialog.locator('[data-align="906"]').tap()
+        expect(dialog).to_have_attribute('data-beat', 'align')
+        self.assertEqual(self.stage(), 'lights')
+        dialog.locator('[data-align="406"]').tap()
+        self.assertEqual(self.stage(), 'callback')
+
+    def dial_and_knock(self):
+        dialog = self.advance_to('dial')
         for digit in '222':
             dialog.locator(f'[data-dial="{digit}"]').tap()
         expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
-        self.assertEqual(self.stage(), 'lights')
+        self.assertEqual(self.stage(), 'callback')
         dialog.locator('[data-dial="clear"]').tap()
         for digit in '831':
             dialog.locator(f'[data-dial="{digit}"]').tap()
@@ -233,7 +301,36 @@ class MarkoStoryTests(unittest.TestCase):
         expect(dialog.locator('[data-marko-next="end"]')).to_be_hidden()
         for beat in ('knock', 'knock', 'pause', 'knock'):
             dialog.locator(f'[data-tap="{beat}"]').tap()
-        expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+        expect(dialog).to_have_attribute('data-beat', 'connected')
+        dialog.locator('[data-marko-next="end"]').tap()
+        expect(dialog).to_have_attribute('data-beat', 'afterCall')
+        expect(dialog.locator('.kl-line')).to_contain_text('901')
+        dialog.locator('[data-marko-next="leave"]').tap()
+        expect(dialog).to_be_hidden()
+        self.assertEqual(self.stage(), 'answer')
+
+    def follow_referral(self):
+        before = self.game.evaluate('PalataQuestPrototype.snapshot()')
+        self.assertFalse(before['flags']['exit'])
+        self.descend()
+        self.door('906')
+        self.assertEqual(self.referral_room(), '901')
+        expect(self.game.locator('[role="status"]:visible').filter(has_text='903')).to_be_visible()
+        self.trace_number()
+        self.restart()
+        self.ascend()
+
+        # The referral survives a visit to Marko between appointments.
+        self.revisit('trees')
+        self.descend()
+        self.align_strip()
+        self.dial_and_knock()
+        self.ascend()
+
+        # A supervised visit grants no Trip doors, raid wins or floor progress.
+        after = self.game.evaluate('PalataQuestPrototype.snapshot()')
+        for key in ('mode', 'flags', 'allSectionsUnlocked', 'floor09'):
+            self.assertEqual(after.get(key), before.get(key), key)
 
     def speak(self, room, next_stage, *, issue=None, knocks=0):
         dialog = self.open_dialogue(room)
@@ -246,10 +343,6 @@ class MarkoStoryTests(unittest.TestCase):
             expect(dialog.locator('.kl-line')).to_contain_text('закреслив рядок')
         if room == 'collector':
             self.listen_to_recording(dialog)
-        if room == 'ward407':
-            self.trace_number(dialog)
-        if self.stage() == 'lights':
-            self.dial_and_knock(dialog)
         if room == 'doctor' and self.stage() == 'answer':
             expect(dialog.locator('[data-testimony]')).to_have_count(3)
             dialog.locator('[data-testimony="name"]').tap()
@@ -358,10 +451,7 @@ class MarkoStoryTests(unittest.TestCase):
         self.speak('collector', 'dispatch')
         self.restart()
         self.speak('doctor', 'rounds')
-        self.revisit('trees')
-        self.speak('ward407', 'lights')
-        self.restart()
-        self.speak('B', 'answer')
+        self.follow_referral()
         self.revisit()
         self.speak('doctor', 'missing', issue=3)
         self.assertEqual(self.recorded_choice(), 'name')

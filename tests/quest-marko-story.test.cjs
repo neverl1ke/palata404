@@ -1,15 +1,29 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../quest-engine.js');
+// This browser module also registers a global. Keep it local to the v12 tests
+// so suites running without process isolation can still test a missing floor.
+function loadFloor(t) {
+    const previous = globalThis.PalataFloor09Progress;
+    const api = require('../floor09-progress.js');
+    globalThis.PalataFloor09Progress = api;
+    t.after(() => {
+        if (previous === undefined) delete globalThis.PalataFloor09Progress;
+        else globalThis.PalataFloor09Progress = previous;
+    });
+    return api;
+}
 const reload = s => E.restore(JSON.parse(JSON.stringify(s)));
 const meet = (s, step, evidence) => E.apply(s, {type:'marko',step,...(evidence === undefined ? {} : {evidence})});
 const write = (s, step, ids) => E.apply(s, {type:'markoWord',step,ids});
+const visit = (s, room) => E.apply(s, {type:'markoVisit',room});
 const shift = {version:6, room:'B', jobs:{k1:{count:1}, k2:{count:1}, k3:{count:1}}};
-const finalClue = ['puzzled','askWord','bargain','errand','dispatch','rounds','lights','answer','medical'];
+const finalClue = ['puzzled','askWord','bargain','errand','dispatch','rounds','lights','callback','answer','medical'];
 const solved = {
     errand: {clue:'quarters'},
     rounds: {rubbing:63},
-    lights: {line:'831',beat:'..|.'},
+    lights: {offset:0,source:'406'},
+    callback: {line:'831',beat:'..|.'},
     answer: {testimony:'name'}
 };
 
@@ -24,14 +38,25 @@ test('An old completed shift opens the corridor encounter without requiring tea 
         ['nurse','issue'], ['ward406','second'], ['ward406','puzzle2',2], ['ward406','reply'],
         ['B','walk'], ['ward406','trust'], ['B','tomorrow'], ['ward406','lastPaper'],
         ['ward406','puzzle3',3], ['ward406','puzzled'], ['nurse','askWord'], ['doctor','bargain'],
-        ['collector','errand'], ['doctor','dispatch'], ['ward407','rounds'], ['B','lights'],
+        ['collector','errand'], ['doctor','dispatch'], ['903','rounds'], ['906','lights'], ['906','callback'],
         ['doctor','answer'], ['doctor','medical',3], ['ward406','missing'], ['ward404','overnight'], ['nurse','asking']
     ]) {
+        if (step === 'rounds') {
+            assert.equal(E.markoStage(s).room, 'stairs');
+            assert.ok(E.apply(s, {type:'move',room:'stairs'}).ok);
+            assert.ok(visit(s, '901').ok);
+        }
+        if (step === 'answer') {
+            assert.ok(visit(s, '901').ok);
+            assert.ok(visit(s, 'stairs').ok);
+        }
         const stage = E.markoStage(s);
         assert.equal(stage.step, step);
         assert.equal(stage.room, room);
         assert.equal(stage.issue, issue);
-        if (room !== s.room) assert.ok(E.apply(s, {type:'move',room}).ok);
+        if (s.markoVisit) {
+            if (room !== s.markoVisit) assert.ok(visit(s,room).ok);
+        } else if (room !== s.room) assert.ok(E.apply(s, {type:'move',room}).ok);
         const before = structuredClone(s);
         if (finalClue.includes(step)) assert.deepEqual(s.markoWords, [1,2,3,4]);
         else assert.equal(Object.hasOwn(s,'markoWords'), false);
@@ -121,12 +146,20 @@ test('Resuming the errands restores the four known words without solving the las
 test('Doctor errands require their own evidence in the right room and patient mode', () => {
     for (const [marko,room,invalid] of [
         ['errand','collector',[{clue:'hour'}, {clue:['quarters']}, solved.rounds]],
-        ['rounds','ward407',[{rubbing:0}, {rubbing:62}, {rubbing:127}, {rubbing:'63'}, solved.lights]],
-        ['lights','B',[{line:'831'}, {beat:'..|.'}, {line:'222',beat:'..|.'},
+        ['rounds','903',[{rubbing:0}, {rubbing:62}, {rubbing:127}, {rubbing:'63'}, solved.lights]],
+        ['lights','906',[{offset:1,source:'406'}, {offset:'0',source:'406'}, {offset:0,source:406},
+            {offset:0,source:'407'}, {offset:0}, {source:'406'}, solved.callback]],
+        ['callback','906',[{line:'831'}, {beat:'..|.'}, {line:'222',beat:'..|.'},
             {line:831,beat:'..|.'}, {line:'831',beat:'.|..'}, solved.answer]],
         ['answer','doctor',[{testimony:'other'}, {testimony:['name']}, solved.errand]]
     ]) {
-        const s = reload({...shift,marko,room,jobs:{...shift.jobs,d1:{active:true}}});
+        const onReferral = room === '903' || room === '906';
+        const s = reload({...shift,marko,room:onReferral?'stairs':room,jobs:{...shift.jobs,d1:{active:true}}});
+        if (onReferral) {
+            assert.ok(visit(s,'901').ok);
+            assert.equal(meet(s,marko,solved[marko]).ok,false);
+            assert.ok(visit(s,room).ok);
+        }
         const before = structuredClone(s);
         for (const evidence of [undefined,null,false,1,'',[],{},...invalid]) {
             assert.equal(meet(s,marko,evidence).ok,false,marko + ' ' + JSON.stringify(evidence));
@@ -140,6 +173,105 @@ test('Doctor errands require their own evidence in the right room and patient mo
         assert.ok(meet(s,marko,solved[marko]).ok);
         assert.deepEqual(s.jobs,before.jobs);
         assert.deepEqual(s.world,before.world);
+    }
+});
+
+test('The referral is a patient-only route via 901, never a bypass to regular floor 9', t => {
+    const F9 = loadFloor(t);
+    const s = reload({...shift,marko:'rounds',room:'stairs'});
+    const before = structuredClone(s);
+    for (const patch of [{room:'doctor'}, {mode:'trip'}, {battle:'doctor'}, {floor09:{active:true}},
+        {jobs:{}}, {marko:'dispatch'}, {marko:'answer'}, {marko:'medical'}, {marko:'gone'}]) {
+        const other = {...s,...patch};
+        assert.equal(visit(other,'901').ok,false);
+        assert.deepEqual(other,{...before,...patch});
+    }
+    for (const room of ['903','906','A','B','stairs',901]) assert.equal(visit(s,room).ok,false);
+    assert.equal(meet(s,'rounds',solved.rounds).ok,false);
+    assert.deepEqual(s,before);
+    assert.ok(visit(s,'901').ok);
+    for (const room of ['906','907','912','913','C','doctor','__proto__',903,['903']]) {
+        assert.equal(visit(s,room).ok,false);
+    }
+    assert.deepEqual(s,{...before,markoVisit:'901'});
+    assert.ok(visit(s,'A').ok);
+    assert.ok(visit(s,'903').ok);
+    for (const event of [{type:'switch'}, {type:'move',room:'ward406'}, {type:'unlockAll'},
+        {type:'action',id:'descend'}, {type:'interact',id:'stairsPatient',choice:'sign'},
+        {type:'markoVisit',room:'stairs'}, {type:'markoVisit',room:'906'}]) {
+        assert.equal(E.apply(s,event).ok,false);
+    }
+    assert.deepEqual(s,{...before,markoVisit:'903'});
+    assert.ok(visit(s,'901').ok);
+    assert.ok(visit(s,'stairs').ok);
+    assert.deepEqual(s,before);
+    assert.equal(F9.enter(F9.initial(),'patient').ok,false);
+});
+
+test('Old errands resume on referral without overwriting normal progress or trapping a visit after reload', t => {
+    const F9 = loadFloor(t);
+    const floor09 = F9.initial();
+    Object.assign(floor09.notes,{plan:true,examination:true,anchor:true});
+    Object.assign(floor09.preparation.AB,{cleared:true,tested:true});
+    floor09.clears.fixator = floor09.story.fixator = true;
+    floor09.commissions.metronome = 2;
+    for (const [marko,room] of [['rounds','ward407'],['lights','B']]) {
+        for (const save of [reload(shift),{...reload(shift),version:12,floor09,flags:{exit:true,unlockB:true,unlockC:true}}]) {
+            let s = reload({...save,room,marko,markoWords:[1,2,3,4]});
+            assert.equal(s.version,save.version);
+            assert.equal(s.marko,marko);
+            assert.equal(meet(s,marko,solved[marko]).ok,false);
+            assert.equal(E.markoStage(s).room,'stairs');
+            assert.ok(E.apply(s,{type:'move',room:'stairs'}).ok);
+            const before = structuredClone(s);
+            function travelTo(id) {
+                assert.ok(visit(s,id).ok);
+                assert.ok(E.supportsSave(s));
+                const restored = reload(s);
+                assert.deepEqual(restored,s);
+                assert.equal(restored.markoVisit,id==='stairs'?undefined:id);
+                s=restored;
+            }
+            travelTo('901');
+            if (marko==='rounds') {
+                travelTo('903');
+                assert.ok(meet(s,'rounds',solved.rounds).ok);
+            }
+            travelTo('B');
+            travelTo('906');
+            assert.ok(meet(s,'lights',solved.lights).ok);
+            travelTo('901');
+            travelTo('stairs');
+            assert.deepEqual(s,{...before,marko:'callback'});
+            assert.ok(E.apply(s,{type:'move',room:'ward406'}).ok);
+            assert.equal(E.markoStage(s).room,'stairs');
+            assert.ok(E.apply(s,{type:'move',room:'stairs'}).ok);
+            travelTo('901');
+            travelTo('906');
+            assert.ok(meet(s,'callback',solved.callback).ok);
+            s=reload(s);
+            assert.equal(s.markoVisit,'906');
+            assert.equal(meet(s,'answer',solved.answer).ok,false);
+            travelTo('901');
+            travelTo('stairs');
+            assert.equal(visit(s,'901').ok,false);
+            // The optional return to 406 is an ordinary visit to section B on floor 10.
+            assert.deepEqual(s,{...before,visited:{...before.visited,B:true},marko:'answer'});
+            assert.equal(E.markoStage(s).room,'doctor');
+        }
+    }
+});
+
+test('Invalid referral locations are discarded without losing the existing quest or the ordinary floor', t => {
+    const F9 = loadFloor(t);
+    const s = reload({...shift,marko:'rounds',room:'stairs'});
+    const active = {...s,version:12,flags:{...s.flags,exit:true},floor09:{...F9.initial(),active:true}};
+    for (const patch of [{room:'ward407'}, {mode:'trip'}, {marko:'dispatch'}, {marko:'gone'}, active]) {
+        const raw = {...s,...patch};
+        assert.deepEqual(reload({...raw,markoVisit:'901'}),reload(raw));
+    }
+    for (const markoVisit of ['906','912','stairs','C','__proto__',901,['901'],{},null]) {
+        assert.deepEqual(reload({...s,markoVisit}),s);
     }
 });
 
@@ -189,7 +321,7 @@ test('Visiting Marko or reading the newspaper cannot advance the story from 406'
 test('Reporting the recording, getting the answer and asking Klara cannot skip their prerequisites', () => {
     for (const [marko, room, step] of [
         ['errand','doctor','dispatch'], ['dispatch','doctor','answer'], ['rounds','doctor','answer'],
-        ['lights','doctor','answer'], ['missing','nurse','asking'], ['overnight','nurse','asking']
+        ['lights','doctor','answer'], ['callback','doctor','answer'], ['missing','nurse','asking'], ['overnight','nurse','asking']
     ]) {
         const s = reload({...shift,marko,room});
         assert.equal(s.marko,marko);
@@ -269,4 +401,16 @@ test('Room, mode, outstanding work, stale replies and active fights guard every 
     const trip=reload({...s,mode:'trip',room:'ward404'});
     assert.equal(E.markoStage(trip),null);
     assert.equal(E.markoStage(reload({...trip,mode:'patient'})).step,'warning');
+});
+
+test('The stair sign and the physician referral are independent on the same landing', () => {
+    const s = reload({...shift,marko:'rounds',room:'stairs'});
+    assert.ok(E.actions(s).some(a => a.id === 'stairsPatient'));
+    for (const choice of ['sign','mark'])
+        assert.ok(E.apply(s,{type:'interact',id:'stairsPatient',choice}).ok);
+    assert.equal(s.flags.stairsSeen,true);
+    assert.ok(visit(s,'901').ok);
+    assert.ok(visit(s,'stairs').ok);
+    assert.equal(s.marko,'rounds');
+    assert.equal(s.flags.exit,false);
 });

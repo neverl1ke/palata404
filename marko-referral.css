@@ -1,0 +1,95 @@
+/* The patient stair door, then the physician's paper route on the landing. */
+#quest-location-screen [data-marko] .mk-target.mr9-down { left:5%;top:42%;width:34%;height:48%; }
+#quest-location-screen [data-marko] .mk-target.mr9-down::after { right:43%;top:45%; }
+#quest-location-screen [data-marko] .mk-target.mr9-down .round-label { left:65%;top:25%; }
+#floor09-screen .mr9 {
+    width:100%;height:100%;position:relative;overflow:hidden;container-type:size;
+    color:#383023;font-family:'Palata Typewriter',monospace;background:#251911;
+    -webkit-tap-highlight-color:transparent;
+}
+.mr9 * {box-sizing:border-box}
+.mr9 button {border:0;margin:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.mr9 button:focus-visible {outline:3px solid #aa6433;outline-offset:2px}
+.mr9-table {
+    position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+    align-items:center;justify-content:center;gap:1.8cqw;padding:3cqh 4cqw;
+    background:linear-gradient(90deg,#25180ab0,#27140766),url(assets/ui/documents/quartermaster-ledger-cover.webp) center/cover;
+}
+.mr9 .floor09-map-view {
+    margin:0;transform:rotate(-.6deg);position:relative;box-shadow:.3cqw .75cqw 1.3cqw #120600b8;
+    background:#ede3ca url(assets/ui/documents/weapon-paper-fine-landscape.webp) center/cover;
+    padding:1.5cqh 1.6cqw 2cqh;
+}
+.mr9 .floor09-map-view::before {
+    display:block;content:'ПЛАН ЕВАКУАЦІЇ   ·   09';color:#2c453c;
+    font:700 1.65cqw Georgia,serif;text-align:center;border-bottom:.25cqw double #5f674c;
+    padding-bottom:1cqh;letter-spacing:.12em;
+}
+#floor09-screen .mr9 .floor09-map-viewport {
+    height:auto;max-height:none;overflow:hidden;scrollbar-gutter:auto;
+    border:0;background:none;mix-blend-mode:multiply;
+}
+#floor09-screen .mr9 [data-floor09-map] {min-width:0;width:100%;height:auto;max-height:79cqh;overflow:hidden}
+.mr9 .floor09-map-legend,.mr9 .floor09-map-document-title,.mr9 .floor09-map-document-subtitle {display:none}
+.mr9 .floor09-map-room:not(.mr9-place) { opacity:.5; }
+.mr9 .mr9-place {cursor:pointer}
+.mr9 .mr9-place .floor09-map-number {font-weight:800;fill:#704024;font-size:31px}
+.mr9 .mr9-place .floor09-map-label {font-size:18px}
+.mr9 .mr9-next .floor09-map-room-shape {fill:#f8dda2;stroke:#974023;stroke-width:7}
+.mr9 .mr9-next .floor09-map-number {fill:#852720}
+.mr9 .floor09-map-service-caption {display:none}
+.mr9-slip {
+    background:#e9d4ac url(assets/ui/documents/weapon-paper-fine-portrait.webp) center/cover;
+    transform:rotate(1.1deg);padding:5cqh 3cqw 4.8cqh;
+    box-shadow:.38cqw .7cqw 1.25cqw #1005009e;
+    display:flex;flex-direction:column;position:relative;
+}
+.mr9-slip::before {
+    content:'';position:absolute;left:73%;top:-4%;height:21%;width:13%;
+    background:url(assets/ui/documents/paperclip.png) center/contain no-repeat;transform:rotate(-9deg);
+}
+.mr9-slip small {font-size:1.55cqw;line-height:1.2;color:#744329}
+.mr9-slip h2 {margin:1.15cqh 0 .6cqh;font:bold 3.35cqw/1.05 Georgia,serif;letter-spacing:.005em}
+.mr9-sub {margin:0 0 2.6cqh;font:italic 1.99cqw/1.2 Georgia,serif}
+.mr9-itinerary {border-block:.24cqw double #82694e}
+.mr9-itinerary button {
+    display:grid;grid-template-columns:22% 1fr 12%;font:2.26cqw/1 Georgia,serif;
+    min-height:11cqh;align-items:center;background:transparent;width:100%;text-align:left;
+    padding:0 1.3cqw;border-bottom:1px solid #90674273;
+}
+.mr9-itinerary button:last-child {border:0}
+.mr9-itinerary button b {font:700 2.08cqw/1 "Palata Typewriter",monospace}
+.mr9-itinerary button i {font:700 2.67cqw/1 Georgia,serif;color:#375840}
+.mr9-itinerary .mr9-current {background:#9753241a;color:#7a2b17;font-weight:700}
+.mr9-itinerary [aria-disabled=true] {color:#746650}
+.mr9-itinerary button:hover,.mr9-itinerary button:focus-visible {background:#90612836}
+.mr9-message {margin:2.1cqh 0;min-height:2.32em;font:1.94cqw/1.16 Georgia,serif}
+.mr9 .mr9-return {padding:.5cqw;width:100%;min-height:11cqh;background:#354f44;color:#fff4d4;border:.36cqw double #e3d1a2;font:bold 2.05cqw/1.1 Georgia,serif}
+.mr9 .mr9-return:hover {background:#4f3724}
+.mr9-painting {width:100%;height:100%;object-fit:cover;object-position:50% 5%;pointer-events:none;}
+.mr9 .mr9-plan,.mr9-npc span,.mr9-alert {
+    position:absolute;top:4%;left:3%;padding:.6em 1em;color:#342014;
+    box-shadow:0 .28em .5em #20100375;transform:rotate(-1deg);
+    border-radius:2px 4px 12px 2px;background:#efdab1 url(assets/quest-living/klara/stock.webp) center/124% 128%;
+    font:600 2.15cqw/1.3 'Palata Typewriter',monospace;
+}
+.mr9-alert {top:auto;bottom:3%;}
+.mr9 .mr9-npc {position:absolute;left:49%;top:3%;width:46%;height:94%;background:none;box-shadow:none;}
+.mr9-npc::after {
+    content:"";position:absolute;left:33%;top:33%;height:8cqh;aspect-ratio:20/44;
+    background:url(assets/ui/interaction-mark.svg) center/contain no-repeat;
+    filter:drop-shadow(0 .2em .2em #2d180c9c);
+}
+.mr9-npc[data-marko-target=callback]::after {top:64%;left:12%}
+.mr9-npc span {left:25%;top:33%;transform:translateX(-90%) rotate(-2deg);visibility:hidden;white-space:nowrap;}
+.mr9-npc:is(:hover,:focus-visible) span {visibility:visible}
+.mr9-npc:is(:hover,:focus-visible)::after {display:none}
+@media(prefers-reduced-motion:no-preference) {
+    .mr9-npc::after {animation:mr9-nudge 2s infinite ease-in-out}
+    @keyframes mr9-nudge {50%{translate:0 -.9cqh}}
+}
+body:has(#marko-dialogue[open]) .mr9 :is(.mr9-plan,.mr9-npc) {display:none}
+@container (max-height:330px) {
+    .mr9-slip {padding:3.6cqh 2.4cqw;}
+    .mr9 .mr9-plan {min-height:40px}
+}

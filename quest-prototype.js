@@ -89,7 +89,33 @@ floor09Screen.tabIndex=-1;
 document.body.append(floor09Screen);
 let floor09Message='',floor09ShowingReport=false,floor09Prelude=false,floor09Timer=null;
 
-const floor09Active=()=>state.floor09?.active===true;
+const floor09Active=()=>state.floor09?.active===true||!!state.markoVisit;
+// The referral uses the real ninth-floor plan, but it cannot grant its raid key,
+// collect rewards or modify a previously explored floor.
+function floor09Location(){
+ if(!state.markoVisit)return F9.view(state.floor09,state.mode);
+ return F9.view({...F9.initial(),active:true,room:state.markoVisit},'patient');
+}
+function visitRehab(room,departure=state){
+ if(protectedSave||rewardRecoveryError||!modelReady||!floor09Ready()||!profileWritesAllowed()||
+    wardrobeSession||travelling||isBattleActive||document.getElementById('marko-dialogue'))return false;
+ const next={...departure};
+ const result=E.apply(next,{type:'markoVisit',room});
+ if(!result.ok)return floor09Feedback(result.message);
+ const previous=state;
+ state=next;
+ if(!save()){
+  state=previous;
+  return floor09Feedback('Не вдалося зберегти перехід. Спробуй ще раз.');
+ }
+ closeOtherModals([]);
+ locationView=!state.markoVisit;interaction=null;focusRoom=null;
+ // A direct trip from the directory has no previous stair scene to inherit.
+ if(locationView)roomInfoCollapsed=true;
+ floor09Message='';floor09ShowingReport=false;
+ refresh();
+ return true;
+}
 const floor09Ready=()=>!!(F9&&floor09View&&floor09Combat);
 
 // Reconstruct only victories still evidenced by this profile. Reopening the archive never pays currency.
@@ -159,6 +185,7 @@ function floor09Feedback(message){
 
 function enterFloor09(event,departure=state){
  if(protectedSave||rewardRecoveryError||wardrobeSession||!floor09Ready())return floor09Feedback('Не вдалося завантажити дев’ятий поверх або зберегти перехід.');
+ if(E.referral(departure))return visitRehab('901',departure);
  const check=E.apply({...departure},event);
  if(!check.ok)return floor09Feedback(check.message);
  const result=F9.enter(departure.floor09||F9.initial(),departure.mode);
@@ -172,6 +199,7 @@ function enterFloor09(event,departure=state){
 }
 
 function leaveFloor09(){
+ if(state.markoVisit)return visitRehab('stairs');
  if(!floor09Active()||state.floor09Battle)return false;
  const result=F9.leave(state.floor09,state.mode);
  if(!result.ok)return floor09Feedback(result.message);
@@ -344,6 +372,15 @@ function renderFloor09(){
  byId('map-modal').classList.add('hidden');
  floor09Screen.classList.remove('hidden');
  if(entering)floor09Screen.focus?.({preventScroll:true});
+ if(state.markoVisit){
+  const message=floor09Message;
+  floor09Message='';
+  window.PalataReferral.render(floor09Screen,floor09Location(),E.referral(state),state.marko,{
+   move:visitRehab,leave:leaveFloor09,
+   talk:(scene,beat)=>window.PalataMarko.talk(scene,beat,safeStorageGet(nicknameKey())||'',meetMarko,renderFloor09)
+  },message);
+  return;
+ }
  const battle=state.floor09Battle,report=state.floor09Report;
  if(battle){
   floor09View.renderBattle(floor09Screen,{...floor09Combat.view(battle,Date.now()),message:floor09Message},{battleAction:floor09BattleAction});
@@ -632,7 +669,7 @@ function sync(){
  stats.madness=state.mode==='trip'?100:0;
  if(!wardrobeSession)paperDollState.activeViewMode=state.mode==='trip'?'combat':'patient';
  if(floor09Active()){
-  const floor=F9.view(state.floor09,state.mode),room=floor.rooms.find(entry=>entry.current);
+  const floor=floor09Location(),room=floor.rooms.find(entry=>entry.current);
   currentRoom={id:'floor09-'+floor.room,name:floor.roomName,desc:'9-й поверх · секція '+room.section};
   return;
  }
@@ -1324,7 +1361,8 @@ const back=button(rounds?'До плану':'К карте',leaveRoomForMap);
 if(isKlaraRoom())mountKlara(scene,message);
 window.PalataKlaraProps?.room(scene,state);
 if(!interaction&&markoHere(state.room)){
- window.PalataMarko.room(scene,state.room,E.markoStage(state),safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap(),state.markoWords,state.markoTestimony);
+ if(state.room==='stairs')window.PalataReferral.stairs(scene,E.referral(state),()=>visitRehab('901'));
+ else window.PalataMarko.room(scene,state.room,E.markoStage(state),safeStorageGet(nicknameKey())||'',meetMarko,()=>state.marko==='space'?leaveRoomForMap():renderMap(),state.markoWords,state.markoTestimony);
 }
 // Required answers must not remain hidden after an interaction advances.
 if(interaction && info.querySelector('[data-choice],.scene-document-actions'))roomInfoCollapsed=false;
@@ -1404,7 +1442,7 @@ function renderWorkLocation(){
  target?.focus({preventScroll:true});const nextScroll=current.querySelector('.workbench-scroll');if(nextScroll)nextScroll.scrollTop=view.top;
 }
 
-function renderMap(){if(travelling)return;if(floor09Active()){renderFloor09();return;}if(locationView){renderWorkLocation();return;}const previousPlan=map.querySelector('.quest-blueprint-viewport'),planFocused=document.activeElement===previousPlan,mapTop=map.scrollTop;if(previousPlan?.getClientRects().length){planScrollLeft=previousPlan.scrollLeft;planScrollTop=previousPlan.scrollTop;}const planLeft=planScrollLeft,planTop=planScrollTop;if(!locationScreen.classList.contains('hidden')){mapHome.append(map);locationScreen.classList.add('hidden');byId('map-modal').classList.remove('hidden');window.PalataCompactUI?.setMapView('plan');}map.classList.remove('quest-location');byId('map-title-text').textContent='10-Й ЭТАЖ';byId('map-floors-view').classList.remove('hidden');byId('map-single-floor-view').classList.add('hidden');map.replaceChildren();const status=document.createElement('h3');status.textContent=`${state.mode==='trip'?'Трип':'Пациент'} · ${E.rooms[state.room][1]}`;map.append(status);const note=document.createElement('p');note.textContent=(state.allSectionsUnlocked?'Все секции открыты отдельной кнопкой. ':'')+(state.mode==='patient'?'Пациент: штриховки нет, все секции доступны. ':'Трип: B '+(E.accessible(state,'B')?'открыта':'закрыта: требуется осмотреть переход A/B')+'; C '+(E.accessible(state,'C')?'открыта':'закрыта: требуется проверить замок B/C')+'. ')+'Пациент: A–B–C, без спуска. Трип: '+['A','B','C'].filter(x=>E.accessible({...state,mode:'trip'},x)).join('–')+'. Режим меняется красным переключателем. Серебро: '+stats.silver+' · Таблетки: '+stats.pills+(state.materials?' · Архив старых тестовых материалов: '+state.materials:'')+'.';map.append(note);const figure=document.createElement('figure');figure.className='quest-blueprint';figure.setAttribute('aria-label','План десятого этажа редакции 04 с интерактивными точками');
+function renderMap(){if(travelling)return;if(floor09Active()){renderFloor09();return;}if(locationView){renderWorkLocation();return;}const previousPlan=map.querySelector('.quest-blueprint-viewport'),planFocused=document.activeElement===previousPlan,mapTop=map.scrollTop;if(previousPlan?.getClientRects().length){planScrollLeft=previousPlan.scrollLeft;planScrollTop=previousPlan.scrollTop;}const planLeft=planScrollLeft,planTop=planScrollTop;if(!locationScreen.classList.contains('hidden')){mapHome.append(map);locationScreen.classList.add('hidden');byId('map-modal').classList.remove('hidden');window.PalataCompactUI?.setMapView('plan');}map.classList.remove('quest-location');byId('map-title-text').textContent='10-Й ЭТАЖ';byId('map-floors-view').classList.remove('hidden');byId('map-single-floor-view').classList.add('hidden');map.replaceChildren();const status=document.createElement('h3');status.textContent=`${state.mode==='trip'?'Трип':'Пациент'} · ${E.rooms[state.room][1]}`;map.append(status);const note=document.createElement('p');note.textContent=(state.allSectionsUnlocked?'Все секции открыты отдельной кнопкой. ':'')+(state.mode==='patient'?'Пациент: штриховки нет, все секции доступны. ':'Трип: B '+(E.accessible(state,'B')?'открыта':'закрыта: требуется осмотреть переход A/B')+'; C '+(E.accessible(state,'C')?'открыта':'закрыта: требуется проверить замок B/C')+'. ')+(E.referral(state)?'Спуск у 901 за направленням. Трип: ':'Пациент: A–B–C, без спуска. Трип: ')+['A','B','C'].filter(x=>E.accessible({...state,mode:'trip'},x)).join('–')+'. Режим меняется красным переключателем. Серебро: '+stats.silver+' · Таблетки: '+stats.pills+(state.materials?' · Архив старых тестовых материалов: '+state.materials:'')+'.';map.append(note);const figure=document.createElement('figure');figure.className='quest-blueprint';figure.setAttribute('aria-label','План десятого этажа редакции 04 с интерактивными точками');
 const img=document.createElement('img');img.src='quest-plan.svg';img.alt='Общий план Пациента и Трипа: секции A, B, C; палаты 404–408, медпункт, процедурная, кабинет врача и лестница.';img.className='quest-blueprint-image';figure.append(img);renderQuartermasterPlan(figure);
 for(const [id,spec] of Object.entries(E.mapLabels)){const [l,t,r,b]=spec.box;const label=document.createElement('span');label.className='quest-plan-label';label.dataset.labelRoom=id;label.lang='ru';label.textContent=spec.text;label.title=spec.full;label.setAttribute('aria-label',spec.full);label.style.left=((l-70)/1610*100)+'%';label.style.top=((t-280)/850*100)+'%';label.style.width=((r-l)/1610*100)+'%';label.style.height=((b-t)/850*100)+'%';figure.append(label);}const origin=document.createElement('span');origin.className='quest-plan-origin-mask';origin.setAttribute('aria-hidden','true');figure.append(origin);
 for(const sec of ['B','C'])if(!E.accessible(state,sec)){const shade=document.createElement('div');shade.className='quest-locked-zone';shade.dataset.section=sec;shade.style.clipPath='polygon('+E.sectionPolygons[sec].map(p=>((p[0]-70)/1610*100)+'% '+((p[1]-280)/850*100)+'%').join(',')+')';shade.setAttribute('aria-label','Секция '+sec+' закрыта');figure.append(shade);}
@@ -1615,6 +1653,7 @@ function hideDirectory(){
 function descentBlock(){
  if(protectedSave||rewardRecoveryError||!modelReady||!floor09Ready()||!profileWritesAllowed())
   return 'Для переходу потрібне актуальне збереження. Оновіть гру.';
+ if(E.referral(state))return '';
  if(!state.flags.exit){
   if(!state.allSectionsUnlocked){
    if(!state.flags.unlockB)return 'На 10-му поверсі відкрийте прохід A/B у Трипі.';
@@ -1635,9 +1674,10 @@ function renderDirectory(){
  const reason=descentBlock();
  directory.querySelector('.directory-mode').textContent=state.mode==='trip'?'Трип':'Пацієнт';
  ninthFloor.setAttribute('aria-disabled',String(!!reason));
- ninthFloor.querySelector('[data-floor-status]').textContent=!reason?'Спуститися до 901':
+ ninthFloor.querySelector('[data-floor-status]').textContent=!reason?(E.referral(state)?'За направленням · 901':'Спуститися до 901'):
   state.mode==='patient'?'Спуск лише у Трипі':'Спуск зачинено';
- floorNote.dataset.route=reason||'Сходи секції C відкриті. Повернутися можна через майданчик 901.';
+ floorNote.dataset.route=reason||(E.referral(state)?window.PalataMarko.note(state.marko):
+  'Сходи секції C відкриті. Повернутися можна через майданчик 901.');
  floorNote.textContent=floorNote.dataset.route;
 }
 directory.querySelector('[data-floor-close]').addEventListener('click',()=>toggleMapModal(false));

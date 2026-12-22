@@ -63,7 +63,7 @@
         const sheet = document.createElement('section');
         sheet.className = 'nl-leaf';
         sheet.innerHTML = `<div class="nl-notes">
-            <h2>Записник Левка</h2>
+            <h2>Журнал лінії · 903</h2>
             <p role="status">Проведи олівцем по вм’ятинах на правій сторінці. Можна й торкатися окремих місць.</p>
             <span class="nl-count"></span>
             <button type="button" class="nl-act" data-marko-next="end" hidden>Запам’ятати схему</button>
@@ -97,7 +97,7 @@
             graphite.style.maskImage = 'none';
             graphite.removeAttribute('aria-hidden');
             count.textContent = '';
-            sheet.querySelector('[role=status]').textContent = '«Від I, II та III веди пальцем уздовж дротів. Внизу три цифри. На візку в коридорі B набери їх у цьому порядку».';
+            sheet.querySelector('[role=status]').textContent = '«Від I, II та III веди пальцем уздовж дротів. Внизу три цифри. Запам’ятай порядок і покажи схему моїй сестрі в 906-й».';
             const diagram = graphite.querySelector('svg');
             diagram.id = 'nl-wiring';
             done.setAttribute('aria-describedby',diagram.id);
@@ -191,7 +191,7 @@
             output.textContent = line.padEnd(3,'·');
             if (line.length<3) return;
             if (line !== '831') {
-                message.textContent = line === '406' ? '«У палатах немає телефонів». Мені потрібна нічна лінія. Перевірю дроти в записнику.' :
+                message.textContent = line === '406' ? '«У палатах немає телефонів». Мені потрібна нічна лінія. Перевірю дроти в журналі.' :
                     'Короткі гудки. На схемі кожен дріт іде до своєї цифри. Почну з першого зліва.';
                 return;
             }
@@ -206,7 +206,7 @@
         }
         function reset() {
             line = '';
-            message.textContent = 'Наберу три цифри за схемою Левка. Почну з дроту I, тоді II та III.';
+            message.textContent = 'Наберу три цифри за схемою з 903-ї. Почну з дроту I, тоді II та III.';
             output.textContent = '···';
         }
         for (let i = 1; i<=10; i++) {
@@ -219,7 +219,7 @@
             button.onclick = () => number(i%10);
             disk.append(button);
         }
-        action('Схема Левка','guide', () => {
+        action('Схема з 903-ї','guide', () => {
             guide.hidden = false;
             copy.inert = disk.inert = true;
             guide.querySelector('button').focus({preventScroll:true});

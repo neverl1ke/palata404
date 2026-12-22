@@ -274,7 +274,7 @@
         const [, giver, input, ...extra] = action.split(':');
         if (!own(commissionSteps, giver) || extra.length || !input) return response(false, next, 'Невідома дія з дорученням.');
         if (mode !== 'patient' || next.room !== encounters[giver].room)
-            return response(false, next, 'Поверніться до пацієнта у ' + encounters[giver].room + '.');
+            return response(false, next, 'Поверніться до фахівчині в кімнату ' + encounters[giver].room + '.');
         if (giver === 'duo' && (next.commissions.fixator !== 3 || next.commissions.metronome !== 3))
             return response(false, next, 'Спершу завершіть доручення Фіксатора у 903 і Метронома у 906.');
         const stage = next.commissions[giver];

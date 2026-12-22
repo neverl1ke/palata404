@@ -1,0 +1,78 @@
+/* Chart paper in the morning light of room 906. */
+#marko-dialogue .mk-strips {
+    --paper-strip: url(assets/ui/documents/weapon-paper-fine-strip.webp);
+    position:absolute; inset:0; overflow:hidden;
+    color:#ffebc6;
+    background:radial-gradient(ellipse at 34% 32%,#f3b9603a,#150801b8),
+        #482918 url(assets/ui/wardrobe/battered-wood.webp) center / cover;
+    user-select:none;
+    & * { box-sizing:border-box; }
+    & h2, & h3, & p { margin:0; color:inherit; }
+    & button {
+        display:grid; place-items:center; cursor:pointer; touch-action:manipulation;
+        font:700 2.2vw/1 Georgia,serif!important;
+        border:1px solid #c19867; color:#ffe6be;
+        background:linear-gradient(90deg,#3e271cd9,#301b11b8);
+        box-shadow:inset 0 0 .15vw .1vw #2d130a,0 .25vw .4vw #190a066e;
+        text-shadow:none; margin:0; padding:0; height:100%;
+    }
+    & button:disabled { cursor:default; opacity:.45; }
+    & button:hover:enabled { color:#fff3de; background:#864221; }
+    & button:focus-visible { outline:.3vw solid #ffda8a; outline-offset:-.55vw; }
+}
+.ms-heading, .ms-records, .ms-controls, .ms-answers { position:absolute; left:10%; width:80%; }
+.ms-heading {
+    top:1.2%; height:12%; display:flex; gap:3vw; align-items:center; text-shadow:0 .2vw .27vw #000;
+    & h2 { font:700 3.1vw/1.12 Georgia,serif!important; }
+    & span { font:normal 3.25vw/1 'Palata Hand',Georgia,serif!important; }
+    &::before { content:''; order:1; height:1px; background:#dbaa6c91; flex:1; }
+    & span { order:2; }
+}
+.ms-records {
+    top:15%; bottom:38%; display:grid; grid-template-rows:1fr 1fr; gap:8%;
+}
+.ms-strip {
+    position:relative;
+    background:linear-gradient(95deg,#63331038,transparent 14%,#fff6cd38 33%,transparent 54%,#73341614),
+        #ecd59d var(--paper-strip) center / cover;
+    box-shadow:inset 0 .2vh #fff4cd,inset 0 -.55vh #68412e42,0 .5vh .25vh #130902ac,.65vw 1.23vh 1.8vh #160800a8;
+    & svg { position:absolute; inset:0; width:100%; height:100%; }
+    & strong {
+        display:block; position:absolute; left:2%; width:10.5%; top:50%;
+        transform:translateY(-50%) rotate(-2deg);
+        text-align:center; padding:.48vw 0;
+        border:.3vw double currentColor; color:#273e45;
+        font:700 3.3vw/1 'Palata Typewriter',monospace!important;
+    }
+    &:last-child {
+        cursor:grab; touch-action:none; transition:transform .13s ease-out;
+        background-position:center bottom;
+        & strong { transform:translateY(-50%) rotate(2deg); }
+        &:active { cursor:grabbing; transition:none; }
+        &:focus-visible { outline:.3vw solid #ffd076; outline-offset:.26vw; }
+    }
+}
+.mk-strips[data-offset="0"] .ms-records::after {
+    content:''; position:absolute; height:8%; top:46%; left:24%;
+    border-left:.33vw dashed #ffa487; pointer-events:none;
+}
+.ms-controls {
+    top:65%; height:13.5%; display:grid; grid-template-columns:22% 1fr 22%; align-items:center;
+    & p { text-align:center; padding:0 1.3vw; font:normal 2.1vw/1.13 Georgia,serif!important; text-shadow:0 .15vw .28vw #000; }
+}
+.ms-answers {
+    top:81.5%; height:16%; padding:1.22vh 1.5vw;
+    background:#f1d8ab var(--paper-strip) center / cover;
+    color:#342315; display:grid; grid-template-columns:1fr 22% 22%; gap:1.8%; align-items:center;
+    box-shadow:.35vw .54vh .85vw #1e0904b8;
+    & h3 { font:700 2.4vw/1.12 Georgia,serif!important; }
+}
+#marko-dialogue .mk-strips .ms-answers button {
+    background-color:#8d3f25; background-image:linear-gradient(100deg,#5c210c54,#3614085c);
+    border:.39vw double #eacd94; color:#fff2d5;
+    font-size:2.65vw!important;
+    &:hover { background-color:#a0572c; color:#fff; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .ms-strip:last-child { transition:none; }
+}
