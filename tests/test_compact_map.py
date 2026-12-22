@@ -7,6 +7,7 @@ from pathlib import Path
 import json
 import unittest
 
+from tests import quest_ui_support as ui
 from tests import test_game
 
 OUT=Path('/dev/shm/floor10-mobile-preview/tests')
@@ -249,7 +250,7 @@ class CompactMapTests(unittest.TestCase):
                 self.assertEqual(self.ledger(),ledger)
 
                 # Stepan and his annex are physically present only in Trip.
-                self.game.locator('.room-trip-switch').tap()
+                ui.switch_mode(self.game, touch=True)
                 self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
                 self.open_map()
                 self.assertCountEqual(doors.evaluate_all('nodes=>nodes.map(e=>e.dataset.room)'),catalog)
@@ -299,7 +300,7 @@ class CompactMapTests(unittest.TestCase):
         for width,height in VIEWPORTS:
             with self.subTest(viewport=(width,height)):
                 self.open_game(width,height)
-                self.game.locator('.room-trip-switch').tap()
+                ui.switch_mode(self.game, touch=True)
                 self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
                 state=self.progress();ledger=self.ledger()
                 self.assertFalse(state['allSectionsUnlocked'])
@@ -315,7 +316,7 @@ class CompactMapTests(unittest.TestCase):
                 self.assertEqual(self.ledger(),ledger)
                 self.assertTrue(self.game.locator('#quest-location-screen').is_hidden())
                 self.game.locator('#map-modal .btn-close-map').tap()
-                self.game.locator('.room-trip-switch').tap()
+                ui.switch_mode(self.game, touch=True)
                 self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="patient"')
                 self.open_map();self.assertFalse(self.preview('nurse').locator('[data-enter-room="nurse"]').is_disabled())
                 self.assertFalse(self.progress()['allSectionsUnlocked'])
@@ -333,7 +334,7 @@ class CompactMapTests(unittest.TestCase):
             self.assertEqual(self.ledger(),ledger)
             self.game.locator('.quest-room-tools button').first.click()
         self.game.locator('#map-modal .btn-close-map').click()
-        self.game.locator('.room-trip-switch').click()
+        ui.switch_mode(self.game)
         self.game.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
         self.game.locator('#location-card-box').click()
         before=self.progress();ledger=self.ledger()

@@ -4,6 +4,7 @@ import unittest
 
 from playwright.sync_api import expect
 
+from tests import quest_ui_support as ui
 from tests import test_game
 
 
@@ -77,7 +78,7 @@ class QuartermasterTests(unittest.TestCase):
     def switch_mode(self, mode):
         self.show_map()
         self.game.locator('#map-modal .btn-close-map').tap()
-        self.game.locator('.room-trip-switch').tap()
+        ui.switch_mode(self.game, touch=True)
         self.game.wait_for_function('mode => PalataQuestPrototype.snapshot().mode === mode', arg=mode)
 
     def snapshot(self):
@@ -180,6 +181,18 @@ class QuartermasterTests(unittest.TestCase):
         expect(self.game.locator(store_pin)).to_have_count(0)
         self.assertEqual(self.snapshot()['room'], 'ward404')
 
+        # Patient inspection now precedes the first Trip. It must not claim supplies.
+        self.enter_room('collector')
+        before_inspection = self.snapshot()
+        self.game.locator('button[data-c1-direct="supplyNote"]').tap()
+        cabinet = self.game.locator('[data-c1-inspection="supplyNote"]')
+        expect(cabinet).to_have_attribute('data-c1-stage', '1')
+        cabinet.locator('[data-choice="cabinet"]').tap()
+        expect(cabinet).to_have_attribute('data-c1-stage', '2')
+        cabinet.locator('[data-c1-close]').tap()
+        self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().flags.reserveKnown'))
+        self.assertEqual(self.snapshot(), before_inspection)
+
         self.switch_mode('trip')
         self.enter_room('quartermaster')
         toolbar = self.game.locator('[data-quartermaster-open]')
@@ -271,13 +284,9 @@ class QuartermasterTests(unittest.TestCase):
             collected=before_claim['collected'] + 1, collectedAt=after_claim['collectedAt'],
         ))
 
-        self.game.locator('button[data-c1-direct="supplyNote"]').tap()
-        cabinet = self.game.locator('[data-c1-inspection="supplyNote"]')
-        expect(cabinet).to_have_attribute('data-c1-stage', '1')
-        cabinet.locator('[data-choice="cabinet"]').tap()
-        expect(cabinet).to_have_attribute('data-c1-stage', '2')
-        cabinet.locator('[data-c1-close]').tap()
         self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().flags.reserveKnown'))
+        self.assertFalse(self.game.evaluate('Boolean(PalataQuestPrototype.snapshot().flags.tripHandle)'))
+        expect(self.game.locator('button[data-c1-direct="supplyNote"]')).to_have_count(0)
         self.assertEqual(self.snapshot(), after_claim)
 
 

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import unittest
+from tests import quest_ui_support as ui
 from tests import test_game
 OUT=Path(__file__).resolve().parents[1]/'test-results/level-rehab/boxing-live';OUT.mkdir(parents=True,exist_ok=True)
 class RehabBoxingTests(unittest.TestCase):
@@ -30,7 +31,7 @@ class RehabBoxingTests(unittest.TestCase):
         self.load();rows=[]
         for mode in ['patient','trip']:
             if mode=='trip':
-                self.page.locator('.quest-room-tools button').first.click();self.page.locator('#map-modal .btn-close-map').click();self.page.locator('.room-trip-switch').click()
+                self.page.locator('.quest-room-tools button').first.click();self.page.locator('#map-modal .btn-close-map').click();ui.switch_mode(self.page)
             self.gym();dialog=self.page.locator('.rehab-boxing')
             before=self.page.evaluate('JSON.stringify({stats,inventory})')
             self.assertEqual(dialog.get_attribute('data-mode'),mode)

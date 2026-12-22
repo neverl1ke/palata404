@@ -71,7 +71,8 @@
 <link rel="stylesheet" href="quest-journal.css?v=35e74a098e5d">
 <link rel="stylesheet" href="ward-controls.css?v=cfb0b1a538ed">
 <link rel="stylesheet" href="floor-directory.css?v=f44c52d5a0ac">
-<link rel="stylesheet" href="night-call.css?v=fa7cd94170c9">
+<link rel="stylesheet" href="encounter-sheet.css?v=dc739b56ade2">
+<link rel="stylesheet" href="night-call.css?v=915531b7e78a">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -96,7 +97,7 @@
  <span id="room-trail-label" class="room-action-label"><span class="trail-place">КОРИДОР A</span> <span class="trail-verb">Пойти по следам</span><span class="trail-arrow" aria-hidden="true">›</span></span>
 </button>
 <button class="room-cabinet-action" type="button" aria-label="Открыть шкаф и гардероб" aria-busy="false"><span class="room-action-label">Гардероб</span></button>
-<button class="room-trip-switch" type="button" aria-label="Войти в Трип" aria-pressed="false"><span class="room-switch-art" aria-hidden="true"></span><span class="room-action-label">Войти в Трип</span></button>
+<button class="room-trip-switch" type="button" aria-label="Викликати сестру" aria-pressed="false"><span class="room-switch-art" aria-hidden="true"></span><span class="room-action-label">Викликати сестру</span></button>
 <button class="room-tasks-action" type="button" aria-label="Открыть задания">
  <span class="room-action-label">Задания</span>
 </button>
@@ -470,7 +471,7 @@
     <script src="document-system.js?v=cea1d2279df9" defer></script>
     <script src="icons.js?v=f93e77809f1a" defer></script>
     <script src="staff-archive-data.js?v=cd6869218ff9" defer></script>
-    <script src="night-call.js?v=7450aeca0dda" defer></script>
+    <script src="night-call.js?v=972e76011c44" defer></script>
     <script src="battle-results.js?v=253c83a7c68e" defer></script>
     <script src="quarantine-archive-ui.js?v=efbeb2c433a5" defer></script>
     <script src="raid-archive.js?v=33ef09a46451" defer></script>
@@ -852,8 +853,8 @@
 <script src="floor09-report-events.js?v=a5748b141acb" defer></script>
 <script src="floor09-story-ui.js?v=4730a6bf5c45" defer></script>
 <script src="floor09-map.js?v=b25993141251" defer></script>
-<script src="floor09-ui.js?v=8920d432d4be" defer></script>
-<script src="quest-engine.js?v=5382b80bfd18" defer></script>
+<script src="floor09-ui.js?v=16a0dcff3388" defer></script>
+<script src="quest-engine.js?v=324675027997" defer></script>
 <script src="quest-art.js?v=31ecb539756e" defer></script>
 <script src="rehab-pullup-model.js?v=4ba3d533da9b" defer></script>
 <script src="rehab-pullup-renderer.js?v=84a9fc8389a6" defer></script>
@@ -865,7 +866,7 @@
 <script src="rehab-exercises.js?v=9d26cde4a582" defer></script>
 <script src="rehab-scene-masks.js?v=688b2bc944f1" defer></script>
 <script src="rehab-scene.js?v=63ff2302f83a" defer></script>
-<script src="ward-reserve.js?v=a5f88cee1f9b" defer></script>
+<script src="ward-reserve.js?v=6c9a02b65e7b" defer></script>
 <script src="klara-cart.js?v=2c30ac152a08" defer></script>
 <script src="quest-scenes.js?v=5cfb46c3cd92" defer></script>
 <script src="rehab-training-ui.js?v=300134d41cfd" defer></script>
@@ -874,7 +875,7 @@
 <script src="klara-ward.js?v=098911accbbe" defer></script>
 <script src="quest-bed-view.js?v=d052491a0f51" defer></script>
 <script src="quest-world-view.js?v=1b6f01a27c5a" defer></script>
-<script src="quest-navigation.js?v=e28cab72a85f" defer></script>
+<script src="quest-navigation.js?v=66686462343e" defer></script>
 <script src="quest-workbench.js?v=ea6790a375c1" defer></script>
 <script src="quest-notes.js?v=e76fbeeb714f" defer></script>
 <script src="marko-crossword.js?v=656df93a00f9" defer></script>
@@ -887,7 +888,47 @@
 <script src="quest-dialogues.js?v=e7a04d161d3b" defer></script>
 <script src="quest-journal.js?v=1536804f1fc9" defer></script>
 <script src="quartermaster.js?v=5081ef8155cc" defer></script>
-<script src="quest-prototype.js?v=cd57e202f1df" defer></script>
+<dialog id="first-call" aria-labelledby="call-source" aria-describedby="call-line">
+ <div class="call-frame">
+  <header><span class="call-pilot"></span><span id="call-source">Сестринський пост</span><time>03:00</time></header>
+  <p id="call-line" aria-live="polite"></p>
+  <button type="button" class="call-answer" autofocus></button>
+ </div>
+</dialog>
+<dialog id="encounter-sheet" aria-labelledby="encounter-name" aria-describedby="encounter-clue">
+ <div class="encounter-book">
+  <header class="encounter-spine"><span>АРХІВ № 404</span><b class="encounter-file"></b>
+   <button type="button" class="encounter-close" aria-label="Закрити справу" autofocus>×</button>
+  </header>
+  <div class="encounter-inside">
+   <figure class="encounter-plate">
+    <div class="encounter-photo"><img alt=""><i></i></div>
+    <figcaption class="encounter-scrawl"></figcaption>
+   </figure>
+   <section class="encounter-record">
+    <div class="encounter-fields" tabindex="0">
+     <div class="encounter-head">
+      <img src="assets/ui/wardrobe/requested-header-emblem.webp" alt="">
+      <div><small>КАРТА СПОСТЕРЕЖЕННЯ</small><span class="encounter-division"></span></div>
+      <strong>ТРИП</strong>
+     </div>
+     <h2 id="encounter-name"></h2>
+     <p class="encounter-description" id="encounter-clue"></p>
+     <table><thead><tr><th>Об’єкт</th><th>HP</th><th>Шкода</th></tr></thead><tbody></tbody></table>
+     <div class="encounter-tally"><span class="encounter-progress"></span><b class="encounter-pay"></b></div>
+     <p class="encounter-extra"></p>
+     <div class="encounter-index" aria-hidden="true" hidden></div>
+    </div>
+    <footer><button class="encounter-enter" type="button">Зайти без бою</button>
+     <button type="button" class="encounter-start">Почати бій</button>
+    </footer>
+   </section>
+  </div>
+ </div>
+</dialog>
+<script src="encounter-sheet.js?v=c61886fff99a" defer></script>
+<script src="night-encounters.js?v=f8e7751edc6f" defer></script>
+<script src="quest-prototype.js?v=e5b5f15a5afa" defer></script>
 <script src="raid-hud.js?v=68d683f04a75" defer></script>
 <script src="combat-specialization-ui.js?v=d2560c969b90" defer></script>
 <dialog id="level-notice" aria-labelledby="level-notice-title" oncancel="event.preventDefault();closeLevelNotice()">

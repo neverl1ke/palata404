@@ -25,6 +25,9 @@
  function openingB(E,s){
   const f=s.flags||{};
   if(!f.doorKnown||!f.reserveKnown)return preparationB(E,s);
+  if(E.callPhase(s)==='ringing')return target(E,s,'ward404','patient',
+   'Поверніться у 404-ту. З поста питають, хто натиснув кнопку виклику.',
+   'З динаміка біля дверей чути голос медсестри.');
   if(!f.tripHandle)return target(E,s,'collector','trip',
    'Проверьте резервный отсек, отмеченный в служебной описи.',
    'Ищите уже изученный хозяйственный шкаф, а не случайные вещи в комнате.');

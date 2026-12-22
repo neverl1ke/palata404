@@ -8,15 +8,9 @@
         linear-gradient(110deg,#0e202e8c,#1f455955 45%,#0f252877 77%);
     opacity:0; transition:opacity .48s;
 }
-.hospital-hud[data-room-mode=trip] .hud-main::after{opacity:.79}
 .hospital-hud[data-room-mode=trip] .room-lamp-glow{visibility:hidden}
 .hospital-hud[data-room-mode=trip] .room-switch-art::after{
     opacity:1;box-shadow:0 0 .45cqw #f58e59,0 0 1.6cqw .55cqw #ab210b99;
-}
-.hospital-hud[data-room-mode=trip] .room-scene::after {
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse 6% 5% at 50% 12%,#18110bef 3%,transparent 86%),
-        linear-gradient(116deg, transparent 32%,#7ab8d12a 40%,transparent 46%);
 }
 .night-change .hud-main::before {
     content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
@@ -67,3 +61,62 @@ html[data-touch-ui=true] .hospital-hud .night-call{font-size:2.18cqw;width:42.5%
 html[data-touch-ui=true] #quest-location-screen .quest-location:has(.scene-paper[data-paper-side=left]:not(.is-collapsed) .night-fight) .quest-npc-trip{left:80%;max-width:39%}
 html[data-touch-ui=true] #quest-location-screen .quest-location:has(.scene-paper[data-paper-side=right]:not(.is-collapsed) .night-fight) .quest-npc-trip{left:20%;max-width:39%}
 #quest-location-screen .quest-npc-trip{filter:drop-shadow(6px 6px 8px #0f05047a)}
+
+/* First contact on the intercom. The caller stays to the left of the
+   player, leaving both the unpressed switch and the door in view. */
+#first-call{
+ margin:auto auto auto 4.5vw;position:fixed;inset:0;overflow:visible;
+ width:min(39vw,72dvh);max-width:none;border:0;padding:0;color:#fff0ce;
+ background:none;text-align:left;container-type:inline-size
+}
+#first-call::backdrop{background:radial-gradient(ellipse 50% 65% at 62% 50%,transparent,#150e08ab 85%,#0c0908ce)}
+.call-frame{
+ --amber:#e3b477; padding:5cqw 6cqw;
+ background:linear-gradient(95deg,#171210fa,#1e1815ed 70%,#241a1794);
+ border-left:.77cqw solid #b87943;box-shadow:0 1.5cqw 4cqw #2412004a
+}
+#first-call header{display:flex;align-items:center;gap:2.4cqw;color:var(--amber);font-size:3.6cqw;letter-spacing:.06em;text-transform:uppercase}
+#first-call time{margin-left:auto}
+.call-pilot{background:#ffa366;box-shadow:0 0 1.6cqw #ff6734;width:1.55cqw;height:1.55cqw;border-radius:50%}
+#call-line{font:4.86cqw/1.28 Georgia,serif!important;color:#ffedcf;margin:4.6cqw 0 5cqw}
+#first-call .call-answer{
+ display:block;position:relative;width:100%;height:auto;min-height:12.7cqw;padding:2.75cqw 7cqw 2.75cqw 0;
+ text-align:left;color:#f4c483;font-size:4cqw;line-height:1.27;
+ background:none;border:0;border-top:1px solid #d0a06573;border-radius:0;box-shadow:none;
+ margin:0;cursor:pointer;text-shadow:none;outline-offset:.4cqw;
+}
+#first-call .call-answer::after{content:'›';position:absolute;top:50%;right:1cqw;transform:translateY(-56%);font:7cqw/1 Georgia,serif}
+#first-call .call-answer:hover{color:#ffedc1}
+#first-call .call-answer:focus:not(:focus-visible){outline:0}
+.hospital-hud[data-call] .room-switch-art::after{
+ opacity:1;box-shadow:0 0 .7cqw #fac282,0 0 2.8cqw 1.12cqw #e63216ae
+}
+.hospital-hud[data-call=echo] .hud-main::after{opacity:.34}
+.hospital-hud[data-room-mode=trip] .room-scene{--room-night:.94;--room-light:.63;--corridor-light:.38}
+.hospital-hud[data-room-mode=trip] .room-window-left .room-window-scene{background-image:url('hud-art/night-window-left.webp');filter:brightness(.93)}
+.hospital-hud[data-room-mode=trip] .room-window-right .room-window-scene{background-image:url('hud-art/night-window-right.webp');filter:brightness(.93)}
+.hospital-hud[data-room-mode=trip] .room-light-veil{--room-light:.77; background:#140c06}
+.hospital-hud[data-room-mode=trip] .room-scene::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse 6% 6% at 50% 11%,#120f0cdf 3%,transparent 88%),
+  radial-gradient(ellipse 14% 17% at 63% 50%,#ba1e1180,transparent 57%),
+  linear-gradient(116deg, transparent 32%,#9dd7ec25 40%,transparent 46%);
+}
+.hospital-hud[data-room-mode=trip] .hud-main::after{
+ background:radial-gradient(ellipse 11% 22% at 64% 51%,#c43a1a56,transparent),
+ radial-gradient(ellipse 39% 73% at 54% 49%,#15294116 5%,#101d30a1 81%,#070a12e0),
+ linear-gradient(111deg,#050e1ad9,#1a426177 47%,#1b3446ac 73%,#120d1ba4);opacity:.92
+}
+.night-call small{margin-top:.65em;display:block;font-size:.81em;line-height:1.3;color:#f2ca91}
+@media(prefers-reduced-motion:no-preference){
+ .hospital-hud:is([data-call],[data-room-mode=trip]) .room-switch-art::after{animation:echo-pilot 3.8s ease-in-out infinite}
+ @keyframes echo-pilot{0%,19%,45%,100%{opacity:1}12%,36%{opacity:.32}}
+ .hospital-hud[data-room-mode=trip][data-scene-paused=false] .room-scene::after{animation:echo-window 13s ease-in-out infinite}
+ @keyframes echo-window{0%,55%,78%,100%{opacity:1}63%,70%{opacity:.43}}
+ #first-call[open] .call-frame{animation:call-pickup .28s ease-out}
+ @keyframes call-pickup{from{transform:translateX(-2cqw);opacity:0}}
+}
+html[data-touch-ui=true] #first-call{width:43vw;margin-left:2.5vw}
+html[data-touch-ui=true] #first-call .call-answer{min-height:18cqw;font-size:4.65cqw}
+html[data-touch-ui=true] #first-call header{font-size:4.2cqw}
+html[data-touch-ui=true] #call-line{font-size:5.45cqw}

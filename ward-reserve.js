@@ -13,7 +13,7 @@
         if(content)item.textContent=content;
         return item;
     }
-    function render(section, {id, stage, onChoice, onClose, onNext, nextLabel}){
+    function render(section, {id, stage, onChoice, onClose, onNext, nextLabel, incomingCall}){
         const found=stage>=2;
         const trip=id==='takeHandle';
         section.classList.add('reserve-search');
@@ -32,7 +32,7 @@
         image.draggable=false;
         picture.append(image);
         const info=node('footer','reserve-foot');
-        const patientHint=found?'Отсек запомнен. В Трипе рукоять можно будет забрать.':'Найдите в шкафу аварийную рукоять для двери A/B.';
+        const patientHint=found?(incomingCall?'З динаміка кличуть до палати 404. Звідти надійшов виклик.':'Рукоять на місці. Треба перевірити двері A/B.'): 'Найдите в шкафу аварийную рукоять для двери A/B.';
         const tripHint=['Рукоять закреплена шнурком с биркой. Освободите её.','Крепление свободно. Снимите рукоять с крючков.','Пустые крючки. Теперь рукоять можно вставить в привод двери A/B.'];
         const goal=node('p','reserve-feedback',trip?tripHint[stage]:patientHint);
         goal.setAttribute('role','status');

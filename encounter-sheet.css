@@ -1,0 +1,128 @@
+/* The open folder floats above the same plan. All dimensions follow the
+   folder rather than the device pixel ratio or the outer play.html frame. */
+#encounter-sheet {
+ --ink:#322717;--oxide:#7c3022; --rule:#82674780;
+ position:fixed;inset:0;margin:auto; padding:0; overflow:visible;
+ width:min(1030px,94vw,162dvh); max-width:98vw;max-height:97dvh;
+ border:0;background:transparent; color:var(--ink);container-type:inline-size;
+}
+#encounter-sheet::backdrop {background:radial-gradient(ellipse,#130f08a6,#0c0d0eed);backdrop-filter:blur(3px)}
+#encounter-sheet :is(h2,p,figure,button,table){margin:0}
+#encounter-sheet button{position:relative;min-width:0;cursor:pointer;box-sizing:border-box;line-height:1.1;transition:transform .16s}
+#encounter-sheet button:focus-visible{outline:2px solid #ffe7a6;outline-offset:2px}
+#encounter-sheet button:active{transform:translateY(.16em)}
+.encounter-book{
+ background:linear-gradient(90deg,#382014a1,#321d0aa3 37%,#180b06cd 39%,#8159328c 40%,#321b10aa),
+ #73502d url('assets/ui/boss-dossiers/case-cover.webp') center/50% auto;
+ box-shadow:0 2cqw 6cqw #000b,inset 0 0 2cqw #1e130ce0,inset 0 0 0 .22cqw #b98c576b;
+ border:1px solid #382819;border-radius:.8cqw 1cqw .6cqw .9cqw; padding:0 1.85cqw 2cqw;
+}
+.encounter-spine{display:flex;align-items:center;gap:2.1cqw;height:6.5cqw;font-size:1.54cqw;color:#fff3cf;padding-left:1cqw;text-shadow:0 1px 4px #150c05}
+.encounter-spine span{letter-spacing:.14em}
+.encounter-file{border-left:1px solid #eed2a978;padding-left:2cqw;font-weight:400}
+#encounter-sheet .encounter-close{
+ margin-left:auto; width:5cqw; height:5cqw; background:transparent; border:0; box-shadow:none;
+ font-size:3.3cqw; font-family:Georgia,serif!important;color:#ffeacb;text-shadow:0 2px 2px #190f09;padding:0
+}
+.encounter-inside{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:37.4% 60.5%;gap:2.1%;height:49.8cqw}
+.encounter-plate{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative}
+.encounter-photo{
+ position:relative; width:88%;height:79%;padding:1.04cqw; box-sizing:border-box; transform:rotate(-2.9deg);
+ background:#d9c9aa url('assets/ui/boss-dossiers/case-sheet.webp') center/cover;
+ box-shadow:0 .4cqw .6cqw #170a07a6, inset 0 0 1.3cqw #53311a57;
+}
+.encounter-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%;background:radial-gradient(ellipse,#8b7353,#241c12 85%)}
+#encounter-sheet[data-floor="9"] .encounter-photo img{object-fit:contain}
+.encounter-photo::before,.encounter-photo::after,.encounter-photo i{content:'';position:absolute;background:center/contain no-repeat; pointer-events:none}
+.encounter-photo::before{background-image:url('assets/ui/boss-dossiers/paper-clip.webp');width:5cqw;height:11cqw;left:9%;top:-2.4cqw;transform:rotate(9deg)}
+.encounter-photo::after,.encounter-photo i{background-image:url('assets/ui/boss-dossiers/photo-corner.webp');width:4.8cqw;height:4.8cqw;left:-.3cqw;bottom:-.3cqw}
+.encounter-photo i{left:auto;right:-.3cqw;transform:scaleX(-1)}
+.encounter-scrawl{
+ color:#2e3546;font:2.25cqw/1.06 'Palata Hand',cursive!important;
+ width:98%;padding:.85cqw 1.35cqw; text-align:center; box-sizing:border-box;
+ background:#dfc48b url('assets/ui/boss-dossiers/case-tag.webp') center/cover;transform:rotate(1.5deg);box-shadow:0 .18cqw .5cqw #130b0577;
+}
+.encounter-record{
+ min-width:0;min-height:0;display:flex;flex-direction:column;
+ padding:2.2cqw 2.6cqw 1.7cqw;position:relative;transform:rotate(.45deg);
+ box-shadow:-.4cqw .24cqw #d2b884,.18cqw .55cqw .8cqw #190e09b8,inset 0 0 4cqw #6b3a1e37;
+ background:#ebdabb url('assets/ui/boss-dossiers/case-sheet.webp') center/cover;
+}
+.encounter-fields{min-height:0;flex:1;overflow:auto;scrollbar-color:#80523855 transparent;scrollbar-width:thin;outline-offset:-2px}
+.encounter-head{display:flex;gap:1.28cqw;align-items:center;font-size:1.56cqw;line-height:1.3;padding-bottom:.95cqw;border-bottom:.29cqw double var(--rule)}
+.encounter-head small{display:block;font-size:1.32cqw;letter-spacing:.08em;color:#624c33}
+.encounter-head img{width:4.3cqw;height:4.3cqw;object-fit:contain;mix-blend-mode:multiply}
+.encounter-head strong{transform:rotate(-6deg);border:.34cqw double;margin-right:1cqw;margin-left:auto;letter-spacing:.08em;padding:.23cqw .98cqw;font-size:2.1cqw;line-height:1.12;color:var(--oxide)}
+#encounter-sheet h2{font:700 3.63cqw/1.17 Georgia,serif!important;letter-spacing:-.025em;margin:1.3cqw 0 .75cqw;text-align:left;color:#311e12}
+#encounter-sheet .encounter-description{font:2.05cqw/1.22 Georgia,serif!important;min-height:5cqw;color:var(--ink)}
+#encounter-sheet table{border-collapse:collapse;width:100%;font-size:1.95cqw;line-height:1.16;margin:1.25cqw 0; color:var(--ink);text-align:right}
+#encounter-sheet :is(td,th){border-bottom:1px solid var(--rule);padding:.55cqw .65cqw;font-weight:400;text-align:right}
+#encounter-sheet th:first-child{text-align:left}
+#encounter-sheet thead{background:#6b4b2b24;font-size:1.6cqw}
+#encounter-sheet td{color:var(--oxide);font-weight:bold}
+.encounter-tally{display:flex;justify-content:space-between;align-items:center;gap:.8cqw;font-size:1.74cqw;padding:.5cqw 0 .7cqw}
+.encounter-tally b{color:#692713;font-size:1.83cqw}
+.encounter-extra{font-size:1.64cqw;line-height:1.24}
+.encounter-record footer{display:flex;flex-shrink:0;gap:1.4cqw;justify-content:flex-end;align-items:center;border-top:1px solid var(--rule);padding-top:1.3cqw}
+#encounter-sheet .encounter-enter{background:transparent;border:0;color:#4c3624;font-size:1.8cqw;text-decoration:underline;text-underline-offset:.35em;padding:.5cqw 1cqw;height:6cqw;box-shadow:none}
+#encounter-sheet .encounter-start{
+ height:6.2cqw;min-width:28cqw;flex:1; font-size:2.33cqw;font-weight:bold; color:#ffefcc;
+ border:1px solid #3c160d; border-radius:.5cqw;background:linear-gradient(#76372025,#290d03a6),#6b2016 url('assets/ui/boss-dossiers/raid-button.webp') center/100% 100%;
+ box-shadow:inset 0 0 0 .2cqw #cc955487,0 .25cqw .35cqw #2810007a;text-shadow:0 1px 3px #190b04;
+}
+#encounter-sheet footer button:focus-visible{outline-color:#462e1d}
+#encounter-sheet button:hover{transform:translateY(-.15cqw);text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){
+ #encounter-sheet[open] .encounter-book{animation:open-clinical-case .24s ease-out}
+ @keyframes open-clinical-case{from{opacity:0;transform:translateY(1.6cqw) rotate(-1deg)}}
+}
+@media(max-height:440px),(max-width:800px){
+ #encounter-sheet{width:min(97vw,166dvh)}
+ .encounter-spine{font-size:2cqw}
+ #encounter-sheet .encounter-close{height:7cqw;width:8cqw;font-size:4.8cqw}
+ .encounter-head small{display:none}
+ .encounter-head{font-size:2cqw;padding-bottom:.5cqw}
+ .encounter-head img{height:3.6cqw}
+ .encounter-record{padding:1.25cqw 1.8cqw 1.2cqw}
+ #encounter-sheet h2{margin:.8cqw 0 .4cqw;font-size:3.65cqw}
+ #encounter-sheet .encounter-description{font-size:2.35cqw;min-height:0}
+ #encounter-sheet table{font-size:2.2cqw;margin:.85cqw 0}
+ #encounter-sheet thead,.encounter-extra,.encounter-tally,.encounter-tally b{font-size:2cqw}
+ #encounter-sheet .encounter-enter{font-size:2cqw;height:8cqw}
+ #encounter-sheet .encounter-start{height:7.6cqw;font-size:2.72cqw}
+ .encounter-record footer{padding-top:.45cqw}
+ .encounter-scrawl{font-size:2.4cqw}
+}
+/* play.html scales its logical canvas even on a short touch viewport. */
+html[data-touch-ui=true] #encounter-sheet{width:min(97vw,166dvh)}
+html[data-touch-ui=true] .encounter-spine{font-size:2.07cqw}
+html[data-touch-ui=true] #encounter-sheet .encounter-close{font-size:4.7cqw;width:8cqw;height:8cqw}
+html[data-touch-ui=true] .encounter-close::before{content:"";position:absolute;inset:-.35cqw -.6cqw}
+html[data-touch-ui=true] .encounter-head small{display:none}
+html[data-touch-ui=true] .encounter-head{font-size:2.26cqw;padding-bottom:.5cqw}
+html[data-touch-ui=true] .encounter-head img{height:3.7cqw}
+html[data-touch-ui=true] .encounter-record{padding:1.45cqw 1.9cqw 1.25cqw}
+html[data-touch-ui=true] #encounter-sheet h2{margin:.95cqw 0 .64cqw;font-size:3.91cqw}
+html[data-touch-ui=true] #encounter-sheet .encounter-description{font-size:2.63cqw;min-height:0}
+html[data-touch-ui=true] #encounter-sheet table{font-size:2.36cqw;margin:.77cqw 0}
+html[data-touch-ui=true] #encounter-sheet thead,html[data-touch-ui=true] :is(.encounter-extra,.encounter-tally,.encounter-tally b){font-size:2.16cqw}
+html[data-touch-ui=true] #encounter-sheet .encounter-enter{font-size:2.2cqw;height:8.36cqw}
+html[data-touch-ui=true] #encounter-sheet .encounter-start{height:8.36cqw;font-size:2.8cqw}
+html[data-touch-ui=true] .encounter-record footer{padding-top:.6cqw}
+html[data-touch-ui=true] .encounter-scrawl{font-size:2.53cqw}
+
+/* Pencil register of the five memories. The actual count is live text above. */
+.encounter-index:not([hidden]){display:flex;gap:.7cqw;margin:1.5cqw 0 .65cqw}
+.encounter-index span{
+ position:relative;display:grid;place-items:center;box-sizing:border-box;
+ width:5.33cqw;height:3.85cqw;color:#695434;font:2cqw/1 'Palata Typewriter',monospace;
+ background:#976a2612;border:1px solid var(--rule);
+}
+.encounter-index .pending{color:var(--oxide);font-weight:700}
+.encounter-index .pending::after{
+ content:'';position:absolute;inset:-.26cqw .06cqw;border:.26cqw solid;
+ border-radius:43% 55% 47% 50%;transform:rotate(-12deg);
+}
+.encounter-index .remembered{color:#f6eaca;background:#4b4839}
+#encounter-sheet[data-floor="10"] table{margin:1.6cqw 0}
+html[data-touch-ui=true] #encounter-sheet .encounter-description{font-size:2.39cqw!important}

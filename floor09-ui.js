@@ -100,6 +100,11 @@
     function selectMapRoom(state,id){
         const room=roomFor(state.view,id);
         if(!room)return;
+        // Do not change the active tab, selection or scroll for a preview.
+        if (state.view.mode === 'trip' && room.available && Object.hasOwn(encounterRooms, id)) {
+            state.handlers.startEncounter?.(encounterRooms[id]);
+            return;
+        }
         if(!room.available||room.staffOnly||room.current){selectRoom(state,id);return;}
         state.selected=String(id);state.selectedGate=null;state.resetScroll=true;state.panel='room';
         if(act(state,'move:'+id))focusRoomTitle(state);
@@ -273,7 +278,7 @@
         const encounters=(Array.isArray(view.encounters)?view.encounters:[]).filter(encounter=>String(encounter.room)===String(selected?.id||view.room));
         for(const encounter of encounters){
             const card=node('section','floor09-encounter');card.dataset.floor09Encounter=text(encounter.id);card.append(node('h3','',encounter.name));
-            const ready=packageReady(view,encounter),isHere=String(encounter.room)===String(view.room),b=button('Почати зустріч',()=>state.handlers.startEncounter?.(encounter.id),{floor09StartEncounter:text(encounter.id)});
+            const ready=packageReady(view,encounter),isHere=String(encounter.room)===String(view.room),b=button(view.mode==='trip'?'Відкрити досьє':'Почати зустріч',()=>state.handlers.startEncounter?.(encounter.id),{floor09StartEncounter:text(encounter.id)});
             b.disabled=encounter.available!==true||!ready||!isHere||typeof state.handlers.startEncounter!=='function';card.append(b);
             const purse=view.firstPayouts?.[encounter.id];
             if(purse){
@@ -398,7 +403,7 @@
         if(message){const status=reason(message);status.setAttribute('role','status');moment.append(status);}
         const actions=node('div','floor09-duo-prelude-actions');
         actions.append(button('Почати бій',begin,{floor09DuoStart:''}),
-            button('Повернутися до зали',back,{floor09DuoBack:''}));
+            button('Назад',back,{floor09DuoBack:''}));
         moment.append(actions);
         body.append(scene,moment);
         root.append(header,body);

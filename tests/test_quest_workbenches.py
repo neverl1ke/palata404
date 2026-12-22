@@ -72,7 +72,7 @@ class QuestWorkbenchTests(unittest.TestCase):
 
     def switch_mode(self):
         ui.return_home(self.page)
-        self.page.locator('.room-trip-switch').click()
+        ui.switch_mode(self.page)
 
     def work_job(self,id):
         if id=='k1':
@@ -266,11 +266,11 @@ class QuestWorkbenchTests(unittest.TestCase):
         card=self.page.locator('[data-quest-id="d3"]')
         self.assertIn('В работе · 1/2',card.inner_text())
         self.assertIn('Трип',card.locator('.quest-mode-requirement').inner_text())
-        card.get_by_role('button',name='К переключателю состояния',exact=True).click()
+        card.get_by_role('button',name='До палати 404',exact=True).click()
         self.page.wait_for_function('document.activeElement.classList.contains("room-trip-switch")')
         self.assertEqual(self.page.evaluate('document.activeElement.classList.contains("room-trip-switch")'),True)
         self.assertEqual(self.progress()['mode'],'patient')
-        self.page.locator('.room-trip-switch').click();ui.room(self.page,'A')
+        ui.switch_mode(self.page);ui.room(self.page,'A')
         ui.action(self.page,'job:difference')
         self.assertEqual(ui.board(self.page,'job:difference')['current'], [])
         ui.operate(self.page,'inspect')
@@ -287,9 +287,9 @@ class QuestWorkbenchTests(unittest.TestCase):
         self.assertIn('Наблюдение записано',card.locator('.quest-journal-conditions p').first.text_content())
         self.assertNotEqual(card.get_attribute('data-state'), 'complete')
         self.assertIn('Пациент',card.locator('.quest-mode-requirement').inner_text())
-        card.get_by_role('button',name='К переключателю состояния',exact=True).click()
+        card.get_by_role('button',name='До кнопки виклику',exact=True).click()
         self.page.wait_for_function('document.activeElement.classList.contains("room-trip-switch")')
-        self.page.locator('.room-trip-switch').click();ui.room(self.page,'doctor')
+        ui.switch_mode(self.page);ui.room(self.page,'doctor')
         before=self.ledger();ui.action(self.page,'claim:d3');after=self.ledger()
         self.assertEqual(after['silver']-before['silver'],10)
         self.assertEqual(after['exp']-before['exp'],20)

@@ -74,12 +74,12 @@ class SceneStartupTests(unittest.TestCase):
 
     def test_restored_raid_starts_minimized_without_waiting_for_hidden_arena_art(self):
         self.page.goto(self.url,wait_until='domcontentloaded');self.ready()
-        self.page.locator('.room-trip-switch').click()
         self.page.locator('#quest-unlock-all').click()
+        self.page.locator('.room-trip-switch').click()
         self.page.evaluate('toggleMapModal(true)')
         self.page.locator('.quest-map-pin[data-room="nurse"]').click()
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="nurse"')
-        self.page.locator('[data-action="boss:nurse"]').click()
         self.page.wait_for_function('isBattleActive')
         session=self.page.evaluate('currentBattleSession.id')
         pattern='**/assets/floor10-approved/nurse/Background_Trip.png*'

@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
+from tests import quest_ui_support as ui
 from tests import test_game
 
 
@@ -544,7 +545,7 @@ class RoomSceneTests(unittest.TestCase):
     def test_trip_is_real_and_entrances_honor_reduced_motion(self):
         self.page.emulate_media(reduced_motion='reduce')
         for madness in [100, 0]:
-            self.page.locator('.room-trip-switch').click()
+            ui.switch_mode(self.page)
             self.assertEqual(self.page.evaluate('stats.madness'), madness)
             self.assertEqual(self.page.evaluate('paperDollState.activeViewMode'), 'combat' if madness else 'patient')
             self.page.locator('.room-door-action').click()

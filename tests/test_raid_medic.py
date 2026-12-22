@@ -5,7 +5,7 @@ import unittest
 from playwright.sync_api import expect
 
 from tests import test_game
-from tests.quest_ui_support import action, return_home, room
+from tests.quest_ui_support import action, door, return_home, room
 
 
 class RaidMedicTests(unittest.TestCase):
@@ -74,13 +74,15 @@ class RaidMedicTests(unittest.TestCase):
         # injected equipment, scripted damage, purchases or victory flags.
         self.inspect('A', 'inspectDoor', ['door', 'door'])
         self.inspect('collector', 'supplyNote', ['cabinet'])
-        return_home(g)
-        g.locator('.room-trip-switch').click()
+        g.locator('[data-reserve-next]').click()
+        for _ in range(2):
+            g.locator('#first-call[open] .call-answer').click()
+        g.wait_for_function("PalataQuestPrototype.snapshot().mode === 'trip'")
         self.inspect('collector', 'takeHandle', ['cabinet', 'cabinet'])
         self.inspect('A', 'unlockB', ['door', 'handle', 'door'])
-        room(g, 'nurse')
+        door(g, 'nurse')
         self.pause_battle_clock()
-        action(g, 'boss:nurse')
+        g.locator('#encounter-sheet[open] .encounter-start').click()
         g.locator('.raid-invite').click()
         g.locator('#friend-invite-modal [onclick="callAllFriends()"]').click()
         # Advance ordinary ally volleys; leave hit rolls and combat rules intact.
@@ -134,12 +136,12 @@ class RaidMedicTests(unittest.TestCase):
         chart.locator('[data-combat-specialization-choice=medic]').click()
         chart.locator('.combat-specialization-close').click()
         # This returning-patient scenario skips door work, already exercised
-        # from the fresh profile above. The boss is still started in its room.
+        # from the fresh profile above. Start the fight from the same dossier.
         self.game.locator('#quest-unlock-all').click()
         self.game.locator('.room-trip-switch').click()
-        room(self.game, 'nurse')
+        door(self.game, 'nurse')
         self.pause_battle_clock()
-        action(self.game, 'boss:nurse')
+        self.game.locator('#encounter-sheet[open] .encounter-start').click()
         expect(self.game.locator('#nurse-battle-modal')).to_be_visible()
 
     def invite_mary(self):

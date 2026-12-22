@@ -10,17 +10,50 @@ class RaidHUDTests(unittest.TestCase):
  setUp=support.GameTests.setUp
  tearDown=support.GameTests.tearDown
  load=support.GameTests.load
+ def plan(self):
+  self.load();self.page.locator('#quest-unlock-all').click();self.page.locator('.room-trip-switch').click()
+  self.page.locator('#location-card-box').click()
  def enter(self,weapon='gear-aks',boss='nurse',freeze_clock=False):
   if freeze_clock:
    self.page.clock.install()
-  self.load();self.page.locator('#quest-unlock-all').click();self.page.locator('.room-trip-switch').click()
-  self.page.locator('#location-card-box').click();self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
-  self.page.wait_for_selector(f'[data-scene-room="{boss}"]')
+  self.plan()
+  self.page.evaluate('''weapon=>{stats.baseArmor=10000;recalculateEquipmentStats();equipPaperDollItem('weapon',weapon);}''',weapon)
+  self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
+  start=self.page.locator('#encounter-sheet[open] .encounter-start')
+  start.wait_for(state='visible')
+  self.assertFalse(self.page.evaluate('isBattleActive'))
   if freeze_clock:
    self.page.clock.pause_at(datetime.now(timezone.utc) + timedelta(minutes=1))
-  self.page.evaluate('''([weapon,boss])=>{stats.baseArmor=10000;recalculateEquipmentStats();equipPaperDollItem('weapon',weapon);startBossFight(boss);}''',[weapon,boss])
+  start.click()
   self.page.locator('#nurse-battle-modal').wait_for(state='visible')
+  self.assertEqual(self.page.evaluate('currentBattleSession.bossKey'),boss)
+  self.assertEqual(self.page.evaluate('PalataQuestPrototype.snapshot().room'),boss)
   self.page.wait_for_function('document.getElementById("raid-player-portrait").querySelector("img")?.complete')
+ def test_encounter_preview_is_read_only_until_start(self):
+  self.plan()
+  state='JSON.stringify([PalataQuestPrototype.snapshot(), isBattleActive, raidEndsAt, staffArchiveState])'
+  before=self.page.evaluate(state)
+  sheet=self.page.locator('#encounter-sheet[open]')
+  pin=self.page.locator('.quest-map-pin[data-room="nurse"]')
+  for method in ['close','escape']:
+   pin.click()
+   sheet.locator('.encounter-start').wait_for(state='visible')
+   self.assertTrue(self.page.locator('#quest-location-screen').is_hidden())
+   self.assertTrue(self.page.locator('#nurse-battle-modal').is_hidden())
+   self.assertEqual(self.page.evaluate(state),before)
+   if method=='close':
+    sheet.locator('.encounter-close').click()
+   else:
+    self.page.keyboard.press('Escape')
+   sheet.wait_for(state='hidden')
+   self.assertTrue(pin.is_visible())
+   self.assertEqual(self.page.evaluate(state),before)
+  # Quarantine and other in-room actions still require physical arrival.
+  pin.click()
+  sheet.locator('.encounter-enter').click()
+  self.page.wait_for_selector('[data-scene-room="nurse"]')
+  self.assertEqual(self.page.evaluate('PalataQuestPrototype.snapshot().room'),'nurse')
+  self.assertFalse(self.page.evaluate('isBattleActive'))
  def hit(self):self.page.locator('#battle-arena-screen').click(position={'x':500,'y':260})
  def test_switching_keeps_ammo_reload_and_shared_attack_cooldown(self):
   self.enter(boss='doctor',freeze_clock=True);self.hit();self.page.clock.run_for(20)

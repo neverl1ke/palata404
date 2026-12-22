@@ -49,6 +49,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
     def enter_trip(self):
         # Equipment documents belong to Trip. Changing a preview alone does not
         # change the quest adapter's authoritative Patient/Trip mode.
+        self.page.locator('#quest-unlock-all').click()
         self.page.locator('.room-trip-switch').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
     def test_both_headers_russian_text_and_sizes_keep_graphics_and_alignment(self):
@@ -107,12 +108,11 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         # Only combat damage is a fixture shortcut; access, travel, starting the
         # raid and opening its resulting protocol use the real game controls.
         self.page.evaluate('discardWardrobeSession();closeCustomization();stats.baseDamage=300;recalculateEquipmentStats()')
-        self.page.locator('#quest-unlock-all').click()
         self.page.locator('#location-card-box').click()
         self.page.locator('.quest-map-pin[data-room="doctor"]').click()
-        self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="doctor"')
         before_fight=self.page.evaluate('({level:stats.level,silver:stats.silver,pills:stats.pills,bucks:stats.bucks})')
-        self.page.locator('[data-action="boss:doctor"]').click()
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
+        self.page.wait_for_function('PalataQuestPrototype.snapshot().room==="doctor"')
         self.page.wait_for_function('isBattleActive')
         self.page.locator('#battle-arena-screen').click(position={'x':600,'y':300})
         self.page.locator('#nurse-victory-modal').wait_for(state='visible')

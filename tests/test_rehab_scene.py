@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import unittest
+from tests import quest_ui_support as ui
 from tests import test_game
 
 OUT=Path(__file__).resolve().parents[1]/'test-results/level-rehab/integrated';OUT.mkdir(parents=True,exist_ok=True)
@@ -25,7 +26,7 @@ class RehabSceneTests(unittest.TestCase):
             if mode=='trip':
                 self.page.locator('.quest-room-tools button').first.click()
                 self.page.locator('#map-modal .btn-close-map').click()
-                self.page.locator('.room-trip-switch').click()
+                ui.switch_mode(self.page)
             scene=self.gym()
             self.assertTrue(self.page.locator('.scene-paper').is_hidden())
             self.assertIn('/'+mode+'.png',scene.locator('.scene-painting').get_attribute('src'))
@@ -99,7 +100,7 @@ class RehabSceneTests(unittest.TestCase):
             if mode=='trip':
                 self.page.locator('.quest-room-tools button').first.click()
                 self.page.locator('#map-modal .btn-close-map').click()
-                self.page.locator('.room-trip-switch').click()
+                ui.switch_mode(self.page)
             self.gym()
             pixels=self.page.evaluate('''()=>{
                 const c=document.querySelector('.rehab-live-canvas'),g=c.getContext('webgl'),program=g.getParameter(g.CURRENT_PROGRAM);

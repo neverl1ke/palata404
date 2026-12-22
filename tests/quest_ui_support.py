@@ -8,12 +8,19 @@ KLARA_DIALOGUE = '#klara-dialogue[open]'
 LINEN_PICKUP = '.round-target[data-action="job:pickupLinen"]'
 
 
-def room(game, destination):
+def door(game, destination):
+    """Choose the door, leaving the encounter sheet open for Trip bosses."""
     if game.locator('#quest-location-screen').is_visible():
         game.locator('.quest-room-tools button').first.click()
     elif game.locator('#map-modal').is_hidden():
         game.locator('#location-card-box').click()
     game.locator(f'.quest-map-pin[data-room="{destination}"]').click()
+
+
+def room(game, destination):
+    door(game, destination)
+    if destination in ('nurse', 'doctor') and game.evaluate("PalataQuestPrototype.snapshot().mode === 'trip'"):
+        game.locator('#encounter-sheet[open] .encounter-enter').click()
     game.wait_for_function(
         'id=>PalataQuestPrototype.snapshot().room===id&&'
         '!document.getElementById("quest-location-screen").classList.contains("hidden")',
@@ -66,6 +73,34 @@ def inspect_passage_object(game, identifier):
         surface.locator(f'[{control}="{value}"]').tap()
     surface.locator('[data-c1-close]').tap()
     surface.wait_for(state='hidden')
+
+
+def switch_mode(game, *, touch=False):
+    """Follow the post's directions on the first call, then use the 404 button."""
+    def activate(target):
+        (target.tap if touch else target.click)()
+
+    state = game.evaluate('PalataQuestPrototype.snapshot()')
+    call = game.locator('#first-call[open]')
+    if call.is_hidden():
+        activate(game.locator('.room-trip-switch'))
+    if call.is_visible():
+        answer = call.locator('.call-answer')
+        if game.locator('.hospital-hud').get_attribute('data-call') == 'post':
+            activate(answer)
+            if not state['flags'].get('doorKnown'):
+                activate(game.locator('[data-c1-direct="inspectDoor"]'))
+                activate(game.locator('[data-latch-part="handle"]'))
+                activate(game.locator('[data-latch-part="leaf"]'))
+                activate(game.locator('[data-latch-next]'))
+            if not state['flags'].get('reserveKnown'):
+                activate(game.locator('[data-c1-direct="supplyNote"]'))
+                activate(game.locator('[data-compartment="crank"]'))
+                activate(game.locator('[data-reserve-next]'))
+        activate(answer)
+        activate(answer)
+    expected = 'trip' if state['mode'] == 'patient' else 'patient'
+    game.wait_for_function('mode => PalataQuestPrototype.snapshot().mode === mode', arg=expected)
 
 
 def board(game, id):

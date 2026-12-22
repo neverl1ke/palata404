@@ -23,7 +23,7 @@ class MedicCheckpointTests(unittest.TestCase):
             'palata404_combat_specialization:' + self.owner: 'medic',
         })
         self.go_to_trip_boss('doctor')
-        self.page.evaluate("startBossFight('doctor')")
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
         self.page.locator('#nurse-battle-modal').wait_for(state='visible')
         self.assertEqual(self.page.evaluate('currentBattleSession.specialization.charges'), 2)
 

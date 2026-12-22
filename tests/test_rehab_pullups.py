@@ -1,6 +1,7 @@
 """Real hold/release input, approved motion, durable completion and cancellation."""
 from pathlib import Path
 import unittest
+from tests import quest_ui_support as ui
 from tests import test_game
 OUT=Path(__file__).resolve().parents[1]/'test-results/level-rehab/pullups-live';OUT.mkdir(parents=True,exist_ok=True)
 class RehabPullupTests(unittest.TestCase):
@@ -46,7 +47,7 @@ class RehabPullupTests(unittest.TestCase):
         self.load();self.seed_energy()
         for mode in ['patient','trip']:
             if mode=='trip':
-                self.page.locator('.quest-room-tools button').first.click();self.page.locator('#map-modal .btn-close-map').click();self.page.locator('.room-trip-switch').click()
+                self.page.locator('.quest-room-tools button').first.click();self.page.locator('#map-modal .btn-close-map').click();ui.switch_mode(self.page)
             self.gym();self.page.screenshot(path=str(OUT/(mode+'-hanging.png')))
             self.assertIn('pullup-'+mode+'.png',self.page.locator('.pullup-main').get_attribute('src'))
             self.start();box=self.page.locator('[data-pullup-view]').bounding_box();self.page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);self.page.mouse.down();self.page.wait_for_timeout(700)

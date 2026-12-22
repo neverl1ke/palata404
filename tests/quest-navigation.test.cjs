@@ -96,7 +96,7 @@ test('room continuation follows the first real unmet prerequisite across both mo
  const s=state();
  const point=(room,mode)=>{const g=N.continuation(E,s);assert.equal(g.room,room);assert.equal(g.mode,mode);assert.equal(g.needsModeChange,s.mode!==mode);};
  point('A','patient');s.flags.doorKnown=true;point('collector','patient');
- s.flags.reserveKnown=true;point('collector','trip');s.flags.tripHandle=true;point('A','trip');
+ s.flags.reserveKnown=true;point('ward404','patient');s.trip=1;point('collector','trip');s.flags.tripHandle=true;point('A','trip');
  s.flags.unlockB=true;point('procedure','patient');s.flags.cKeyKnown=true;point('doctor','patient');
  s.flags.cLockKnown=true;point('B','trip');s.flags.unlockC=true;point('doctor','trip');
 });

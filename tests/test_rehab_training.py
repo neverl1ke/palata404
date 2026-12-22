@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import math
 import unittest
+from tests import quest_ui_support as ui
 from tests import test_game
 
 class RehabTrainingTests(unittest.TestCase):
@@ -60,7 +61,7 @@ class RehabTrainingTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate('stats.rehabTraining.rope.completed'),10)
         self.assertEqual(self.page.evaluate('stats.maxEnergy'),101)
         self.assertTrue(self.page.locator('#quest-location-screen').is_hidden())
-        self.page.locator('.room-trip-switch').click()
+        ui.switch_mode(self.page)
         self.assertEqual(self.page.evaluate('stats.rehabTraining.rope.completed'),10)
         self.gym();self.assertTrue(self.page.locator('.rehab-exercise').is_visible())
 

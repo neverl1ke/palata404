@@ -4,6 +4,7 @@ No forced pointer actions, quest-state injection or collapsing-paper workaround.
 """
 import unittest
 
+from tests import quest_ui_support as ui
 from tests import test_game
 from tests.quest_ui_support import action, complete, inspect_passage_object, complete_call_cycle
 
@@ -64,7 +65,7 @@ class QuestDocumentActionTests(unittest.TestCase):
         self.action('observation', ['document', 'confirm'])
         self.game.locator('.quest-room-tools button').first.click()
         self.game.locator('#map-modal .btn-close-map').click()
-        self.game.locator('.room-trip-switch').click()
+        ui.switch_mode(self.game, touch=True)
         self.room('collector')
         inspect_passage_object(self.game, 'takeHandle')
         self.room('A')

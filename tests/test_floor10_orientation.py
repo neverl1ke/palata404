@@ -8,6 +8,7 @@ import json
 import unittest
 
 from tests import test_compact_map as compact
+from tests import quest_ui_support as ui
 from tests import test_game
 from tests.quest_ui_support import (
     LINEN_PICKUP, action, board, complete, confirm_ward_goodbye, finish_klara_order,
@@ -116,7 +117,7 @@ class Floor10OrientationTests(unittest.TestCase):
 
     def switch_mode(self, mode):
         self.home()
-        self.game.locator('.room-trip-switch').tap()
+        ui.switch_mode(self.game, touch=True)
         self.game.wait_for_function('mode=>PalataQuestPrototype.snapshot().mode===mode', arg=mode)
 
     def map_outcome(self, room, identifier, status, mark=None):

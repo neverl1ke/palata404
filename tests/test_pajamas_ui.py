@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import unittest
 
+from tests import quest_ui_support as ui
 from tests import test_game as support
 
 
@@ -49,11 +50,11 @@ class PajamasUiTests(unittest.TestCase):
         self.page.locator('[data-paper-view="' + mode + '"]').click()
 
     def enter_mode(self, mode):
-        # Wardrobe tabs are previews. The actual main actor follows the red
-        # room switch; applying a preview cannot change the quest mode.
+        # Wardrobe tabs are previews. The actual main actor follows the
+        # call in 404; applying a preview cannot change the quest mode.
         actual = 'trip' if mode == 'combat' else 'patient'
         if self.page.evaluate('PalataQuestPrototype.snapshot().mode') != actual:
-            self.page.locator('.room-trip-switch').click()
+            ui.switch_mode(self.page)
         self.page.wait_for_function('mode=>PalataQuestPrototype.snapshot().mode===mode', arg=actual)
 
     def selected(self):

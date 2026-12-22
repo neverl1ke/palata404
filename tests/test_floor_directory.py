@@ -3,6 +3,7 @@ import json
 import unittest
 
 from playwright.sync_api import expect
+from tests import quest_ui_support as ui
 from tests import test_first_latch, test_game
 
 
@@ -169,7 +170,7 @@ class FloorDirectoryTests(unittest.TestCase):
         expect(self.game.locator('#map-modal .quest-blueprint-viewport')).to_be_visible()
         self.activate('#map-modal .btn-close-map')
 
-        self.activate('.room-trip-switch')
+        ui.switch_mode(self.game, touch=self.touch)
         self.open_directory('trip-closed')
         self.assertFalse(self.game.locator('#custom-toast-notification').is_visible())
         self.check_locked()

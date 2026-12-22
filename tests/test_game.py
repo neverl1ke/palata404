@@ -314,14 +314,18 @@ class GameTests(unittest.TestCase):
     def use(self, name):
         self.equip(name)
 
-    def go_to_trip_boss(self, boss='nurse'):
-        # Combat now requires the actual Trip location. Opening all sections is
-        # a test fixture convenience, not a bypass of the live fight handler.
+    def go_to_trip_boss(self, boss='nurse', equipment=()):
+        # Only skip the section prerequisites. Previewing a dossier must not start a raid.
         self.page.locator('#quest-unlock-all').click()
         self.page.locator('.room-trip-switch').click()
+        if equipment:
+            for item in equipment:
+                self.equip(item)
+            self.page.evaluate('closeInventory()')
         self.page.locator('#location-card-box').click()
         self.page.locator(f'.quest-map-pin[data-room="{boss}"]').click()
-        self.page.wait_for_selector(f'[data-scene-room="{boss}"]')
+        self.page.wait_for_selector('#encounter-sheet[open] .encounter-start')
+        self.assertFalse(self.page.evaluate('isBattleActive'))
 
     def test_local_resources_markup_and_event_handlers(self):
         self.load()
@@ -1739,7 +1743,8 @@ class GameTests(unittest.TestCase):
         # The current mode belongs to the quest state; writing madness directly
         # is normalized back to Patient. Exercise the real room switch instead.
         self.page.evaluate('closeGym()')
-        self.page.locator('.room-trip-switch').click()
+        from tests import quest_ui_support as ui
+        ui.switch_mode(self.page)
         self.page.evaluate('doGymExercise("squats"); openDossier();')
         self.assertEqual(self.state()['energy'], 98)
         self.assertEqual(self.page.locator('#dossier-madness-attacks').inner_text(), '4')
@@ -1770,12 +1775,9 @@ class GameTests(unittest.TestCase):
 
     def test_battle_damage_armor_victory_and_single_reward(self):
         self.load()
-        self.go_to_trip_boss()
-        self.equip('Штурмовий АКС-74У')
-        self.equip('Побитий шолом санітара')
-        self.equip('Бронежилет БР-1')
+        self.go_to_trip_boss(equipment=('Штурмовий АКС-74У', 'Побитий шолом санітара', 'Бронежилет БР-1'))
         self.page.clock.install()
-        self.page.evaluate('startBossFight("nurse")')
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
         self.page.locator('#battle-arena-screen').click(position={'x': 400, 'y': 200})
         self.assertEqual(self.page.evaluate('bossCurrentHp'), 75)
         self.assertEqual(self.page.locator('#b-boss-hp').inner_text(), '75/120')
@@ -1794,6 +1796,8 @@ class GameTests(unittest.TestCase):
 
     def test_phone_layout_dialogs_rotation_and_keyboard(self):
         self.load()
+        self.page.locator('#quest-unlock-all').click()
+        self.page.locator('.room-trip-switch').click()
         for width, height in [(320,568),(390,844),(768,1024),(844,390)]:
             with self.subTest(viewport=(width,height)):
                 self.page.set_viewport_size({'width':width,'height':height})
@@ -1802,8 +1806,9 @@ class GameTests(unittest.TestCase):
                 self.assertTrue(self.page.locator('#settings-modal').is_visible())
                 self.page.keyboard.press('Escape')
                 self.assertFalse(self.page.locator('#settings-modal').is_visible())
-                self.page.evaluate('openBossDossier("nurse")')
-                button = self.page.locator('#universal-dossier-start-btn')
+                self.page.locator('#location-card-box').click()
+                self.page.locator('.quest-map-pin[data-room="nurse"]').click()
+                button = self.page.locator('#encounter-sheet[open] .encounter-start')
                 button.scroll_into_view_if_needed()
                 box = button.bounding_box()
                 self.assertGreaterEqual(box['x'], 0)
@@ -1830,11 +1835,11 @@ class GameTests(unittest.TestCase):
             page.get_by_role('button', name='Инвентарь', exact=True).tap()
             self.assertTrue(page.locator('#inventory-modal').is_visible())
             page.locator('#inventory-modal .btn-close-mini').tap()
-            page.locator('.room-trip-switch').tap()
             page.locator('#quest-unlock-all').tap()
+            page.locator('.room-trip-switch').tap()
             page.locator('#location-card-box').tap()
             page.locator('.quest-map-pin[data-room="nurse"]').tap()
-            page.locator('[data-action="boss:nurse"]:visible, [data-scene-action="boss:nurse"]:visible').first.tap()
+            page.locator('#encounter-sheet[open] .encounter-start').tap()
             page.locator('#nurse-battle-modal').wait_for(state='visible')
             box = page.locator('#battle-arena-scale').bounding_box()
             self.assertGreaterEqual(box['x'], -1)
@@ -1908,13 +1913,12 @@ class GameTests(unittest.TestCase):
                 if key == 'doctor':
                     self.page.evaluate('closeDetailedBattleReport();toggleMapModal(true)')
                     self.page.locator('.quest-map-pin[data-room="doctor"]').click()
-                    self.page.wait_for_selector('[data-scene-room="doctor"]')
                 before = self.state()['silver']
                 expected_wallet = before + silver + (100 if key == 'doctor' else 0)
-                self.page.evaluate('''key => {
-                    stats.baseDamage=300; recalculateEquipmentStats();
-                    startBossFight(key); performPlayerAttack();
-                }''', key)
+                self.page.evaluate('stats.baseDamage=300; recalculateEquipmentStats()')
+                self.page.locator('#encounter-sheet[open] .encounter-start').click()
+                self.assertEqual(self.page.evaluate('currentBattleSession.bossKey'),key)
+                self.page.evaluate('performPlayerAttack()')
                 self.assertTrue(self.page.locator('#nurse-victory-modal').is_visible())
                 self.assertEqual(self.page.locator('#victory-summary-exp').inner_text(), f'+{exp}')
                 self.assertEqual(self.page.locator('#victory-summary-silver').inner_text(), f'+{silver}')
@@ -2310,15 +2314,15 @@ class GameTests(unittest.TestCase):
             if boss == 'doctor':
                 self.page.evaluate('toggleMapModal(true)')
                 self.page.locator('.quest-map-pin[data-room="doctor"]').click()
-                self.page.wait_for_selector('[data-scene-room="doctor"]')
-            self.page.evaluate('''boss => {
-                startBossFight(boss);
+            self.page.locator('#encounter-sheet[open] .encounter-start').click()
+            self.assertEqual(self.page.evaluate('currentBattleSession.bossKey'),boss)
+            self.page.evaluate('''() => {
                 const random = Math.random;
                 // Hit first, then grant the first eligible observation.
                 const rolls = [0.99, 0.99];
                 try { Math.random=()=>rolls.shift() ?? 0; performPlayerAttack(); }
                 finally { Math.random=random; }
-            }''', boss)
+            }''')
             self.assertIn('Спогад 1/5', self.page.locator('#victory-night-note').inner_text())
             if self.page.locator('#level-notice').is_visible():
                 self.page.locator('#level-notice button').click()
@@ -2401,7 +2405,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate('JSON.stringify({stats,inventory,staffArchiveState,storage:{...localStorage}})'),before)
         self.page.set_viewport_size({'width':1280,'height':720})
         self.go_to_trip_boss()
-        self.page.evaluate('startBossFight("nurse")')
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
         self.page.locator('.raid-minimize').click()
         nav.get_by_role('button',name='Рейд',exact=True).click()
         self.assertTrue(self.page.locator('#nurse-battle-modal').is_visible())
@@ -2602,10 +2606,9 @@ class GameTests(unittest.TestCase):
         ''')
         self.load()
         self.go_to_trip_boss()
-        self.page.evaluate('''() => {
-            stats.baseDamage=300; recalculateEquipmentStats(); startBossFight('nurse');
-            window.blockRewardSave=true; performPlayerAttack();
-        }''')
+        self.page.evaluate('stats.baseDamage=300; recalculateEquipmentStats()')
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
+        self.page.evaluate('window.blockRewardSave=true; performPlayerAttack()')
         self.assertEqual(self.state()['silver'], 181)
         self.assertTrue(self.page.locator('#victory-save-note').is_visible())
         self.assertEqual(self.page.evaluate('JSON.parse(localStorage.getItem("palata404_stats")).silver'),150)

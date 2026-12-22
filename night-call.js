@@ -3,7 +3,7 @@ window.PalataNightCall = (() => {
     'use strict';
     const accounts = {
         nurse: {
-            question: 'Кличу на допомогу. Чому з поста відповідає мій голос?',
+            question: 'Хто дзвонив з порожньої палати? Чому я чую свій голос?',
             notes: [
                 'Щойно вона опустила руку, дзвінок стих. На посту горіла тільки лампочка 404.',
                 'Сьогодні чую перші слова ще до дзвінка. «Не гаси…» Решту заглушає тріск.',
@@ -90,22 +90,85 @@ window.PalataNightCall = (() => {
         line.append(label, report.notes.at(-1));
     }
 
+    // Borrow the sound of the same switchboard used on the night line.
+    // Never play on restore or leave an audio context running between visits.
+    let disconnect;
+    function cue(kind) {
+        if (document.hidden || !navigator.userActivation?.hasBeenActive) return;
+        const audio = window.PalataNightLine?.sound();
+        if (!audio) return;
+        disconnect?.();
+        audio.play(kind);
+        const timer = setTimeout(() => {
+            audio.stop();
+            disconnect = null;
+        }, 1250);
+        disconnect = () => {
+            clearTimeout(timer);
+            audio.stop();
+        };
+    }
+
+    function connect(stage, onAnswer) {
+        const box = document.getElementById('first-call');
+        if (box.open) return;
+        clearTimeout(clearTimer);
+        const hud = document.querySelector('.hospital-hud');
+        hud.querySelector('.night-call').hidden = true;
+        const answer = box.querySelector('.call-answer');
+        const line = box.querySelector('#call-line');
+        const incoming = stage === 'ringing';
+        box.querySelector('time').textContent = incoming ? '03:00' : '404';
+        const lines = incoming ? [
+            ['Чотириста четверта? Це сестринський пост. Ви вже втретє дзвоните. Що сталося?', 'Але палата була порожня. Хто дзвонив?'],
+            ['Дивно… Чую вас двічі. Червона кнопка біля дверей викликає пост. Натисніть ще раз, щоб скинути виклик. Зачекайте…', 'Прислухатися']
+        ] : [
+            [stage === 'door' ? 'Сестринський пост. Ви теж чули гуркіт? Перевірте двері між секціями A і B. До них ведуть мокрі сліди.'
+                : 'Якщо двері знову заклинить, знадобиться рукоять. Гляньте, чи вона на місці в резервній шафі ординаторської A.',
+            stage === 'door' ? 'Піти по слідах' : 'До шафи в ординаторській']
+        ];
+        let step=0;
+        function show() {
+            line.textContent = lines[step][0];
+            answer.textContent = lines[step][1];
+            hud.dataset.call = incoming ? step ? 'echo' : 'incoming' : 'post';
+        }
+        box.onkeydown = e => e.stopPropagation();
+        box.oncancel = () => { delete hud.dataset.call; };
+        answer.onclick = () => {
+            if (!box.open) return;
+            if (++step < lines.length) return show();
+            box.close();
+            delete hud.dataset.call;
+            onAnswer(stage);
+        };
+        show();
+        box.showModal();
+        cue(incoming ? 'ring' : 'dial');
+    }
+
     let clearTimer;
-    function transition(state) {
+    function transition(state, story = false) {
         const hud = document.querySelector('.hospital-hud');
         const bubble = hud.querySelector('.night-call');
         const trip = state.mode === 'trip';
         const first = state.trip === 1;
+        cue(story ? 'knocks' : 'tap');
         const fragments = [
             'Знову мій голос. Цього разу спробую розчути, хто поруч.',
             'Лампа згасла. А дзвінок усе лунає. На посту мають бути записи.',
             'Повертаюся по те, чого не вдається згадати вдень.'
         ];
-        bubble.querySelector('b').textContent = trip ? 'Трип  /  Виклик із 404' : 'Пацієнт  /  Палата 404';
+        bubble.querySelector('b').textContent = trip ? story ? '03:00  /  Виклик із 404' : 'Трип  /  Виклик із 404' : 'Пацієнт  /  Палата 404';
         bubble.querySelector('span').textContent = trip
-            ? first ? 'Тисну кнопку виклику. Лампа гасне. З динаміка мій власний голос…' : fragments[(state.trip - 2) % fragments.length]
-            : first ? 'Світло повернулось. На посту мій виклик так і не прийняли.' : 'Кнопка клацнула. За дверима знову чути кроки.';
-        bubble.querySelector('em').textContent = trip && first ? '«Я їх чую».':'';
+            ? story ? 'Лампа гасне, перш ніж я торкаюся кнопки. З динаміка лунає мій голос.' : fragments[Math.max(0,state.trip - 2) % fragments.length]
+            : first ? 'Світло повернулось. Знову один голос. «Чотириста четверта, ви тут?»' : 'Кнопка клацнула. За дверима знову чути кроки.';
+        bubble.querySelector('em').textContent = story ? '«Я їх чую». В коридорі гримить засув.' : first && !trip ? 'Тепер я знаю, як повернутись.' : '';
+        if (story) {
+            const hint = document.createElement('small');
+            hint.textContent = 'Скинути виклик — червона кнопка біля дверей.';
+            bubble.append(hint);
+        } else bubble.querySelector('small')?.remove();
         clearTimeout(clearTimer);
         bubble.hidden = false;
         hud.classList.remove('night-change');
@@ -114,7 +177,7 @@ window.PalataNightCall = (() => {
         clearTimer = setTimeout(() => {
             bubble.hidden = true;
             hud.classList.remove('night-change');
-        }, first ? 7600 : 4700);
+        }, story ? 11200 : first ? 7600 : 4700);
     }
-    return Object.freeze({ room, transition, record, summary, observations });
+    return Object.freeze({ connect, room, transition, record, summary, observations });
 })();

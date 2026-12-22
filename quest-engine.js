@@ -98,7 +98,7 @@ const interactions={
  ]},
  supplyNote:{title:'Резерв для дверей изолятора',steps:[
   {text:'Пациент · ординаторская A. На дверце шкафа — опись хозяйственного резерва. Откройте её.',choices:[['cabinet','Открыть шкаф'],['clock','Осмотреть часы']],answer:'cabinet',failure:'На часах нет описи хозяйственного резерва. Она закреплена на дверце шкафа.'},
-  {text:'В отдельном отсеке лежит аварийная рукоять привода A/B. Сейчас дверь работает — забирать её незачем. Запомните этот шкаф: если в Трипе привод заклинит, рукоять останется здесь.',choices:[['cabinet','Осмотреть отсек с аварийной рукоятью']],answer:'cabinet',failure:'Осмотр резерва ещё не завершён: отсек с аварийной рукоятью находится в шкафу.'}
+  {text:'У відсіку лежить аварійна рукоять A/B. Поки двері справні, залишу її тут.',choices:[['cabinet','Осмотреть отсек с аварийной рукоятью']],answer:'cabinet',failure:'Осмотр резерва ещё не завершён: отсек с аварийной рукоятью находится в шкафу.'}
  ]},
  takeHandle:{title:'Аварийная рукоять',steps:[
   {text:'Трип · ординаторская A. Шкаф заржавел, но резервный отсек цел. Откройте именно тот шкаф, который осмотрели в Пациенте.',choices:[['cabinet','Открыть резервный отсек'],['tray','Осмотреть лоток']],answer:'cabinet',failure:'Лоток не относится к резервному отсеку шкафа, который вы осмотрели в Пациенте.'},
@@ -150,7 +150,17 @@ function carryingLaundry(j){
  return laundryPending(j)&&!j.work.linenOnChair;
 }
 function cargoFromJobs(s){const out=[];for(const [id,j] of Object.entries(s.jobs)){if(!j.active)continue;for(const step of jobs[id].steps)if(j.done[step])out.push(stepCargo[step]);if(id==='d3'&&!j.done.difference)out.push('baseline');}return [...new Set(out.filter(x=>!(x==='linen'&&out.includes('delivery'))))];}
-const flags=['doorKnown','reserveKnown','tripHandle','route','markerA','markerB','stairsSeen','unlockB','record','observation','cKeyKnown','cLockKnown','unlockC','doctorWon','exit'];
+// The first two inspections can happen in either order. Preserve access
+// for profiles that reached Trip before the introduction was added.
+function callPhase(s) {
+ const f=s.flags;
+ if(s.trip>0||s.mode==='trip'||f.tripHandle||f.unlockB||f.unlockC||f.responded404||
+    f.doctorWon||f.exit||s.allSectionsUnlocked||s.floor09?.clears?.fixator)return 'known';
+ if(!f.doorKnown)return 'door';
+ return f.reserveKnown?'ringing':'reserve';
+}
+
+const flags=['responded404','doorKnown','reserveKnown','tripHandle','route','markerA','markerB','stairsSeen','unlockB','record','observation','cKeyKnown','cLockKnown','unlockC','doctorWon','exit'];
 const copy=value=>JSON.parse(JSON.stringify(value));
 function emptyWorld(unknown=false){return{version:2,linen406:null,calls:{ward407:null,ward408:null},doctorReview:null,callEquipment:{ward407:{condition:unknown?'unassessed':'noResponse',revision:0,verified:false},ward408:{condition:unknown?'unassessed':'disconnected',revision:0,verified:false}}};}
 function migrateWorld(raw){const result=copy(raw);result.version=2;result.callEquipment={};for(const room of ['ward407','ward408']){const c=raw.calls[room];const condition=c?.connected===false?'disconnected':c?.connected===true&&c.indicator==='on'?(c.responseCode==='acknowledged'?'working':'noResponse'):'unassessed';result.callEquipment[room]={condition,revision:0,verified:condition==='working'};}return result;}
@@ -455,7 +465,7 @@ if(event.type==='work'){
 if(event.type==='interact'){if(workOwner(s,event.id))return fail('Выполните проверку в рабочем листе поручения.');const spec=interactions[event.id];if(!spec||!actions(s,now).some(a=>a.id===event.id))return fail('Взаимодействие недоступно в этой локации или режиме.');if(event.id==='unlockC'&&(!s.flags.cKeyKnown||!s.flags.cLockKnown))return fail('Нужны опись хранения ключа в процедурной и памятка о замке у врача в Пациенте.');if(event.id==='exit'&&(!s.flags.doctorWon||!s.flags.route))return fail('Нужны маршрут и первая победа над врачом в Трипе.');if(event.id==='unlockB'&&(!s.flags.doorKnown||!s.flags.reserveKnown||!s.flags.tripHandle))return fail('Изучите исправную дверь и резервный шкаф в Пациенте. Затем в Трипе заберите рукоять из ординаторской A.');const index=s.interactions[event.id]||0,step=spec.steps[index];if(!step)return fail('Осмотр завершён.');if(event.choice!==step.answer)return fail(step.failure||(event.id==='exercise'?'Это не следующая опора. Проверьте последовательность: левая → правая → центр.':'Предмет не соответствует подсказке. Осмотрите указанный объект.'));s.interactions[event.id]=index+1;if(index+1===spec.steps.length)return apply(s,{type:'action',id:event.id},now);return {ok:true,message:'Шаг '+(index+1)+'/'+spec.steps.length+' сохранено.'};}
 if(event.type==='move'){if(!destinations(s).includes(event.room))return fail('Проход недоступен. Вернитесь в коридор или откройте секцию.');s.room=event.room;recordRoomObservation(s);if(s.mode==='patient'){s.visited[rooms[s.room][0]]=true;syncRoute(s);}return {ok:true,message:rooms[s.room][1]};}
 if(event.type==='unlockAll'){if(s.battle)return fail('Сначала завершите рейд.');s.allSectionsUnlocked=!s.allSectionsUnlocked;if(!accessible(s,rooms[s.room][0]))s.room='ward404';return {ok:true,message:s.allSectionsUnlocked?'Все секции открыты. Задания и награды не изменены.':'Доступ снова зависит от прогресса.'};}
-if(event.type==='switch'){if(s.battle)return fail('Сначала завершите рейд.');s.mode=s.mode==='patient'?'trip':'patient';if(s.mode==='trip')s.trip++;if(!roomAvailable(s,s.room))s.room=s.room==='quartermaster'?'A':'ward404';recordRoomObservation(s);return {ok:true,message:s.mode==='trip'?'Трип: доступны только открытые секции.':'Пациент: весь этаж доступен; спуск запрещен.'};}
+if(event.type==='switch'){if(s.battle)return fail('Сначала завершите рейд.');if(s.mode==='trip'&&!s.trip)s.flags.responded404=true;s.mode=s.mode==='patient'?'trip':'patient';if(s.mode==='trip')s.trip++;if(!roomAvailable(s,s.room))s.room=s.room==='quartermaster'?'A':'ward404';recordRoomObservation(s);return {ok:true,message:s.mode==='trip'?'Трип: доступны только открытые секции.':'Пациент: весь этаж доступен; спуск запрещен.'};}
 if(event.type==='battleEnd'){if(!s.battle)return fail('Нет активного рейда.');if(event.victory&&s.battle==='doctor')s.flags.doctorWon=true;s.battle=null;if(!event.victory)s.room='ward404';return {ok:true,message:event.victory?'Контакт завершён. Рейд можно повторить.':'Возвращение в 404 без боевой награды. Режим сохранён.'};}
 if(event.type==='action'&&event.id?.startsWith('accept:')&&s.room==='nurse'&&s.mode==='patient'&&!s.battle){
  const block=klaraBlock(s,event.id.slice(7));
@@ -516,7 +526,7 @@ function guide(s,id){
  const f=s.flags;let room,mode='patient',text;
  const target=(r,m,t)=>({room:r,mode:m,text:t});
  const route=()=>!f.doorKnown?target('A','patient','Осмотрите исправную дверь A/B: прижать створку → отвести засов рукоятью → потянуть дверь.'):target('collector','patient','Откройте шкаф хозяйственного резерва и найдите отсек аварийной рукояти.');
- const openB=()=>!f.doorKnown||!f.reserveKnown?route():!f.tripHandle?target('collector','trip','Заберите аварийную рукоять из резервного шкафа. Без неё засов не отвести.'):target('A','trip','Прижмите створку, поверните аварийную рукоять, затем потяните дверь. Так освобождается заевший засов.');
+ const openB=()=>!f.doorKnown||!f.reserveKnown?route():callPhase(s)==='ringing'?target('ward404','patient','Поверніться у 404-ту. З поста питають, хто натиснув кнопку виклику.'):!f.tripHandle?target('collector','trip','Заберите аварийную рукоять из резервного шкафа. Без неё засов не отвести.'):target('A','trip','Прижмите створку, поверните аварийную рукоять, затем потяните дверь. Так освобождается заевший засов.');
  const openC=()=>!f.unlockB?openB():!f.cKeyKnown?target('procedure','patient','В процедурной прочитайте опись: ключ C хранится в ёмкости на тележке B.'):!f.cLockKnown?target('doctor','patient','У врача прочитайте памятку о замке C.'):target('B','trip',(['Откройте низкую ёмкость с крышкой на тележке справа от двери B/C.','Ёмкость открыта. Возьмите ключ с биркой B/C на крупном плане.','Ключ уже взят. Вставьте его в замок B/C и поверните до упора.','Замок отперт. Потяните створку B/C и проверьте проход.'][s.interactions.unlockC||0]||'Проверьте проход B/C.'));
  const exit=()=>!f.unlockC?openC():!f.doctorWon?target('doctor','trip','Победите врача в рейде. Рейд можно повторять.'):!f.route?target('stairs','patient','Осмотрите запрет спуска и запишите маршрут лестницы.'):target('stairs','trip','Нажмите «Сопоставить маршрут и проверить двери».');
  let g;
@@ -552,5 +562,5 @@ function routePoints(s,target){if(!destinations(s).includes(target))return [];co
  return [...a,...ap,...middle,...bp.slice().reverse(),...b.slice().reverse()].filter((p,i,all)=>!i||p[0]!==all[i-1][0]||p[1]!==all[i-1][1]);}
 const sectionPolygons={B:[[600,310],[1100,310],[1100,1050],[600,1050]],C:[[1100,310],[1650,310],[1650,950],[1100,950]]};
 
-return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,doctorAway,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage,referral};
+return {callPhase,supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,doctorAway,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage,referral};
 });

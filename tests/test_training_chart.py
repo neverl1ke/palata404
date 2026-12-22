@@ -2,6 +2,7 @@
 import json
 import unittest
 
+from tests import quest_ui_support as ui
 from tests import test_game
 
 
@@ -89,7 +90,7 @@ class TrainingChartTests(unittest.TestCase):
         self.assertTrue(signature.is_disabled())
         self.assertEqual(chart()['points'], 0)
         page.reload(wait_until='networkidle')
-        page.locator('.room-trip-switch').click()
+        ui.switch_mode(page)
         restored = chart()
         self.assertEqual(restored['purchases'], [*legacy_nodes, 'sniper/signature'])
         self.assertEqual((restored['trainingPoints'], restored['points']), (2, 0))

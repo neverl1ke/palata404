@@ -2,6 +2,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from tests import quest_ui_support as ui
 from tests import test_game
 OUT=Path(__file__).resolve().parents[1]/'test-results/rehab-final';OUT.mkdir(parents=True,exist_ok=True)
 class RehabExercisesTests(unittest.TestCase):
@@ -46,7 +47,7 @@ class RehabExercisesTests(unittest.TestCase):
    self.assertEqual(self.page.evaluate('document.activeElement.dataset.rehabEquipment'),kind)
    self.assertEqual(self.page.evaluate('JSON.stringify({stats,inventory})'),before)
  def test_trip_hover_protects_cabinet_pipe_and_weather_frames(self):
-  self.load();self.page.locator('.room-trip-switch').click();self.gym()
+  self.load();ui.switch_mode(self.page);self.gym()
   result=self.page.evaluate('''()=>{const canvas=document.querySelector('.rehab-live-canvas'),gl=canvas.getContext('webgl'),read=()=>{const a=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,a);return a};PalataRehabScene.sample(1000);const before=read();const target=document.querySelector('[data-rehab-equipment=bag]');target.dispatchEvent(new Event('pointerenter'));for(let i=0;i<20;i++)PalataRehabScene.sample(1000);const after=read();let changed=0,protectedPixels=0;for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const i=((canvas.height-1-y)*canvas.width+x)*4,d=before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2];if(d)changed++;if(d&&((x>=1430&&x<1478&&y>=240&&y<720)||(x>=103&&x<130&&y>=535&&y<710)))protectedPixels++;}target.dispatchEvent(new Event('pointerleave'));PalataRehabScene.sample(0);const clear=document.querySelector('[data-scene-room=gym]').dataset.rehabWeather;PalataRehabScene.sample(24000);const rain=document.querySelector('[data-scene-room=gym]').dataset.rehabWeather;PalataRehabScene.sample(14000);const silhouette=document.querySelector('[data-scene-room=gym]').dataset.rehabSilhouette;return{changed,protectedPixels,clear,rain,silhouette}}''')
   self.assertGreater(result['changed'],0);self.assertEqual(result['protectedPixels'],0);self.assertEqual((result['clear'],result['rain'],result['silhouette']),('clear','rain','passing'))
   self.page.screenshot(path=str(OUT/'trip-room-ambient.jpg'),type='jpeg',quality=93)

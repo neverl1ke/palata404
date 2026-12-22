@@ -123,7 +123,7 @@ test('opening the С1 cabinet records no inventory; inspection persists exactly 
  a.equal(inspect(resumed).ok,true);
  a.equal(resumed.flags.reserveKnown,true);a.equal(resumed.collectorCount,0);
  const records=notes(resumed,'С1');a.deepEqual(records.map(item=>item.id),['supplyNote:1']);
- a.match(records[0].text,/аварийная рукоять/);
+ a.match(records[0].text,/аварійна рукоять/);
  a.equal(inspect(resumed).ok,false);
  a.deepEqual(notes(E.restore(clone(resumed)),'С1'),records);
  a.equal(resumed.transaction,0);a.deepEqual(resumed.cargo,[]);

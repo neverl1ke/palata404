@@ -16,7 +16,7 @@ function game(saves={},options={}){
  const g=fixture.exports(saves);
  if(options.withSpecialization)g.run(fs.readFileSync(path.join(__dirname,'..','combat-specialization.js'),'utf8'));
  if(options.withFloor09){
-  for(const file of ['outfit-access.js','floor09-progress.js','floor09-combat.js'])g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
+  for(const file of ['outfit-access.js','floor09-progress.js','floor09-combat.js','night-encounters.js'])g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
   g.run('PalataOutfitAccess.setProfileReader(()=>stats.outfitAccess)');
   g.run('globalThis.PalataFloor09UI={render(){},renderBattle(){},updateBattleClock(){}};globalThis.matchMedia=()=>({matches:false});document.documentElement={dataset:{}};');
  }

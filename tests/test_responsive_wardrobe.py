@@ -1,6 +1,7 @@
 """Responsive geometry and real hit-target regressions, in an isolated browser."""
 import unittest
 from pathlib import Path
+from tests import quest_ui_support as ui
 from tests import test_game
 
 class ResponsiveWardrobeTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class ResponsiveWardrobeTests(unittest.TestCase):
         self.page.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"')
         self.page.locator('#scene-loading').wait_for(state='hidden')
         # Equipment inspection belongs to Trip in the current mode contract.
-        self.page.locator('.room-trip-switch').click()
+        ui.switch_mode(self.page)
         self.page.evaluate('openCustomization()')
         for width,height in [(390,844),(844,390),(667,375),(568,320),(320,568),(1024,600),(1280,500),(1280,800),(1600,900),(390,844)]:
             with self.subTest(viewport=(width,height)):
@@ -70,7 +71,7 @@ class ResponsiveWardrobeTests(unittest.TestCase):
         game=self.page.frames[1]
         game.wait_for_function('document.querySelector(".hospital-hud")?.dataset.assetsReady==="true"')
         game.locator('#scene-loading').wait_for(state='hidden')
-        game.locator('.room-trip-switch').click()
+        ui.switch_mode(game, touch=True)
         game.locator('.room-cabinet-action').click()
         game.locator('[data-archive-slot="weapon"]').click()
         game.locator('[data-wardrobe-card="gear-knife"]').click()

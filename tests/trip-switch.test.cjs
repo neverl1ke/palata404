@@ -27,3 +27,22 @@ test('separate access override persists, exposes raids and does not award quests
  assert.equal(E.restore(s).allSectionsUnlocked,true);assert.equal(JSON.stringify(s.flags),flags);assert.equal(JSON.stringify(s.cargo),cargo);assert.equal(s.transaction,0);
  E.apply(s,{type:'unlockAll'});assert.equal(s.room,'ward404');assert.equal(E.accessible(s,'B'),false);assert.equal(E.accessible(s,'C'),false);
 });
+
+test('404 rings only once after both inspections in either order, even across a reload',()=>{
+ for(const order of [['doorKnown','reserveKnown'],['reserveKnown','doorKnown']]){
+  let s=E.initial();
+  assert.equal(E.callPhase(s),'door');
+  s.flags[order[0]]=true;
+  assert.equal(E.callPhase(s),order[0]==='doorKnown'?'reserve':'door');
+  s.flags[order[1]]=true;
+  s=E.restore(s);
+  assert.equal(E.callPhase(s),'ringing');
+  E.apply(s,{type:'switch'});
+  assert.equal(E.callPhase(s),'known');
+  E.apply(s,{type:'switch'});
+  assert.equal(E.callPhase(E.restore(s)),'known');
+ }
+ const old=E.initial();old.mode='trip';
+ E.apply(old,{type:'switch'});
+ assert.equal(E.callPhase(E.restore(old)),'known');
+});
