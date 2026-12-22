@@ -30,12 +30,13 @@ const markoRoute={
  issue:['nurse','second'], second:['ward406','puzzle2'], puzzle2:['ward406','reply',2],
  reply:['ward406','walk'], walk:['B','trust'], trust:['ward406','tomorrow'], tomorrow:['B','lastPaper'],
  lastPaper:['ward406','puzzle3'], puzzle3:['ward406','puzzled',3], puzzled:['ward406','askWord'],
- askWord:['nurse','bargain'], bargain:['doctor','errand'], errand:['collector','answer'],
+ askWord:['nurse','bargain'], bargain:['doctor','errand'], errand:['collector','dispatch'],
+ dispatch:['doctor','rounds'], rounds:['ward407','lights'], lights:['B','answer'],
  answer:['doctor','medical'], medical:['doctor','missing',3],
- missing:['ward406','asking'], asking:['nurse','gone'], gone:[null,null]
+ missing:['ward406','overnight'], overnight:['ward404','asking'], asking:['nurse','gone'], gone:[null,null]
 };
 // The third paper travels with the player. Only the doctor's answer unlocks its last entry.
-const carriesPaper=new Set(['puzzled','askWord','bargain','errand','answer','medical']);
+const carriesPaper=new Set(['puzzled','askWord','bargain','errand','dispatch','rounds','lights','answer','medical']);
 const markoWordCount=step=>step==='medical'?5:4;
 function validMarkoWords(ids,step){
  const limit=markoWordCount(step);

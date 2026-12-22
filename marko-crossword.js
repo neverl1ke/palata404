@@ -5,64 +5,72 @@
 
     const issues = {
         1: {
+            day:'Субота', date:'13 вересня', weather:'Ясно, +19 °C',
+            headline:'До середи вежа мовчатиме',
+            article:'На ратуші зупинили годинник. Уперше за тридцять років майстри знімуть з вежі обидві стрілки. Для цього на площу вже пригнали підйомник. Під аркою поки що не ходитимуть трамваї. До неділі кінцева зупинка буде біля пошти.',
             marko: [
-                {word:'ЧАЙ', row:0, col:3, down:true},
-                {word:'ВІКНО', row:0, col:6, down:true}
+                {word:'ЕПІЛОГ', row:1, col:1, down:true},
+                {word:'КНИЖКА', row:1, col:5, down:true}
             ],
             clues: [
-                {word:'ЧАЙНИК', row:2, col:1, keys:'АОИМНЧРС',
-                    clue:'Де під кришкою народжується свист?',
-                    hint:'Як почую, дістаю заварку.'},
-                {word:'НИТКА', row:2, col:4, down:true, keys:'КИЛАТСОП',
-                    clue:'Її слід на полотні називають швом.',
-                    hint:'Шукай кінець на котушці.'},
-                {word:'СВІТЛО', row:4, col:1, keys:'ІСАНЛВЗЕ',
-                    clue:'Що можна і пролити, і ввімкнути?',
-                    hint:'Падає з вікна аж до ліжка.'},
-                {word:'ЧАШКА', row:6, col:0, keys:'ШИЧАКСУР',
-                    clue:'Що ставлять на блюдце вушком праворуч?',
-                    hint:'Я тримаю її обома руками, гріюся.'}
+                {word:'ПЕЧАТКА', row:1, col:0, keys:'АПРИОЧТС',
+                    clue:'Засвідчує підпис власним відбитком.',
+                    hint:'Моя на довідці аж на фото залізла.'},
+                {word:'ЛІТОПИС', row:3, col:0, keys:'ДСТРОИПЛ',
+                    clue:'Оповідь, у якій мірою подій є рік.',
+                    hint:'У школі читали про князів.'},
+                {word:'КОЛОНКА', row:5, col:0, keys:'НАРКОІЛД',
+                    clue:'І рубрика автора, і джерело звуку.',
+                    hint:'Біля програвача їх було дві.'},
+                {word:'НАГОЛОС', row:0, col:3, down:true, keys:'ЗНСИГРАЛ',
+                    clue:'Що перетворює за́мок на замо́к?',
+                    hint:'На письмі його часто пропускають.'}
             ],
             end:'Залишишся ще трохи?'
         },
         2: {
+            day:'Середа', date:'17 вересня', weather:'Дощ, +16 °C', size:8,
+            headline:'Місто звіряє час',
+            article:'Учора на ратушу повернули стрілки. Велику з них несли втрьох. Від довгої служби метал так стоншився, що кінчик довелося викувати наново. Сьогодні майстри перевірять точність ходу. Першого удару на площі чекають о шостій вечора.',
             marko: [
-                {word:'ЛИСТ', row:0, col:6, down:true},
-                {word:'ГІЛКА', row:2, col:2, down:true}
+                {word:'СИМПТОМ', row:0, col:0, down:true},
+                {word:'СВІТАНОК', row:0, col:0}
             ],
             clues: [
-                {word:'ГОЛОС', row:2, col:2, keys:'НАЛУІРОДЕС',
-                    clue:'Його віддають на виборах і зривають криком.',
-                    hint:'Твій я вже й за дверима впізнаю.'},
-                {word:'СЛОВО', row:4, col:1, keys:'ЕМСОНІВАРИ',
-                    clue:'Буває вставним, останнім і чесним.',
-                    hint:'Даси його — дотримайся.'},
-                {word:'ЛАВКА', row:2, col:4, down:true, keys:'УПРЕАІКНТО',
-                    clue:'І дрібна крамниця, і місце під липою.',
-                    hint:'Пам’ятаєш, де ми пили чай?'},
-                {word:'ХМАРА', row:6, col:0, keys:'РСМЕІТКХШВ',
-                    clue:'Що важчає від води, не торкаючись землі?',
-                    hint:'Її тінь біжить полем за вітром.'}
+                {word:'ІНЕРЦІЯ', row:0, col:2, down:true, keys:'ЛЕЯНОІЦАРС',
+                    clue:'Через неї пасажир «їде» далі, коли вагон уже став.',
+                    hint:'Згадую про неї на кожному повороті.'},
+                {word:'ОБОЛОНКА', row:0, col:6, down:true, keys:'КАПІЛДНОБС',
+                    clue:'Її мають і клітина, і планета, і капсула.',
+                    hint:'Важливо, що під нею.'},
+                {word:'ПАРАЛЕЛЬ', row:3, col:0, keys:'ТРКЛЬОИСЕА',
+                    clue:'Її проводять і на глобусі, і між подіями.',
+                    hint:'Найдовша з них ділить Землю навпіл.'},
+                {word:'МАЯТНИК', row:6, col:0, keys:'УНКСИВТЕАД',
+                    clue:'У досліді Фуко він довів, що Земля обертається.',
+                    hint:'У діда такий відміряв секунди.'}
             ],
             end:'Можна я заберу цей номер?'
         },
         3: {
-            size: 8,
+            day:'Четвер', date:'18 вересня', weather:'Імла, +14 °C', size:8,
+            headline:'Над дахами знову чути дзвін',
+            article:'Учора на вежі ратуші пробило шосту вечора. На площі спинилися люди. Дехто підняв руку, звіряючи час. Від сьогодні старий годинник відбиватиме і чверті. На ніч, як і раніше, дзвін стихатиме до шостої ранку.',
             marko: [{word:'ДЗЕРКАЛО', row:0, col:0}],
             clues: [
-                {word:'ЗГАДКА', row:0, col:1, down:true, keys:'ИКСАОДНВГЛ',
-                    clue:'Побіжна в розмові, добра про людину.',
-                    hint:'На неї лишають фото з підписом.'},
-                {word:'РОДИНА', row:0, col:3, down:true, keys:'ІНРАКВДИТО',
-                    clue:'На її дереві замість листя — імена.',
-                    hint:'На гілках і дід, і онука.'},
-                {word:'ЛАСТІВКА', row:0, col:6, down:true, keys:'ІКРИСАВНОТ',
-                    clue:'Хвіст як ножиці, а дім ліпить із глини.',
-                    hint:'Одна така весни не робить.'},
-                {word:'КАЛЕНДАР', row:7, col:0, keys:'ДИТКЛАРЕОН',
-                    clue:'Що на стіні за рік худне на цілу книжку?',
-                    hint:'У бабусі на кухні був відривний.'},
-                {word:'ЕКМНЕЗІЯ', row:4, col:0, keys:'МІЗТЯАЕОНС', medical:true,
+                {word:'ДЕТЕКТОР', row:0, col:0, down:true, keys:'ІРОДАНТЕЛК',
+                    clue:'Шукач прихованого сигналу, від радіохвилі до диму.',
+                    hint:'Дехто пробує ним виявляти брехню.'},
+                {word:'КАМЕРТОН', row:0, col:4, down:true, keys:'ЛАЕІМТКРОН',
+                    clue:'Сталева вилка, що задає оркестру висоту тону.',
+                    hint:'Ледь удариш — і довго чути «ля».'},
+                {word:'ЛОГІКА', row:0, col:6, down:true, keys:'ГІЕЛАУКСОН',
+                    clue:'Наука, що перевіряє, чи випливає висновок із засновків.',
+                    hint:'Кажуть, буває залізна.'},
+                {word:'РЕЗОНАНС', row:7, col:0, keys:'ОЛСДІЗАРНЕ',
+                    clue:'Збіг частот, від якого може зруйнуватися міст.',
+                    hint:'Тому на мосту й збивають крок.'},
+                {word:'ЕКМНЕЗІЯ', row:3, col:0, keys:'МІЗТЯАКОНС', medical:true,
                     clue:'Як називають переживання минулого так, ніби воно відбувається зараз?',
                     hint:'Вісім літер… Може, лікар знає?'}
             ],
@@ -97,6 +105,49 @@
         return `<span class="mc-grid" aria-hidden="true" style="--mc-size:${size}">${squares.join('')}</span>`;
     }
 
+    // A small relief print accompanies the reports on the town clock.
+    const tower = `<svg class="mc-tower" viewBox="0 0 160 112" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.1">
+            <path d="M0 13h25m1 2h13M4 17h18M0 21h19m7 0h18M0 25h31m9 0h15M0 29h39
+                M3 34h51m-49 4h34m-39 5h28m77-18h18m-28 6h59m-40 4h46m-24 4h24
+                M96 44h39m-27 4h52m-56 4h31m-21 4h46M95 60h15M2 50h39M13 54h30"/>
+            <path stroke-width="2" d="M0 88l20-23 20 21 20-26 15 24 31-17 11 10 17-18 17 14 9-5
+                M0 94h160M79 2v22m-6-15h13M65 51v39m27-39v38M62 51h34M60 79h36"/>
+            <path fill="currentColor" d="M61 48l4-5q-6-9 7-18l7-12 6 12q14 9 7 18l5 5z
+                M86 52h6v26h-7v-4q8-8 1-15zM48 91l10-11h40l12 11zM29 89l25-34 10 12v9L45 89z
+                M93 63l13 1 22 27h-16L93 78zM21 65l9-3 10 9-5 10zM5 91l15-22 1 21z
+                M132 61l-9 11 8 13 13-7zM143 90l17-21v22zM0 109h160v3H0z"/>
+            <path stroke-width="3" d="M78 5h2M63 53h31M62 76h32M49 96v16m7-16v16m43-16v16m5-16v16
+                M66 110v-12h6v12m10 0v-12h6v12M5 97v7m6-7v8m7-7v6m8-7v9m8-9v7
+                M122 97v8m6-8v6m6-6v8m6-8v9m7-10v8m7-7v8"/>
+            <path d="M35 87l19-24m-14 24 14-18m39-2 17 22m-17-17 12 16M0 101h43m70 1h44
+                M44 39q4-3 8 1 2-5 7-4m44-20q4-1 7 3 2-5 7-5m4 8q4-2 6 1 3-4 8-3"/>
+            <circle cx="77" cy="65" r="9" stroke-width="2.5"/>
+            <path stroke-width="1.8" d="M70 65h2m10 0h2m-7 6v2m0-14v7l4-2"/>
+            <path stroke="#e6d6b6" d="M78 20Q62 36 69 44m9-18Q67 36 72 43m5-13q-4 6-2 13
+                M66 44h24M52 88h43M55 85h38M57 82h33M89 55v20"/>
+        </g>
+    </svg>`;
+    const inscription = '<span class="mc-inscription">По вертикалі наступного разу — мої. <i>Марко</i></span>';
+
+    function newsprint(issue, page) {
+        const {day, date, headline, article, weather} = issues[issue];
+        return `<span class="mc-masthead">
+                <span class="mc-number">№ ${23 + issue}</span>
+                <b>Вечірні вісті</b>
+                <span class="mc-date"><strong${issue === 2 ? ' class="mc-circled"' : ''}>${day}</strong>${date}</span>
+            </span>
+            <span class="mc-running-head" aria-hidden="true">
+                <span>Міська газета</span><b>Дозвілля</b><span>Сторінка 8</span>
+            </span>
+            <span class="mc-report">
+                <b>${headline}</b>${tower}<span>${article}</span>
+                <i>Погода в місті<br>${weather}</i>
+            </span>
+            <span class="mc-caption">Кросворд</span>
+            ${grid(page)}`;
+    }
+
     function paper(fresh = false, issue = 1, completed = false) {
         const prop = document.createElement('span');
         prop.className = 'mc-paper mc-folded';
@@ -104,30 +155,29 @@
         const page = layout(issues[issue]);
         if (completed) page.answers.flat().forEach(point => page.ink.add(point));
         else if (fresh) page.ink.clear();
-        prop.innerHTML = `<span class="mc-stock">
-            <b>Вечірні вісті</b>${grid(page)}<span class="mc-columns"></span>
-        </span>${pencil}`;
+        const signed = completed && issue === 3;
+        prop.innerHTML = `<span class="mc-stock">${newsprint(issue, page)}
+            ${signed ? inscription : '<span class="mc-columns"></span>'}
+        </span>${signed ? '' : pencil}`;
         return prop;
     }
 
-    function create(onSolved, {issue = 1, solved = [], medical = false, onProgress = () => true} = {}) {
+    function create(onSolved, {issue = 1, solved = [], medical = false, proof = false, onProgress = () => true} = {}) {
         const edition = issues[issue];
         const page = layout(edition);
         const {board, numbers, ink, answers} = page;
         const {clues} = edition;
         const complete = new Set(solved.filter(id => Number.isInteger(id) && id >= 1 && id <= clues.length
             && (medical || !clues[id - 1].medical)));
+        const inspecting = proof && issue === 3 && complete.size === clues.length;
         const section = document.createElement('section');
         section.className = 'marko-crossword';
         section.dataset.issue = issue;
-        section.setAttribute('aria-label', 'Кросворд Марка');
+        section.setAttribute('aria-label', inspecting ? 'Газета з написом Марка' : 'Кросворд Марка');
         section.innerHTML = `
             <div class="mc-paper mc-open">
                 <div class="mc-stock">
-                    <div class="mc-masthead">
-                        <span>№ ${23 + issue}</span><b>Вечірні вісті</b><span>${issue === 2 ? 'Середа' : issue === 3 ? 'Четвер' : 'Дозвілля'}</span>
-                    </div>
-                    ${grid(page)}
+                    ${newsprint(issue, page)}
                     <div class="mc-clue">
                         <div class="mc-label"><span></span><b></b></div>
                         <h2></h2>
@@ -135,7 +185,7 @@
                         <p role="status"></p>
                     </div>
                 </div>
-                ${pencil}
+                ${inspecting ? '' : pencil}
             </div>`;
         const choices = section.querySelector('.mc-choices');
         const note = section.querySelector('[role="status"]');
@@ -189,8 +239,13 @@
             if (!entry || (entry.medical && !medical)) {
                 choices.removeAttribute('aria-label');
                 const action = entry ? 'Відкласти олівець' : issue === 3 ? 'До Марка' : 'Передати олівець';
-                choices.innerHTML = `<button type="button" data-crossword="done">${action}</button>`;
-                note.textContent = entry ? entry.hint : edition.end;
+                choices.innerHTML = `<button type="button" data-crossword="done">${inspecting ? 'Скласти газету' : action}</button>`;
+                if (inspecting) {
+                    section.dataset.proof = 'true';
+                    question.innerHTML = inscription;
+                    label.parentElement.remove();
+                    note.remove();
+                } else note.textContent = entry ? entry.hint : edition.end;
                 return;
             }
             reminder = entry.medical ? `Лікар підказав «${entry.word}».` : '';

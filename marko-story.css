@@ -1,17 +1,19 @@
 /* Place the actors in painting coordinates. Only the marked area takes input. */
 #quest-location-screen [data-marko] {
-    & :is(.mk-man,.mk-sitting,.mk-paper) {
+    & .mk-paper {
         position:absolute;
         z-index:3;
+        width:15%; aspect-ratio:1.65; top:61.4%; left:31%;
+        transform:rotate(8deg) skew(-39deg) scaleY(.36);
+        filter:brightness(.9) drop-shadow(0 .4vw .14vw #170d06c2);
         pointer-events:none;
         user-select:none;
     }
-    & :is(.mk-man,.mk-sitting) {
-        width:auto;
-        max-width:none;
-        filter:brightness(.91) drop-shadow(.3vw .4vw .25vw #1d100882);
+    & .mk-setting {
+        position:absolute; inset:0; width:100%; height:100%;
+        pointer-events:none; user-select:none;
     }
-    & .mk-man { height:73%; left:74%; bottom:7%; transform:translateX(-45%); }
+    & .mk-wing { mask-image:linear-gradient(90deg,#000 41.5%,transparent 46%); }
     & .mk-target {
         position:absolute;
         z-index:5;
@@ -28,11 +30,7 @@
     & .mk-target::after { top:21%; right:0; }
     & .mk-target[data-marko-target=missing] { left:18%; top:55%; width:42%; height:22%; }
     & .mk-target[data-marko-target=missing]::after { right:50%; top:50%; }
-    & .mk-paper {
-        width:12%; aspect-ratio:1.65; top:58%; left:34%;
-        transform:rotate(4deg) skew(-33deg) scaleY(.59);
-        filter:brightness(.93) drop-shadow(0 .55vw .3vw #160b03ab);
-    }
+
 }
 #quest-location-screen [data-marko=arrival] .mk-target {
     left:46%; top:34%; width:23%; height:60%;
@@ -45,36 +43,35 @@
         display:grid; place-items:center; color:#56351c; opacity:.88;
         font:700 1.74vw/1.1 'Courier New',monospace; letter-spacing:.04em;
     }
-    & .scene-live-mark { top:17%; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
-    & .mk-man { left:47%; height:67%; bottom:11%; }
-    & .mk-sitting { height:48%; left:16%; bottom:12%; }
-    & .mk-paper { top:65%; left:20%; width:12%; transform:rotate(4deg) skew(-17deg) scaleY(.51); }
-    & .mk-target[data-marko-target=signal] { top:38%; left:15%; width:20%; height:49%; }
+    & .scene-live-mark { top:17%; z-index:2; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
+    & .mk-paper { top:66.7%; left:25.7%; width:10.8%; transform:rotate(1deg) skew(-24deg) scaleY(.29); }
+    & .mk-target[data-marko-target=signal] { top:44%; left:22%; width:20%; height:49%; }
     & .mk-target:is([data-marko-target=bench],[data-marko-target=walk]) { top:23%; left:40%; width:16%; }
     & .mk-target:is([data-marko-target=paper],[data-marko-target=tomorrow],[data-marko-target=seat]) {
-        top:60%; left:17%; width:18%; height:21%;
-        &::after { right:50%; top:26%; }
+        top:61%; left:22%; width:18%; height:22%;
+        &::after { right:50%; top:18%; }
     }
 }
 #quest-location-screen [data-marko=ward]:is([data-visit=delivery],[data-visit=pause],[data-visit=carrying]) {
-    & .mk-paper { top:56.8%; left:8.2%; width:6.5%; transform:rotate(3deg) skew(-33deg) scaleY(.4); }
+    & .mk-paper { top:56.5%; left:5.5%; width:9%; transform:rotate(3deg) skew(-30deg) scaleY(.29); }
     & .mk-target[data-marko-target=delivery] { left:3%; top:46%; width:20%; height:24%; }
     & .mk-target[data-marko-target=delivery]::after { right:44%; top:25%; }
 }
-#quest-location-screen [data-marko]:has(.mk-man,.mk-sitting)::after {
-    content:""; pointer-events:none; position:absolute; z-index:2;
-    top:88%; left:62%; width:24%; height:10%;
-    background:radial-gradient(ellipse closest-side,#230f05be,transparent);
+#quest-location-screen [data-marko] {
+    & .mk-target[data-marko-target=proof] { left:28%; top:57%; width:20%; height:24%; }
+    & .mk-target[data-marko-target=overnight] { left:19%; top:45%; width:47%; height:40%; }
+    & .mk-target[data-marko-target=rounds] { left:84%; top:30%; width:13%; height:22%; }
+    & .mk-target[data-marko-target=lights] { left:72%; top:56%; width:19%; height:23%; }
+    & .mk-target:is([data-marko-target=lights],[data-marko-target=rounds],[data-marko-target=proof],[data-marko-target=overnight])::after {
+        right:47%; top:12%;
+    }
+    & .mk-target[data-marko-target=rounds] .round-label { left:auto; right:0; }
 }
-#quest-location-screen [data-marko]:has(.mk-sitting)::after { top:82%; left:15%; width:20%; }
-#quest-location-screen :is([data-marko=bench],[data-marko=seat],[data-marko=walk])::after { top:84%; left:35%; }
-body:has(#marko-dialogue[open]) #quest-location-screen [data-marko]::after { visibility:hidden; }
 
 /* Keep the real ward or corridor in view through the dialogue. */
 body #marko-dialogue.kl-stage { background:none; }
 #marko-dialogue::backdrop { background:transparent; }
 body:has(#marko-dialogue[open]) #quest-location-screen :is(.quest-room-tools,.scene-paper,.mk-target,.painted-prop) { visibility:hidden; opacity:0; }
-body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) { visibility:hidden; }
 #marko-dialogue.kl-stage .kl-scene {
     background:linear-gradient(90deg,#150e08f5,#1c100bd4 35%,#180d0740 65%,#180e0942);
 }
@@ -88,8 +85,10 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
     width:auto; max-width:none; pointer-events:none;
     filter:sepia(.24) saturate(1.2) brightness(.91) drop-shadow(-1vw .4vw 2vw #150b06a8);
 }
-#marko-dialogue .mk-base { height:209%; }
-#marko-dialogue .mk-friend { height:115%; }
+#marko-dialogue.kl-stage .kl-scene.mk-illustrated {
+    background:linear-gradient(90deg,#140e0bf2,#231408ce 32%,transparent 61%),
+        var(--mk-picture) center / cover;
+}
 #marko-dialogue.kl-stage:is([data-visit=missing],[data-visit=delivery]) .kl-scene {
     background:linear-gradient(-90deg,#150e08f5,#1c100bdd 35%,transparent 68%);
 }
@@ -98,18 +97,17 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
 #marko-dialogue:is([data-beat=puzzle1],[data-beat=puzzle2]) .kl-scene { background:transparent; }
 #marko-dialogue.kl-stage[data-visit=signal] .kl-scene {
     background:linear-gradient(90deg,#120a06eb,#120a0690 35%,transparent 55%),
-        url(assets/quest-living/marko/knock.webp?v=3) center / cover;
+        url(assets/quest-living/marko/knock.webp?v=4) center / cover;
 }
 #marko-dialogue .mk-time, #marko-dialogue .mk-rhythm {
     color:#e5ba85;
     font:2vw/1.4 Georgia,serif!important;
     margin:0 0 2.5vh;
 }
-#marko-dialogue .mk-panic { height:114%; left:73%; }
 #marko-dialogue.kl-stage[data-visit=signal] .kl-talk { width:33%; }
 #marko-dialogue .kl-scene.mk-by-window {
     background:linear-gradient(90deg,#120a06d9,#120a0699 36%,transparent 52%),
-        url(assets/quest-living/marko/window.webp?v=2) center / cover;
+        url(assets/quest-living/marko/window.webp?v=3) center / cover;
 }
 #marko-dialogue.kl-stage[data-visit=walk] .kl-talk { width:35%; }
 #marko-dialogue .mk-point {
@@ -119,7 +117,7 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
 #marko-dialogue .mk-point[data-marko-next=court] { left:56.5%; top:53%; }
 #marko-dialogue .mk-point[data-marko-next=flower] { left:42.3%; top:53%; }
 #marko-dialogue .mk-cup {
-    position:absolute; left:42%; top:48%; width:21%; height:29%; padding:0;
+    position:absolute; left:38%; top:60%; width:17%; height:28%; padding:0;
     border:0; background:none; cursor:pointer; touch-action:manipulation;
 }
 #marko-dialogue :is(.mk-cup,.mk-point)::before {
@@ -167,10 +165,10 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-occupied,.quest-n
     &::after { right:50%; }
 }
 #marko-dialogue .mk-physician { height:155%; top:0; }
-#marko-dialogue.kl-stage[data-visit=missed] .kl-scene {
+#marko-dialogue.kl-stage:is([data-visit=missed],[data-visit=bench],[data-visit=overnight]) .kl-scene {
     background:linear-gradient(-90deg,#190d04f5,#170f0add 33%,transparent 68%);
 }
-#marko-dialogue.kl-stage[data-visit=missed] .kl-talk { left:auto; right:6%; }
+#marko-dialogue.kl-stage:is([data-visit=missed],[data-visit=bench],[data-visit=overnight]) .kl-talk { left:auto; right:6%; }
 #marko-dialogue.kl-stage[data-beat=errand] .kl-talk { width:36%; }
 #marko-dialogue .mk-slips {
     position:absolute; left:46%; width:48%; top:10%; bottom:9%;
@@ -196,10 +194,10 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-occupied,.quest-n
 body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-paper { visibility:hidden; }
 #marko-dialogue.kl-stage[data-visit=dazed] .kl-scene {
     background:linear-gradient(90deg,#140e0bee,#231408c2 32%,transparent 62%),
-        url(assets/quest-living/marko/dazed.webp) center / cover;
+        url(assets/quest-living/marko/dazed.webp?v=2) center / cover;
 }
 #quest-location-screen [data-marko=absence] .mk-note {
-    position:absolute; left:22%; top:69%; padding:.4em 1em;
+    position:absolute; left:24%; top:70%; padding:.4em 1em;
     font:italic 1vw Georgia,serif; color:#392819; background:#f5dfb7;
     box-shadow:0 .22em .28em #442308; transform:skew(-24deg) scaleY(.56) rotate(4deg);
 }
@@ -209,4 +207,48 @@ body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-
         outline:none!important; background:transparent!important;
         & span { opacity:0; }
     }
+}
+
+/* Recorder strips sit on the lit side, alongside the current observation. */
+#marko-dialogue.kl-stage:is([data-beat=rounds],[data-beat=lights]) .kl-talk { width:37%; }
+#marko-dialogue :is(.mk-strips,.mk-clockbook) {
+    position:absolute; left:47%; width:46%; top:50%; transform:translateY(-50%);
+    display:grid; gap:2.5vh; color:#32281b; font:2vw/1.15 Georgia,serif;
+}
+#marko-dialogue :is(.mk-strip,.mk-clockbook) {
+    text-align:left; padding:1.4vw 2vw;
+    background:linear-gradient(100deg,#fff6dc99,#e2c99788),
+        #efdfb9 url(assets/ui/documents/weapon-paper-fine-landscape.webp) center / cover;
+    border:1px solid #a17b48; box-shadow:0 .35vw .55vw #211204ab;
+}
+#marko-dialogue .mk-strip {
+    font:inherit; color:inherit; display:grid; gap:.18em .85em; align-items:center;
+    grid-template-columns:1.9em auto; cursor:pointer; transform:rotate(-1deg);
+    border-inline:.27em dotted #71492a;
+    &:nth-child(2) { transform:rotate(1.5deg); }
+    & span {
+        grid-row:1/3; font:bold 1.25em/1.4 monospace; text-align:center;
+        color:#843926; border:1px dashed; border-radius:50%; transform:rotate(-9deg);
+    }
+    & small { font:.9em/1.1 monospace; }
+    &:disabled { transform:none; color:#354d40; border-color:#425744; cursor:default; }
+}
+#marko-dialogue .mk-clockbook {
+    padding:2.1vw; gap:3.2vh;
+    & h3, & p { font:700 1.08em/1.2 Georgia,serif; text-align:center; margin:0; }
+    & .mk-stamps, & .mk-times { display:grid; grid-template-columns:1fr 1fr; gap:.65em; }
+    & .mk-stamps div { text-align:center; color:#394849; border:.2em double; padding:.3em; transform:rotate(-2deg); }
+    & .mk-stamps div+div { transform:rotate(2deg); color:#803d2c; }
+    & strong { display:block; font:bold 1.75em/1.25 monospace; }
+    & button {
+        color:#ffedc9; background:#3c3c33; border:1px solid #67503b; border-radius:.12em;
+        padding:.42em .15em; font:bold 1.25em/1.25 monospace; cursor:pointer;
+    }
+}
+#marko-dialogue :is(.mk-strip,.mk-times button):enabled:is(:hover,:focus-visible) {
+    outline:.15em solid #f9c77a; outline-offset:.06em; box-shadow:0 0 0 .28em #422b1c;
+}
+
+@media (prefers-reduced-motion:reduce) {
+    #marko-dialogue .kl-talk { animation:none; }
 }

@@ -8,15 +8,17 @@ from tests import quest_ui_support as ui, test_first_latch, test_game
 
 # Only the gaps need filling. Marko's ink and each new intersection stay on the page.
 LETTERS = {
-    1: ('ЧАНИ', 'ИТКА', 'СВІЛ', 'ЧАШК'),
-    2: ('ОЛО', 'СОВО', 'АКА', 'ХМР'),
-    3: ('ГАДКА', 'ОДИНА', 'АСТІВКА', 'КАЛЕНДР'),
+    1: ('ПЧАТА', 'ЛТОПС', 'КЛОНА', 'НГЛС'),
+    2: ('НЕРЦІЯ', 'БОЛОНКА', 'ААЛЕЬ', 'АТНИ'),
+    3: ('ЕТЕКТОР', 'АМЕРТОН', 'ОГІКА', 'ЕЗОАНС'),
 }
-MEDICAL_GAPS = 'ЕМЕЗЯ'  # ЕКМНЕЗІЯ has three intersections.
+MEDICAL_GAPS = 'КМНЗЯ'  # ЕКМНЕЗІЯ has three intersections.
 PATIENT_ART = {
-    'B': 'assets/quest-scenes/B-patient.webp?v=2',
+    'B': 'assets/quest-living/marko/hall.webp',
     'nurse': 'assets/floor10-approved/nurse/Background_Normal.png',
+    'ward404': 'assets/quest-scenes/ward404.webp',
     'ward406': 'assets/quest-world/ward406-patient.webp',
+    'ward407': 'assets/quest-scenes/ward407.webp',
     'doctor': 'assets/floor10-approved/doctor/Background_Normal.png',
     'collector': 'assets/quest-scenes/collector-patient-pilot.webp',
 }
@@ -55,13 +57,14 @@ class MarkoStoryTests(unittest.TestCase):
             expect(self.game.locator('#custom-toast-notification')).to_be_hidden()
         if self.stage() in ('missed', 'where', 'absence', 'missing'):
             expect(self.game.locator('.mk-man, .mk-sitting')).to_have_count(0)
-        if room == 'ward406' and self.stage() in ('absence', 'dazed', 'lastPaper', 'missing', 'gone'):
+        if room == 'ward406' and self.stage() in ('absence', 'dazed', 'lastPaper', 'medical', 'missing',
+                                                 'overnight', 'asking', 'gone'):
             pose = 'ward' if self.stage() in ('dazed', 'lastPaper') else 'empty'
             ward = self.game.locator('img.mk-ward').last
-            expect(ward).to_have_attribute('src', f'assets/quest-living/marko/{pose}.webp')
+            expect(ward).to_have_attribute('src', f'assets/quest-living/marko/{pose}.webp?v=2')
             ward.evaluate('img => img.decode()')
 
-    def open_dialogue(self, room):
+    def open_dialogue(self, room, *, action=None):
         self.visit(room)
         if room == 'nurse':
             self.game.locator('[data-klara-talk]').tap()
@@ -70,7 +73,7 @@ class MarkoStoryTests(unittest.TestCase):
                 expect(self.game.locator(ui.KLARA_DIALOGUE)).to_contain_text('Черговий лікар')
             return self.game.locator(ui.KLARA_DIALOGUE)
         target = self.game.locator('[data-marko-target]')
-        expect(target).to_have_attribute('data-marko-target', self.stage() or 'arrival')
+        expect(target).to_have_attribute('data-marko-target', action or self.stage() or 'arrival')
         target.tap()
         # A synthetic hover may persist on the last touched prop.
         expect(target).to_have_css('opacity', '0')
@@ -82,6 +85,37 @@ class MarkoStoryTests(unittest.TestCase):
                 'box => box.getBoundingClientRect().left >= innerWidth / 2'
             ))
         return dialog
+
+    def revisit(self, *replies):
+        dialog = self.open_dialogue('ward406', action='revisit')
+        before = self.game.evaluate('PalataQuestPrototype.snapshot()')
+        self.assertEqual(self.words(), [1, 2, 3, 4])
+        for reply in (*replies, 'leave'):
+            expect(dialog.locator('.kl-name')).to_have_text('Марко')
+            self.assertNotIn('екмнезія', dialog.inner_text().casefold())
+            dialog.locator(f'[data-marko-next="{reply}"]').tap()
+        expect(dialog).to_be_hidden()
+        expect(self.game.locator('img.mk-occupied')).to_be_visible()
+        expect(self.game.locator('[data-marko-target="revisit"]')).to_be_visible()
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot()'), before)
+
+    def inspect_newspaper(self, step):
+        self.assertEqual(self.stage(), step)
+        self.visit('ward406')
+        expect(self.game.locator('.mk-man, .mk-occupied')).to_have_count(0)
+        expect(self.game.locator('.mk-paper')).to_be_visible()
+        before = self.game.evaluate('PalataQuestPrototype.snapshot()')
+        target = self.game.locator('[data-marko-target]')
+        expect(target).to_have_attribute('data-marko-target', 'proof')
+        target.tap()
+        paper = self.game.locator('.marko-crossword[data-proof=true]')
+        expect(paper.locator('.mc-masthead')).to_contain_text('№ 26')
+        expect(paper.locator('.mc-inscription')).to_have_text('По вертикалі наступного разу — мої. Марко')
+        expect(paper.locator('[data-crossword]')).to_have_count(1)
+        self.assertIn('ЕКМНЕЗІЯ', ''.join(paper.locator('.mc-grid i').all_text_contents()))
+        paper.locator('[data-crossword="done"]').tap()
+        expect(self.game.locator(DIALOG)).to_be_hidden()
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot()'), before)
 
     def crossword(self, issue):
         def board():
@@ -100,7 +134,7 @@ class MarkoStoryTests(unittest.TestCase):
             expect(board().locator('.mc-active i')).to_have_count(3)
             expect(board().locator('[role="status"]')).to_contain_text('екмнезія', ignore_case=True)
             expect(board().locator('[data-crossword="hint"]')).to_have_count(0)
-            enter('Е' * len(MEDICAL_GAPS))
+            enter(MEDICAL_GAPS[0] * len(MEDICAL_GAPS))
             expect(board().locator('[role="status"]')).to_contain_text('Не сходиться')
             self.assertEqual(self.words(), [1, 2, 3, 4])
         else:
@@ -109,7 +143,8 @@ class MarkoStoryTests(unittest.TestCase):
         if issue == 3:
             expect(board().locator('.mc-masthead')).to_contain_text('№ 26')
         if issue == 1:
-            enter('АААА')
+            first = LETTERS[1][0]
+            enter(first[0] * len(first))
             expect(board().locator('[role="status"]')).to_contain_text('Не сходиться')
             expect(board().locator('[data-crossword="done"]')).to_have_count(0)
             self.assertEqual(self.words(), [])
@@ -156,6 +191,9 @@ class MarkoStoryTests(unittest.TestCase):
     def speak(self, room, next_stage, *, issue=None, knocks=0):
         dialog = self.open_dialogue(room)
         expect(dialog).to_be_visible()
+        if room == 'nurse' and self.stage() == 'asking':
+            dialog.locator('[data-klara-next="bed"]').tap()
+            expect(dialog).to_contain_text('так ніхто і не приїхав')
         if room == 'collector':
             slips = dialog.locator('.mk-slip')
             expect(slips).to_have_count(3)
@@ -166,9 +204,30 @@ class MarkoStoryTests(unittest.TestCase):
             self.assertEqual(self.stage(), 'errand')
             self.assertEqual(self.words(), [1, 2, 3, 4])
             slips.filter(has_text='Візок №2').filter(has_text='Ранкова').tap()
+        if room == 'ward407':
+            strips = dialog.locator('[data-marko-strip]')
+            expect(strips).to_have_count(3)
+            dialog.locator('[data-marko-strip="ack"]').tap()
+            expect(dialog.locator('[data-marko-next="end"]')).to_have_count(0)
+            self.assertEqual(self.stage(), 'rounds')
+            for item in ('call', 'ack', 'reset'):
+                dialog.locator(f'[data-marko-strip="{item}"]').tap()
+            expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
+        if self.stage() == 'lights':
+            dialog.locator('[data-marko-time="06:52"]').tap()
+            expect(dialog.locator('[data-marko-next="end"]')).to_have_count(0)
+            self.assertEqual(self.stage(), 'lights')
+            dialog.locator('[data-marko-time="06:45"]').tap()
+            expect(dialog.locator('[data-marko-next="end"]')).to_be_visible()
         if room == 'doctor' and self.stage() == 'answer':
             dialog.locator('[data-marko-next="term"]').tap()
             expect(dialog.locator('.kl-line')).to_contain_text('Екмнезія')
+            self.assertEqual(self.stage(), 'medical')
+            # The doctor spoke. Closing before we even unfold the paper must be final.
+            self.restart()
+            self.visit('ward406')
+            expect(self.game.locator('.mk-occupied, [data-marko-target]')).to_have_count(0)
+            dialog = self.open_dialogue('doctor')
         for _ in range(20):
             if not dialog.is_visible():
                 break
@@ -260,21 +319,32 @@ class MarkoStoryTests(unittest.TestCase):
         self.game.locator('[data-marko-target="tomorrow"]').tap()
         self.assertEqual(self.stage(), 'lastPaper')
         self.speak('ward406', 'askWord', issue=3)
+        self.revisit('taps', 'cold')
         self.speak('nurse', 'bargain')
         self.speak('doctor', 'errand')
         self.assertEqual(self.words(), [1, 2, 3, 4])
         self.restart()
-        self.speak('collector', 'answer')
+        self.speak('collector', 'dispatch')
+        self.speak('doctor', 'rounds')
+        self.revisit('trees')
+        self.speak('ward407', 'lights')
+        self.restart()
+        self.speak('B', 'answer')
+        self.revisit()
         self.speak('doctor', 'missing', issue=3)
-        self.speak('ward406', 'asking')
+        self.speak('ward406', 'overnight')
+        self.restart()
+        self.inspect_newspaper('overnight')
+        self.speak('ward404', 'asking')
+        self.inspect_newspaper('asking')
         self.speak('nurse', 'gone')
 
         self.restart()
         self.assertEqual(self.game.evaluate('[stats.exp, stats.silver]'), paid)
         self.game.locator('.hud-task').tap()
         self.game.locator('[data-quest-tab=nurse]').tap()
-        expect(self.game.locator('.marko-journal')).to_contain_text('Марко зник')
+        journal = self.game.locator('.marko-journal')
+        expect(journal).to_contain_text('газет', ignore_case=True)
+        expect(journal).not_to_contain_text('Марко')
         self.game.locator('.quest-journal-head > button').tap()
-        self.visit('ward406')
-        expect(self.game.locator('.mk-paper')).to_be_visible()
-        expect(self.game.locator('.mk-man, [data-marko-target]')).to_have_count(0)
+        self.inspect_newspaper('gone')

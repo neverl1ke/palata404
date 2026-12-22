@@ -4,29 +4,41 @@
     'use strict';
     const images = {
         arrival:'assets/quest-living/marko/arrival.webp?v=4',
-        base:'assets/quest-living/marko/base.webp?v=2',
-        panic:'assets/quest-living/marko/panic.webp?v=2',
-        friend:'assets/quest-living/marko/friend.webp?v=2',
-        bench:'assets/quest-living/marko/bench.webp?v=2',
-        knock:'assets/quest-living/marko/knock.webp?v=3',
-        window:'assets/quest-living/marko/window.webp?v=2',
-        ward:'assets/quest-living/marko/ward.webp',
+        hall:'assets/quest-living/marko/hall.webp',
+        waiting:'assets/quest-living/marko/waiting.webp',
+        seated:'assets/quest-living/marko/seated.webp',
+        alarm:'assets/quest-living/marko/alarm.webp',
+        startled:'assets/quest-living/marko/startled.webp',
+        crossword:'assets/quest-living/marko/crossword.webp',
+        confide:'assets/quest-living/marko/confide.webp',
+        call:'assets/quest-living/marko/call.webp',
+        night:'assets/quest-living/marko/night.webp',
+        knock:'assets/quest-living/marko/knock.webp?v=4',
+        window:'assets/quest-living/marko/window.webp?v=3',
+        ward:'assets/quest-living/marko/ward.webp?v=2',
         tea:'assets/quest-living/marko/tea.webp',
-        dazed:'assets/quest-living/marko/dazed.webp',
-        empty:'assets/quest-living/marko/empty.webp',
+        dazed:'assets/quest-living/marko/dazed.webp?v=2',
+        empty:'assets/quest-living/marko/empty.webp?v=2',
         doctor:'assets/floor10-approved/doctor/Sprite_Normal.png'
     };
+    // While the last clue is unanswered the player can drop in without moving
+    // the main objective. Once the doctor speaks even a half-filled paper is too late.
+    const visiting = new Set(['askWord','bargain','errand','dispatch','rounds','lights','answer']);
     const occupied = new Set(['first','carrying','puzzle1','friends','dazed','tea','ease','issue',
-        'second','puzzle2','reply','trust','tomorrow','lastPaper','puzzle3','puzzled','askWord','bargain','errand','answer','medical']);
+        'second','puzzle2','reply','trust','tomorrow','lastPaper','puzzle3','puzzled', ...visiting]);
+    const hallScene = step => step === 'signal' ? 'seated' :
+        ['bench','seat','walk'].includes(step) ? 'waiting' : 'hall';
     // Warm only the upcoming cut, while the player is still on the plan.
     function preload({step, room}, destination) {
-        if (room !== destination && destination !== 'ward406') return;
+        if (room !== destination && destination !== 'ward406' && destination !== 'B') return;
         const poses = {
-            arrival:['arrival'], dazed:['dazed'], first:['base','panic'], carrying:['base','friend'],
-            bench:['base','bench','knock'], seat:['bench','knock'], signal:['bench','knock'],
-            second:['base','friend'], friends:['friend'], reply:['friend'], walk:['base','window'], trust:['base']
+            arrival:['arrival'], dazed:['dazed'], first:['startled','alarm'], carrying:['crossword'],
+            bench:['seated'], seat:['seated','knock'], signal:['knock'], rounds:['call'], overnight:['night'],
+            second:['crossword'], friends:['crossword'], reply:['crossword'], walk:['window'], trust:['confide']
         };
-        const upcoming = destination === 'ward406' ? ['empty', ...(occupied.has(step) ? ['ward'] : [])] : [];
+        const upcoming = destination === 'ward406' ? ['empty', ...(occupied.has(step) ? ['ward'] : [])] :
+            destination === 'B' ? [hallScene(step)] : [];
+        if (destination === 'ward406' && visiting.has(step)) upcoming.push('confide');
         for (const pose of [...upcoming, ...(poses[step] || [])]) {
             const image = new Image();
             image.src = images[pose];
@@ -46,7 +58,7 @@
         puzzle1: '406 · Наш перший кросворд. Марко вписав дві відповіді.',
         friends: '406 · Марко попросив залишитися ще трохи.',
         bench: 'Марко запропонував випити чаю біля вікна в коридорі B.',
-        seat: 'Приберу газети з лавки в коридорі B, щоб Маркові було видно двері.',
+        seat: 'Перекладу газету з лавки на столик в коридорі B, щоб Маркові було видно двері.',
         signal: 'Марко показує мені щось олівцем. Сяду поруч у коридорі B.',
         missed: 'Після сніданку Марко чекає на мене біля лавки в коридорі B.',
         where: 'Марко не прийшов на зустріч. Запитаю на посту, чи Клара його бачила.',
@@ -67,11 +79,15 @@
         askWord: 'Вісім літер. Може, Клара на посту допоможе розгадати останнє слово?',
         bargain: 'Клара порадила показати газету черговому лікарю в його кабінеті.',
         errand: 'Ординаторська · У лотку на столі знайду маршрутний лист візка №2 за ранкову зміну.',
-        answer: 'Віднесу ранковий лист візка №2 черговому лікарю. Він обіцяв назвати слово.',
-        medical: 'У кабінеті лікаря впишу останнє слово в №26.',
+        dispatch: 'Покажу лікарю позначку «407» на звороті маршрутного листа.',
+        rounds: '407 · Біля кнопки виклику складу три уривки стрічки в порядку подій.',
+        lights: 'Коридор B · На візку №2 звірю час збою з годинником поста.',
+        answer: 'Скажу лікарю, коли згасло світло в 407-й. Він обіцяв назвати слово.',
+        medical: 'У кабінеті лікаря допишу «ЕКМНЕЗІЯ» в №26.',
         missing: 'Повернуся в 406-ту з газетою. Марко чекає.',
-        asking: 'У 406-й немає Марка. Спитаю Клару, куди він подівся.',
-        gone: 'Марко зник. Ніхто не каже, куди. На ліжку в 406-й лежить наша газета.'
+        overnight: 'На посту вже нічна зміна. Переночую в 404-й і зранку розпитаю Клару.',
+        asking: 'Новий день. Спитаю Клару на посту, куди подівся Марко.',
+        gone: 'Хто залишив підпис на полі газети? Вона досі лежить на ліжку в 406-й.'
     };
     function note(step, words) {
         if (step === 'puzzle1' || step === 'puzzle2') return notes[step] + ' Мої слова · ' + (words?.length || 0) + '/4';
@@ -159,14 +175,17 @@
             }
         },
         asking: {
-            greeting: 'Ти чогось шукаєш?',
-            ask: 'Кларо, де Марко? У 406-й порожньо.',
+            greeting: 'Доброго ранку. Що з тобою? Ти наче всю ніч не спав.',
+            ask: 'Кларо, куди перевели Марка? Я вчора зайшов у 406-ту, а там уже порожньо.',
             lines: {
-                marko: ['quiet', '…', [
-                    ['Його знову забрав лікар? Він повернеться завтра?', 'silent']
+                marko: ['quiet', 'Марка?.. Зачекай, я не розумію. Про кого ти?', [
+                    ['Ти провела його до палати. Ми ще разом застеляли йому ліжко.', 'bed']
                 ]],
-                silent: ['quiet', 'Я не можу тобі нічого сказати.', [
-                    ['Якщо побачиш його, скажи, що газета на ліжку.', 'markoDone']
+                bed: ['quiet', 'Ліжко ми з тобою застелили. Але ж того дня так ніхто і не приїхав.', [
+                    ['А газети? Ти йому два олівці дала. Довгий і короткий.', 'pencils']
+                ]],
+                pencils: ['quiet', 'Два олівці я дала тобі. Ти попросив, щоб один був про запас. Слухай, може, присядеш?', [
+                    ['Я на хвилинку в 406-ту. Хочу дещо перечитати.', 'markoDone']
                 ]]
             }
         }
@@ -219,8 +238,8 @@
             invite: ['Марко', 'Тоді й ти моє запиши. Марко. Як рознесуть чай, побудеш зі мною в коридорі? Там є лавка.', [
                 ['Зустрінемося біля вікна.', 'end']
             ]],
-            bench: ['Марко', 'Можеш прибрати газети з краю? Звідти видно двері. Коли хтось підходить ззаду, я…', [
-                ['Авжеж. Я сяду з іншого боку.', 'end']
+            bench: ['Марко', 'Можеш перекласти газету з краю на столик? Звідти видно двері. Коли хтось підходить ззаду, я…', [
+                ['Авжеж. Підкочу столик і сяду поруч.', 'end']
             ]],
             signal: ['Марко', 'Мені інколи і слова не вимовити. А самому сидіти ще гірше. Давай придумаємо знак?', [
                 ['Як я зрозумію, що можна лишитись?', 'cup']
@@ -277,7 +296,7 @@
                 ['Почекати й разом підійти до вікна.', 'window']
             ]],
             window: ['Марко', 'Коли таке стається, я шукаю очима щось знайоме. От як олівець у руці. А ти що бачиш? Покажи.', []],
-            court: ['Марко', 'Он яке маленьке кільце з десятого… У школі ми таке саме з дроту гнули. І м’яч увесь час за паркан летів.', [
+            court: ['Марко', 'З десятого поверху кільце завбільшки з обручку. А за корпусами… Глянь, скільки лісу. До самого обрію.', [
                 ['Тобі вже трохи легше?', 'yard']
             ]],
             flower: ['Марко', 'Герань. Бабуся такі на літо виносила на ґанок. А я м’ячем раз три горщики збив.', [
@@ -313,7 +332,7 @@
             promise: ['Марко', 'Її зранку кладуть на нашу лавку. Тільки перше слово моє. Домовились?', [
                 ['Домовились.', 'end']
             ]],
-            lastPaper: ['Марко', 'Дай-но олівець… «Дзеркало». Одне є. По вертикалі тепер удвох?', [
+            lastPaper: ['Марко', 'Дай-но олівець… «Дзеркало». Одне є. Цього разу по вертикалі вдвох, а наступного я сам. Так і запишемо?', [
                 ['Підсунути стілець до ліжка.', 'end']
             ]],
             puzzled: ['Марко', 'Минуле переживаєш, наче воно тут, зараз… Вісім літер. Що це за слово таке? Мабуть, медичне.', [
@@ -325,32 +344,63 @@
             bargain: ['Черговий лікар', 'Кросворд? За дверима черга, а тобі, бачу, зовсім нічим зайнятися. Словника в бібліотеці не знайшлося?', [
                 ['Ви тільки гляньте. Одне слово. Це для мого друга з 406-ї.', 'deal']
             ]],
-            deal: ['Черговий лікар', 'З 406-ї… Гаразд. Принесеш мені з ординаторської маршрутний лист другого візка за ранок, тоді й отримаєш відповідь.', [
+            deal: ['Черговий лікар', 'Он як. Тоді допоможеш закрити зміну. Вранці згасло табло викликів. З’ясуєш, коли саме, отримаєш своє слово. Почнеш із маршрутного листа.', [
                 ['Де його шукати?', 'tray']
             ]],
-            tray: ['Черговий лікар', 'У лотку на столі. Без нього не закрию зміну. Візок номер два, ранкова зміна. Сподіваюся, з цифрами ти даєш собі раду.', [
+            tray: ['Черговий лікар', 'В ординаторській. Лоток на столі. Візок номер два, ранкова зміна. Сподіваюся, з цифрами ти даєш собі раду.', [
                 ['Піду до ординаторської.', 'end']
             ]],
             errand: ['Ординаторська', 'У лотку три маршрутні листи. Лікар просив ранкову зміну, візок №2.', [
                 ['Візок №2', 'wrong'], ['Візок №1', 'wrong'], ['Візок №2', 'found']
             ]],
-            found: ['Ординаторська', 'Візок №2. Штамп ранкової зміни. Ось і підпис чергового.', [
-                ['Взяти маршрутний лист візка №2.', 'end']
+            found: ['Ординаторська', 'Ранкова зміна, візок №2. На звороті замість часу хтось написав «407. Стрічку порвано».', [
+                ['Забрати лист і показати лікарю.', 'end']
             ]],
-            answer: ['Черговий лікар', 'Другий, ранкова. Ну хоч це правильно. Давай сюди свою газету.', [
-                ['Ось останнє. Вісім літер.', 'term']
+            dispatch: ['Черговий лікар', 'Читати, бачу, вмієш. А час мені хто впише? Під кнопкою в 407-й залишилися три клапті стрічки.', [
+                ['Як зрозуміти, який із них останній?', 'instructions']
+            ]],
+            instructions: ['Черговий лікар', 'Спершу дзвонять із палати. Пост приймає виклик. Сестра біля ліжка гасить лампу. Склади стрічку. Тоді звір годинники на візку в коридорі B.', [
+                ['Почну з кнопки в 407-й.', 'end']
+            ]],
+            rounds: ['Палата 407', 'Три обривки біля кнопки. Складу стрічку від першого сигналу до вимкнення лампи.', []],
+            sorted: ['Палата 407', 'Лампу вимкнули вручну. А ось іще рядок на самому краю стрічки. «06:52 · живлення втрачено». Треба звірити час.', [
+                ['Забрати стрічку до візка №2 у коридорі B.', 'end']
+            ]],
+            lights: ['Візок №2', 'На стрічці з 407-ї збій о 06:52. На візку два одночасні відбитки часу. Коли згасло табло за годинником поста?', []],
+            checked: ['Візок №2', '06:45. Саме тоді під дверима 406-ї скрипнули колеса. Я ще подумав, що вже везуть чай.', [
+                ['Записати час і повернутися до лікаря.', 'end']
+            ]],
+            answer: ['Черговий лікар', 'За чверть сьома. Зійшлося. Стрічку залиш мені. І годі вже маячити у дверях.', [
+                ['А слово? Ви обіцяли.', 'term']
             ]],
             term: ['Черговий лікар', 'Екмнезія. Людина переживає подію з минулого так, ніби все діється цієї миті. Пиши, поки не забулося.', [
-                ['Вписати слово в газету.', 'end']
+                ['Вписати слово в газету.', 'medical']
             ]],
-            missing: ['Палата 406', 'Марку, вийшло! Слово… Ліжко застелене. Ні халата, ні олівців. Навіть газети з нашими іменами немає.', [
-                ['Стукнути двічі, а тоді ще раз.', 'silence']
+            revisit: ['Марко', 'Двері самі відчиняються від протягу. А я вже навчився розрізняти, коли це ти. Сідай.', [
+                ['Пам’ятаєш наш знак?', 'taps'],
+                ['А пам’ятаєш, що ми побачили за вікном?', 'trees'],
+                ['Я ще пошукаю слово. До зустрічі.', 'leave']
+            ]],
+            taps: ['Марко', 'Два рази й ще раз. Я вночі спробував. Чутно аж з того кінця коридору. Ти як, побудеш трохи?', [
+                ['Посидіти разом. Чай знову охолоне.', 'cold']
+            ]],
+            cold: ['Марко', 'Зате я вперше за весь тиждень допив його до дна. Слово почекає. Я тут.', [
+                ['Посидіти ще хвильку й тихо вийти.', 'leave']
+            ]],
+            trees: ['Марко', 'Сосни. Я думав, що від лікарні видно місто, а звідси самі дерева. І та червона герань. Пам’ятаю.', [
+                ['Ще постоїмо там якось удвох.', 'leave']
+            ]],
+            missing: ['Палата 406', 'Марку, вийшло! Слово… Де його капці? І халата немає. На тумбочці навіть сліду від кухля не лишилось.', [
+                ['Постукати двічі, а тоді ще раз.', 'silence']
             ]],
             silence: ['Палата 406', 'У коридорі стихають колеса візка. Ніхто не відповідає.', [
                 ['Залишити нашу газету на ліжку.', 'left']
             ]],
-            left: ['Палата 406', 'На полі допишу олівцем «Наступного разу по вертикалі — твої».', [
-                ['Запитати Клару на посту.', 'end']
+            left: ['Палата 406', 'Клара вже здала зміну. Може, до ранку він повернеться й першим побачить відповідь.', [
+                ['Повернутися до себе в 404-ту.', 'end']
+            ]],
+            overnight: ['Палата 404', 'За стіною хтось двічі стукає по трубі. До самого світанку чекаю на третій удар.', [
+                ['Дочекатися ранку й піти на пост.', 'end']
             ]]
         };
     }
@@ -407,7 +457,9 @@
             changed = true;
             if (nextPage[step]) {
                 step = nextPage[step];
-                show(step);
+                // Commit the doctor's answer before it is visible, even if the player
+                // closes the dialogue without writing a single letter.
+                show(step === 'medical' ? 'term' : step);
             } else dialog.close();
             return true;
         }
@@ -447,13 +499,69 @@
             }
             stage.append(tray);
         }
+        function reconstruct(speech) {
+            const strips = node('div','mk-strips');
+            const sequence = ['call','ack','reset'];
+            let cursor = 0;
+            for (const [event, title, message] of [
+                ['reset','Лампа згасла','Скинуто біля ліжка'],
+                ['ack','Пост відповів','Лінію з’єднано'],
+                ['call','Натиснуто кнопку','Сигнал із палати']
+            ]) {
+                const strip = node('button','mk-strip');
+                strip.dataset.markoStrip = event;
+                const mark = node('span','','·');
+                strip.append(mark,node('strong','',title),node('small','',message));
+                strip.onclick = () => {
+                    if (sequence[cursor] !== event) {
+                        speech.textContent = cursor === 0 ? 'Спершу хтось у палаті мав подати сигнал.' :
+                            'Сестра ще не встигла підійти. Що почули на посту?';
+                        return;
+                    }
+                    strip.disabled = true;
+                    mark.textContent = ++cursor;
+                    if (cursor === sequence.length) return show('sorted');
+                    speech.textContent = cursor === 1 ? 'Задзвонило. Який запис з’явився наступним?' :
+                        'Пост прийняв виклик. Лишилося знайти кінець стрічки.';
+                };
+                strips.append(strip);
+            }
+            stage.append(strips);
+        }
+        function compareClocks(speech) {
+            const log = node('section','mk-clockbook');
+            const stamps = node('div','mk-stamps');
+            for (const [label,time] of [['Палата 407','07:03'],['Пост','06:56']]) {
+                const stamp = node('div','');
+                stamp.append(node('span','',label),node('strong','',time));
+                stamps.append(stamp);
+            }
+            const times = node('div','mk-times');
+            for (const time of ['06:38','06:45','06:52','06:59']) {
+                const button = node('button','',time);
+                button.dataset.markoTime = time;
+                button.onclick = () => {
+                    if (time === '06:45') return show('checked');
+                    speech.textContent = time === '06:52' ? '06:52 показав годинник палати. Годинник поста відстає. На скільки хвилин?' :
+                        'На посту на сім хвилин менше, ніж у палаті. Відніму їх від 06:52.';
+                };
+                times.append(button);
+            }
+            log.append(node('h3','','Звірка годинників'),stamps,node('p','','Збій у 407-й · 06:52'),times);
+            stage.append(log);
+        }
         function show(key) {
+            if (key === 'leave') return dialog.close();
             if (key === 'end') return complete();
             dialog.dataset.beat = key;
             stage.replaceChildren();
-            if (key === 'left' || key === 'rest') placePaper(scene, true, key === 'left' ? 3 : 1, key === 'left');
+            stage.className = 'kl-scene';
             const issue = {puzzle1:1,puzzle2:2,puzzle3:3,medical:3}[key];
-            if (issue) {
+            if (key === 'proof') {
+                stage.append(root.PalataCrossword.create(() => dialog.close(), {
+                    issue:3, medical:true, proof:true, solved:[1,2,3,4,5]
+                }));
+            } else if (issue) {
                 stage.append(root.PalataCrossword.create(complete, {
                     issue, medical: key === 'medical',
                     solved: words,
@@ -465,13 +573,15 @@
                     }
                 }));
             } else {
+                if (key === 'left' || key === 'rest') placePaper(scene, true, key === 'left' ? 3 : 1, key === 'left');
                 const [who, line, choices] = pages[key];
                 const atWindow = step === 'walk' && key !== 'walk' && key !== 'wait';
                 stage.classList.toggle('mk-by-window', atWindow);
-                if (who === 'Марко' && step !== 'signal' && step !== 'dazed' && !atWindow) {
-                    const pose = key === 'panic' ? 'panic' :
-                        ['carrying','friends','second','reply','ease','lastPaper','puzzled'].includes(step) ? 'friend' : 'base';
-                    actor(stage, pose, 'mk-portrait mk-' + pose);
+                if (who === 'Марко' && !['signal','bench','walk','dazed'].includes(step)) {
+                    const pose = key === 'panic' ? 'alarm' : key === 'first' ? 'startled' :
+                        ['trust','revisit','ease'].includes(step) ? 'confide' : 'crossword';
+                    stage.style.setProperty('--mk-picture', 'url(' + images[pose] + ')');
+                    stage.classList.add('mk-illustrated');
                 }
                 if (who === 'Черговий лікар') actor(stage, 'doctor', 'mk-portrait mk-physician', 'Черговий лікар');
                 const talk = node('div', 'kl-talk');
@@ -480,11 +590,13 @@
                 speech.id = 'marko-speech';
                 speech.setAttribute('aria-live', 'polite');
                 if (key === 'errand') routeSlips(speech);
+                else if (key === 'rounds') reconstruct(speech);
+                else if (key === 'lights') compareClocks(speech);
                 else for (const [label, next] of choices) {
                     const answer = node('button', 'kl-answer', label);
                     answer.dataset.markoNext = next;
                     answer.setAttribute('aria-describedby', speech.id);
-                    answer.addEventListener('click', () => show(next));
+                    answer.addEventListener('click', () => next === 'term' ? complete() : show(next));
                     answers.append(answer);
                 }
                 talk.append(node('h2', 'kl-name', who), speech);
@@ -502,7 +614,7 @@
                 }
                 if (key === 'heard' || key === 'silence' || key === 'recognise') talk.append(node('div','mk-rhythm','Тук, тук… тук.'));
                 talk.append(answers);
-                const time = {carrying:'Наступного ранку', bench:'Після обіду', missed:'Понеділок · після сніданку',
+                const time = {overnight:'Четвер · ніч', carrying:'Наступного ранку', bench:'Після обіду', missed:'Понеділок · після сніданку',
                     dazed:'Вівторок · ранок', ease:'Після обіду', second:'Середа', lastPaper:'Наступного ранку'};
                 if (time[key]) talk.prepend(node('p','mk-time',time[key]));
                 stage.append(talk);
@@ -521,18 +633,23 @@
     }
     function room(scene, id, {step, room: destination}, name, commit, refresh, words) {
         const hall = id === 'B';
+        const revisit = id === 'ward406' && visiting.has(step);
+        const proof = id === 'ward406' && ['overnight','asking','gone'].includes(step);
+        const action = revisit ? 'revisit' : proof ? 'proof' : step;
         const label = {
+            revisit:'Побути з Марком', proof:'Перечитати №26', overnight:'Лягти спати',
+            dispatch:'Показати лист', rounds:'Скласти стрічку', lights:'Звірити годинники',
             missed:'Чекати на Марка', absence:'Залишити записку до ранку', tea:'Взяти чай для двох',
             dazed:'Постукати в 406-ту', ease:'Занести чай',
             lastPaper:'Розгорнути №26', puzzle3:'Продовжити кросворд', puzzled:'Звірити останнє слово',
             bargain:'Запитати про слово', errand:'Звірити маршрутні листи',
-            answer:'Віддати лист', medical:'Дописати №26',
+            answer:'Назвати час збою', medical:'Дописати №26',
             arrival:'Підійти до Клари', paper:'Взяти газету', bench:'Підійти до Марка',
             walk:'Пройтися разом', seat:'Звільнити місце', signal:'Сісти поруч', tomorrow:'Взяти свіжий номер',
             first:'Постукати', delivery:'Залишити газету', carrying:'Сісти поруч',
             puzzle1:'Продовжити кросворд', friends:'Договорити', second:'Дістати газету',
             puzzle2:'Продовжити кросворд', reply:'Вислухати Марка', trust:'Поговорити наодинці', missing:'Оглянути ліжко'
-        }[step];
+        }[action];
         scene.dataset.marko = hall ? step : id === 'ward406' ? 'ward' : id;
         scene.dataset.visit = step;
         if (hall) {
@@ -542,8 +659,8 @@
                 painting.src = images.arrival;
                 painting.alt = 'Біля дверей у коридорі Клара підтримує Марка правою рукою за спину.';
             }
-            if (step === 'bench' || step === 'seat' || step === 'walk') actor(scene, 'base', 'mk-man');
-            if (step === 'signal') actor(scene, 'bench', 'mk-sitting');
+            if (step === 'arrival') actor(scene, 'hall','mk-setting mk-wing','');
+            else if (hallScene(step) !== 'hall') actor(scene, hallScene(step), 'mk-setting', 'Марко в коридорі');
             if (step === 'tea') actor(scene, 'tea', 'mk-tea', 'Два кухлі гарячого чаю');
             if (step === 'absence') scene.append(node('span','mk-note','Не пий холодного'));
             if (['bench','seat','paper','tomorrow'].includes(step))
@@ -556,18 +673,22 @@
             scene.append(backdrop);
             if (occupied.has(step)) actor(scene, 'ward', 'mk-ward mk-occupied');
             if (step === 'pause' || step === 'carrying') placePaper(scene, step === 'pause');
-            if (step === 'asking' || step === 'gone') placePaper(scene, true, 3, true);
+            if (proof) placePaper(scene, true, 3, true);
+        } else if (id === 'ward407' && step === 'rounds') {
+            actor(scene,'call','mk-setting','Палата 407 · біля кнопки виклику стрічка');
+        } else if (id === 'ward404' && step === 'overnight') {
+            actor(scene,'night','mk-setting','Палата 404 · ніч');
         }
-        if (!label || destination !== id) return;
+        if (!label || (destination !== id && !revisit && !proof)) return;
         const direct = ['paper','seat','tomorrow','absence','tea'].includes(step);
         const target = node('button', 'round-target mk-target');
         target.type = 'button';
-        target.dataset.markoTarget = step;
+        target.dataset.markoTarget = action;
         target.setAttribute('aria-label', label);
         if (!direct) target.setAttribute('aria-haspopup','dialog');
         target.append(node('span', 'round-label', label));
         target.addEventListener('click', () => {
-            if (!direct) return talk(scene, step, name, commit, refresh, words);
+            if (!direct) return talk(scene, action, name, commit, refresh, words);
             if (!commit(step)) {
                 const error = node('div', 'mk-error', failed);
                 error.setAttribute('role','alert');
