@@ -3,7 +3,7 @@
 (function (root) {
     'use strict';
     const images = {
-        arrival:'assets/quest-living/marko/arrival.webp?v=3',
+        arrival:'assets/quest-living/marko/arrival.webp?v=4',
         base:'assets/quest-living/marko/base.webp?v=2',
         panic:'assets/quest-living/marko/panic.webp?v=2',
         friend:'assets/quest-living/marko/friend.webp?v=2',
@@ -404,7 +404,7 @@
                 // The escort and its cast shadows are painted in the same perspective as the corridor.
                 const painting = scene.querySelector('.scene-painting');
                 painting.src = images.arrival;
-                painting.alt = 'Клара підтримує Марка під лікоть біля дверей у коридорі.';
+                painting.alt = 'Біля дверей у коридорі Клара підтримує Марка правою рукою за спину.';
             }
             if (step === 'bench' || step === 'seat' || step === 'walk') actor(scene, 'base', 'mk-man');
             if (step === 'signal') actor(scene, 'bench', 'mk-sitting');
