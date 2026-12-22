@@ -5,6 +5,7 @@ const reload = s => E.restore(JSON.parse(JSON.stringify(s)));
 const meet = (s, step) => E.apply(s, {type:'marko',step});
 const write = (s, step, ids) => E.apply(s, {type:'markoWord',step,ids});
 const shift = {version:6, room:'B', jobs:{k1:{count:1}, k2:{count:1}, k3:{count:1}}};
+const finalClue = ['puzzled','askWord','bargain','errand','answer','medical'];
 
 test('An old completed shift opens the corridor encounter without requiring tea or adding a reward', () => {
     let s = reload(shift);
@@ -13,8 +14,11 @@ test('An old completed shift opens the corridor encounter without requiring tea 
         ['B','arrival'], ['nurse','warning'], ['ward406','first'], ['nurse','space'],
         ['B','paper'], ['ward406','delivery'], ['nurse','pause'], ['ward406','carrying'],
         ['ward406','puzzle1',1], ['ward406','friends'], ['B','bench'], ['B','seat'], ['B','signal'],
+        ['B','missed'], ['nurse','where'], ['B','absence'], ['ward406','dazed'], ['B','tea'], ['ward406','ease'],
         ['nurse','issue'], ['ward406','second'], ['ward406','puzzle2',2], ['ward406','reply'],
-        ['B','walk'], ['ward406','trust'], ['B','tomorrow'], ['ward406','missing'], ['nurse','asking']
+        ['B','walk'], ['ward406','trust'], ['B','tomorrow'], ['ward406','lastPaper'],
+        ['ward406','puzzle3',3], ['ward406','puzzled'], ['nurse','askWord'], ['doctor','bargain'],
+        ['collector','errand'], ['doctor','answer'], ['doctor','medical',3], ['ward406','missing'], ['nurse','asking']
     ]) {
         const stage = E.markoStage(s);
         assert.equal(stage.step, step);
@@ -22,9 +26,11 @@ test('An old completed shift opens the corridor encounter without requiring tea 
         assert.equal(stage.issue, issue);
         if (room !== s.room) assert.ok(E.apply(s, {type:'move',room}).ok);
         const before = structuredClone(s);
-        assert.equal(Object.hasOwn(s,'markoWords'), false);
+        if (finalClue.includes(step)) assert.deepEqual(s.markoWords, [1,2,3,4]);
+        else assert.equal(Object.hasOwn(s,'markoWords'), false);
         if (issue) {
-            for (const ids of [[3],[3,1],[2,1,3],[1,2,3,4]]) {
+            const answers = step === 'medical' ? [[1,2,3,4,5]] : [[3],[3,1],[2,1,3],[1,2,3,4]];
+            for (const ids of answers) {
                 assert.equal(meet(s, step).ok, false);
                 assert.deepEqual(write(s, step, ids), {ok:true,message:''});
                 assert.ok(E.supportsSave(s));
@@ -34,7 +40,10 @@ test('An old completed shift opens the corridor encounter without requiring tea 
         }
         assert.deepEqual(meet(s, step), {ok:true,message:''});
         assert.equal(meet(s, step).ok, false);
-        assert.deepEqual(s, {...before,marko:stage.next});
+        const expected = {...before,marko:stage.next};
+        if (step === 'puzzle3') expected.markoWords = [1,2,3,4];
+        if (step === 'medical') delete expected.markoWords;
+        assert.deepEqual(s, expected);
         assert.ok(E.supportsSave(s));
         s = reload(s);
     }
@@ -44,9 +53,65 @@ test('An old completed shift opens the corridor encounter without requiring tea 
     assert.equal(meet(s,'arrival').ok, false);
 });
 
+test("The doctor's door is locked in patient mode only on the day of the missed meeting", () => {
+    for (const marko of ['missed','where','absence']) {
+        const s = reload({...shift,marko,allSectionsUnlocked:true});
+        assert.equal(E.roomAvailable(s,'doctor'), false);
+        assert.ok(!E.destinations(s).includes('doctor'));
+        assert.ok(E.destinations(s).includes('ward407'));
+        assert.equal(E.apply(s,{type:'move',room:'doctor'}).ok, false);
+        assert.equal(s.room,'B');
+        assert.notEqual(reload({...s,room:'doctor'}).room,'doctor');
+
+        assert.ok(E.apply(s,{type:'switch'}).ok);
+        assert.ok(E.apply(s,{type:'move',room:'doctor'}).ok);
+        assert.ok(E.actions(s).some(a => a.id === 'boss:doctor'));
+        assert.ok(E.apply(s,{type:'switch'}).ok);
+        assert.notEqual(s.room,'doctor');
+        assert.equal(E.roomAvailable(s,'doctor'),false);
+        assert.equal(E.markoStage(s).step,marko);
+    }
+    for (const marko of ['signal','dazed','bargain','gone']) {
+        const s = reload({...shift,marko});
+        assert.ok(E.apply(s,{type:'move',room:'doctor'}).ok);
+        assert.ok(E.actions(s).some(a => a.id === 'accept:d1'));
+    }
+});
+
+test('The medical word cannot be entered before the errand or away from the doctor', () => {
+    for (const marko of ['puzzle3', ...finalClue]) {
+        const s = reload({...shift,marko,markoWords:[1,2,3,4]});
+        assert.equal(s.marko,marko);
+        s.room = marko === 'medical' ? 'ward406' : E.markoStage(s).room;
+        const before = structuredClone(s);
+        assert.equal(write(s,marko,[1,2,3,4,5]).ok,false);
+        assert.equal(write(s,'medical',[1,2,3,4,5]).ok,false);
+        assert.equal(meet(s,'medical').ok,false);
+        assert.deepEqual(s,before);
+    }
+    const s = reload({...shift,marko:'puzzle3',room:'ward406'});
+    assert.equal(write(s,'puzzle3',[5]).ok,false);
+    assert.equal(meet(s,'missing').ok,false);
+});
+
+test('Resuming the errand restores the four known words without solving the last one', () => {
+    for (const marko of finalClue) {
+        for (const markoWords of [undefined,[1,2,3],[1,2,3,4,4],[1,2,3,4,'5']]) {
+            const s = reload({...shift,room:'doctor',marko,markoWords});
+            assert.equal(s.marko,marko);
+            assert.deepEqual(s.markoWords,[1,2,3,4]);
+            assert.equal(meet(s,'medical').ok,false);
+        }
+    }
+    const early = reload({...shift,room:'doctor',marko:'answer',markoWords:[1,2,3,4,5]});
+    assert.ok(meet(early,'answer').ok);
+    assert.equal(meet(early,'medical').ok,false);
+    assert.ok(write(early,'medical',[1,2,3,4,5]).ok);
+});
+
 test('Previous saves resume at their named meeting, including the empty ward', () => {
     for (const step of ['arrival','warning','first','space','paper','carrying','friends',
-        'bench','issue','missing','asking','gone']) {
+        'bench','signal','issue','tomorrow','missing','asking','gone']) {
         const s = reload({...shift,marko:step,markoWords:[1,2,3,4]});
         assert.equal(E.markoStage(s).step, step);
         assert.equal(Object.hasOwn(s,'markoWords'), false);

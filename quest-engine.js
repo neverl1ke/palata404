@@ -19,22 +19,30 @@ function klaraStory(s){
  return {ids:klaraIds,completed:klaraIds.length-outstanding.length,total:klaraIds.length,active,
   next:active.length?null:outstanding[0]||null,finished:!active.length&&!outstanding.length};
 }
-// Keep the original step names as save points. Only the two newspaper
-// stages have an issue number and store the player's completed words.
+// Named steps double as save points. An issue number enables writing in the paper.
 const markoRoute={
  arrival:['B','warning'], warning:['nurse','first'], first:['ward406','space'],
  space:['nurse','paper'], paper:['B','delivery'], delivery:['ward406','pause'],
  pause:['nurse','carrying'], carrying:['ward406','puzzle1'], puzzle1:['ward406','friends',1],
- friends:['ward406','bench'], bench:['B','seat'], seat:['B','signal'], signal:['B','issue'],
+ friends:['ward406','bench'], bench:['B','seat'], seat:['B','signal'], signal:['B','missed'],
+ missed:['B','where'], where:['nurse','absence'], absence:['B','dazed'],
+ dazed:['ward406','tea'], tea:['B','ease'], ease:['ward406','issue'],
  issue:['nurse','second'], second:['ward406','puzzle2'], puzzle2:['ward406','reply',2],
- reply:['ward406','walk'], walk:['B','trust'], trust:['ward406','tomorrow'], tomorrow:['B','missing'],
+ reply:['ward406','walk'], walk:['B','trust'], trust:['ward406','tomorrow'], tomorrow:['B','lastPaper'],
+ lastPaper:['ward406','puzzle3'], puzzle3:['ward406','puzzled',3], puzzled:['ward406','askWord'],
+ askWord:['nurse','bargain'], bargain:['doctor','errand'], errand:['collector','answer'],
+ answer:['doctor','medical'], medical:['doctor','missing',3],
  missing:['ward406','asking'], asking:['nurse','gone'], gone:[null,null]
 };
-const markoWordCount=4;
-function validMarkoWords(ids){
- if(!Array.isArray(ids)||ids.length>markoWordCount)return false;
+// The third paper travels with the player. Only the doctor's answer unlocks its last entry.
+const carriesPaper=new Set(['puzzled','askWord','bargain','errand','answer','medical']);
+const markoWordCount=step=>step==='medical'?5:4;
+function validMarkoWords(ids,step){
+ const limit=markoWordCount(step);
+ if(!Array.isArray(ids)||ids.length>limit)return false;
  const unique=new Set(ids);
- return unique.size===ids.length&&[...unique].every(id=>Number.isInteger(id)&&id>=1&&id<=markoWordCount);
+ return unique.size===ids.length&&[...unique].every(id=>Number.isInteger(id)&&id>=1&&id<=limit)
+  &&(step!=='medical'||[1,2,3,4].every(id=>unique.has(id)));
 }
 function markoStage(s){
  if(s.mode!=='patient'||s.battle||s.floor09?.active||!klaraStory(s).finished)return null;
@@ -240,8 +248,11 @@ s.klaraTea=raw.klaraTea===true&&klaraStory(s).finished;
 if(typeof raw.marko==='string'&&Object.hasOwn(markoRoute,raw.marko)&&klaraStory(s).finished){
  s.marko=raw.marko;
  // An unfinished newspaper survives leaving the ward and changing mode.
- if(markoRoute[s.marko][2]&&validMarkoWords(raw.markoWords)&&raw.markoWords.length)
+ if(carriesPaper.has(s.marko)){
+  s.markoWords=validMarkoWords(raw.markoWords,s.marko)&&raw.markoWords.length>=4?raw.markoWords.slice():[1,2,3,4];
+ }else if(markoRoute[s.marko][2]&&validMarkoWords(raw.markoWords,s.marko)&&raw.markoWords.length){
   s.markoWords=raw.markoWords.slice();
+ }
 }
 if(typeof raw.bookmarkedJob==='string'&&Object.hasOwn(jobs,raw.bookmarkedJob)&&s.jobs[raw.bookmarkedJob].active){
  s.bookmarkedJob=raw.bookmarkedJob;
@@ -279,7 +290,11 @@ function supportsSave(raw){
 }
 function integer(v){return Number.isSafeInteger(v)&&v>=0?v:0;}
 function accessible(s,sec){return ['A','B','C'].includes(sec)&&(s.mode==='patient'||s.allSectionsUnlocked===true||sec==='A'||(sec==='B'&&s.flags.unlockB===true)||(sec==='C'&&s.flags.unlockB===true&&s.flags.unlockC===true));}
+function doctorAway(s){
+ return ['missed','where','absence'].includes(markoStage(s)?.step);
+}
 function roomAvailable(s,id){
+ if(id==='doctor'&&doctorAway(s))return false;
  return Object.hasOwn(rooms,id)&&accessible(s,rooms[id][0])&&(id!=='quartermaster'||s.mode==='trip');
 }
 // A room is reachable only if every intervening section is open.
@@ -351,14 +366,14 @@ if(event.type==='marko'||event.type==='markoWord'){
  const solved=s.markoWords??[];
  if(event.type==='markoWord'){
   const {ids}=event;
-  if(!stage.issue||!validMarkoWords(solved)||!validMarkoWords(ids)||
+  if(!stage.issue||!validMarkoWords(solved,stage.step)||!validMarkoWords(ids,stage.step)||
      ids.length!==solved.length+1||!solved.every(id=>ids.includes(id)))
    return fail('Це слово зараз не можна вписати.');
   s.markoWords=ids.slice();
  }else{
-  if(stage.issue&&(!validMarkoWords(solved)||solved.length!==markoWordCount))
+  if(stage.issue&&(!validMarkoWords(solved,stage.step)||solved.length!==markoWordCount(stage.step)))
    return fail('Спершу допишіть кросворд.');
-  delete s.markoWords;
+  if(!carriesPaper.has(stage.next))delete s.markoWords;
   s.marko=stage.next;
  }
  return {ok:true,message:''};
@@ -492,5 +507,5 @@ function routePoints(s,target){if(!destinations(s).includes(target))return [];co
  return [...a,...ap,...middle,...bp.slice().reverse(),...b.slice().reverse()].filter((p,i,all)=>!i||p[0]!==all[i-1][0]||p[1]!==all[i-1][1]);}
 const sectionPolygons={B:[[600,310],[1100,310],[1100,1050],[600,1050]],C:[[1100,310],[1650,310],[1650,950],[1100,950]]};
 
-return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage};
+return {supportsSave,workbench,observation,cargoName,cargoDescription,jobBrief,jobStage,roomEffects,bedPresentation,payouts,cargoCatalog,requiredCargo,rewardText,roomBounds,mapLabels,mapHint,interactions,routePoints,sectionPolygons,guide,directions,rooms,pins,jobs,initial,restore,accessible,doctorAway,roomAvailable,destinations,actions,apply,ready,story,klaraStory,klaraBlock,markoStage};
 });

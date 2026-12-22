@@ -10,11 +10,15 @@ from tests import quest_ui_support as ui, test_first_latch, test_game
 LETTERS = {
     1: ('ЧАНИ', 'ИТКА', 'СВІЛ', 'ЧАШК'),
     2: ('ОЛО', 'СОВО', 'АКА', 'ХМР'),
+    3: ('ГАДКА', 'ОДИНА', 'АСТІВКА', 'КАЛЕНДР'),
 }
+MEDICAL_GAPS = 'ЕМЕЗЯ'  # ЕКМНЕЗІЯ has three intersections.
 PATIENT_ART = {
-    'B': 'assets/quest-scenes/B-patient.webp',
+    'B': 'assets/quest-scenes/B-patient.webp?v=2',
     'nurse': 'assets/floor10-approved/nurse/Background_Normal.png',
     'ward406': 'assets/quest-world/ward406-patient.webp',
+    'doctor': 'assets/floor10-approved/doctor/Background_Normal.png',
+    'collector': 'assets/quest-scenes/collector-patient-pilot.webp',
 }
 ARRIVAL_ART = 'assets/quest-living/marko/arrival.webp?v=4'
 DIALOG = '#marko-dialogue[open]'
@@ -46,17 +50,27 @@ class MarkoStoryTests(unittest.TestCase):
         if arriving:
             expect(self.game.locator('[data-marko=arrival] :is(.mk-man, .mk-nurse)')).to_have_count(0)
         painting.evaluate('img => img.decode()')
-        if room == 'B' and self.stage() in (None, 'bench'):
+        if (room == 'B' and self.stage() in (None, 'bench')) or (room == 'ward406' and self.stage() == 'dazed'):
             # The default travel notice would cover Marko's face.
             expect(self.game.locator('#custom-toast-notification')).to_be_hidden()
+        if self.stage() in ('missed', 'where', 'absence', 'missing'):
+            expect(self.game.locator('.mk-man, .mk-sitting')).to_have_count(0)
+        if room == 'ward406' and self.stage() in ('absence', 'dazed', 'lastPaper', 'missing', 'gone'):
+            pose = 'ward' if self.stage() in ('dazed', 'lastPaper') else 'empty'
+            ward = self.game.locator('img.mk-ward').last
+            expect(ward).to_have_attribute('src', f'assets/quest-living/marko/{pose}.webp')
+            ward.evaluate('img => img.decode()')
 
     def open_dialogue(self, room):
         self.visit(room)
         if room == 'nurse':
             self.game.locator('[data-klara-talk]').tap()
             self.game.locator('[data-klara-next="marko"]').tap()
+            if self.stage() == 'where':
+                expect(self.game.locator(ui.KLARA_DIALOGUE)).to_contain_text('Черговий лікар')
             return self.game.locator(ui.KLARA_DIALOGUE)
         target = self.game.locator('[data-marko-target]')
+        expect(target).to_have_attribute('data-marko-target', self.stage() or 'arrival')
         target.tap()
         # A synthetic hover may persist on the last touched prop.
         expect(target).to_have_css('opacity', '0')
@@ -78,32 +92,83 @@ class MarkoStoryTests(unittest.TestCase):
             for letter in letters:
                 board().locator(f'[data-crossword="{letter}"]').tap()
 
-        self.assertEqual(self.stage(), f'puzzle{issue}')
-        self.assertEqual(self.words(), [])
+        medical = self.stage() == 'medical'
+        if medical:
+            self.assertEqual(issue, 3)
+            self.assertEqual(self.words(), [1, 2, 3, 4])
+            expect(board().locator('.mc-label b')).to_have_text('4 / 5')
+            expect(board().locator('.mc-active i')).to_have_count(3)
+            expect(board().locator('[role="status"]')).to_contain_text('екмнезія', ignore_case=True)
+            expect(board().locator('[data-crossword="hint"]')).to_have_count(0)
+            enter('Е' * len(MEDICAL_GAPS))
+            expect(board().locator('[role="status"]')).to_contain_text('Не сходиться')
+            self.assertEqual(self.words(), [1, 2, 3, 4])
+        else:
+            self.assertEqual(self.stage(), f'puzzle{issue}')
+            self.assertEqual(self.words(), [])
+        if issue == 3:
+            expect(board().locator('.mc-masthead')).to_contain_text('№ 26')
         if issue == 1:
             enter('АААА')
             expect(board().locator('[role="status"]')).to_contain_text('Не сходиться')
             expect(board().locator('[data-crossword="done"]')).to_have_count(0)
             self.assertEqual(self.words(), [])
             board().locator('[data-crossword="hint"]').tap()
-            expect(board().locator('[role="status"]')).not_to_be_empty()
+            hint = board().locator('[role="status"]').inner_text()
+            self.assertTrue(hint)
+            board().locator('[data-crossword="hint"]').tap()
+            expect(board().locator('[role="status"]')).to_have_text(hint)
 
-        for word, letters in enumerate(LETTERS[issue], start=1):
+        answers = [(5, MEDICAL_GAPS)] if medical else enumerate(LETTERS[issue], start=1)
+        for word, letters in answers:
             expect(board()).to_have_attribute('data-word', str(word))
+            expect(board().locator('[data-crossword="done"]')).to_have_count(0)
             enter(letters)
             self.assertEqual(self.words(), list(range(1, word + 1)))
-            if issue == 1 and word == 2:
+            if issue in (1, 3) and word == 2:
                 self.restart()
                 self.open_dialogue('ward406')
-                expect(board().locator('.mc-label b')).to_have_text('2 / 4')
+                expect(board().locator('.mc-label b')).to_have_text('2 / 4' if issue == 1 else '2 / 5')
+            if issue == 3 and word == 3:
+                # Reopen from the same room without a redraw from map travel.
+                self.game.locator(f'{DIALOG} .kl-close').tap()
+                expect(self.game.locator('#marko-dialogue')).to_have_count(0)
+                self.game.locator('[data-marko-target="puzzle3"]').tap()
+                expect(board().locator('.mc-label b')).to_have_text('3 / 5')
 
-        self.assertEqual(self.stage(), f'puzzle{issue}')
+        stopped = issue == 3 and not medical
+        if stopped:
+            # The last clue is visible, but no key or hint can give it away yet.
+            expect(board()).to_have_attribute('data-word', '5')
+            expect(board().locator('.mc-label b')).to_have_text('4 / 5')
+            expect(board().locator('.mc-active i')).to_have_count(3)
+            expect(board().locator('[data-crossword]')).to_have_count(1)
+            self.assertNotIn('екмнезія', board().inner_text().casefold())
+        if medical:
+            self.restart()
+            self.open_dialogue('doctor')
+            expect(board()).to_have_attribute('data-word', 'done')
+            expect(board().locator('.mc-label b')).to_have_text('5 / 5')
+        self.assertEqual(self.stage(), 'medical' if medical else f'puzzle{issue}')
         board().locator('[data-crossword="done"]').tap()
-        self.assertEqual(self.words(), [])
+        self.assertEqual(self.words(), [1, 2, 3, 4] if stopped else [])
 
     def speak(self, room, next_stage, *, issue=None, knocks=0):
         dialog = self.open_dialogue(room)
         expect(dialog).to_be_visible()
+        if room == 'collector':
+            slips = dialog.locator('.mk-slip')
+            expect(slips).to_have_count(3)
+            slips.filter(has_text='Вечірня').tap()
+            expect(dialog.locator('.kl-line')).to_contain_text('Потрібна ранкова')
+            slips.filter(has_text='Візок №1').tap()
+            expect(dialog.locator('.kl-line')).to_contain_text('Лікар просив другий')
+            self.assertEqual(self.stage(), 'errand')
+            self.assertEqual(self.words(), [1, 2, 3, 4])
+            slips.filter(has_text='Візок №2').filter(has_text='Ранкова').tap()
+        if room == 'doctor' and self.stage() == 'answer':
+            dialog.locator('[data-marko-next="term"]').tap()
+            expect(dialog.locator('.kl-line')).to_contain_text('Екмнезія')
         for _ in range(20):
             if not dialog.is_visible():
                 break
@@ -165,14 +230,42 @@ class MarkoStoryTests(unittest.TestCase):
         self.speak('B', 'seat')
         self.game.locator('[data-marko-target="seat"]').tap()
         self.assertEqual(self.stage(), 'signal')
-        self.speak('B', 'issue', knocks=3)
+        self.speak('B', 'missed', knocks=3)
+        self.speak('B', 'where')
+        self.speak('nurse', 'absence')
+        self.restart()
+        self.visit('ward406')
+        expect(self.game.locator('[data-marko-target]')).to_have_count(0)
+        self.game.locator('.quest-room-tools button').first.tap()
+        self.game.locator('.quest-map-pin.is-locked[data-room="doctor"]').tap()
+        expect(self.game.locator('.quest-room-preview')).to_contain_text('прийому немає')
+        expect(self.game.locator('[data-enter-room="doctor"]')).to_be_disabled()
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().room'), 'ward406')
+        self.game.locator('[data-compact-map-view="plan"]').tap()
+        self.visit('B')
+        self.game.locator('[data-marko-target="absence"]').tap()
+        self.assertEqual(self.stage(), 'dazed')
+        self.visit('doctor')
+        expect(self.game.locator('[data-marko-target]')).to_have_count(0)
+        self.speak('ward406', 'tea')
+        self.visit('B')
+        self.game.locator('[data-marko-target="tea"]').tap()
+        self.assertEqual(self.stage(), 'ease')
+        self.speak('ward406', 'issue')
         self.speak('nurse', 'second')
         self.speak('ward406', 'walk', issue=2)
         self.speak('B', 'trust')
         self.speak('ward406', 'tomorrow')
         self.visit('B')
         self.game.locator('[data-marko-target="tomorrow"]').tap()
-        self.assertEqual(self.stage(), 'missing')
+        self.assertEqual(self.stage(), 'lastPaper')
+        self.speak('ward406', 'askWord', issue=3)
+        self.speak('nurse', 'bargain')
+        self.speak('doctor', 'errand')
+        self.assertEqual(self.words(), [1, 2, 3, 4])
+        self.restart()
+        self.speak('collector', 'answer')
+        self.speak('doctor', 'missing', issue=3)
         self.speak('ward406', 'asking')
         self.speak('nurse', 'gone')
 

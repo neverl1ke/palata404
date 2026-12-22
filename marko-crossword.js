@@ -1,9 +1,8 @@
-/* Marko's two copies of «Вечірні вісті». A saved id denotes one complete
+/* Marko's copies of «Вечірні вісті». A saved id denotes one complete
    player word, independent of the printed numbers and of letter positions. */
 (function (root) {
     'use strict';
 
-    const size = 7;
     const issues = {
         1: {
             marko: [
@@ -11,18 +10,18 @@
                 {word:'ВІКНО', row:0, col:6, down:true}
             ],
             clues: [
-                {word:'ЧАЙНИК', row:2, col:1, keys:'АОИНЧР',
-                    clue:'З носиком і вушком, а голова кипить.',
-                    hint:'Наш на плиті свистить.'},
-                {word:'НИТКА', row:2, col:4, down:true, keys:'КИЛАТС',
-                    clue:'Що тягнеться за голкою крізь тканину?',
-                    hint:'У мене на руці червона.'},
-                {word:'СВІТЛО', row:4, col:1, keys:'ІСАНЛВ',
-                    clue:'Що проходить крізь шибку, не розбивши її?',
-                    hint:'Його дає і лампа, і сонце.'},
-                {word:'ЧАШКА', row:6, col:0, keys:'ШИЧАКС',
-                    clue:'Має вушко й стоїть на блюдці.',
-                    hint:'З неї п’ємо чай.'}
+                {word:'ЧАЙНИК', row:2, col:1, keys:'АОИМНЧРС',
+                    clue:'Де під кришкою народжується свист?',
+                    hint:'Як почую, дістаю заварку.'},
+                {word:'НИТКА', row:2, col:4, down:true, keys:'КИЛАТСОП',
+                    clue:'Її слід на полотні називають швом.',
+                    hint:'Шукай кінець на котушці.'},
+                {word:'СВІТЛО', row:4, col:1, keys:'ІСАНЛВЗЕ',
+                    clue:'Що можна і пролити, і ввімкнути?',
+                    hint:'Падає з вікна аж до ліжка.'},
+                {word:'ЧАШКА', row:6, col:0, keys:'ШИЧАКСУР',
+                    clue:'Що ставлять на блюдце вушком праворуч?',
+                    hint:'Я тримаю її обома руками, гріюся.'}
             ],
             end:'Залишишся ще трохи?'
         },
@@ -32,66 +31,92 @@
                 {word:'ГІЛКА', row:2, col:2, down:true}
             ],
             clues: [
-                {word:'ГОЛОС', row:2, col:2, keys:'ЛАОГІР',
-                    clue:'Що можна впізнати, не бачачи обличчя?',
-                    hint:'Буває тихий, хрипкий…'},
-                {word:'СЛОВО', row:4, col:1, keys:'ЕМСОВА',
-                    clue:'Його дають і тримають без рук.',
+                {word:'ГОЛОС', row:2, col:2, keys:'НАЛУІРОДЕС',
+                    clue:'Його віддають на виборах і зривають криком.',
+                    hint:'Твій я вже й за дверима впізнаю.'},
+                {word:'СЛОВО', row:4, col:1, keys:'ЕМСОНІВАРИ',
+                    clue:'Буває вставним, останнім і чесним.',
                     hint:'Даси його — дотримайся.'},
-                {word:'ЛАВКА', row:2, col:4, down:true, keys:'АПРЕІК',
-                    clue:'Місце в парку, де можна сісти вдвох.',
-                    hint:'Така є в нас під вікном.'},
-                {word:'ХМАРА', row:6, col:0, keys:'РСМЕХТ',
-                    clue:'Несеться небом і поливає землю.',
-                    hint:'Вона часом затуляє сонце.'}
+                {word:'ЛАВКА', row:2, col:4, down:true, keys:'УПРЕАІКНТО',
+                    clue:'І дрібна крамниця, і місце під липою.',
+                    hint:'Пам’ятаєш, де ми пили чай?'},
+                {word:'ХМАРА', row:6, col:0, keys:'РСМЕІТКХШВ',
+                    clue:'Що важчає від води, не торкаючись землі?',
+                    hint:'Її тінь біжить полем за вітром.'}
             ],
             end:'Можна я заберу цей номер?'
+        },
+        3: {
+            size: 8,
+            marko: [{word:'ДЗЕРКАЛО', row:0, col:0}],
+            clues: [
+                {word:'ЗГАДКА', row:0, col:1, down:true, keys:'ИКСАОДНВГЛ',
+                    clue:'Побіжна в розмові, добра про людину.',
+                    hint:'На неї лишають фото з підписом.'},
+                {word:'РОДИНА', row:0, col:3, down:true, keys:'ІНРАКВДИТО',
+                    clue:'На її дереві замість листя — імена.',
+                    hint:'На гілках і дід, і онука.'},
+                {word:'ЛАСТІВКА', row:0, col:6, down:true, keys:'ІКРИСАВНОТ',
+                    clue:'Хвіст як ножиці, а дім ліпить із глини.',
+                    hint:'Одна така весни не робить.'},
+                {word:'КАЛЕНДАР', row:7, col:0, keys:'ДИТКЛАРЕОН',
+                    clue:'Що на стіні за рік худне на цілу книжку?',
+                    hint:'У бабусі на кухні був відривний.'},
+                {word:'ЕКМНЕЗІЯ', row:4, col:0, keys:'МІЗТЯАЕОНС', medical:true,
+                    clue:'Як називають переживання минулого так, ніби воно відбувається зараз?',
+                    hint:'Вісім літер… Може, лікар знає?'}
+            ],
+            end:'Тепер покажу Маркові.'
         }
     };
     const pencil = '<span class="mc-pencil" aria-hidden="true"><i></i></span>';
 
-    const cells = entry => [...entry.word].map((_, i) =>
-        entry.row * size + entry.col + i * (entry.down ? size : 1));
-
-    function layout(issue) {
+    function layout({size = 7, marko, clues}) {
         // A crossing belongs to a single cell, irrespective of who wrote it.
         const board = Array(size * size).fill('');
         const starts = new Set();
-        for (const entry of [...issue.marko, ...issue.clues]) {
-            const points = cells(entry);
+        function place(entry) {
+            const points = [...entry.word].map((_, i) =>
+                entry.row * size + entry.col + i * (entry.down ? size : 1));
             starts.add(points[0]);
             points.forEach((point, i) => { board[point] = entry.word[i]; });
+            return points;
         }
+        const ink = new Set(marko.flatMap(place));
+        const answers = clues.map(place);
         const numbers = [...starts].sort((a, b) => a - b);
-        return {board, numbers};
+        return {board, numbers, size, ink, answers};
     }
 
-    function grid({board, numbers}, ink) {
+    function grid({board, numbers, size, ink}) {
         const squares = board.map((letter, i) => {
             if (!letter) return '<span class="mc-block"></span>';
             const n = numbers.indexOf(i) + 1;
             return `<span>${n ? `<small>${n}</small>` : ''}${ink.has(i) ? `<i>${letter}</i>` : ''}</span>`;
         });
-        return `<span class="mc-grid" aria-hidden="true">${squares.join('')}</span>`;
+        return `<span class="mc-grid" aria-hidden="true" style="--mc-size:${size}">${squares.join('')}</span>`;
     }
 
-    function paper(fresh = false) {
+    function paper(fresh = false, issue = 1, completed = false) {
         const prop = document.createElement('span');
         prop.className = 'mc-paper mc-folded';
         prop.setAttribute('aria-hidden', 'true');
-        const ink = new Set(fresh ? [] : issues[1].marko.flatMap(cells));
+        const page = layout(issues[issue]);
+        if (completed) page.answers.flat().forEach(point => page.ink.add(point));
+        else if (fresh) page.ink.clear();
         prop.innerHTML = `<span class="mc-stock">
-            <b>Вечірні вісті</b>${grid(layout(issues[1]), ink)}<span class="mc-columns"></span>
+            <b>Вечірні вісті</b>${grid(page)}<span class="mc-columns"></span>
         </span>${pencil}`;
         return prop;
     }
 
-    function create(onSolved, {issue = 1, solved = [], onProgress = () => true} = {}) {
+    function create(onSolved, {issue = 1, solved = [], medical = false, onProgress = () => true} = {}) {
         const edition = issues[issue];
-        const {board, numbers} = layout(edition);
-        const {marko, clues} = edition;
-        const complete = new Set(solved.filter(id => Number.isInteger(id) && id >= 1 && id <= clues.length));
-        const ink = new Set(marko.flatMap(cells));
+        const page = layout(edition);
+        const {board, numbers, ink, answers} = page;
+        const {clues} = edition;
+        const complete = new Set(solved.filter(id => Number.isInteger(id) && id >= 1 && id <= clues.length
+            && (medical || !clues[id - 1].medical)));
         const section = document.createElement('section');
         section.className = 'marko-crossword';
         section.dataset.issue = issue;
@@ -100,9 +125,9 @@
             <div class="mc-paper mc-open">
                 <div class="mc-stock">
                     <div class="mc-masthead">
-                        <span>№ ${23 + issue}</span><b>Вечірні вісті</b><span>Дозвілля</span>
+                        <span>№ ${23 + issue}</span><b>Вечірні вісті</b><span>${issue === 2 ? 'Середа' : issue === 3 ? 'Четвер' : 'Дозвілля'}</span>
                     </div>
-                    ${grid({board, numbers}, ink)}
+                    ${grid(page)}
                     <div class="mc-clue">
                         <div class="mc-label"><span></span><b></b></div>
                         <h2></h2>
@@ -116,7 +141,7 @@
         const note = section.querySelector('[role="status"]');
         const squares = section.querySelector('.mc-grid').children;
         const question = section.querySelector('h2');
-        let index, answer, gaps, draft, hints;
+        let index, answer, gaps, draft, reminder;
 
         function draw() {
             for (let i = 0; i < gaps.length; i++) {
@@ -138,12 +163,11 @@
             index = clues.findIndex((_, i) => !complete.has(i + 1));
             section.dataset.word = index === -1 ? 'done' : index + 1;
             const known = new Set(ink);
-            for (const id of complete) for (const point of cells(clues[id - 1])) known.add(point);
+            for (const id of complete) for (const point of answers[id - 1]) known.add(point);
             const entry = clues[index];
-            answer = entry ? cells(entry) : [];
+            answer = answers[index] || [];
             gaps = answer.filter(i => !known.has(i));
             draft = [];
-            hints = 0;
             board.forEach((letter, i) => {
                 if (!letter) return;
                 const square = squares[i];
@@ -157,21 +181,26 @@
             });
             const label = section.querySelector('.mc-label span');
             section.querySelector('.mc-label b').textContent = complete.size + ' / ' + clues.length;
-            if (!entry) {
-                label.textContent = 'Разом із Марком';
-                question.textContent = 'Усі слова зійшлися.';
+            label.textContent = entry ? (numbers.indexOf(answer[0]) + 1) + '. По ' +
+                (entry.down ? 'вертикалі' : 'горизонталі') : medical ? 'Для Марка' : 'Разом із Марком';
+            question.textContent = entry ? entry.clue : 'Усі слова зійшлися.';
+            question.classList.toggle('mc-medical', !!entry?.medical);
+            // Leave the crossings on the page, but no keyboard or answer until the doctor visit.
+            if (!entry || (entry.medical && !medical)) {
                 choices.removeAttribute('aria-label');
-                choices.innerHTML = '<button type="button" data-crossword="done">Передати олівець</button>';
-                note.textContent = edition.end;
+                const action = entry ? 'Відкласти олівець' : issue === 3 ? 'До Марка' : 'Передати олівець';
+                choices.innerHTML = `<button type="button" data-crossword="done">${action}</button>`;
+                note.textContent = entry ? entry.hint : edition.end;
                 return;
             }
-            label.textContent = (numbers.indexOf(answer[0]) + 1) + '. По ' + (entry.down ? 'вертикалі' : 'горизонталі');
-            question.textContent = entry.clue;
-            note.textContent = complete.size ? 'Літери на перетинах уже є.' : 'Два слова мої. Решту разом?';
+            reminder = entry.medical ? `Лікар підказав «${entry.word}».` : '';
+            const invitation = edition.marko.length === 1 ? 'Одне слово моє. Далі разом?' : 'Два слова мої. Решту разом?';
+            note.textContent = reminder || (complete.size ? 'Літери на перетинах уже є.' : invitation);
+            choices.style.setProperty('--mc-letters', entry.keys.length / 2);
             choices.innerHTML = [...entry.keys].map(letter =>
                 `<button type="button" data-crossword="${letter}">${letter}</button>`).join('') +
                 '<button type="button" data-crossword="undo" aria-label="Витерти останню літеру">Стерти</button>' +
-                '<button type="button" data-crossword="hint" aria-label="Попросити підказку в Марка">Марко?</button>';
+                (entry.medical ? '' : '<button type="button" data-crossword="hint" aria-label="Попросити підказку в Марка">Марко?</button>');
             draw();
         }
 
@@ -184,16 +213,16 @@
                 return;
             }
             if (key === 'hint') {
-                note.textContent = hints++ ? 'Далі впиши «' + board[gaps[draft.length]] + '».' : clues[index].hint;
+                note.textContent = clues[index].hint;
                 return;
             }
-            note.textContent = '';
+            note.textContent = reminder;
             if (key === 'undo') draft.pop();
             else draft.push(key);
             if (draft.length === gaps.length) {
                 if (draft.some((letter, i) => letter !== board[gaps[i]])) {
                     draft = [];
-                    note.textContent = 'Не сходиться. Спитаєш мене?';
+                    note.textContent = 'Не сходиться. ' + (reminder || 'Спитаєш мене?');
                 } else if (onProgress([...complete, index + 1]) === false) {
                     draft.pop();
                     note.textContent = 'Не збереглося. Повтори літеру.';
@@ -208,6 +237,15 @@
             draw();
         }
         choices.addEventListener('click', press);
+        // Only accept letters present on the page, including on a physical keyboard.
+        section.addEventListener('keydown', event => {
+            if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+            const key = event.key === 'Backspace' ? 'undo' : event.key.toUpperCase();
+            const button = [...choices.children].find(item => item.dataset.crossword === key);
+            if (!button) return;
+            event.preventDefault();
+            button.click();
+        });
         show();
         return section;
     }

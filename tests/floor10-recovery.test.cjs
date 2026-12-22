@@ -7,7 +7,11 @@ const regularRooms = Object.keys(E.rooms).filter(id => id !== storeroom);
 test('The 17 existing scenes resolve both modes and the storeroom resolves in Trip', () => {
  a.equal(regularRooms.length, 17);
  for (const id of regularRooms) {
-  for (const mode of ['patient', 'trip']) a.ok(fs.existsSync(art.resolve(id, mode).background), id + ' ' + mode);
+  for (const mode of ['patient', 'trip']) {
+   const url = new URL(art.resolve(id, mode).background, 'https://palata404.test/');
+   a.equal(url.origin, 'https://palata404.test');
+   a.ok(fs.existsSync(url.pathname.slice(1)), id + ' ' + mode);
+  }
  }
  const background = new URL(art.resolve(storeroom, 'trip').background, 'https://palata404.test/');
  const path = background.pathname.slice(1);

@@ -47,9 +47,9 @@
     }
     & .scene-live-mark { top:17%; color:#50331b; text-shadow:0 1px #fce2ae; font:700 1.4vw/1 'Courier New', monospace; }
     & .mk-man { left:47%; height:67%; bottom:11%; }
-    & .mk-sitting { height:48%; left:19%; bottom:12%; }
+    & .mk-sitting { height:48%; left:16%; bottom:12%; }
     & .mk-paper { top:65%; left:20%; width:12%; transform:rotate(4deg) skew(-17deg) scaleY(.51); }
-    & .mk-target[data-marko-target=signal] { top:38%; left:18%; width:20%; height:49%; }
+    & .mk-target[data-marko-target=signal] { top:38%; left:15%; width:20%; height:49%; }
     & .mk-target:is([data-marko-target=bench],[data-marko-target=walk]) { top:23%; left:40%; width:16%; }
     & .mk-target:is([data-marko-target=paper],[data-marko-target=tomorrow],[data-marko-target=seat]) {
         top:60%; left:17%; width:18%; height:21%;
@@ -57,7 +57,7 @@
     }
 }
 #quest-location-screen [data-marko=ward]:is([data-visit=delivery],[data-visit=pause],[data-visit=carrying]) {
-    & .mk-paper { top:54.6%; left:9.5%; width:6.5%; }
+    & .mk-paper { top:56.8%; left:8.2%; width:6.5%; transform:rotate(3deg) skew(-33deg) scaleY(.4); }
     & .mk-target[data-marko-target=delivery] { left:3%; top:46%; width:20%; height:24%; }
     & .mk-target[data-marko-target=delivery]::after { right:44%; top:25%; }
 }
@@ -66,7 +66,7 @@
     top:88%; left:62%; width:24%; height:10%;
     background:radial-gradient(ellipse closest-side,#230f05be,transparent);
 }
-#quest-location-screen [data-marko]:has(.mk-sitting)::after { top:82%; left:18%; width:20%; }
+#quest-location-screen [data-marko]:has(.mk-sitting)::after { top:82%; left:15%; width:20%; }
 #quest-location-screen :is([data-marko=bench],[data-marko=seat],[data-marko=walk])::after { top:84%; left:35%; }
 body:has(#marko-dialogue[open]) #quest-location-screen [data-marko]::after { visibility:hidden; }
 
@@ -86,7 +86,7 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
 #marko-dialogue .mk-portrait {
     position:absolute; top:3.5%; left:72%; transform:translateX(-50%);
     width:auto; max-width:none; pointer-events:none;
-    filter:drop-shadow(-1vw .4vw 2vw #150b06a8);
+    filter:sepia(.24) saturate(1.2) brightness(.91) drop-shadow(-1vw .4vw 2vw #150b06a8);
 }
 #marko-dialogue .mk-base { height:209%; }
 #marko-dialogue .mk-friend { height:115%; }
@@ -98,7 +98,7 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
 #marko-dialogue:is([data-beat=puzzle1],[data-beat=puzzle2]) .kl-scene { background:transparent; }
 #marko-dialogue.kl-stage[data-visit=signal] .kl-scene {
     background:linear-gradient(90deg,#120a06eb,#120a0690 35%,transparent 55%),
-        url(assets/quest-living/marko/knock.webp?v=2) center / cover;
+        url(assets/quest-living/marko/knock.webp?v=3) center / cover;
 }
 #marko-dialogue .mk-time, #marko-dialogue .mk-rhythm {
     color:#e5ba85;
@@ -109,17 +109,17 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
 #marko-dialogue.kl-stage[data-visit=signal] .kl-talk { width:33%; }
 #marko-dialogue .kl-scene.mk-by-window {
     background:linear-gradient(90deg,#120a06d9,#120a0699 36%,transparent 52%),
-        url(assets/quest-living/marko/window.webp) center / cover;
+        url(assets/quest-living/marko/window.webp?v=2) center / cover;
 }
 #marko-dialogue.kl-stage[data-visit=walk] .kl-talk { width:35%; }
 #marko-dialogue .mk-point {
     position:absolute; width:13%; height:21%; cursor:pointer; background:none;
     border:0; padding:0; touch-action:manipulation;
 }
-#marko-dialogue .mk-point[data-marko-next=court] { left:55%; top:36%; }
-#marko-dialogue .mk-point[data-marko-next=flower] { left:44%; top:57%; }
+#marko-dialogue .mk-point[data-marko-next=court] { left:56.5%; top:53%; }
+#marko-dialogue .mk-point[data-marko-next=flower] { left:42.3%; top:53%; }
 #marko-dialogue .mk-cup {
-    position:absolute; left:45%; top:50%; width:16%; height:28%; padding:0;
+    position:absolute; left:42%; top:48%; width:21%; height:29%; padding:0;
     border:0; background:none; cursor:pointer; touch-action:manipulation;
 }
 #marko-dialogue :is(.mk-cup,.mk-point)::before {
@@ -142,4 +142,71 @@ body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-man,.mk-sitting) 
     position:absolute; z-index:6; bottom:4%; left:50%;
     transform:translateX(-50%); color:#ffedcc; background:#52251b;
     font:2.2vw/1.3 Georgia,serif; padding:.4em .6em;
+}
+
+/* Painted ward plates share one camera, including the view behind close-ups. */
+#quest-location-screen [data-marko=ward] .mk-ward {
+    position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+body:has(#marko-dialogue[open]) #quest-location-screen :is(.mk-occupied,.quest-npc-doctor,.painted-target) { visibility:hidden; }
+#quest-location-screen [data-scene-room=B] .mk-target:is([data-marko-target=missed],[data-marko-target=absence]) {
+    left:16%; top:58%; width:22%; height:23%;
+    &::after { right:47%; }
+}
+#quest-location-screen [data-marko=tea] .mk-tea {
+    position:absolute; left:74.16%; top:53.13%; width:14.59%; height:20.83%;
+    pointer-events:none; z-index:3;
+}
+#quest-location-screen [data-marko=tea] .mk-target {
+    left:72%; top:54%; width:21%; height:23%;
+    &::after { right:37%; }
+}
+#quest-location-screen [data-marko=doctor] .mk-target { left:43%; width:18%; height:72%; }
+#quest-location-screen [data-marko=collector] .mk-target {
+    left:61%; top:64%; width:17%; height:17%;
+    &::after { right:50%; }
+}
+#marko-dialogue .mk-physician { height:155%; top:0; }
+#marko-dialogue.kl-stage[data-visit=missed] .kl-scene {
+    background:linear-gradient(-90deg,#190d04f5,#170f0add 33%,transparent 68%);
+}
+#marko-dialogue.kl-stage[data-visit=missed] .kl-talk { left:auto; right:6%; }
+#marko-dialogue.kl-stage[data-beat=errand] .kl-talk { width:36%; }
+#marko-dialogue .mk-slips {
+    position:absolute; left:46%; width:48%; top:10%; bottom:9%;
+    display:grid; align-content:center; gap:2vh;
+}
+#marko-dialogue .mk-slip {
+    width:100%; position:relative; min-height:20vh; display:grid; grid-template-columns:1fr auto;
+    align-items:center; justify-items:start; gap:.12em; padding:.45em 1em;
+    color:#38281a; font:700 2.25vw/1.15 Georgia,serif;
+    border:1px solid #8e6f46; border-left:.65em double #aa7956; border-radius:2px;
+    box-shadow:0 .25em .4em #130b07a8,inset 0 0 1em #bc864471;
+    background:linear-gradient(100deg,#efd6a855,#fff2cb55 65%,#e6c59766),
+        #efdfb9 url(assets/ui/documents/weapon-paper-fine-landscape.webp) center / cover;
+    cursor:pointer; transform:rotate(-1deg);
+    & small { font:700 1.55vw/1.1 monospace; letter-spacing:.05em; }
+    & strong { grid-row:2; font-size:1.15em; }
+    & span { grid-row:1/3; grid-column:2; color:#843926; border:.14em double; padding:.28em; transform:rotate(-4deg); }
+    & i { grid-row:3; font:italic 1.68vw/1.15 Georgia,serif; }
+    &:nth-child(2) { transform:rotate(1deg); & span { color:#32444b; transform:rotate(3deg); } }
+    &:is(:hover,:focus-visible) { outline:.18em solid #ffd573; }
+}
+
+body:has(#marko-dialogue[open][data-visit=carrying]) #quest-location-screen .mk-paper { visibility:hidden; }
+#marko-dialogue.kl-stage[data-visit=dazed] .kl-scene {
+    background:linear-gradient(90deg,#140e0bee,#231408c2 32%,transparent 62%),
+        url(assets/quest-living/marko/dazed.webp) center / cover;
+}
+#quest-location-screen [data-marko=absence] .mk-note {
+    position:absolute; left:22%; top:69%; padding:.4em 1em;
+    font:italic 1vw Georgia,serif; color:#392819; background:#f5dfb7;
+    box-shadow:0 .22em .28em #442308; transform:skew(-24deg) scaleY(.56) rotate(4deg);
+}
+/* The last map tap can leave a synthetic hover over the bed in 406. */
+@media (hover:none) {
+    #quest-location-screen [data-marko=ward] .painted-prop:hover:not(:focus-visible,:active,.is-inspected) {
+        outline:none!important; background:transparent!important;
+        & span { opacity:0; }
+    }
 }
