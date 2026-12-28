@@ -7,9 +7,10 @@
     aspect-ratio: 1054/1492;
     transform: translateX(-50%);
     pointer-events: none;
-    --cast: matrix(1,0,-.42,-.095,0,0);
+    --cast: matrix(1,0,-.59,-.14,0,0);
     --ground: 98.3%;
-    --tone: saturate(.9) brightness(.98);
+    --tone: saturate(.84) contrast(.95) blur(.32px);
+    --light-blend: multiply;
     --floor-tint: #190a03a8;
 }
 .battle-figure[data-actor=fixator] {
@@ -18,19 +19,21 @@
 .battle-figure[data-actor=metronome] {
     --cast: matrix(1,0,-.51,-.11,0,0);
     --ground: 99.1%;
-    --tone: saturate(.79) brightness(.925);
+    --tone: saturate(.77) contrast(.99) blur(.28px);
     --floor-tint: #020911ac;
 }
 .battle-figure[data-actor=duo] {
     left: var(--pair-center); width: var(--pair-width);
-    --cast: matrix(1,0,.46,-.14,0,0);
+    --cast: matrix(1,0,.57,-.15,0,0);
+    --floor-tint: #090915ce;
     --ground: 95.3%;
-    --tone: saturate(.88) brightness(.935);
+    --tone: saturate(.83) contrast(.95) blur(.32px);
 }
 #battle-arena-screen .battle-figure {
     left: var(--focus-x); bottom: var(--figure-bottom, 21%); height: var(--figure-height, 63%);
     width: auto; aspect-ratio: 2/3;
     --ground: 99.5%;
+    --light-blend: overlay;
     --cast: matrix(1,0,-.48,.125,0,0);
     --tone: saturate(.84) brightness(.98);
 }
@@ -64,16 +67,19 @@
         content: ""; position: absolute; inset: 0;
         background: var(--actor-light, none) center/100% 100% no-repeat;
         mask: var(--actor-silhouette) center/100% 100% no-repeat;
-        mix-blend-mode:overlay;
+        mix-blend-mode:var(--light-blend);
     }
-    /* Only the dance hall has polished boards. The reflection fades below
-       the supporting shoe, before it could catch the raised foot. */
-    .battle-figure[data-actor=metronome] .actor-penumbra::before {
+    /* The reflection fades a few centimetres past the supporting soles. */
+    .battle-figure:is([data-actor=metronome],[data-actor=duo]) .actor-penumbra::before {
         content:""; position:absolute; inset:0;
         background:var(--actor-silhouette) center/100% 100% no-repeat;
         transform-origin:50% var(--ground); transform:scaleY(-.65);
         mask-image:linear-gradient(to top,#000,transparent 19%);
-        opacity:.23;
+        opacity:.20;filter:saturate(.4) brightness(.85);
+    }
+    .battle-figure[data-actor=duo] .actor-penumbra::before {
+        mask-image:linear-gradient(to top,#000 4.7%,transparent 16%);
+        opacity:.15;
     }
 }
 .battle-figure .actor-cast {
@@ -100,9 +106,31 @@
     content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
     background: var(--lamp);
 }
-.floor09-battle-art[data-arena="903"] {--lamp:radial-gradient(ellipse 34% 43% at 20% 17%,#ffa54255,transparent),linear-gradient(60deg,transparent 58%,#a2ceff12 70%,transparent 87%)}
-.floor09-battle-art[data-arena="906"] {--lamp:linear-gradient(40deg, transparent 35%,#badfff21 46%, transparent 54%, #bfe2ff1c 60%,transparent 68%)}
-.floor09-battle-art[data-arena="912"] {--lamp:radial-gradient(ellipse 33% 40% at 85% 33%,#f294345c,transparent),radial-gradient(ellipse 45% 47% at 6% 41%,#529ce036,transparent)}
+/* The pool behind a figure and a much thinner shaft in front of it
+   share the light source. Keep both outside the UI and hit target layers. */
+.floor09-battle-art[data-arena="903"] {
+    --lamp:radial-gradient(ellipse 23% 38% at 35% 30%,#3f1f0d3d,transparent),
+        radial-gradient(ellipse 20% 6% at 36% 83%,#e7873712,transparent),
+        linear-gradient(60deg,transparent 58%,#a2ceff12 70%,transparent 87%);
+    --air:radial-gradient(ellipse 32% 44% at 32% 32%,#ffad5415,transparent),
+        radial-gradient(ellipse 27% 58% at 69% 46%,#83bdff0d,transparent);
+}
+.floor09-battle-art[data-arena="906"] {
+    --lamp:linear-gradient(40deg,transparent 35%,#95bde416 46%,transparent 54%,#a3d2ff18 60%,transparent 68%),
+        radial-gradient(ellipse 24% 49% at 50% 40%,#0812214f,transparent),
+        linear-gradient(110deg,#5077a426,#112c4f44 33%,#11192a42 70%,#190f0810);
+    --air:linear-gradient(36deg,transparent 39%,#accaee06 45%,transparent 47%,#c2e7ff09 51%,transparent 55%);
+}
+.floor09-battle-art[data-arena="912"] {
+    --lamp:radial-gradient(ellipse 27% 40% at 85% 33%,#f2943418,transparent),
+        radial-gradient(ellipse 45% 47% at 6% 41%,#3178cb26,transparent),
+        radial-gradient(ellipse 26% 39% at 44% 41%,#130f1aad 8%,#1118276e 50%,transparent),
+        radial-gradient(ellipse 17% 5% at 39% 80%,#669ee823,transparent),
+        radial-gradient(ellipse 19% 6% at 62% 81%,#ffbb6a22,transparent);
+    --air:radial-gradient(ellipse 23% 58% at 35% 42%,#76bfff0d,transparent),
+        radial-gradient(ellipse 31% 30% at 68% 39%,#ffc08809,transparent);
+}
+.floor09-raid .floor09-battle-art::after {z-index:0;background:var(--air)}
 @media (prefers-reduced-motion:no-preference) {
     .floor09-battle[data-outcome=""] .floor09-battle-art::after {animation:stage-current 7.6s ease-in-out infinite}
     .floor09-battle[data-outcome=""] [data-arena="906"]::after {animation-duration:13s}

@@ -68,6 +68,15 @@ class Floor09RoomStageTests(unittest.TestCase):
         expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
         self.activate(toggle)
         expect(arena.locator('#floor09-hit-log')).to_be_visible()
+        expect(arena.locator('.raid-recent h3')).to_have_text('Останні дії')
+        if room in ('903','906'):
+            # The live preparation is pinned once, never echoed in the event list.
+            live = arena.locator('.raid-preparation')
+            expect(live).to_be_visible(timeout=12000)
+            expect(live.locator('strong')).to_contain_text('силовий удар' if room=='903' else 'сигнал')
+            self.assertEqual(live.get_attribute('data-kind'), 'heavy' if room=='903' else 'signal')
+            self.assertTrue(live.locator('time').inner_text().endswith(' с'))
+            self.assertNotIn('NaN',arena.locator('#floor09-hit-log').inner_text())
         self.activate(toggle)
         expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
         expect(arena.locator('.raid-observation')).to_be_visible()

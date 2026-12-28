@@ -55,25 +55,29 @@ window.PalataBattleStage = (() => {
                 [.77,.275,.23,'#ffe2c87b'],[.702,.47,.18,'#fbe1cc7b']],
             bounce:[[0,.07,'#ffcd8658'],[-1,.54,'#8eb9e349']]
         },
+        // Ward nine uses coloured incident light. White cloth has to take
+        // the colour of the room too, even in the brightest folds.
         fixator: {
-            shadow:'#100d1d',
-            pools:[[.38,.137,.135,'#ffedcd7b'],[.425,.255,.21,'#ffe3c261'],
-                [.269,.452,.148,'#ffdfb576'],[.862,.205,.185,'#cbe4ff71']],
-            bounce:[[-1,.25,'#ffad5485'],[1,.21,'#89bfff65']]
+            exposure:['#d19765','#a0877b','#62799e'],
+            pools:[[.39,.147,.168,'#fff1d5ff'],[.326,.215,.14,'#ffc184e1'],
+                [.206,.458,.162,'#ffda9fe1'],[.854,.197,.128,'#abcbef83'],
+                [.36,.578,.155,'#e29b6983']],
+            bounce:[[-1,.32,'#ffbd77bf'],[1,.27,'#96c8ff88']]
         },
         metronome: {
-            shadow:'#051e39',
-            pools:[[.397,.073,.142,'#e1f5ff48'],[.365,.214,.21,'#d4edff58'],
-                [.108,.456,.179,'#cde9ff63'],[.79,.141,.168,'#e9f6ff60']],
-            bounce:[[-1,.29,'#84caff75'],[1,.63,'#ffbf845b']]
+            exposure:['#99c8ed','#728eb3','#576f95'],
+            pools:[[.418,.082,.14,'#f4f8ffed'],[.34,.207,.185,'#98caffac'],
+                [.15,.42,.16,'#9acfffa2'],[.772,.132,.177,'#d3e7ffab'],
+                [.481,.69,.19,'#92c4ec83'],[.844,.38,.108,'#b9d9feaa'],
+                [.48,.94,.086,'#cddffb66'],[.928,.073,.09,'#ffecc1c4']],
+            bounce:[[-1,.285,'#a2d9fff8'],[1,.35,'#efd1a54b']]
         },
         duo: {
-            shadow:'#120f18',
-            pools:[[.198,.117,.126,'#e1f4ff70'],[.17,.248,.17,'#d1e9ff58'],
-                [.572,.083,.145,'#fff0d345'],[.598,.216,.167,'#ffe8ca5a'],
-                [.073,.381,.118,'#cce4ff56'],[.395,.419,.095,'#fff1d275'],
-                [.807,.42,.166,'#ffdcaf63']],
-            bounce:[[-1,.36,'#9dcdfb63'],[1,.31,'#ffb96072']]
+            exposure:['#7099c3','#9a9290','#dbab77'],
+            pools:[[.20,.126,.145,'#fff1def5'],[.154,.256,.14,'#c2dfffba'],
+                [.563,.093,.117,'#fff3dede'],[.63,.20,.163,'#ffcf91be'],
+                [.393,.43,.101,'#ffebcde4'],[.849,.41,.125,'#edb96e8c']],
+            bounce:[[-1,.36,'#99d3ffcf'],[1,.34,'#ffb351d6']]
         }
     };
 
@@ -81,7 +85,7 @@ window.PalataBattleStage = (() => {
     // the viewport. Soft, displaced occlusion keeps reflected light on the
     // side facing its source, including the gaps between limbs and braces.
     function lightMap(image,id) {
-        const {shadow,pools,bounce}=lights[id];
+        const {shadow,pools,bounce,exposure}=lights[id];
         const map=document.createElement('canvas');
         const h=192, w=Math.round(h*image.naturalWidth/image.naturalHeight);
         map.width=w; map.height=h;
@@ -94,13 +98,22 @@ window.PalataBattleStage = (() => {
             c.fillStyle=wash;
             c.fillRect(0,0,w,h);
         }
+        if (exposure) {
+            const side=ctx.createLinearGradient(0,0,w,0);
+            exposure.forEach((colour,i)=>side.addColorStop(i/2,colour));
+            ctx.fillStyle=side;
+            ctx.fillRect(0,0,w,h);
+        }
         const shade=ctx.createLinearGradient(0,0,0,h);
-        shade.addColorStop(0,shadow+'24');
-        shade.addColorStop(.43,shadow+'42');
-        shade.addColorStop(.71,shadow+'72');
-        shade.addColorStop(1,shadow+'90');
+        const tint=shadow || '#0c1422';
+        shade.addColorStop(0,tint+(exposure?'00':'24'));
+        shade.addColorStop(.43,tint+(exposure?'15':'42'));
+        shade.addColorStop(.71,tint+(exposure?'37':'72'));
+        shade.addColorStop(1,tint+(exposure?'53':'90'));
+        ctx.globalCompositeOperation='source-over';
         ctx.fillStyle=shade;
         ctx.fillRect(0,0,w,h);
+        if (exposure) ctx.globalCompositeOperation='screen';
         for (const [x,y,r,colour] of pools) pool(ctx,x,y,r,colour);
         const spill=document.createElement('canvas');
         spill.width=w; spill.height=h;
@@ -120,17 +133,17 @@ window.PalataBattleStage = (() => {
         return map;
     }
 
-    // Local joint coordinates and timing in the approved poses. The two
-    // performers share one drawing in 912, but not a respiratory cycle.
+    // The centre of support is in portrait coordinates. Sway is expressed
+    // in units of figure height so the doctor's wide frame doesn't exaggerate it.
     const rigs = {
-        nurse:     {neck:[.49,.16], chest:[.54,.235], hip:.44, period:4.25, lean:-.004, lift:.013},
-        doctor:    {neck:[.50,.20], chest:[.50,.28],  hip:.54, period:3.15, lean:.002,  lift:.016},
-        fixator:   {neck:[.41,.18], chest:[.49,.25],  hip:.43, period:3.46, lean:-.008, lift:.013},
-        metronome: {neck:[.42,.14], chest:[.46,.21],  hip:.335,period:4.78, lean:.005,  lift:.012}
+        nurse:     {pivot:.47, chest:[.54,.235], period:4.25, sway:-.008, lift:.010},
+        doctor:    {pivot:.50, chest:[.50,.28],  period:3.15, sway: .007, lift:.012},
+        fixator:   {pivot:.41, chest:[.49,.25],  period:3.46, sway:-.011, lift:.011},
+        metronome: {pivot:.465,chest:[.46,.21],  period:4.78, sway: .012, lift:.009}
     };
     const pair = [
-        {...rigs.fixator,neck:[.22,.16],chest:[.22,.23],hip:.405},
-        {...rigs.metronome,neck:[.56,.14],chest:[.57,.21],hip:.32}
+        {...rigs.fixator, pivot:.24, chest:[.22,.23]},
+        {...rigs.metronome, pivot:.53, chest:[.57,.21]}
     ];
 
     function smooth(a,b,x) {
@@ -138,9 +151,9 @@ window.PalataBattleStage = (() => {
         return t*t*(3-2*t);
     }
 
-    // Skin the thorax, shoulder girdle and head once. Store the displacement
-    // per vertex at full inspiration. Nothing below the waist is resampled
-    // in motion. In particular the high kick and clasped hands are fixed.
+    // Shift weight through the whole pose. Keep the torso nearly rigid,
+    // flex through the knees, and taper to zero at the soles. Only the
+    // actual supporting leg is grounded in the two ballet poses.
     function skin(id, aspect) {
         const vertices = [], indices = [];
         const cols = 48, rows = 64;
@@ -149,20 +162,17 @@ window.PalataBattleStage = (() => {
                 const x=i/cols, y=j/rows;
                 const right = id==='duo' && x>.395;
                 const rig = id==='duo' ? pair[Number(right)] : rigs[id];
-                const [cx,cy]=rig.chest, [nx,ny]=rig.neck;
-                let weight=1-smooth(cy-.035,rig.hip,y);
-                if (id==='duo') weight*=smooth(0,.095,Math.abs(x-.395));
-                if (right) weight*=1-smooth(.635,.724,x);
-                const head = (1-smooth(ny-.042,ny+.026,y)) * (1-smooth(.08,.155,Math.abs(x-nx)));
-                const ribs = weight * (1-head) * smooth(ny-.072,ny+.035,y);
-                const shoulder = Math.max(-1,Math.min(1,(x-cx)/.125));
-                // Weight shifts forward along the ribcage normal. A small
-                // rotation about the base of the neck keeps the face rigid.
-                const tilt = rig.lean * 4 * head;
-                const dx = weight*(rig.lean - (y-ny)*tilt/aspect) + ribs*shoulder*.004;
-                const dy = weight*((x-nx)*tilt*aspect - rig.lift*(1-.28*head));
-                const dz = ribs*(1-smooth(.07,.22,Math.abs(x-cx)))*.025;
-                vertices.push(x,y,dx,dy,dz,cx,cy,Number(right));
+                const [cx,cy]=rig.chest;
+                const ground=id==='duo' ? .91 : .95;
+                const weight=1-smooth(.36,ground,y);
+                const dx=rig.sway*(ground-y)*(1-smooth(ground-.12,ground,y))/aspect;
+                const dy=(rig.sway*(x-rig.pivot)*aspect-rig.lift)*weight;
+                const ribs=1-smooth(.04,.17,Math.hypot((x-cx)*aspect,y-cy));
+                // Both wrists share one short arc through the interlocked
+                // fingers. Let each forearm follow its own shoulder.
+                const grip=id==='duo' ? (1-smooth(.048,.105,Math.abs(x-.395))) *
+                    smooth(.27,.375,y)*(1-smooth(.475,.55,y)) : 0;
+                vertices.push(x,y,dx,dy,ribs*.009,cx,cy,Number(right),grip);
                 if (j<rows && i<cols) {
                     const k=j*(cols+1)+i, n=k+cols+1;
                     indices.push(k,n,k+1,k+1,n,n+1);
@@ -177,12 +187,16 @@ window.PalataBattleStage = (() => {
         attribute vec3 lift;
         attribute vec2 chest;
         attribute float second;
-        uniform vec2 breath;
+        attribute float grip;
+        uniform vec3 breath;
+        uniform vec2 sway;
         varying vec2 texcoord;
         varying float light;
         void main(){
             float phase = mix(breath.x,breath.y,second);
-            vec3 p = vec3(uv,0.) + lift*phase;
+            float balance = mix(sway.x,sway.y,second);
+            vec3 shift = lift * vec3(balance,phase,phase);
+            vec3 p = vec3(uv,0.) + mix(shift,vec3(0.,-.007,0.)*breath.z,grip);
             vec2 xy = chest + (p.xy-chest)/(1.-p.z);
             gl_Position = vec4((xy-.5)*vec2(1.,-1.)/.52,0.,1.);
             texcoord = uv;
@@ -192,6 +206,7 @@ window.PalataBattleStage = (() => {
         precision mediump float;
         uniform sampler2D portrait;
         uniform sampler2D illumination;
+        uniform bool exposed;
         varying vec2 texcoord;
         varying float light;
         void main(){
@@ -200,7 +215,7 @@ window.PalataBattleStage = (() => {
             // Overlay in premultiplied space shapes midtones without
             // whitening dark creases, clipping highlights or lifting alpha.
             vec3 range = min(pixel.rgb, pixel.a - pixel.rgb);
-            vec3 colour = pixel.rgb + range*(2.*room.rgb - room.a);
+            vec3 colour = exposed ? pixel.rgb * room.rgb : pixel.rgb + range*(2.*room.rgb - room.a);
             gl_FragColor = vec4(colour*light,pixel.a);
         }`;
 
@@ -221,12 +236,14 @@ window.PalataBattleStage = (() => {
         if (!gl.getProgramParameter(program,gl.LINK_STATUS)) return null;
         gl.useProgram(program);
         const breath = gl.getUniformLocation(program,'breath');
+        const exposed = gl.getUniformLocation(program,'exposed');
+        const sway = gl.getUniformLocation(program,'sway');
         gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-        for (const [name,length,offset] of [['uv',2,0],['lift',3,2],['chest',2,5],['second',1,7]]) {
+        for (const [name,length,offset] of [['uv',2,0],['lift',3,2],['chest',2,5],['second',1,7],['grip',1,8]]) {
             const loc=gl.getAttribLocation(program,name);
             gl.enableVertexAttribArray(loc);
-            gl.vertexAttribPointer(loc,length,gl.FLOAT,false,32,offset*4);
+            gl.vertexAttribPointer(loc,length,gl.FLOAT,false,36,offset*4);
         }
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
         for (const [unit,name] of ['portrait','illumination'].entries()) {
@@ -243,6 +260,7 @@ window.PalataBattleStage = (() => {
                 const aspect=image.naturalWidth/image.naturalHeight;
                 const mesh=skin(id,aspect);
                 count=mesh.indices.length;
+                gl.uniform1i(exposed,lights[id].exposure ? 1 : 0);
                 gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
                 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
                 gl.activeTexture(gl.TEXTURE0);
@@ -260,9 +278,10 @@ window.PalataBattleStage = (() => {
                 canvas.width=width;
                 gl.viewport(0,0,width,height);
             },
-            draw(a,b) {
+            draw(a,b,balanceA,balanceB,grip) {
                 gl.clear(gl.COLOR_BUFFER_BIT);
-                gl.uniform2f(breath,a,b);
+                gl.uniform3f(breath,a,b,grip);
+                gl.uniform2f(sway,balanceA,balanceB);
                 gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
             }
         };
@@ -286,8 +305,16 @@ window.PalataBattleStage = (() => {
         last=now;
         const {id,living}=active;
         const [a,b]=id==='duo'?['fixator','metronome']:[id,null];
-        gpu.draw(living.has(a)?inhale(now/1000,rigs[a].period):0,
-            b && living.has(b)?inhale(now/1000+1.63,rigs[b].period):0);
+        const first=living.has(a), second=b && living.has(b);
+        const seconds=now/1000;
+        const left=first ? inhale(seconds,rigs[a].period) : 0;
+        const right=second ? inhale(seconds+1.63,rigs[b].period) : 0;
+        // The weight shift slightly anticipates the breath. A defeated
+        // sister stops moving, including her side of the handclasp.
+        gpu.draw(left,right,
+            first ? inhale(seconds+.21,rigs[a].period) : 0,
+            second ? inhale(seconds+1.84,rigs[b].period) : 0,
+            first && second ? (left+right)/2 : 0);
     }
     function draw(now) {
         if (!active.figure.isConnected) return detach();

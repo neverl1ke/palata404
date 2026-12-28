@@ -288,7 +288,7 @@
         setText(nodes.warningTime,seconds+' с');
         if(announcedWarningAt!==at&&warningVisible(at)){
             announcedWarningAt=at;
-            setText(nodes.announcer,'Клара готує удар. До удару '+seconds+' с. '+(phase==='armed'?'Упор уже підготовлено.':'Можна застосувати «Упор».'));
+            setText(nodes.announcer,'Клара готує силовий удар. До удару '+seconds+' с. '+(phase==='armed'?'Упор уже підготовлено.':'Можна застосувати «Упор».'));
         }
     }
     function buildMedicPicker() {
@@ -570,12 +570,13 @@
         nodes.actionReason=element('p','combat-specialization-action-reason');nodes.actionReason.id='combat-specialization-reason';nodes.battleResult=element('p','combat-specialization-result');nodes.battleResult.setAttribute('role','status');action.append(button,nodes.actionReason,nodes.battleResult);arena.append(action);nodes.action=action;
         nodes.battleResult.dataset.medicFeedback = '';
         buildMedicPicker();
-        const warning=element('section','combat-specialization-warning');warning.hidden=true;warning.dataset.combatSpecializationWarning='';warning.addEventListener('click',event=>event.stopPropagation());const warningCopy=element('div');nodes.warningHelp=element('p','','Застосуйте «Упор» до удару.');warningCopy.append(element('strong','','Клара готує удар'),nodes.warningHelp);nodes.warningTime=element('time','combat-specialization-countdown');nodes.warningTime.dataset.combatSpecializationCountdown='';nodes.warningTime.setAttribute('aria-hidden','true');warning.append(warningCopy,nodes.warningTime);arena.append(warning);nodes.warning=warning;
+        const warning=element('section','combat-specialization-warning');warning.hidden=true;warning.dataset.combatSpecializationWarning='';warning.addEventListener('click',event=>event.stopPropagation());const warningCopy=element('div');nodes.warningHelp=element('p','','Застосуйте «Упор» до удару.');warningCopy.append(element('strong','','Клара готує силовий удар'),nodes.warningHelp);nodes.warningTime=element('time','combat-specialization-countdown');nodes.warningTime.dataset.combatSpecializationCountdown='';nodes.warningTime.setAttribute('aria-hidden','true');warning.append(warningCopy,nodes.warningTime);arena.append(warning);nodes.warning=warning;
         nodes.announcer=element('p','combat-specialization-announcer');nodes.announcer.setAttribute('role','alert');nodes.announcer.setAttribute('aria-atomic','true');document.body.append(nodes.announcer);
         new MutationObserver(records=>{
             if(records.some(record=>record.attributeName==='class'&&String(record.oldValue).split(/\s+/).includes('hidden')))setText(nodes.battleResult,'');
             if(battleVisible())close();refreshBattle();
         }).observe(raid,{attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','style']});
+        window.addEventListener('raid-counter-state',refreshBattle);
         mounted=true;tick();
     }
     globalThis.PalataCombatSpecializationUI=Object.freeze({open,close,refresh,warningVisible});

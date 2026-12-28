@@ -34,7 +34,6 @@ html[data-touch-ui=true] .raid-member:has([data-member-hp]) .raid-health-track{g
 .raid-journal-header img{display:block;width:25px;height:34px;object-fit:contain;filter:sepia(.5)}
 .raid-journal-header small{font-size:6.8px;line-height:1.26;min-width:0;text-align:center}.raid-journal-header small span{display:block;white-space:nowrap}.raid-journal-header .raid-department{font-size:5.9px;margin-top:3px;border-top:1px solid #73583e55;padding-top:2px}
 #raid-members-container{display:flex;flex-direction:column;gap:7px}.raid-member{padding:8px 5px;border-bottom:1px solid #9e724355;display:grid;gap:5px;font-size:12px;line-height:1.35}.raid-member>div{display:flex;justify-content:space-between;gap:7px;overflow-wrap:anywhere}.raid-member small{color:#c9b184;flex-shrink:0;font-size:11px}.raid-member .raid-health-track{height:7px;box-shadow:none}.raid-member-name{color:#efdbb3}
-#raid-actions-list{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.45}#raid-actions-list li{border-bottom:1px solid #ba8c5145;padding:9px 0;overflow-wrap:anywhere}#raid-actions-list li[data-kind]{display:grid;grid-template-columns:37px minmax(0,1fr);gap:7px}#raid-actions-list time{display:block;color:#b99a68;font-size:10px;padding-top:2px;font-variant-numeric:tabular-nums}.raid-log-copy{display:block}#raid-actions-list [data-kind=healing] .raid-log-copy{color:#c4d0a4}#raid-actions-list [data-kind=counter] .raid-log-copy{color:#e1ac96}
 .raid-player-photo .character-paperdoll{position:absolute;top:-1%;left:-110%;width:320%;height:auto;aspect-ratio:941/1672;transform-origin:50% 15%;filter:grayscale(1) sepia(.7) contrast(.86) brightness(.96)}
 .raid-weapon-select{display:block;position:relative;width:100%;height:100%;min-height:0;max-height:100%;box-sizing:border-box;padding:0;border:0;text-align:left;isolation:isolate;}
 .raid-weapon-select .wardrobe-item-name{position:absolute;left:5%;top:6%;width:64%;height:28%;margin:0;align-content:center;text-align:center;font-size:var(--fit-font,11.6px);line-height:1.05;white-space:normal;overflow-wrap:anywhere;overflow:hidden}
@@ -84,31 +83,6 @@ body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!im
 .raid-health-track>div{transition:width .22s ease-out}
 .raid-journal-header small{font-size:12px;color:#382316}
 .raid-journal-header .raid-department{font-size:11px}
-.raid-observation{
- position:relative;color:#322318;padding:13px 15px 11px;
- background:#d6bb90 var(--paper-material-strip) 50%/cover;
- box-shadow:inset 0 0 24px #7a471844,1px 3px 4px #0c0908b0;transform:rotate(-1.1deg);
-}
-.raid-observation::before{
- content:'';position:absolute;top:-8px;left:40%;width:24%;height:14px;
- transform:rotate(4deg);border-inline:1px dashed #a8876277;background:#cfb99291;box-shadow:0 1px 2px #21181133;
-}
-.raid-notebook-title,.raid-memory-title{display:flex;justify-content:space-between;align-items:center}
-.raid-notebook-title{font-size:14px;padding-bottom:6px;border-bottom:1px solid #4e301da3}
-.raid-notebook-title b{color:#772d20}
-.raid-memory-title{font-size:21px;margin-top:6px}
-.raid-memory-marks{display:flex;gap:5px;margin:5px 0 9px}
-.raid-memory-marks i{flex:1;height:8px;border:1px solid #805d43;background:#4b382018}
-.raid-memory-marks .filled{background:#833321;border-color:#542318}
-.raid-observation [data-materials]{font-size:14px;color:#512818}
-.raid-recent h3{font-size:14px;letter-spacing:2px;color:#e2c79e;text-align:left;text-transform:uppercase;padding:0 0 6px;border-bottom:1px solid #af916354;margin:0}
-.raid-recent ol{list-style:none;padding:0;margin:0}
-.raid-recent li{display:flex;gap:9px;padding:3px 0;border-bottom:1px dotted #a9896652;line-height:1.18;color:#dbc7a6;font-size:14px;align-items:baseline}
-.raid-recent li:first-child{color:#fff1d2}
-.raid-recent li[data-kind=counter]{color:#ffb79f}
-.raid-recent li[data-kind=healing]{color:#b6dda6}
-.raid-recent time{font-size:12px;color:#bf9e75;flex-shrink:0}
-.raid-recent .raid-log-copy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #weapon-battle-state{right:16%;bottom:6%;font-size:13px;height:auto}
 #weapon-battle-state button:disabled{display:none}
 @media(prefers-reduced-motion:reduce){.raid-health-track>div{transition:none}}
@@ -116,8 +90,3 @@ body:has(#nurse-battle-modal:not(.hidden)) #custom-toast-notification{top:18%!im
  content:'Обрати';position:absolute;inset:auto 5% 7% auto;width:auto;height:auto;white-space:nowrap;padding:3px 7px;opacity:1;border:0;
  color:#fff0c8;background:#563424;font-size:15px
 }
-html[data-touch-ui=true] .raid-recent h3{font-size:17px;letter-spacing:1px}
-html[data-touch-ui=true] .raid-recent li{font-size:18px;padding:3px 0}
-html[data-touch-ui=true] .raid-recent li:nth-child(n+3),html[data-touch-ui=true] .raid-recent time{display:none}
-html[data-touch-ui=true] #raid-actions-list li[data-kind]{grid-template-columns:1fr;font-size:19px;gap:1px}
-html[data-touch-ui=true] #raid-actions-list time{font-size:15px}

@@ -17,7 +17,14 @@ function toggle(section){
   head.setAttribute('aria-expanded',String(open));
   panel.classList.toggle('hidden',!open);
  }
- if(currentSection==='members')updateRaidListUI();if(currentSection==='actions')renderLog();
+ // Move the live countdown itself so guard still sees its actual target.
+ const guard=arena.querySelector('[data-combat-specialization-warning]');
+ if(guard){
+  if(currentSection==='actions')preparation.before(guard);
+  else if(guard.parentElement!==arena)arena.append(guard);
+ }
+ if(currentSection==='members')updateRaidListUI();
+ if(currentSection==='actions')renderLog();
 }
 function log(text,kind='note'){
  if(!currentBattleSession)return;
@@ -27,11 +34,39 @@ function log(text,kind='note'){
 }
 function renderLog(){
  const rows=(Array.isArray(currentBattleSession?.log)?currentBattleSession.log:[]).filter(r=>r&&Number.isFinite(r.at)&&typeof r.text==='string').slice(-200);
- const list=$('raid-actions-list'),nearEnd=list.parentElement.scrollHeight-list.parentElement.scrollTop-list.parentElement.clientHeight<40;
+ const list=$('raid-actions-list');
+ rows.reverse();
  list.innerHTML=rows.length?rows.map(row=>{const elapsed=Math.max(0,row.at-(currentBattleSession?.startedAt||row.at)),sec=Math.floor(elapsed/1000);return `<li data-kind="${['attack','counter','healing'].includes(row.kind)?row.kind:'note'}"><time>+${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}</time><span class="raid-log-copy">${esc(row.text)}</span></li>`;}).join(''):'<li>Подій ще немає.</li>';
- if(nearEnd)list.parentElement.scrollTop=list.parentElement.scrollHeight;
- const recent=arena.querySelector('.raid-recent ol');
- recent.replaceChildren(...Array.from(list.children).slice(-3).reverse().map(row=>row.cloneNode(true)));
+ syncPreparation();
+}
+
+// Only project queued attacks. Loading a checkpoint, opening the drawer or
+// switching tabs must never append a warning to the saved battle log.
+const preparation=$('raid-actions-panel').querySelector('.raid-preparation');
+const preparationClock=preparation.querySelector('time');
+let preparationDue=0;
+function syncPreparation(){
+ const now=Date.now();
+ const warning=currentBattleSession?.specialization?.warning;
+ const counters=pendingBossCounters().filter(([,due])=>due>now);
+ const warned=counters.find(([id,due])=>id===warning?.triggerId && due===warning.dueAt);
+ // The specialization already renders its own countdown for a warned strike.
+ const pending=warned ? null : counters.sort((a,b)=>a[1]-b[1])[0];
+ preparation.hidden=!pending;
+ preparationDue=pending?.[1]||0;
+ if(!pending)return;
+ const target=pending[2];
+ const action=target?'готує удар':'контратакує';
+ preparation.querySelector('strong').textContent=raidBoss()+' '+action;
+ const hint=preparation.querySelector('small');
+ hint.textContent=target?'Ціль · '+(target==='player'?'ви':raidMembers.find(member=>member.id===target)?.name||'напарник'):'';
+ hint.hidden=!hint.textContent;
+ showPreparationTime(now);
+}
+function showPreparationTime(now){
+ if(now>=preparationDue){syncPreparation();return;}
+ const seconds=(Math.ceil((preparationDue-now)/100)/10).toFixed(1).replace('.',',')+' с';
+ if(preparationClock.textContent!==seconds)preparationClock.textContent=seconds;
 }
 function renderMembers(){
  const team=window.PalataCombatSpecializationGame?.raidTeam?.();
@@ -111,33 +146,13 @@ function portrait(){
  const identity=JSON.stringify([paperDollState.selectedGender,paperDollState.appearance]);if(identity===lastPortrait)return;
  lastPortrait=identity;renderPaperDollAt($('raid-player-portrait'),'raid-portrait-');
 }
-// Personal recollections are derived from the archive, so revisiting a saved
-// fight cannot unlock a note or roll a new document.
-let noteSession;
-function renderNotes(){
+let mountedSession;
+function mountBoss(){
  const session=currentBattleSession;
- if(!session||session.id===noteSession)return;
- noteSession=session.id;
- const id=session.bossKey, report=window.PalataNightCall.record(id);
+ if(!session||session.id===mountedSession)return;
+ mountedSession=session.id;
+ const id=session.bossKey;
  arena.dataset.boss=id;
- const card=arena.querySelector('.raid-observation');
- card.hidden=!report;
- if(!report)return;
- const found=report.notes.length, complete=found===report.total;
- card.querySelector('[data-case-id]').textContent='№'+getBossDefinition(id).dossier.code;
- card.querySelector('[data-wins]').textContent='Перемог '+report.wins;
- card.querySelector('[data-goal]').textContent=complete?'Свідчення':'Спогади';
- const count=complete?report.found:found, total=complete?report.available:report.total;
- card.querySelector('[data-memory]').textContent=count+' / '+total;
- const marks=card.querySelector('.raid-memory-marks');
- marks.replaceChildren(...Array.from({length:total},(_,i)=>{
-  const mark=document.createElement('i');
-  if(i<count)mark.className='filled';
-  return mark;
- }));
- const loot=WEAPON_RAID_MATERIALS[id];
- card.querySelector('[data-materials]').textContent='Деталі +'+loot.equipmentParts+
-   (loot.experimentalComponents?' · Компонент +'+loot.experimentalComponents:'')+(loot.experimentalComponents?'':' за перемогу');
  const face=$('nurse-boss-sprite');
  face.alt=raidBoss();
  window.PalataBattleStage?.mount(face,id);
@@ -173,7 +188,7 @@ function impact(text,counter,outcome){
 }
 
 function sync(){
- $('battle-boss-name').textContent=raidBoss();portrait();renderMembers();renderWeapons();renderNotes();
+ $('battle-boss-name').textContent=raidBoss();portrait();renderMembers();renderWeapons();mountBoss();syncPreparation();
  const quarantine=isQuarantineRaid();
  $('raid-quarantine-rule').textContent=quarantine?'АПТЕЧКИ ОПЕЧАТАНІ':'АПТЕЧКИ';
  for(const [kind,name] of [['small',MEDICAL_ITEMS.hp_10.name],['big',MEDICAL_ITEMS.hp_full.name]]){
@@ -219,6 +234,7 @@ function animate(){
  if(isBattleActive&&!modal.classList.contains('hidden')&&!document.hidden){
   const now=Date.now(),left=Math.max(0,raidEndsAt-now);
   if(threatDeadline)showThreatTime(now);
+  if(preparationDue)showPreparationTime(now);
   renderRaidClock(left);
   setDial($('battle-timer-display'),Math.floor(left/1000));
   if(left<=0)updateRaidTimerTick();
@@ -242,6 +258,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyR'){e.preventDefault();startWeaponReload();}
 });
 window.addEventListener('raid-team-state',renderMembers);
+window.addEventListener('raid-counter-state',syncPreparation);
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
 window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponImage,weaponThumbnail,fitField,setDial});

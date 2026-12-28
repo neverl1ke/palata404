@@ -497,21 +497,33 @@
         const entries=view.events||[];
         if(state.lastJournalEvent===entries.at(-1)?.id && state.log.childElementCount)return;
         state.lastJournalEvent=entries.at(-1)?.id;
-        const strikes=entries.filter(e=>e.type==='attack'||e.type==='enemy-attack').slice(-3).reverse();
-        state.log.replaceChildren(...entries.slice().reverse().map(event=>node('li','',event.message)));
-        if(!entries.length)state.log.append(node('li','','Початок бою'));
-        state.history.replaceChildren(node('h3','','Останні удари'));
-        if(!strikes.length)state.history.append(node('p','','Ударів ще не було'));
-        for (const strike of strikes) {
-            const row = node('div');
-            const incoming = strike.type === 'enemy-attack';
-            const opponent = encounterNames[incoming ? strike.actor : strike.target];
-            const action = incoming ? opponent : 'Ви → ' + opponent;
-            row.dataset.kind=incoming?'counter':'attack';
-            const effect = strike.hit === false ? 'Промах' : '−' + strike.damage + ' HP';
-            row.append(node('span', '', action), node('b', '', effect));
-            state.history.append(row);
-        }
+        // While the cue is live it owns the pinned row. Keep its original
+        // timestamp in the history once it resolves, without a second copy.
+        const rows=entries.filter(e=>!(e.type==='cue' && e.at===view.cue?.startedAt));
+        state.log.replaceChildren(...rows.reverse().map(event=>{
+            const seconds=Math.max(0,Math.floor((event.at-view.startedAt)/1000));
+            const stamp='+'+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+            const row=node('li');
+            row.dataset.kind=event.type==='enemy-attack'?'counter':event.type;
+            row.append(node('time','',stamp),node('span','raid-log-copy',event.message));
+            return row;
+        }));
+        if(!rows.length)state.log.append(node('li','','Початок бою'));
+    }
+
+    function showJournalCue(state,cue,now){
+        const current=state.preparation;
+        current.hidden=!cue || cue.dueAt<=now;
+        if(current.hidden)return;
+        const press=cue.kind==='press';
+        current.dataset.kind=press?'heavy':'signal';
+        put(current.querySelector('strong'),press
+            ?cue.boosted?'Фіксатор готує посилений удар':'Фіксатор готує силовий удар'
+            :cue.supportOnly?'Метроном посилить Фіксатора':'Метроном готує сигнал');
+        put(current.querySelector('small'),press
+            ?cue.braced?'Упор утримано':'Упертися · −50% шкоди'
+            :duoNotes.warning.hint);
+        countdown(current.querySelector('time'),cue,now);
     }
 
     // Consume only new journal entries. Repainting the same target or loading a
@@ -555,7 +567,7 @@
             attack:action('attack'), brace:action('brace'), reload:action('reload'), retreat:action('retreat'),
             braceLabel:get('.raid-brace span'), attackLabel:get('.raid-strike-target'),
             player:meter('Здоров’я гравця'), ammo:get('.raid-weapon-caption'), readiness:get('.floor09-battle-readiness'),
-            announcer:get('.floor09-announcer'), history:get('.floor09-battle-history'), status:get('.floor09-battle-status'),
+            announcer:get('.floor09-announcer'), preparation:get('.raid-preparation'), status:get('.floor09-battle-status'),
             focus:get('[data-opponent]'), stance:get('.raid-stance'), damage:get('[data-impact]'), log:get('#floor09-hit-log')
         };
         root.dataset.duo=String(duo);
@@ -776,6 +788,7 @@
             :view.attackAvailable?'Атака готова':view.cooldownMs>0?'За '+seconds(view.cooldownMs):'Очікування';
         put(state.readiness,readiness);
         state.readiness.dataset.ready=String(Boolean(view.attackAvailable));
+        showJournalCue(state,view.cue,now);
         if (view.cue) {
             const note = state.enemyNodes.get('metronome')?.note;
             if (note?.box.dataset.floor09DuoState === 'warning') countdown(note.countdown, view.cue, now);
