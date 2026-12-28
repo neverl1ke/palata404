@@ -76,7 +76,8 @@ window.PalataEncounterSheet = (() => {
             id, floor:10, code:boss.dossier.code,
             room:id === 'nurse' ? 'Медпункт' : 'Кабінет лікаря',
             name:id === 'nurse' ? 'Сестра Клара' : boss.name,
-            portrait:'assets/floor10-approved/' + id + '/Dossier_Trip.png',
+            portrait:id === 'nurse' ? 'assets/floor10-approved/nurse/Dossier_Trip.png'
+                : 'assets/floor10-approved/doctor/Dossier_Trip.png',
             description:record.question,
             handnote:id === 'nurse' ? '03:00. Виклик із 404-ї.' : '03:00. У нього моя картка.',
             progress:record.wins ? 'Перемог · ' + record.wins : 'Перший контакт',
