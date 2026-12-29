@@ -1,0 +1,442 @@
+/* The floor scales its entire 1200 × 675 canvas, including these hit areas. */
+.ld-panel {
+    box-sizing: border-box;
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    --ink: #302317;
+    --oxide: #7a291a;
+    --pine: #284c3c;
+    --rule: #724c2a73;
+    --paper: #eddab3 url('assets/ui/boss-dossiers/case-sheet.webp') center/cover;
+    --tag: #be935a url('assets/ui/boss-dossiers/case-tag.webp') center/cover;
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    padding: 14px 22px;
+    color: var(--ink);
+    text-align: left;
+    background: radial-gradient(ellipse, #17100c8a, #090806d9);
+    backdrop-filter: blur(3px);
+    font-size: 22px;
+    line-height: 1.1;
+    overscroll-behavior: contain;
+}
+.ld-panel * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Times New Roman', Georgia, serif !important;
+    font-synthesis: weight;
+}
+.ld-panel[tabindex], .ld-detail[tabindex] { outline: 0; }
+.ld-panel img { display: block; pointer-events: none; object-fit: contain; }
+.ld-panel button {
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    touch-action: manipulation;
+    font-size: inherit;
+    line-height: 1;
+}
+.ld-panel button:disabled { cursor: default; }
+.ld-panel button:focus-visible {
+    outline: 4px solid #29645b;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff5cf;
+}
+.ld-panel :is(.ld-stamp, .ld-caption, .ld-source, .ld-rarity, .ld-pity, .ld-status span, .ld-draft) {
+    font-family: 'Palata Typewriter', 'Courier New', monospace !important;
+}
+.ld-book {
+    display: grid;
+    height: 100%;
+    grid-template-columns: 430px minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr);
+    padding: 16px 19px;
+    gap: 24px;
+    border: 1px solid #20120b;
+    border-radius: 10px 7px 8px 11px;
+    background:
+        linear-gradient(90deg, #29190972, #240e048c 38%, #1d0e0799 38.8%, #1c1008ea 39.8%, #805c3b66 40.3%, #21130775 42%),
+        #60381b url('assets/ui/boss-dossiers/case-cover.webp');
+    box-shadow: 0 9px 36px #000b, inset 0 0 25px #100802de, inset 0 0 0 3px #b6834e82;
+}
+.ld-sheet {
+    position: relative;
+    background: var(--paper);
+    box-shadow: -4px 3px #ba996d, 2px 5px #e1c99c, -2px 8px 12px #120c09bd, inset 0 0 40px #713d1a40;
+}
+
+/* The portrait and the handwritten line are mounted on a single print. */
+.ld-plate {
+    display: grid;
+    grid-template-rows: 492px auto;
+    align-items: center;
+    padding-inline: 12px;
+}
+.ld-photo {
+    position: relative;
+    padding: 11px;
+    transform: rotate(-1.9deg);
+    background: var(--paper);
+    box-shadow: 2px 6px 9px #1a0b04b5, inset 0 0 11px #59301070;
+}
+.ld-photo img {
+    width: 100%;
+    height: 398px;
+    object-fit: cover;
+    object-position: center top;
+    background: #2c221b;
+}
+.ld-photo::before, .ld-photo::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+.ld-photo::before {
+    width: 43px;
+    height: 95px;
+    top: -16px;
+    left: 28px;
+    transform: rotate(9deg);
+    background: url('assets/ui/boss-dossiers/paper-clip.webp') center/contain no-repeat;
+}
+.ld-photo::after {
+    width: 47px;
+    height: 47px;
+    right: -3px;
+    top: -3px;
+    transform: rotate(180deg);
+    background: url('assets/ui/boss-dossiers/photo-corner.webp') center/contain no-repeat;
+}
+.ld-photo figcaption {
+    display: grid;
+    place-items: center;
+    padding-top: 9px;
+    min-height: 65px;
+    text-align: center;
+    font: 27px/1.04 'Palata Hand', cursive !important;
+    color: #283842;
+    text-wrap: balance;
+}
+.ld-photo .ld-draft {
+    position: absolute;
+    left: 11px;
+    top: 377px;
+    padding: 4px 8px;
+    color: #ead6af;
+    background: #211609bb;
+}
+.ld-hint {
+    transform: rotate(1.2deg);
+    background: linear-gradient(#ffe5a6a8,#ffe0a8a6), var(--tag);
+    box-shadow: 1px 4px 7px #100802ac, inset 0 0 14px #7f491c38;
+    padding: 14px 15px 14px 31px;
+    text-wrap: pretty;
+    line-height: 1.16;
+}
+.ld-hint::before {
+    content: '';
+    position: absolute;
+    inset: 1px auto 1px 18px;
+    border-left: 3px double #9c402399;
+}
+
+/* Clinical observations and the physical folders for each difficulty. */
+.ld-chart {
+    display: grid;
+    grid-template-rows: 79px minmax(0,1fr) 48px 88px 210px 83px;
+    padding: 6px 22px 10px;
+}
+.ld-head, .ld-album-head, .ld-caption, .ld-chart footer, .ld-pity, .ld-bonus {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.ld-head {
+    border-bottom: 3px double var(--rule);
+    color: #533d26;
+}
+.ld-head img { width: 56px; height: 56px; mix-blend-mode: multiply; }
+.ld-head h2, .ld-summary h3, .ld-album-head h2 {
+    color: var(--ink);
+    font-size: 42px;
+    line-height: 1.07;
+    letter-spacing: -.6px;
+}
+.ld-stamp {
+    display: inline-block;
+    color: var(--oxide);
+    border: 4px double;
+    padding: 5px 9px;
+    transform: rotate(-4deg);
+    text-transform: uppercase;
+    white-space: nowrap;
+    line-height: 1;
+    mix-blend-mode: multiply;
+}
+.ld-head .ld-stamp { margin-left: auto; }
+.ld-panel :is(.ld-close,.ld-detail-close) {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    color: var(--oxide);
+    font-size: 51px;
+}
+.ld-head .ld-close { margin-right: -17px; }
+.ld-story {
+    align-self: center;
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    font-size: 22px;
+    line-height: 1.15;
+    text-wrap: pretty;
+}
+.ld-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    background: #74451912;
+    border-block: 1px solid var(--rule);
+    font-size: 24px;
+    font-weight: bold;
+}
+.ld-stats span {
+    flex: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+.ld-stats span + span { border-left: 1px solid var(--rule); }
+.ld-stats span:nth-child(-n+2) { color: var(--oxide); }
+.ld-stats img { width: 33px; height: 33px; }
+.ld-folders, .ld-slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 14px;
+    align-items: end;
+}
+.ld-panel .ld-folder {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 75px;
+    isolation: isolate;
+    padding-top: 15px;
+    font-size: 24px;
+    font-weight: bold;
+    filter: drop-shadow(0 3px 2px #48231280);
+}
+.ld-folder::before, .ld-folder::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 5px;
+    background: linear-gradient(#512b1457 16%, #ebca93 22%, #fff6d1 24%, #997046 27%), var(--tag);
+    clip-path: polygon(0 0, 40% 0, 47% 16%, 99% 16%, 99% 100%, 0 100%);
+}
+.ld-folder::after {
+    top: 20px;
+    border: 1px solid #87623e;
+    border-radius: 3px 4px 5px 2px;
+    clip-path: none;
+    background: linear-gradient(175deg, #ffedc594, #ffe8ae4d), var(--tag);
+    box-shadow: inset 0 2px #f4e1ac91, inset 0 -2px #5735213d;
+}
+.ld-folder img { width: 31px; height: 31px; filter: brightness(.78); }
+.ld-folder[aria-pressed=true] { color: #fff2ce; transform: translateY(-4px); text-shadow: 0 1px 2px #150d08; }
+.ld-folder[aria-pressed=true]::before {
+    background: linear-gradient(#15261ce3 16%, #dcc18c 22%, #fff2d3 24%, #423924 27%), var(--tag);
+}
+.ld-folder[aria-pressed=true]::after {
+    background: linear-gradient(#1d4338d1, #0a2c26df), var(--tag);
+    border-color: #253529;
+    box-shadow: inset 0 0 0 3px #284539, inset 0 0 0 4px #d1cc9678;
+}
+.ld-folder[aria-pressed=true] img { filter: brightness(1.3); }
+
+/* Five individual mounted thumbnails, with the stamp below the artwork. */
+.ld-collection {
+    display: grid;
+    grid-template-rows: 45px minmax(0,1fr) 42px;
+}
+.ld-caption { color: var(--oxide); }
+.ld-caption :is(h3,h4) { color: var(--ink); font-size: 28px; }
+.ld-slots {
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    grid-template-rows: minmax(0,1fr);
+    gap: 12px;
+    align-items: stretch;
+}
+.ld-panel .ld-slot {
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) 29px;
+    justify-items: center;
+    align-items: center;
+    font-size: 23px;
+    font-weight: bold;
+}
+.ld-slot img {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 1;
+    height: 100%;
+    min-height: 0;
+    background: #2d2219;
+    border: 3px solid #f6e8c8;
+    outline: 1px solid #805c39;
+    box-shadow: 1px 3px 4px #30190996;
+}
+.ld-slot .ld-stamp {
+    position: relative;
+    top: -3px;
+    padding: 3px;
+    font-size: 22px;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: -1px;
+    mix-blend-mode: normal;
+    color: var(--pine);
+    background: var(--paper);
+    border-width: 2px;
+}
+.ld-pity, .ld-bonus { padding-inline: 2px; }
+.ld-pity progress {
+    flex: 1;
+    height: 12px;
+    border: 1px solid #91704f;
+    background: #b9a07b;
+    appearance: none;
+    accent-color: var(--pine);
+}
+.ld-pity progress::-moz-progress-bar { background: var(--pine); }
+.ld-pity progress::-webkit-progress-bar { background: #b9a07b; box-shadow: inset 0 1px 3px #5f3a1f; }
+.ld-pity progress::-webkit-progress-value { background: var(--pine); }
+.ld-pity b, .ld-bonus b { font-size: 24px; }
+.ld-bonus { color: #62432c; }
+.ld-bonus.ld-active, .ld-full { color: var(--pine); font-weight: bold; }
+.ld-chart footer { padding-top: 1px; border-top: 3px double var(--rule); }
+.ld-status { display: grid; gap: 5px; }
+.ld-status b { color: var(--oxide); }
+.ld-panel .ld-start {
+    flex: 0 0 300px;
+    height: 79px;
+    border-radius: 7px;
+    background: url('assets/ui/boss-dossiers/raid-button.webp') center/100% 100%;
+    color: #ffebc2;
+    text-shadow: 1px 2px 3px #180e04;
+    filter: drop-shadow(1px 3px 2px #422512a6);
+    font-size: 30px;
+    font-weight: bold;
+}
+.ld-start:disabled { filter: grayscale(.8); opacity: .58; }
+
+/* Two facing pages of the personal album. */
+.ld-album .ld-book {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-template-rows: 76px minmax(0,1fr);
+    row-gap: 0;
+    padding-top: 0;
+    background: linear-gradient(90deg, #2c150b99 48%, #1a0b05e0 49.8%, #ad88594a 50.5%, #23100997 52%),
+        #60381b url('assets/ui/boss-dossiers/case-cover.webp');
+}
+.ld-album-head {
+    grid-column: 1/-1;
+    justify-content: start;
+    gap: 23px;
+    color: #f4e1b9;
+    text-shadow: 0 2px 3px #160e06;
+}
+.ld-album-head h2 { color: inherit; }
+.ld-album-head span { margin-left: auto; }
+.ld-album-head .ld-close { color: inherit; margin-right: -12px; }
+.ld-summary {
+    display: grid;
+    grid-template-rows: minmax(0,1fr) 54px 129px 58px 53px;
+    padding: 21px 20px 12px;
+}
+.ld-summary header { display: flex; align-items: center; gap: 26px; padding: 0 10px 15px; }
+.ld-summary .ld-photo { width: 197px; flex: none; padding: 7px; }
+.ld-summary .ld-photo img { height: 192px; }
+.ld-summary .ld-photo::before { width: 31px; height: 66px; left: 10px; top: -13px; }
+.ld-summary header .ld-stamp { margin-bottom: 19px; }
+.ld-summary h3 { font-size: 39px; margin-bottom: 6px; }
+.ld-summary .ld-caption, .ld-summary .ld-bonus { border-top: 3px double var(--rule); }
+.ld-summary .ld-slot .ld-stamp {
+    font-family: 'Times New Roman', Georgia, serif !important;
+    letter-spacing: -.7px;
+    padding: 2px 1px;
+}
+.ld-summary .ld-full { align-self: center; }
+
+/* Tapping a print opens its own record, leaving the selected mode intact. */
+.ld-detail {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #130c07bc;
+    backdrop-filter: blur(2px);
+}
+.ld-note {
+    width: 880px;
+    max-height: 610px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 36px 34px 27px;
+    display: grid;
+    grid-template-columns: 274px minmax(0,1fr);
+    gap: 25px 32px;
+}
+.ld-detail-close { position: absolute; top: 0; right: 0; }
+.ld-evidence {
+    align-self: center;
+    position: relative;
+    transform: rotate(-2deg);
+    background: var(--paper);
+    padding: 9px;
+    box-shadow: 1px 3px 7px #2c180ea1;
+}
+.ld-evidence img { width: 100%; height: 274px; background: #30251d; }
+.ld-evidence .ld-stamp { position: absolute; bottom: 12px; right: -12px; background: var(--paper); mix-blend-mode: normal; }
+.ld-draft { display: block; text-align: center; padding-top: 8px; color: #684a31; }
+.ld-evidence .ld-draft { width: fit-content; margin-left: 19px; }
+.ld-notes { display: grid; gap: 13px; }
+.ld-source { color: #58422b; margin-right: 48px; }
+.ld-notes h3 { font-size: 34px; line-height: 1.05; }
+.ld-rarity { color: var(--oxide); }
+.ld-notes p, .ld-rule { font-size: 23px; line-height: 1.18; }
+.ld-rates { display: flex; text-align: center; border-block: 1px solid var(--rule); }
+.ld-rates div { flex: 1; padding: 9px 2px; }
+.ld-rates dd { margin-top: 6px; font-weight: bold; }
+.ld-selected { background: #284c3c24; color: #213f31; outline: 2px solid var(--pine); }
+.ld-rule { grid-column: 1/-1; border-top: 3px double var(--rule); padding-top: 15px; }
+@media (hover: hover) {
+    .ld-panel button:enabled:is(.ld-close,.ld-detail-close):hover { transform: scale(1.1); }
+    .ld-panel .ld-folder:hover { transform: translateY(-5px); }
+    .ld-panel .ld-start:enabled:hover { filter: brightness(1.2) drop-shadow(1px 3px 3px #422512bf); }
+    .ld-slot:hover img { outline: 3px solid var(--oxide); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ld-book, .ld-note { animation: ld-unfold .19s ease-out; }
+    .ld-panel button { transition: transform .14s ease-out; }
+    @keyframes ld-unfold { from { opacity: .5; transform: translateY(8px); } }
+}
+
+.ld-album-head .ld-turn { width: 80px; height: 70px; color: inherit; font-size: 44px; }
+.ld-album-head .ld-turn:disabled { opacity: .4; }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">
+<defs>
+<radialGradient id="base"><stop stop-color="#453126"/><stop offset="1" stop-color="#241e1a"/></radialGradient>
+<linearGradient id="silver" x2=".9" y2=".26"><stop stop-color="#6a5745"/><stop offset=".28" stop-color="#d4c098"/><stop offset=".52" stop-color="#89745e"/><stop offset=".87" stop-color="#c2af90"/><stop offset="1" stop-color="#69523d"/></linearGradient>
+<linearGradient id="inset" x2=".34" y2=".95"><stop stop-color="#160f0b"/><stop offset=".75" stop-color="#604734"/><stop offset="1" stop-color="#a48764"/></linearGradient>
+<radialGradient id="fabric" cx=".35" cy=".23" r=".9"><stop stop-color="#967d94"/><stop offset=".5" stop-color="#5f4965"/><stop offset=".74" stop-color="#493348"/><stop offset="1" stop-color="#271b28"/></radialGradient>
+<radialGradient id="vitreous" cx=".36" cy=".22" r=".85"><stop stop-color="#e3e9c3"/><stop offset=".68" stop-color="#7ea086"/><stop offset="1" stop-color="#284640"/></radialGradient>
+<radialGradient id="shade" cx=".41" cy=".78" r=".76"><stop stop-color="#ffebae"/><stop offset=".65" stop-color="#cfa565"/><stop offset="1" stop-color="#735338"/></radialGradient>
+</defs><rect width="200" height="200" fill="url(#base)"/>
+<g stroke="#201710" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-12 100 100)"><path d="M27 103C-19 20 170 13 179 99" stroke="#4b3746" stroke-width="12" fill="none"/><path fill="url(#fabric)" d="M17 83Q93 52 177 81C208 149 138 173 112 135Q100 113 88 135C62 171 -1 153 17 83Z"/><path d="M24 89Q96 57 170 87C192 141 146 165 117 129Q100 106 83 129C60 153 10 148 24 89Z" stroke-dasharray="4 3" fill="none" stroke="#c9acb2" stroke-width="2"/><path d="M28 101Q115 75 156 96Q93 85 48 115L72 100L34 129Z" fill="#bea1ae" opacity=".25"/></g></g></svg>

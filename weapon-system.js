@@ -95,7 +95,7 @@ function calculateWeaponStats(item, bonuses = {}) {
 function getCombatWeaponStats(item = getEquippedItem('weapon')) {
     const bonus = globalThis.PalataRehabRules?.bonuses(stats.rehabTraining);
     const profile = calculateWeaponStats(item, {
-        damage: stats.baseDamage + (bonus?.damage ?? 0),
+        damage: stats.baseDamage + (bonus?.damage ?? 0) + (globalThis.PalataCollectionBonus?.damage || 0),
         miss: -(bonus?.accuracy ?? 0),
     });
     return { ...profile, critical: Math.min(1, profile.critical + (bonus?.critical ?? 0)) };

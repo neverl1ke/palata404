@@ -368,7 +368,7 @@ function getEquippedItem(slot) {
 
 function recalculateEquipmentStats() {
     stats.damage = getCombatWeaponStats().damage;
-    stats.armor = stats.baseArmor + (getEquippedItem('helmet')?.armorBonus || 0)
+    stats.armor = stats.baseArmor + (globalThis.PalataCollectionBonus?.armor || 0) + (getEquippedItem('helmet')?.armorBonus || 0)
         + (getEquippedItem('armor')?.armorBonus || 0);
 }
 
@@ -466,6 +466,11 @@ function normalizeStats(savedStats) {
     if (savedStats && Object.hasOwn(savedStats, 'outfitAccess')) {
         normalized.outfitAccess = globalThis.PalataOutfitAccess
             ? PalataOutfitAccess.normalize(savedStats.outfitAccess) : savedStats.outfitAccess;
+    }
+    // The saved maximum already includes these flat contributions. Reconcile
+    // them against the current owner's ledger without healing on load.
+    for (const key of ['collectionMaxHp','collectionMaxEnergy']) {
+        if (Number.isSafeInteger(savedStats?.[key]) && savedStats[key] > 0) normalized[key] = savedStats[key];
     }
     if (savedStats?.quarantineCleared === true) normalized.quarantineCleared = true;
     return normalized;

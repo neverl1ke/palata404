@@ -8,6 +8,13 @@ const navigation=window.PalataQuestNavigation,modelReady=typeof pendingBossCount
 const guideFor=id=>navigation?navigation.guide(E,state,id):E.guide(state,id);
 function supportsProgress(raw){
  if(!E.supportsSave?.(raw))return false;
+ if(raw.lower!==undefined){
+  const report=raw.lower?.lastReport;
+  if(raw.version!==12||!raw.floor09?.clears?.duo||!globalThis.PalataLowerGame||
+     !PalataLowerProgress.restore(raw.lower,raw.mode)||
+     (raw.lower.active&&(raw.floor09.active||raw.markoVisit||raw.raid||raw.battle||raw.floor09Battle))||
+     (report&&(!normalizeBattleResult(report)||!ownsBattleResult(report))))return false;
+ }
  if(raw.version!==12)return true;
  if(!F9||!floor09View||!floor09Combat)return false;
  const floor=F9.restore(raw.floor09);
@@ -22,6 +29,7 @@ function restoreProgress(raw){
  const next=E.restore(raw);
  if(next.floor09){
   next.floor09=F9.reconcileMode(next.floor09,next.mode).state;
+  if(raw.lower)next.lower=PalataLowerProgress.restore(raw.lower,raw.mode);
   if(raw.floor09Battle)next.floor09Battle=floor09Combat?.restore(raw.floor09Battle).state||null;
   if(raw.floor09Report)next.floor09Report=normalizeBattleResult(raw.floor09Report);
  }
@@ -1528,6 +1536,13 @@ trailInvite?.addEventListener('click',async()=>{
  }finally{trailInvite.disabled=false;}
 });
 function refresh(){
+ if(state.lower?.active){
+  clearTimeout(collectorWake);
+  sync();
+  saveGameProgress();
+  if(!byId('lower-screen').open)lowerGame.render();
+  return;
+ }
  sync();originalUpdate();save();
  updateTrailInvite();
  byId('current-location-name').textContent=currentRoom.name;
@@ -1566,6 +1581,7 @@ function dispatch(event){
   if(reason)return deny(reason);
  }
  if(travelling)return deny('Дождитесь прибытия.');
+ if(state.lower?.active)return false;
  if(floor09Active())return deny('Зараз ви на дев’ятому поверсі.');
  if(!modelReady&&event.type==='action'&&event.id?.startsWith('boss:'))return deny('Не удалось загрузить актуальные файлы боя. Обновите страницу.');
  if(isBattleActive&&event.type!=='battleEnd')return deny('Завершите рейд.');
@@ -1656,18 +1672,96 @@ const directory=byId('floor-directory'),mapModal=byId('map-modal');
 const ninthFloor=directory.querySelector('[data-floor="9"]');
 const floorList=byId('floor-list'),floorSlider=directory.querySelector('.directory-slider');
 const floorNote=byId('floor-directory-note');
-// Only floors 10 and 9 have routes. The other nameplates are inert until
-// their floors exist. Keep them out of the keyboard path to the back button.
+// The quest checkpoint owns the lower-floor ledger. The existing write-ahead
+// reward journal commits the full ledger, receipt, character and report together.
+function applyCollectionStats(){
+ const bonus=PalataLowerCatalog.bonuses(state.lower?.ledger);
+ globalThis.PalataCollectionBonus=Object.freeze(bonus);
+ for(const [limit,current,key] of [['maxHp','hp','collectionMaxHp'],['maxEnergy','energy','collectionMaxEnergy']]){
+  const base=Math.max(1,stats[limit]-(stats[key]||0));
+  stats[limit]=base+bonus[limit];
+  stats[current]=Math.min(stats[current],stats[limit]);
+  if(bonus[limit])stats[key]=bonus[limit];else delete stats[key];
+ }
+ recalculateEquipmentStats();
+}
+function lowerBlock(floor){
+ if(!lowerGame||protectedSave||rewardRecoveryError||!modelReady||!profileWritesAllowed())return 'Потрібне актуальне збереження.';
+ if(isBattleActive||travelling||wardrobeSession||floor09Active())return 'Завершіть поточну дію.';
+ if(floor.id==='8')return state.floor09?.clears.duo?'':'Потрібна перемога в 912';
+ return state.lower?.routes[Number(floor.id)+1]?.steps.complete?'':'Перевірте сходи поверхом вище.';
+}
+function commitLower(progress,mode,settle){
+ if(protectedSave||rewardRecoveryError||!profileWritesAllowed()||!modelReady||!state.floor09?.clears.duo||
+    floor09Active()||isBattleActive||!PalataLowerProgress.valid(progress,mode))return false;
+ if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
+ const next={...state,mode,lower:progress};
+ if(mode==='trip'&&state.mode!==mode)next.trip++;
+ if(settle && (progress.lastReport?.battleId!==state.lower?.battle?.id||progress.settled!==state.lower.settled+1))return false;
+ if(!settle||progress.lastReport.outcome!=='victory'){
+  if(!safeStorageSet(key,JSON.stringify(next)))return false;
+  const changed=state.mode!==mode;
+  state=next;
+  if(changed){sync();originalUpdate();}
+  return true;
+ }
+ const snapshot=structuredClone(stats), prior=state, bonus=globalThis.PalataCollectionBonus;
+ const receipt={kind:'quest',id:'transaction:'+(++next.transaction)};
+ const {exp,silver}=progress.lastReport.payout;
+ const levels=addExperience(exp,false);
+ stats.silver+=silver;
+ stats.bossesKilled++;
+ stats.enemiesKilled++;
+ state=next;
+ applyCollectionStats();
+ if(!safeStorageSet(rewardKey,JSON.stringify({version:2,owner:raidArchiveOwnerId,receipt,stats,inventory,progress:next}))){
+  state=prior;
+  stats=snapshot;
+  globalThis.PalataCollectionBonus=bonus;
+  return false;
+ }
+ pendingQuestReward=receipt;
+ saveGameProgress();
+ levels.forEach(showLevelNotice);
+ return true;
+}
+const lowerGame=globalThis.PalataLowerGame?.create({
+ state:()=>state.lower,mode:()=>state.mode,owner:raidArchiveOwnerId,player:()=>playerName,
+ commit:commitLower,archive:saveRaidArchiveResult,
+ options:()=>({id:globalThis.crypto?.randomUUID?.()||String(Date.now()),now:Date.now(),
+  hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats()}),
+ arrive(){hideDirectory();closeOtherModals([]);locationView=false;interaction=null;clearTimeout(collectorWake);},
+ up(){refresh();toggleMapModal(true,'floors');}
+});
+if(lowerGame&&!protectedSave&&!rewardRecoveryError){
+ applyCollectionStats();
+ const trophies=byId('lower-trophies');
+ trophies.hidden=false;
+ trophies.onclick=()=>lowerGame.album();
+}
+// Unreleased floors remain inert and outside the keyboard sequence.
+
 for(let level=8;level>=1;level--){
  const plate=document.createElement('button');
  plate.type='button';
- plate.tabIndex=-1;
+ const lower=globalThis.PalataLowerRoute?.floors[level];
+ if(!lower)plate.tabIndex=-1;
  plate.dataset.floor=String(level);
- plate.className='directory-vacant';
+ plate.className=lower?'directory-lower':'directory-vacant';
  plate.setAttribute('aria-disabled','true');
  plate.innerHTML='<span class="directory-number">'+level+'<small>Поверх</small></span>'+
   '<span class="directory-copy"><strong>Недоступний</strong></span>';
- plate.addEventListener('click',()=>{floorNote.textContent='Поверх '+level+' поки недоступний.';});
+ if(lower){
+  plate.querySelector('strong').textContent=lower.name;
+  plate.querySelector('.directory-copy').append(document.createElement('span'));
+  plate.setAttribute('aria-describedby','floor-directory-note');
+  plate.addEventListener('click',()=>{
+   if(directory.hidden||mapModal.classList.contains('hidden')||state.lower?.active)return;
+   const reason=lowerBlock(lower);
+   if(reason)floorNote.textContent=reason;
+   else if(!lowerGame.enter(lower.id))floorNote.textContent='Не вдалося зберегти перехід. Ви залишилися на місці.';
+  });
+ }else plate.addEventListener('click',()=>{floorNote.textContent='Поверх '+level+' поки недоступний.';});
  floorList.append(plate);
 }
 // Each stop aligns two whole plates. The native range, wheel, keyboard and
@@ -1681,7 +1775,10 @@ function syncFloorSlider(){
  floorSlider.value=String(index);
  const upper=floorList.children[index],lower=floorList.children[index+1];
  floorSlider.setAttribute('aria-valuetext','Поверхи '+upper.dataset.floor+' і '+lower.dataset.floor);
- const message=upper.classList.contains('directory-vacant')?'Нижчі поверхи поки недоступні.':floorNote.dataset.route;
+ const landing=[upper,lower].find(p=>p.classList.contains('directory-lower'));
+ const floor=landing && PalataLowerRoute.floors[landing.dataset.floor];
+ const message=floor ? lowerBlock(floor)||('Перемикач стану в холі '+floor.start+'.')
+   :upper.classList.contains('directory-vacant')?'Нижчі поверхи поки недоступні.':floorNote.dataset.route;
  if(floorNote.textContent!==message)floorNote.textContent=message;
 }
 floorList.addEventListener('scroll',syncFloorSlider,{passive:true});
@@ -1711,6 +1808,13 @@ function descentBlock(){
  return '';
 }
 function renderDirectory(){
+ for(const plate of floorList.querySelectorAll('.directory-lower')){
+  const floor=PalataLowerRoute.floors[plate.dataset.floor];
+  const blocked=lowerBlock(floor);
+  plate.style.setProperty('--photo','url("'+floor.directory[state.mode]+'")');
+  plate.setAttribute('aria-disabled',String(!!blocked));
+  plate.querySelector('.directory-copy span').textContent=blocked||('Спуститися до '+floor.start);
+ }
  const reason=descentBlock();
  directory.querySelector('.directory-mode').textContent=state.mode==='trip'?'Трип':'Пацієнт';
  ninthFloor.setAttribute('aria-disabled',String(!!reason));
@@ -1829,6 +1933,7 @@ document.querySelectorAll('[data-nav-modal="tasks-modal"]').forEach(b=>{b.setAtt
 // Restore durable progress, not a transient room or arena overlay. The saved
 // location still belongs to the quest; a live raid continues minimized.
 if(!protectedSave&&state.floor09Report)saveRaidArchiveResult(state.floor09Report);
+if(!protectedSave&&state.lower?.lastReport)saveRaidArchiveResult(state.lower.lastReport);
 resumeRaid(raw?.raid);if(isBattleActive)minimizeNurseBattle();save();refresh();
 if(callPhase()==='ringing'&&state.room==='ward404'&&!markoHere('ward404'))answerWardCall();
 window.PalataQuestPrototype=Object.freeze({

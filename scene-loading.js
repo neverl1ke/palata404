@@ -25,7 +25,7 @@ function cssImages(value){
  }return urls;
 }
 function activeForeground(){
- for(const id of ['nurse-battle-modal','floor09-screen']){
+ for(const id of ['nurse-battle-modal','floor09-screen','lower-screen']){
   const scene=document.getElementById(id);
   if(scene&&!scene.hidden&&!scene.classList.contains('hidden')&&getComputedStyle(scene).display!=='none')return scene;
  }
@@ -97,7 +97,7 @@ async function prepare(){
  await Promise.all([artwork,document.fonts.ready,characterReady(document.getElementById('character-paperdoll')),characterReady(document.getElementById('hud-portrait'))]);
  const foreground=activeForeground();
  if(foreground){
-  // Restored raids and the ninth floor paint over the ward and its avatar.
+  // Restored raids and floor plans paint over the ward and its avatar.
   const foregroundSources=new Set();collectImages(foreground,foregroundSources);
   await Promise.allSettled([...foregroundSources].map(imageReady));
  }
