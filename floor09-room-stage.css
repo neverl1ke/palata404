@@ -148,10 +148,6 @@
     .floor09-battle[data-duo=false] .floor09-cue { gap: 3px; padding: 5px 7px; }
     .floor09-battle[data-duo=false] .floor09-cue > strong { font-size: 15px; }
     .floor09-battle[data-duo=false] .floor09-cue-countdown { font-size: 17px; }
-    /* The pinned response button carries the press trade-off on small screens. */
-    .floor09-battle[data-duo=false] .floor09-cue[data-kind=press] > .floor09-reason {
-        position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden;
-    }
     .floor09-battle[data-duo=false] .floor09-targets { display: block; margin-top: 6px; }
     .floor09-battle[data-duo=false] .floor09-target {
         display: grid; width: 100%; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 3px 8px;

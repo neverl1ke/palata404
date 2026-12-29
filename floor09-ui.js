@@ -518,7 +518,7 @@
         const press=cue.kind==='press';
         current.dataset.kind=press?'heavy':'signal';
         put(current.querySelector('strong'),press
-            ?cue.boosted?'Фіксатор готує посилений удар':'Фіксатор готує силовий удар'
+            ?cue.boosted?'Фіксатор готує посилений натиск':cue.name
             :cue.supportOnly?'Метроном посилить Фіксатора':'Метроном готує сигнал');
         put(current.querySelector('small'),press
             ?cue.braced?'Упор утримано':'Упертися · −50% шкоди'
@@ -601,8 +601,7 @@
         put(title,armed && loadout ? loadout.weaponLabel(item,true) : ranged?'Вогнепальна зброя':'Без зброї');
         if (armed && loadout) title.title=loadout.weaponLabel(item);
         get('.weapon-icon-frame').innerHTML=source && loadout ? loadout.weaponThumbnail(source) : iconHTML(armed?item.icon:(ranged?'pistol':'boxing'),'large');
-        state.cueHelp.id='floor09-brace-hint-'+(++serial);
-        state.brace.setAttribute('aria-describedby',state.cueHelp.id);
+        state.preparation.querySelector('small').id='floor09-brace-hint-'+(++serial);
         state.brace.title='Упор зменшує шкоду вдвічі. Наступна атака — за 2 с після контакту.';
         state.brace.onclick=()=>{if(state.view.canBrace)state.handlers.battleAction?.({type:'brace'});};
         state.attack.onclick=()=>{
@@ -740,19 +739,24 @@
             state.duoBoosted = boosted;
         }
 
-        state.cue.hidden = !cue || warning;
+        // The press countdown belongs to the journal, even when its drawer is closed.
+        const press = cue?.kind === 'press';
+        state.cue.hidden = cue?.kind !== 'signal' || warning;
         if (!state.cue.hidden) {
             state.cue.dataset.kind = text(cue.kind);
             state.cue.dataset.interruptible = String(Boolean(cue.interruptible));
-            const title = cue.name || (cue.kind === 'press' ? 'Фіксатор готує натиск' : 'Метроном подає сигнал');
+            const title = cue.name || 'Метроном подає сигнал';
             put(state.cueName, title);
-            put(state.cueHelp, cue.interruptible ? 'Влуч у Метронома, щоб перервати'
-                : cue.braced ? 'Упор зменшить шкоду вдвічі' : 'Натисни «Упертися», щоб зменшити шкоду вдвічі');
-            if (cue.dueAt > now) {
-                const boostNotice = duo && cue.boosted ? duoNotes.boosted.label + '. ' : '';
-                announceBattleCue(state, cue.id, title + '. ' + boostNotice + state.cueHelp.textContent);
-            }
+            put(state.cueHelp, duoNotes.warning.hint);
+            if (cue.dueAt > now) announceBattleCue(state, cue.id, title + '. ' + state.cueHelp.textContent);
         }
+        if (press) {
+            state.brace.setAttribute('aria-describedby',state.preparation.querySelector('small').id);
+            if (cue.dueAt > now) {
+                const hint = cue.braced ? 'Упор зменшить шкоду вдвічі' : 'Натисни «Упертися», щоб зменшити шкоду вдвічі';
+                announceBattleCue(state, cue.id, cue.name + '. ' + (cue.boosted ? duoNotes.boosted.label + '. ' : '') + hint);
+            }
+        } else state.brace.removeAttribute('aria-describedby');
         state.brace.hidden=!living.some(enemy=>enemy.id==='fixator');
         put(state.braceLabel,cue?.braced?'Упор утримано':'Упертися');
         state.retreat.disabled=typeof handlers.battleAction!=='function';

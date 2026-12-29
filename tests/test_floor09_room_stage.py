@@ -66,17 +66,29 @@ class Floor09RoomStageTests(unittest.TestCase):
             self.assertLess(box['y'] + box['height'], actions['y'])
         toggle = arena.locator('.raid-log-toggle')
         expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
+        if room in ('903', '912'):
+            # Sample during a real press. A retrying hidden assertion could pass
+            # after the timer expires, even if the overlay appeared for 3 seconds.
+            snapshot = self.game.wait_for_function("""() => {
+                const arena = document.querySelector('.floor09-raid');
+                if (!arena.querySelector('.raid-brace:enabled')) return false;
+                return {
+                    overlay: !!arena.querySelector('[data-floor09-cue]:not([hidden])'),
+                    journal: arena.querySelector('#floor09-log-drawer .raid-preparation:not([hidden]) strong')?.textContent
+                };
+            }""", timeout=20000).json_value()
+            self.assertFalse(snapshot['overlay'])
+            self.assertIn('натиск', snapshot['journal'])
         self.activate(toggle)
         expect(arena.locator('#floor09-hit-log')).to_be_visible()
         expect(arena.locator('.raid-recent h3')).to_have_text('Останні дії')
-        if room in ('903','906'):
-            # The live preparation is pinned once, never echoed in the event list.
-            live = arena.locator('.raid-preparation')
-            expect(live).to_be_visible(timeout=12000)
-            expect(live.locator('strong')).to_contain_text('силовий удар' if room=='903' else 'сигнал')
-            self.assertEqual(live.get_attribute('data-kind'), 'heavy' if room=='903' else 'signal')
-            self.assertTrue(live.locator('time').inner_text().endswith(' с'))
-            self.assertNotIn('NaN',arena.locator('#floor09-hit-log').inner_text())
+        # The live preparation is pinned once, never echoed in the event list.
+        kind = 'signal' if room == '906' else 'heavy'
+        live = arena.locator(f'#floor09-log-drawer .raid-preparation[data-kind={kind}]')
+        expect(live).to_be_visible(timeout=15000)
+        expect(live.locator('strong')).to_contain_text('сигнал' if room=='906' else 'натиск')
+        self.assertTrue(live.locator('time').inner_text().endswith(' с'))
+        self.assertNotIn('NaN',arena.locator('#floor09-hit-log').inner_text())
         self.activate(toggle)
         expect(arena.locator('#floor09-log-drawer')).to_be_hidden()
         expect(arena.locator('.raid-observation')).to_be_visible()
