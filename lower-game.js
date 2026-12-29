@@ -137,7 +137,7 @@ globalThis.PalataLowerGame = (() => {
             if(reportOpen&&s.lastReport)return report(s);
             if(s.battle&&!s.minimized)return clock();
             const floor=P.current(s);
-            R.render(host,{floor,route:P.route(s),mode:mode(),clears:P.clears(s),bosses:P.bosses(s.active)},{
+            R.render(host,{floor,story:adapter.story?.(),route:P.route(s),mode:mode(),clears:P.clears(s),bosses:P.bosses(s.active)},{
                 trophies:album,dossier,
                 action(a){
                     if(state()!==s||!layer.hidden)return;

@@ -252,6 +252,8 @@
             }
             sheet.append(button('До поточної кімнати '+text(view.room),()=>selectRoom(state,view.room),{floor09Current:''}));
         }
+        const referral=state.handlers.diagnostic;
+        if(here && referral?.inspect)sheet.append(button(referral.label,referral.inspect,{floor09Diagnostic:''}));
         if(view.lastReport){const summary=node('section','floor09-last-report');summary.append(node('h3','',view.lastReport.title||'Остання зустріч'),reason(view.lastReport.outcome==='victory'?'Перемогу збережено.':'Результат зустрічі збережено.'));if(view.lastReport.reward)summary.append(reason(view.lastReport.reward));if(typeof state.handlers.showReport==='function')summary.append(button('Переглянути звіт',()=>state.handlers.showReport(),{floor09ShowReport:''}));sheet.append(summary);}
         const tasks=node('section','floor09-current-actions');tasks.append(node('h3','','Дії · '+text(view.room)));
         const canTalk=String(selected?.id)===String(view.room)&&view.canTalkFixator;
@@ -663,6 +665,8 @@
         const roster=(report.enemies||view.enemies||[]).map(enemy=>typeof enemy==='string' ? enemy
             : text(enemy.name)+': '+(enemy.alive?'залишилася в бою':'подолано'));
         result.append(node('h2','',report.title||(root.dataset.outcome==='victory'?'Перемога':'Бій завершено')),reason(roster.join(' · '),''));
+        if(room==='912' && report.outcome==='victory' && handlers.diagnostic?.inspect)
+            result.append(button(handlers.diagnostic.label,handlers.diagnostic.inspect,{floor09Diagnostic:''}));
         if(report.reward)result.append(reason(report.reward,'floor09-result-reward'));
         const receipt=view.receipt||report.receipt;
         if(receipt)result.append(reason('Відзнака: '+text(receipt),'floor09-receipt'));

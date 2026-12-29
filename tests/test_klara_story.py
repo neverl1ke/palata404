@@ -99,7 +99,7 @@ class KlaraStoryTests(unittest.TestCase):
             expect(talk.locator('button[data-action]')).to_have_count(1)
             self.check_spoken_lines(talk)
             if identifier == 'k2':
-                expect(talk.locator('.kl-line')).to_contain_text('Скоро привезуть')
+                expect(talk.locator('.kl-line')).to_contain_text('переводять пацієнта з нижнього відділення')
                 self.assertNotIn('роти', talk.inner_text())
             elif identifier == 'k3':
                 expect(talk.locator('.kl-line')).to_contain_text('407-й')

@@ -254,7 +254,27 @@
 .lr-route .lr-key:enabled:active { filter: brightness(.93); }
 
 .lr-stage .lr-person {
-    position:absolute; bottom:3%; left:3%; width:51%; height:91%;
+    position:absolute; bottom:20%; left:3%; width:46%; height:77%;
+    filter:drop-shadow(-8px 5px 6px #21120977);
     object-fit:contain; object-position:left bottom;
 }
-.lr-person ~ .lr-prop { left:66%; }
+.lr-stage:has(.lr-person)::before {
+    content:""; position:absolute; left:9%; width:33%; bottom:17%; height:7%;
+    background:radial-gradient(ellipse,#190e06d9,transparent 69%);
+}
+.lr-person ~ .lr-prop { left:72%; top:47%; transform:translate(-50%,-50%) scale(.67) rotate(-3deg); }
+.lr-evidence-signed::after {
+    content:""; width:32px; height:46px; position:absolute; bottom:21px; left:52px;
+    border:6px double #442d17; border-right:none; border-radius:50% 0 0 50%;
+    box-shadow:-11px 9px 3px #3a271aa8;
+}
+.lr-person ~ .lr-evidence-signed::after { display:none; }
+.lr-stage[data-office="805"] figcaption { left:auto; right:12px; }
+/* 809 has a bed along the left wall. Keep the aisle and both shoes in view. */
+.lr-stage[data-office="809"] .lr-art { object-position:right center; }
+.lr-stage[data-office="809"] .lr-person {
+    left:auto; right:0; width:45%; height:86%; bottom:6%; object-position:right bottom;
+}
+.lr-stage[data-office="809"]::before { left:61%; bottom:3%; }
+.lr-stage[data-office="809"] .lr-prop { left:29%; top:46%; transform:translate(-50%,-50%) scale(.69) rotate(-3deg); }
+.lr-route .lr-stage[data-office="809"] .lr-task { width:52%; left:4%; }

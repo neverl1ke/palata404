@@ -185,3 +185,49 @@ class LowerFloorTests(unittest.TestCase):
         expect(self.game.locator('.lr-plan')).to_be_visible()
         self.assertEqual(lower(), before)
         self.assertIsNone(lower()['battle'])
+
+    def test_legacy_lining_handoff_and_atomic_stair_descent(self):
+        self.open_floor(after_duo=True, touch=True)
+        self.move('901')
+        before = self.counters()
+
+        def tap(selector):
+            self.activate(self.game.locator(selector))
+
+        def snapshot():
+            return self.game.evaluate('PalataQuestPrototype.snapshot()')
+
+        tap('[data-floor09-diagnostic]')
+        tap('[data-diagnostic=read]')
+        expect(self.game.locator('.diagnostic-slip')).to_contain_text('406 → 805')
+        self.reload()
+        self.assertEqual(snapshot()['diagnostic'], 'legacy-read')
+        tap('[data-floor09-panel=room]')
+        tap('[data-floor09-diagnostic]')
+        expect(self.game.locator('.diagnostic-slip')).not_to_contain_text('не повернули')
+        tap('[data-diagnostic=sealed]')
+        self.assertEqual(snapshot()['diagnostic'], 'sealed')
+        self.game.evaluate("""() => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (key.startsWith('palata404_floor10_progress:') && JSON.parse(value).lower?.active) {
+                    Storage.prototype.setItem = write;
+                    throw new DOMException('test', 'QuotaExceededError');
+                }
+                return write.call(this, key, value);
+            };
+        }""")
+        tap('[data-floor09-diagnostic]')
+        self.assertTrue(self.snapshot()['active'])
+        self.assertNotIn('lower', snapshot())
+        tap('[data-floor09-diagnostic]')
+        self.resume_save()
+        self.assertFalse(self.snapshot()['active'])
+        self.assertEqual(snapshot()['lower']['routes']['8']['room'], '801')
+        tap('[data-lower-action="enter:802"]')
+        tap('[data-lower-action="envelope"]')
+        self.resume_save()
+        expect(self.game.locator('[data-lower-action="envelope"]')).to_have_count(0)
+        tap('[data-lower-notes]')
+        expect(self.game.locator('.diagnostic-notes strong')).to_have_count(2)
+        self.assertEqual(self.counters(), before)

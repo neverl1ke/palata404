@@ -137,11 +137,16 @@ globalThis.PalataLowerDossier = (() => {
         panel.dataset.boss = boss.id;
         const portrait = node('figure', 'ld-photo', photo(boss.art.portrait, boss.name),
             node('figcaption', '', '«' + boss.quote + '»'));
+        if (boss.art.patient) {
+            const card = node('span', 'ld-badge', photo(boss.art.patient, boss.doctor));
+            card.dataset.room = boss.room;
+            portrait.append(card);
+        }
         if (boss.art.temporary) portrait.append(node('span', 'ld-draft', 'Ескіз портрета'));
-        const left = node('aside', 'ld-plate', portrait, node('p', 'ld-hint', boss.hint));
+        const left = node('aside', 'ld-plate', portrait, node('p', 'ld-hint', node('strong', '', boss.profession + '. '), boss.hint));
         const heading = node('header', 'ld-head',
             photo('assets/ui/wardrobe/requested-header-emblem.webp'),
-            node('div', '', node('h2', '', boss.name), boss.profession),
+            node('div', '', node('h2', '', boss.name), boss.doctor || boss.profession),
             node('strong', 'ld-stamp', 'Справа № ' + boss.room),
             cross('ld-close', close));
         const stats = node('div', 'ld-stats');

@@ -440,3 +440,13 @@
 
 .ld-album-head .ld-turn { width: 80px; height: 70px; color: inherit; font-size: 44px; }
 .ld-album-head .ld-turn:disabled { opacity: .4; }
+.ld-photo .ld-badge {
+    position:absolute; right:4px; top:261px; width:122px; height:148px;
+    overflow:hidden; transform:rotate(6deg); background:#b2a083;
+    box-shadow:1px 4px 8px #130c08b3; border:6px solid #e9dcbd;
+}
+.ld-photo .ld-badge img {
+    position:absolute; top:3px; left:-67px; width:254px; max-width:none;
+    height:auto; background:transparent;
+}
+.ld-photo .ld-badge[data-room="805"] img { left:-94px; }

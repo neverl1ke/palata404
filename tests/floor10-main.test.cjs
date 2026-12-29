@@ -20,7 +20,7 @@ function game(saves={},options={}){
   g.run('PalataOutfitAccess.setProfileReader(()=>stats.outfitAccess)');
   g.run('globalThis.PalataFloor09UI={render(){},renderBattle(){},updateBattleClock(){}};globalThis.matchMedia=()=>({matches:false});document.documentElement={dataset:{}};');
  }
- for(const file of ['quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js','quest-journal.js']){
+ for(const file of ['diagnostic-story.js','quest-job-model.js','quest-engine.js','quest-navigation.js','quest-art.js','quest-journal.js']){
   if(file==='quest-job-model.js'&&options.withoutModel)continue;
   g.run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
   if(file==='quest-job-model.js'&&options.staleModel)g.run('PalataQuestJobModel={...PalataQuestJobModel};delete PalataQuestJobModel.supportsRevision;');
@@ -771,4 +771,43 @@ test('current journal tracks actual observation, diagnosis and retest stages',()
  interaction(g,'job:callService408');
  a.match(journal(g,'d1').detail,/Этап: Сделайте контрольный вызов/);
  a.ok(journal(g,'d1').stages.includes('Контрольный вызов · Палата 408'));
+});
+
+test('first diagnostic lead belongs to the first duo receipt, even if the profile write is interrupted',()=>{
+ const options={withFloor09:true}, start=game({},options), key=progressKey(start);
+ const saves=Object.fromEntries(start.storage);
+ saves[key]=JSON.stringify({...state(start),room:'stairs',mode:'trip',flags:{unlockB:true,unlockC:true,route:true,doctorWon:true,exit:true}});
+ let g=game(saves,options);
+ a.equal(act(g,{type:'action',id:'descend'}),true);
+ const run=code=>g.run('window.PalataQuestPrototype.'+code);
+ const go=(...actions)=>actions.forEach(id=>a.equal(run("performFloor09Action('"+id+"')"),true,id));
+ go('alarm','move:902','read-plan','move:903','record-exam','move:905','record-anchor',
+    'move:A','clear-ab','test-ab','move:907','read-coordination','move:B','inspect-bc',
+    'request-service','test-bc','move:908','record-activity','move:910','record-workshop',
+    'move:911','record-household','move:901','alarm');
+ // A deterministic combat fixture isolates the real settlement adapter.
+ g.run('stats.baseDamage=1000;var prelude;PalataFloor09UI.renderDuoPrelude=(_host,actions)=>{prelude=actions;};');
+ const hit=target=>run("floor09BattleAction({type:'attack',target:'"+target+"'})");
+ for(const [room,id] of [['903','fixator'],['906','metronome'],['912','duo']]){
+  go('move:'+room);
+  a.equal(run("startFloor09Encounter('"+id+"')"),true);
+  if(id==='duo'){
+   a.equal(g.run('prelude.begin()'),true);
+   a.equal(hit('metronome'),true);
+   g.advance(4100);
+   g.failedKeys.add('palata404_stats');
+   a.equal(hit('fixator'),true);
+  }else{
+   a.equal(hit(id),true);
+   a.equal(run("floor09BattleAction({type:'continue'})"),true);
+   a.equal(state(g).diagnostic,undefined);
+  }
+ }
+ for(let n=0;n<2;n++){
+  g=game(Object.fromEntries(g.storage),options);
+  a.equal(state(g).diagnostic,'filed');
+  a.equal(state(g).floor09.clears.duo,true);
+  a.equal(state(g).floor09Report.payout.silver,25);
+  a.equal(g.run('stats.floor09BossesCounted'),3);
+ }
 });

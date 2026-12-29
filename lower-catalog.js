@@ -46,12 +46,12 @@
     const bosses = [
         defineBoss({
             id:'floor08-negative', floor:'8', room:'805', mechanic:'projection', name:'Негатив',
-            profession:'Лікар-рентгенолог', quote:'Знімок не бреше. Підпис — іноді',
+            doctor:'Григорій Воронцов', profession:'Лікар-рентгенолог', quote:'Знімок не бреше. Підпис — іноді',
             story:'На другому знімку з’явився чужий силует. Григорій Воронцов підписав тільки перший. У світлі негатоскопа досі видно обидві проєкції.',
             hint:'Шукай рамку й тінь. Після спалаху лампа може змінити бік.',
-            hp:360, damage:22, exp:70, silver:35,
-            art:{ trip:'assets/lower/floor08/negative/trip.jpg', portrait:'assets/lower/floor08/negative/trip.jpg',
-                patient:null, sprite:null, background:null, source:'R9 №01 · с. 15', temporary:true },
+            hp:360, damage:22, exp:70, silver:35, archiveNote:'На склі згаслого негатоскопа залишився номер 404. Контакт 805 замкнено.',
+            art:{ trip:'assets/lower/floor08/negative/trip.webp', portrait:'assets/lower/floor08/negative/trip.webp',
+                patient:'assets/lower/floor08/negative/patient.webp', sprite:null, background:null, source:'R9 №01 · с. 15', temporary:true },
             collectionId:'floor08-negative:v1', collectionName:'Друга проєкція', bonus:{damage:3},bonusText:'+3 шкоди',
             trophies:[
                 ['Окуляри рентгенолога','Крізь мутну лінзу у срібній оправі другий силует зникає.','assets/lower/floor08/negative/trophy-01.jpg',true],
@@ -63,12 +63,12 @@
         }),
         defineBoss({
             id:'floor08-sleepless', floor:'8', room:'809', mechanic:'impulse', name:'Безсонна',
-            profession:'Лікарка спостереження сну', quote:'Я ще трохи посиджу. Засинай',
+            doctor:'Лариса Мельник', profession:'Лікарка спостереження сну', quote:'Три секунди. Я весь час дивилась на годинник',
             story:'Тієї ночі Лариса Мельник мусила вибрати, до кого йти першою. Вона заснула біля ліжка. Її тінь досі стежить за трьома лампами.',
             hint:'Гаси імпульси або захищайся. Коли тінь завмре, бий. Далі стеж за двома відліками.',
-            hp:540, damage:27, exp:100, silver:50, archiveNote:'Невідомий виклик 831. Реєстратор уже зупинився. На стрічці ще чути голос.',
-            art:{ trip:'assets/lower/floor08/sleepless/trip.jpg',portrait:'assets/lower/floor08/sleepless/trip.jpg',
-                patient:null, sprite:null, background:null, source:'R3 · с. 16', temporary:true },
+            hp:540, damage:27, exp:100, silver:50, archiveNote:'Лінія 831. Наступний огляд 404 призначено заздалегідь. Копія запису біля сходів 812.',
+            art:{ trip:'assets/lower/floor08/sleepless/trip.webp',portrait:'assets/lower/floor08/sleepless/trip.webp',
+                patient:'assets/lower/floor08/sleepless/patient.webp', sprite:null, background:null, source:'R3 · с. 16', temporary:true },
             collectionId:'floor08-sleepless:v1', collectionName:'Недоспана ніч', bonus:{maxHp:8},bonusText:'+8 макс. HP',
             trophies:[
                 ['Ложечка від нічного чаю','Потемніла ложечка ще тепла. У журналі чай розносили вчора.','assets/lower/floor08/sleepless/trophy-01.svg',true],

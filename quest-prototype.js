@@ -3,11 +3,12 @@
 'use strict';
 
 const E=PalataQuestEngine,key='palata404_floor10_progress:'+encodeURIComponent(raidArchiveOwnerId),byId=id=>document.getElementById(id);
+const Diagnostics=globalThis.PalataDiagnosticStory;
 const F9=globalThis.PalataFloor09Progress, floor09View=globalThis.PalataFloor09UI, floor09Combat=globalThis.PalataFloor09Combat;
 const navigation=window.PalataQuestNavigation,modelReady=typeof pendingBossCounters==='function'&&typeof restoreBossCounter==='function'&&typeof queueBossCounter==='function'&&typeof E.cargoName==='function'&&typeof E.bedPresentation==='function'&&E.initial().version===11&&typeof PalataQuestJobModel==='object'&&!!PalataQuestJobModel&&['make','restore','board','operate','supportsRevision','captureObservation'].every(name=>typeof PalataQuestJobModel[name]==='function')&&PalataQuestJobModel.supportsRevision('k3',3)&&PalataQuestJobModel.supportsRevision('k2',5)&&PalataQuestJobModel.supportsRevision('d1',5)&&PalataQuestJobModel.supportsRevision('d2',4)&&PalataQuestJobModel.supportsRevision('d3',4);
 const guideFor=id=>navigation?navigation.guide(E,state,id):E.guide(state,id);
 function supportsProgress(raw){
- if(!E.supportsSave?.(raw))return false;
+ if(!E.supportsSave?.(raw)||(raw.diagnostic!==undefined&&!Diagnostics?.valid(raw)))return false;
  if(raw.lower!==undefined){
   const report=raw.lower?.lastReport;
   if(raw.version!==12||!raw.floor09?.clears?.duo||!globalThis.PalataLowerGame||
@@ -29,6 +30,7 @@ function restoreProgress(raw){
  const next=E.restore(raw);
  if(next.floor09){
   next.floor09=F9.reconcileMode(next.floor09,next.mode).state;
+  if(raw.diagnostic)next.diagnostic=raw.diagnostic;
   if(raw.lower)next.lower=PalataLowerProgress.restore(raw.lower,raw.mode);
   if(raw.floor09Battle)next.floor09Battle=floor09Combat?.restore(raw.floor09Battle).state||null;
   if(raw.floor09Report)next.floor09Report=normalizeBattleResult(raw.floor09Report);
@@ -206,6 +208,31 @@ function enterFloor09(event,departure=state){
  return true;
 }
 
+function diagnosticActions(){
+ const label=Diagnostics?.action(state);
+ if(!label)return {};
+ const saved=state;
+ return {label,inspect(){
+  if(state!==saved)return;
+  Diagnostics.inspect(saved,diagnostic=>{
+   if(state!==saved||!commitFloor09({diagnostic}))return false;
+   renderFloor09();
+   return true;
+  },()=>{
+   if(state!==saved)return;
+   const exit=F9.leave(state.floor09,state.mode);
+   const lower=PalataLowerProgress.enter(state.lower||PalataLowerProgress.initial(),'8');
+   if(!exit.ok||!lower||!PalataLowerProgress.valid(lower,state.mode)||
+      !commitFloor09({floor09:exit.state,lower,diagnostic:'sealed'}))
+    return floor09Feedback('Не вдалося зберегти спуск. Ви залишилися в 901.');
+   floor09Screen.classList.add('hidden');
+   floor09ShowingReport=false;floor09Message='';locationView=false;interaction=null;
+   refresh();
+   Diagnostics.stairs();
+  });
+ }};
+}
+
 function leaveFloor09(){
  if(state.markoVisit)return visitRehab('stairs');
  if(!floor09Active()||state.floor09Battle)return false;
@@ -296,7 +323,7 @@ function makeFloor09Report(battle,outcome,reward,archiveNote){
  const {exp,silver}=outcome==='victory'&&!state.floor09.clears[id]?floor09FirstPayout[id]:{exp:0,silver:0};
  const keyEvents=isDuo?globalThis.PalataFloor09ReportEvents?.summarize(view.events,view.enemies):null;
  const conclusion=isDuo?(outcome==='victory'?'Обидві сестри вибули.':'Контакт з обома сестрами перервано.'):'';
- const note=archiveNote?' На звороті картки 912 стоять два підписи. Рядок третього удару лишився порожнім.':'';
+ const note=archiveNote?' На звороті картки 912 стоять два підписи. Рядок третього удару лишився порожнім. Підкладка відстає. Оглянути в 901.':'';
  return {
   schemaVersion:1,ownerId:raidArchiveOwnerId,battleId:battle.id,outcome,
   startedAt:battle.startedAt,endedAt:battle.result?.at||Math.max(battle.now,Date.now()),totalDamage,
@@ -321,6 +348,7 @@ function finishFloor09Battle(battle,outcome){
  if(win&&!win.ok)return floor09Feedback(win.message);
  const report=makeFloor09Report(battle,outcome,win?.reward,win?.archiveNote);
  if(!normalizeBattleResult(report)||!commitFloor09({
+  ...(!state.floor09.clears.duo&&win?.state.clears.duo?{diagnostic:'filed'}:{}),
   floor09:win?.state||state.floor09,floor09Battle:null,floor09Report:report
  },win?.reward,win?report:null))return floor09Feedback('Не вдалося зберегти результат дев’ятого поверху.');
  saveRaidArchiveResult(report);
@@ -416,12 +444,12 @@ function renderFloor09(){
   reward,message:report.boss.conclusion,floor09KeyEvents:report.floor09KeyEvents
  }:null;
  if(floor09ShowingReport&&summary){
-  floor09View.renderBattle(floor09Screen,{encounter:report.boss.registrationNumber,outcome:report.outcome,report:summary,message:floor09Message},{battleAction:floor09BattleAction});
+  floor09View.renderBattle(floor09Screen,{encounter:report.boss.registrationNumber,outcome:report.outcome,report:summary,message:floor09Message},{battleAction:floor09BattleAction,diagnostic:diagnosticActions()});
   return;
  }
  floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),firstPayouts:floor09FirstPayout,encounterPackageReady:true,artPackageReady:true,
   lastReport:summary,message:floor09Message},{
-  act:performFloor09Action,returnTo10:leaveFloor09,startEncounter:id=>globalThis.PalataNightEncounters.open(id,state,floor09Encounters,floor09FirstPayout,startFloor09Encounter,floor09Feedback,performFloor09Action),
+  diagnostic:diagnosticActions(),act:performFloor09Action,returnTo10:leaveFloor09,startEncounter:id=>globalThis.PalataNightEncounters.open(id,state,floor09Encounters,floor09FirstPayout,startFloor09Encounter,floor09Feedback,performFloor09Action),
   showReport(){floor09ShowingReport=true;renderFloor09();}
  });
 }
@@ -782,6 +810,7 @@ function renderTasks(){
  });
  tasks.querySelectorAll('[data-quest-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.questTab===tab)));
  tasks.querySelectorAll('[data-task-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.taskMode===mode)));
+ if(Diagnostics&&tab==='story'&&state.floor09?.clears.duo)list.prepend(Diagnostics.journal(Diagnostics.context(state).notes));
  if(!list.children.length)list.textContent='В этом режиме нет поручений этой категории. Просмотр другого режима не переключает игру.';
  byId('quest-save').textContent=!modelReady?'Не удалось загрузить рабочие листы. Обновите страницу.':saveFailed?'Сохранение недоступно или формат новее этой версии. Исходные данные не заменяются.':'';
  if(dossierId)renderDossier();
@@ -1688,6 +1717,7 @@ function applyCollectionStats(){
 function lowerBlock(floor){
  if(!lowerGame||protectedSave||rewardRecoveryError||!modelReady||!profileWritesAllowed())return 'Потрібне актуальне збереження.';
  if(isBattleActive||travelling||wardrobeSession||floor09Active())return 'Завершіть поточну дію.';
+ if(floor.id==='8'&&Diagnostics?.directoryBlocked(state))return 'Заберіть направлення в 901 у режимі «Пацієнт».';
  if(floor.id==='8')return state.floor09?.clears.duo?'':'Потрібна перемога в 912';
  return state.lower?.routes[Number(floor.id)+1]?.steps.complete?'':'Перевірте сходи поверхом вище.';
 }
@@ -1695,7 +1725,7 @@ function commitLower(progress,mode,settle){
  if(protectedSave||rewardRecoveryError||!profileWritesAllowed()||!modelReady||!state.floor09?.clears.duo||
     floor09Active()||isBattleActive||!PalataLowerProgress.valid(progress,mode))return false;
  if((pendingQuestReward||pendingBattleReward||pendingStaffReward||readWeaponTransaction())&&!saveGameProgress())return false;
- const next={...state,mode,lower:progress};
+ const next={...state,mode,lower:progress,diagnostic:'sealed'};
  if(mode==='trip'&&state.mode!==mode)next.trip++;
  if(settle && (progress.lastReport?.battleId!==state.lower?.battle?.id||progress.settled!==state.lower.settled+1))return false;
  if(!settle||progress.lastReport.outcome!=='victory'){
@@ -1726,7 +1756,7 @@ function commitLower(progress,mode,settle){
  return true;
 }
 const lowerGame=globalThis.PalataLowerGame?.create({
- state:()=>state.lower,mode:()=>state.mode,owner:raidArchiveOwnerId,player:()=>playerName,
+ story:()=>Diagnostics.context(state),state:()=>state.lower,mode:()=>state.mode,owner:raidArchiveOwnerId,player:()=>playerName,
  commit:commitLower,archive:saveRaidArchiveResult,
  options:()=>({id:globalThis.crypto?.randomUUID?.()||String(Date.now()),now:Date.now(),
   hp:stats.maxHp,maxHp:stats.maxHp,armor:stats.armor,profile:getCombatWeaponStats()}),

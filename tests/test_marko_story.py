@@ -337,7 +337,7 @@ class MarkoStoryTests(unittest.TestCase):
         expect(dialog).to_be_visible()
         if room == 'nurse' and self.stage() == 'asking':
             dialog.locator('[data-klara-next="bed"]').tap()
-            expect(dialog).to_contain_text('так ніхто і не приїхав')
+            expect(dialog).to_contain_text('в журналі 406-та порожня')
         if room == 'ward406' and self.stage() == 'missing':
             dialog.locator('[data-marko-next="silence"]').tap()
             expect(dialog.locator('.kl-line')).to_contain_text('закреслив рядок')
