@@ -68,3 +68,19 @@ test('existing route and boss ledger reconstruct one case even without any troph
     assert.deepEqual(D.context(JSON.parse(JSON.stringify(s))).notes,notes);
     assert.equal(R.floors[7],undefined);
 });
+test('812 keeps the approval anonymous in the scene and in the restored case file',()=>{
+    const exit=R.floors[8].rooms.find(r=>r.id==='812');
+    const s=saved();
+    s.lower=P.enter(P.initial(),'8');
+    assert.ok(!D.context(s).notes.some(([title])=>title.startsWith('812')));
+    s.lower.routes[8].steps.complete=true;
+    const restored=JSON.parse(JSON.stringify(s));
+    const entries=D.context(restored).notes.filter(([title])=>title.startsWith('812'));
+    assert.equal(entries.length,1);
+    for(const text of [entries[0][1], ...['patient','trip'].map(mode=>
+        exit.story(restored.lower.routes[8].steps,{},mode,D.context(restored)).text)]) {
+        assert.match(text,/404/);
+        assert.match(text,/Віза є, але підпис нерозбірливий/);
+        assert.doesNotMatch(text,/головн\p{L}*\s+лікар/iu);
+    }
+});
