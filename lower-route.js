@@ -3,15 +3,11 @@
 (() => {
     'use strict';
 
-    const rooms = 'assets/floor09/rooms/';
-    const scenes = 'assets/quest-scenes/';
-    const ward = 'assets/quest-world/';
-    const marko = 'assets/quest-living/marko/';
-    const pair = (patient, trip) => ({patient: patient + '.webp', trip: trip + '.webp'});
-    const hall = pair(scenes + 'B-patient', scenes + 'B');
-    const office = pair(rooms + '903-patient', rooms + '903-trip');
-    const equipment = pair(rooms + '912-patient', rooms + '912-trip');
-    const stairs = pair(scenes + 'stairs-patient', scenes + 'stairs');
+    function diagnosticRoom(id, arena) {
+        const base = 'assets/lower/floor08/rooms/' + id;
+        const trip = arena ? 'assets/lower/floor08/' + arena + '/background.webp' : base + '-trip.webp';
+        return {patient: base + '-patient.webp', trip, final: true};
+    }
 
     // Each row describes a view of a room, in reading order. A condition only
     // changes the text/prop. All persistent actions and access rules live below.
@@ -51,11 +47,11 @@
     }
     const diagnostics = {
         id: '8',
-        directory: pair(rooms + '903-patient', rooms + '903-trip'),
+        directory: diagnosticRoom('801'),
         sections: [
             {id: 'A', name: 'Реєстрація'},
             {id: 'B', name: 'Обстеження', gate: {
-                id: 'ab', name: 'Прохід A/B', art: hall,
+                id: 'ab', name: 'Прохід A/B', art: diagnosticRoom('ab'),
                 requires: [{step: 'envelope', hint: 'Підпишіть конверт у 802.'},
                            {step: 'frame', hint: 'У Трипі вирівняйте рамку на дверях A/B.'}],
                 story: (s, c, mode) => s.frame ?
@@ -65,7 +61,7 @@
                     note('Рамка перегляду', 'Конверт увійшов у паз, скло досі темне. На звороті є підказка. У Трипі на дверях з’являється друга ручка.')
             }},
             {id: 'C', name: 'Спостереження', gate: {
-                id: 'bc', name: 'Прохід B/C', art: pair(scenes + 'B-patient', scenes + 'C'),
+                id: 'bc', name: 'Прохід B/C', art: diagnosticRoom('bc'),
                 requires: [{won: '805', hint: 'Стабілізуйте Негатива в 805 у Трипі.'},
                            {step: 'compare', hint: 'Зіставте знімки в 807 у режимі «Пацієнт».'}],
                 story: (s, c) => note('Два контакти', (c['805'] ? 'Індикатор 805 світиться рівно.' : 'Індикатор 805 блимає.') +
@@ -75,57 +71,57 @@
         ],
         // Two rows of rooms per section, from the stair hall towards the exit.
         rooms: [
-            {id: '801', section: 'A', name: 'Сходовий хол', art: stairs, up: true,
+            {id: '801', section: 'A', name: 'Сходовий хол', art: diagnosticRoom('801'), up: true,
                 story: (s, c) => c['809'] ?
                     note('Зворотний шлях', 'У журналі поверху лишився невідомий виклик 831. До старих досьє можна повернутися з плану в Трипі.') :
                     note('Два положення', 'Перемикач на стіні переводить лікарню з одного режиму в інший. Дістатися до нього можна через план з будь-якої кімнати.')},
-            {id: '802', section: 'A', name: 'Пост діагностики', art: pair(scenes + 'nurse-patient-pilot', scenes + 'nurse'),
+            {id: '802', section: 'A', name: 'Пост діагностики', art: diagnosticRoom('802'),
                 story: s => s.deliver ? note('Видано', 'Під копіркою видно номер 805. У графі «Кількість знімків» одиницю виправили на двійку.') :
                     s.envelope ? note('Конверт підписано', 'На згині — відбиток дверей A/B і двох ручок. Під однією темний слід. У Трипі обери ручку з тінню.', 'signed') :
                     note('Направлення з 901', 'Кладу на пост конверт з дев’ятого. Під копіркою збігаються обидва номери. 406 — палата, 805 — кабінет лікаря. Лишається мій підпис.', 'envelope'),
                 trip: () => note('Під копіркою', 'Тут усі підписи віддзеркалені. Засвідчити направлення можна на посту в режимі «Пацієнт».')},
-            {id: '803', section: 'A', name: 'ЕЕГ', art: equipment,
+            {id: '803', section: 'A', name: 'ЕЕГ', art: diagnosticRoom('803'),
                 story: s => s.eeg ? note('Контрольна риска', 'На кінці стрічки стоїть пряма риска з написом «Стоп». Після неї папір чистий. Запам’ятайте, де має закінчуватися запис.', 'control') :
                     note('Еталонний запис', 'У лотку під апаратом лежить коротка стрічка для перевірки реєстраторів. Кінець загорнувся всередину.'),
                 trip: () => note('Холостий хід', 'Котушки нерухомі. Перо повторює кожен ваш крок і зупиняється разом із вами.')},
-            {id: '804', section: 'A', name: 'Підготовча', art: pair(scenes + 'procedure-patient-pilot', scenes + 'procedure'),
+            {id: '804', section: 'A', name: 'Підготовча', art: diagnosticRoom('804'),
                 story: s => s.guide ? note('Пам’ятка', '«Якщо бачите дві ручки, дивіться на підлогу. Тінь відкидає тільки справжня». На полях приписано олівцем «Із проєкціями те саме».') :
                     note('Під серветкою', 'Між двома скельцями затиснуто складену пам’ятку з кабінету рентгенолога.'),
                 trip: () => note('Єдина тінь', 'На столику дві однакові склянки. Під однією темніє тінь. Під другою видно деревину навіть крізь дно.')},
-            {id: '805', section: 'B', name: 'Рентген', art: office, introduction: 'negative',
+            {id: '805', section: 'B', name: 'Рентген', art: diagnosticRoom('805', 'negative'), introduction: 'negative',
                 story: (s, c) => c['805'] ? note('Григорій Воронцов', '«Лампу я вимкнув. А ваш номер досі на склі». Воронцов протирає скло рукавом. Цифри не зникають.') :
                     s.negative ? note('Григорій Воронцов', '«Тоді звірте плівки в 807». Воронцов прикриває лампу долонею. «Лампу можна переставити. Тінь усе одно видасть справжню проєкцію».', 'films') :
                     s.deliver ? note('Григорій Воронцов', 'Воронцов підносить плівки до світла. «406… А це ваша, 404. “Повторний запис”. Дати вже не розібрати. Дивно. Ви вже були в нас. Чому вас направили знову?»', 'films') :
                     note('Григорій Воронцов', '«Конверт давайте за край. Обережно, там плівка». Лікар відсуває затискач і вмикає негатоскоп.', 'signed')},
-            {id: '806', section: 'B', name: 'Проявна', art: pair(scenes + 'collector-patient-pilot', scenes + 'collector'),
+            {id: '806', section: 'B', name: 'Проявна', art: diagnosticRoom('806'),
                 story: s => s.batch ? note('Одна касета', 'Номери різні. Зарубка від касети одна й та сама. Хтось домалював біля другої крихітну людину.') :
                     note('Журнал проявлення', 'В останньому рядку дві плівки з одного обстеження. До журналу скотчем приклеєні зрізані кутики.'),
                 trip: () => note('Червоне світло', 'Ви простягаєте руку до плівки. На стіні ваша тінь тягнеться до іншої.')},
-            {id: '807', section: 'B', name: 'Кабінет висновків', art: pair(scenes + 'procedure-patient-pilot', scenes + 'doctor'),
+            {id: '807', section: 'B', name: 'Кабінет висновків', art: diagnosticRoom('807'),
                 story: s => !s.negative ? note('Порожня рамка', 'Бракує обох знімків. Їх має передати лікар-рентгенолог у 805.') :
                     s.compare ? note('Запис у журналі', 'На плівці 404 за моїм плечем ще один силует. Обидва повернули голову так само. У журналі B/C навпроти 807 загорілася крапка.', 'marked') :
                     note('Дві плівки', '406 ліворуч, 404 праворуч. Свій нахил голови впізнаю відразу. На якому знімку з’явився другий силует?', 'compare'),
                 trip: () => note('Порожня графа', 'Слова на сторінці міняються місцями. Звірити знімки у світлі лампи можна в режимі «Пацієнт».')},
-            {id: '808', section: 'B', name: 'Кімната очікування', art: pair(marko + 'hall', scenes + 'A'),
+            {id: '808', section: 'B', name: 'Кімната очікування', art: diagnosticRoom('808'),
                 story: s => s.ticket ? note('Талон без імені', '«До лікарки в 809. Спершу взяти обидва записи у 810». Талон затертий на згинах, наче його довго носили в кишені.') :
                     note('Між сидіннями', 'Зі щілини в оббивці стирчить край талона. Зверху замість номера черги надруковано час нічного прийому.'),
                 trip: () => note('Черга', 'Сидіння біля вікна повільно прогинається. За мить поруч просідає ще одне.')},
-            {id: '809', section: 'C', name: 'Спостереження сну', art: pair(ward + 'ward406-patient', ward + 'ward406-trip'), introduction: 'sleepless',
+            {id: '809', section: 'C', name: 'Спостереження сну', art: diagnosticRoom('809', 'sleepless'), introduction: 'sleepless',
                 story: (s, c) => c['809'] ? note('Лариса Мельник', '«Вас на сьогодні не записували». Лариса гортає журнал назад. Навпроти 404 час вписано ще до мого приходу.') :
                     s.sleepless ? note('Лариса Мельник', '«Три секунди… Я весь час дивилась на годинник. Не знаю, хто ще слухав». Лариса тре повіки. Її тінь не кліпає.') :
                     s.tape ? note('Лариса Мельник', 'Лариса прислухається до стіни. «На 831 вже мало бути тихо. Скільки часу минуло від зупинки до другого сигналу?»', 'voice') :
                     note('Лариса Мельник', '«Тихіше. Чуєте?» Лікарка дивиться на годинник. «Принесіть обидва записи з 810. Треба знати, коли зупинився апарат».')},
-            {id: '810', section: 'C', name: 'Кімната реєстраторів', art: equipment,
+            {id: '810', section: 'C', name: 'Кімната реєстраторів', art: diagnosticRoom('810'),
                 story: (s, c, mode, story) => s.tape ? note('Лінія 831 · +3 с',
                     'Два удари. Пауза. Один. ' + (story?.known ? 'Марко. Я вже тягнуся відповісти олівцем.' : 'Хтось стукає за стіною. Хто там?') +
                     ' На краю стрічки — «Наступне спостереження · 404».', 'voice') :
                     note('Два записи', 'Вгорі журнал апарата, внизу стрічка біля ліжка. Початок збігається до секунди. Де видно сигнал після зупинки?', 'tape'),
                 trip: () => note('Шурхіт', 'Котушка крутиться у зворотний бік. Щоб звірити стрічку з журналом, поверніться в режим «Пацієнт».')},
-            {id: '811', section: 'C', name: 'Чергова', art: pair(marko + 'rotary', scenes + 'nurse'),
+            {id: '811', section: 'C', name: 'Чергова', art: diagnosticRoom('811'),
                 story: (s, c) => c['809'] ? note('Лінія 831', 'У списку внутрішніх номерів такого немає. На місці останнього виклику хтось залишив рівно три порожні клітинки.') :
                     s.call ? note('Нічна зміна', '«Коли блимають два індикатори, спершу гасіть той, що спрацював раніше». Слухавка клацнула, хоча диск не обертався.') :
                     note('Внутрішній зв’язок', 'Телефон дзвонить під шаром пилу. На диску табличка «Нічна зміна».')},
-            {id: '812', section: 'C', name: 'Сходи вниз', art: stairs, down: true,
+            {id: '812', section: 'C', name: 'Сходи вниз', art: diagnosticRoom('812'), down: true,
                 story: (s, c, mode, story) => s.complete ? note('Заявка на комплект',
                     'Для 404-ї. Без імені. Віза є, але підпис нерозбірливий. Надіслано на 7-й, у відділення забезпечення. ' +
                     (story?.gone ? 'Я шукав Марка. А тепер готують і мене?' : 'Що для мене готують унизу?') + ' Двері замкнені.', 'complete') :
@@ -409,8 +405,7 @@
             }
         } else if (['compare', 'films', 'marked'].includes(prop)) {
             for (const label of ['I', 'II']) {
-                const film = el('div', 'lr-film', label === 'II' ? 'II · 404' : 'I · 406', el('i', ''));
-                if (label === 'II') film.append(el('i', 'lr-shadow'));
+                const film = el('div', 'lr-film', el('span', '', label === 'II' ? 'II · 404' : 'I · 406'));
                 item.append(film);
             }
             item.setAttribute('aria-label', 'На другому знімку праворуч ще один силует.');
@@ -434,6 +429,7 @@
         image.src = place.art[mode];
         image.alt = '';
         const stage = el('figure', 'lr-stage', image);
+        stage.dataset.place = place.id;
         const doctor = mode === 'patient' ? view.bosses.find(b => b.room === place.id) : null;
         if (doctor?.art.patient) {
             stage.dataset.office = doctor.room;
@@ -443,8 +439,11 @@
             stage.append(actor);
         }
         if (!place.art.final) stage.append(el('figcaption', '', 'Ескіз приміщення'));
-        if (place.up || place.down) stage.classList.add('lr-stairs-stage');
-        const prop = story.prop && evidence(story.prop, view);
+
+        // The optional clues are painted into their rooms. Reuse the task's
+        // action for the corresponding object, without a second tab stop.
+        const prop = story.prop ? evidence(story.prop, view) :
+            action ? el('div', 'lr-object') : null;
         if (prop) stage.append(prop);
         const paper = el('section', 'lr-page',
             el('div', 'lr-place', (place.section ? place.id + ' · ' : '') + place.name),

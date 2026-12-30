@@ -28,7 +28,8 @@
 }
 .lower-combat::before {
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background:linear-gradient(#050405ef,transparent 30%,#0d090866 64%,#050405ef),
+    background:var(--contact,linear-gradient(transparent,transparent)),
+        linear-gradient(#050405ef,transparent 30%,#0d090866 64%,#050405ef),
         radial-gradient(ellipse at 55% 35%,transparent 20%,#120d0b4d 64%,#070508bd);
 }
 .lower-combat .lc-scene {
@@ -39,6 +40,7 @@
 }
 .lower-combat[data-layers] .lc-ambient {opacity:1}
 .lower-combat[data-layers] .lc-scene {
+    top:86px;height:561px;transform-origin:50% 98%;
     width:590px;object-fit:contain;object-position:center bottom;box-shadow:none;
     filter:drop-shadow(3px 5px 7px #0704038f);
 }
@@ -284,4 +286,15 @@
 .lower-combat[data-lamp="1"]::after {left:auto;right:303px}
 .lower-combat[data-lamp="1"] .lc-film[data-real=true] svg {
     box-shadow:-10px 11px 1px #070402d9,0 0 18px #ffcb8266;
+}
+
+/* The diagnostic rooms have a clean plate and a separate registered figure. */
+.lower-combat[data-layers] {
+    --contact:radial-gradient(ellipse 238px 36px at 50% 94%,#0c0806ef 10%,#0c0806a8 38%,transparent 80%);
+}
+@media (prefers-reduced-motion:no-preference) {
+    .lower-combat[data-layers] .lc-scene { animation:diagnostic-breath 5s ease-in-out infinite; }
+    @keyframes diagnostic-breath {
+        50% { transform:translateX(-50%) scale(1.003,1.009); }
+    }
 }

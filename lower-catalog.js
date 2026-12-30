@@ -41,8 +41,7 @@
             id:collectionId+':'+(slot+1), name,story,image:image||icons[slot],temporary:!!temporary
         })) };
     }
-    // PDF originals are full paintings. Optional production layers can replace the
-    // fallback presentation without changing an encounter ID, art or drop logic.
+    // Keep the approved paintings as report and fallback images.
     const bosses = [
         defineBoss({
             id:'floor08-negative', floor:'8', room:'805', mechanic:'projection', name:'Негатив',
@@ -50,15 +49,14 @@
             story:'На другому знімку з’явився чужий силует. Григорій Воронцов підписав тільки перший. У світлі негатоскопа досі видно обидві проєкції.',
             hint:'Шукай рамку й тінь. Після спалаху лампа може змінити бік.',
             hp:360, damage:22, exp:70, silver:35, archiveNote:'На склі згаслого негатоскопа залишився номер 404. Контакт 805 замкнено.',
-            art:{ trip:'assets/lower/floor08/negative/trip.webp', portrait:'assets/lower/floor08/negative/trip.webp',
-                patient:'assets/lower/floor08/negative/patient.webp', sprite:null, background:null, source:'R9 №01 · с. 15', temporary:true },
+            art:{ portrait:'assets/lower/floor08/negative/trip.webp', source:'R9 №01 · с. 15', temporary:false },
             collectionId:'floor08-negative:v1', collectionName:'Друга проєкція', bonus:{damage:3},bonusText:'+3 шкоди',
             trophies:[
-                ['Окуляри рентгенолога','Крізь мутну лінзу у срібній оправі другий силует зникає.','assets/lower/floor08/negative/trophy-01.jpg',true],
-                ['Лупа для плівки','На держаку дві риски. Вони точно збігаються з краями обох знімків.','assets/lower/floor08/negative/trophy-02.jpg',true],
-                ['Касета знімка','Затискач погнуто. Хтось намагався вкласти сюди відразу дві плівки.','assets/lower/floor08/negative/trophy-03.jpg',true],
-                ['Старий конверт знімка','Зі старого конверта стирчить край плівки. На клапані тільки один підпис.','assets/lower/floor08/negative/trophy-04.jpg',true],
-                ['Негатив із подвійним контуром','Друга тінь стоїть за плечем. Підпису під нею немає.','assets/lower/floor08/negative/trophy-05.jpg',true]
+                ['Окуляри рентгенолога','Крізь мутну лінзу у срібній оправі другий силует зникає.'],
+                ['Лупа для плівки','На держаку дві риски. Вони точно збігаються з краями обох знімків.'],
+                ['Касета знімка','Затискач погнуто. Хтось намагався вкласти сюди відразу дві плівки.'],
+                ['Старий конверт знімка','Зі старого конверта стирчить край плівки. На клапані тільки один підпис.'],
+                ['Негатив із подвійним контуром','Друга тінь стоїть за плечем. Підпису під нею немає.']
             ]
         }),
         defineBoss({
@@ -67,15 +65,14 @@
             story:'Тієї ночі Лариса Мельник мусила вибрати, до кого йти першою. Вона заснула біля ліжка. Її тінь досі стежить за трьома лампами.',
             hint:'Гаси імпульси або захищайся. Коли тінь завмре, бий. Далі стеж за двома відліками.',
             hp:540, damage:27, exp:100, silver:50, archiveNote:'Лінія 831. Наступний огляд 404 призначено заздалегідь. Копія запису біля сходів 812.',
-            art:{ trip:'assets/lower/floor08/sleepless/trip.webp',portrait:'assets/lower/floor08/sleepless/trip.webp',
-                patient:'assets/lower/floor08/sleepless/patient.webp', sprite:null, background:null, source:'R3 · с. 16', temporary:true },
+            art:{ portrait:'assets/lower/floor08/sleepless/trip.webp', source:'R3 · с. 16', temporary:false },
             collectionId:'floor08-sleepless:v1', collectionName:'Недоспана ніч', bonus:{maxHp:8},bonusText:'+8 макс. HP',
             trophies:[
-                ['Ложечка від нічного чаю','Потемніла ложечка ще тепла. У журналі чай розносили вчора.','assets/lower/floor08/sleepless/trophy-01.svg',true],
-                ['Маска для сну','Фіолетова тканина зім’ята так, ніби її всю ніч стискали в руці.','assets/lower/floor08/sleepless/trophy-02.svg',true],
-                ['Кнопка нічного індикатора','Усередині молочного скла пульсує слабкий зелений вогник.','assets/lower/floor08/sleepless/trophy-03.svg',true],
-                ['Котушка реєстратора сну','Стрічка закінчується раніше, ніж стихає голос.','assets/lower/floor08/sleepless/trophy-04.svg',true],
-                ['Лампа Безсонної','У скляному плафоні відбиваються два розплющені ока.','assets/lower/floor08/sleepless/trophy-05.svg',true]
+                ['Ложечка від нічного чаю','Потемніла ложечка ще тепла. У журналі чай розносили вчора.'],
+                ['Маска для сну','Фіолетова тканина зім’ята так, ніби її всю ніч стискали в руці.'],
+                ['Кнопка нічного індикатора','Усередині молочного скла пульсує слабкий зелений вогник.'],
+                ['Котушка реєстратора сну','Стрічка закінчується раніше, ніж стихає голос.'],
+                ['Лампа Безсонної','У скляному плафоні відбиваються два розплющені ока.']
             ]
         })
     ];
