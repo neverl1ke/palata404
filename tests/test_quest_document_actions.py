@@ -84,6 +84,21 @@ class QuestDocumentActionTests(unittest.TestCase):
         self.ready()
         self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().flags.unlockC'))
 
+    def test_touch_call_shows_the_result_above_the_footer(self):
+        self.page.set_viewport_size({'width': 640, 'height': 320})
+        self.room('doctor')
+        action(self.game, 'accept:d1')
+        self.room('ward407')
+        action(self.game, 'job:bell407')
+        self.game.locator('[data-work-focus="inspect:connector"]').tap()
+        self.game.locator('[data-work-focus="test"]').tap()
+        bounds = self.game.locator('.workbench-call-response').evaluate("""response => {
+            const clip = response.closest('.workbench-scroll').getBoundingClientRect();
+            const box = response.getBoundingClientRect();
+            return [clip.top, box.top, box.bottom, clip.bottom];
+        }""")
+        self.assertEqual(bounds, sorted(bounds), 'The post response must remain visible after tapping the call button')
+
     def test_call_workbench_opens_from_collapsed_paper_and_redeems_once(self):
         self.room('doctor')
         action(self.game, 'accept:d1')

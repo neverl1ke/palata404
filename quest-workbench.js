@@ -618,11 +618,15 @@ function render(host,options){
  }
  host.replaceChildren(section);
  if(scrollMemo?.key===key){
-  const {top,showObservation}=scrollMemo;
+  const {top,showObservation,op}=scrollMemo;
+  const showCallResult=op==='test'&&board.tested&&['diagnostic','callRetest'].includes(board.kind);
   queueMicrotask(()=>{
    if(!section.isConnected)return;
    scroll.scrollTop=board.kind==='caseCompare'?0:top;
-   if(showObservation){
+   // Restore the scroll first, then reveal the response below the call station on compact screens.
+   if(showCallResult){
+    section.querySelector('.workbench-test-observation')?.scrollIntoView({block:'nearest',inline:'nearest'});
+   }else if(showObservation){
     const evidence=section.querySelector('.quest-bed-observation, .workbench-observation-evidence');
     evidence?.scrollIntoView({block:'start',inline:'nearest'});
     evidence?.focus({preventScroll:true});
