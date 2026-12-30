@@ -4,9 +4,9 @@
     'use strict';
 
     function diagnosticRoom(id, arena) {
-        const base = 'assets/lower/floor08/rooms/' + id;
-        const trip = arena ? 'assets/lower/floor08/' + arena + '/background.webp' : base + '-trip.webp';
-        return {patient: base + '-patient.webp', trip, final: true};
+        const base = `assets/lower/floor08/rooms/${id}`;
+        const trip = arena ? `assets/lower/floor08/${arena}/background.webp` : `${base}-trip.webp`;
+        return {patient: `${base}-patient.webp`, trip, final: true};
     }
 
     // Each row describes a view of a room, in reading order. A condition only
