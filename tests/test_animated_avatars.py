@@ -88,7 +88,14 @@ class AnimatedAvatarTests(unittest.TestCase):
         self.page.evaluate('equipPaperDollItem("weapon","gear-knife")');self.ready('melee')
         self.assertTrue(self.page.evaluate('selectedPaperDollItem("weapon").avatarWeapon'))
         self.page.evaluate('equipPaperDollItem("weapon","gear-aks")');self.ready('rifle')
-        self.page.evaluate('typeof applyWardrobeSession === "function" && applyWardrobeSession()');self.page.reload(wait_until='networkidle');self.page.evaluate('openCustomization()');self.ready('rifle')
+        self.assertTrue(self.page.evaluate('applyWardrobeSession()'))
+        self.page.reload(wait_until='networkidle')
+        self.page.locator("#scene-loading").wait_for(state="hidden", timeout=70000)
+        # Reload restores the ward's patient view. Inspect the saved combat loadout without equipping again.
+        self.assertEqual(self.page.evaluate('paperDollState.combatLoadout.weapon'), 'gear-aks')
+        self.page.evaluate('openCustomization()')
+        self.page.locator('[data-paper-view="combat"]').click()
+        self.ready('rifle')
         self.assertEqual(self.page.evaluate('selectedPaperDollItem("weapon").id'),'gear-aks')
         self.page.set_viewport_size({'width':390,'height':844});self.page.evaluate('selectWardrobeCategory("weapons");selectWardrobeSlot("weapon")');self.ready('rifle')
         for weapon in ['gear-knife','gear-aks']:
