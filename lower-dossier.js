@@ -124,6 +124,7 @@ globalThis.PalataLowerDossier = (() => {
             const key = button('ld-slot', () => details(key, boss, entry, index, mode),
                 photo(trophy.image), node('span', owned ? 'ld-stamp' : '', caption));
             key.dataset.trophy = trophy.id;
+            key.dataset.owned = String(owned);
             key.setAttribute('aria-label', trophy.name + ', ' + caption);
             key.setAttribute('aria-haspopup', 'dialog');
             strip.append(key);
@@ -177,7 +178,13 @@ globalThis.PalataLowerDossier = (() => {
                 node('span', '', '+' + view.exp + ' EXP'),
                 node('span', '', photo('assets/icons/coin.svg'), '+' + view.silver + ' срібла'));
             collection.replaceChildren(
-                node('div', 'ld-caption', node('h3', '', boss.collectionName), 'Трофеї ' + count(boss, entry)),
+                node('div', 'ld-caption', node('h3', '', boss.collectionName), button('ld-link', event => {
+                    const trigger = event.currentTarget;
+                    trophies(host, [boss], {[boss.id]:entry}, {close() {
+                        host.replaceChildren(panel);
+                        trigger.focus({preventScroll:true});
+                    }});
+                }, 'Колекція ' + count(boss, entry) + ' ›')),
                 slots(boss, entry, mode),
                 complete(boss, entry) ? bonus(boss, entry) : pity(entry, view.pityGain));
             begin.disabled = !view.unlocked;
@@ -191,7 +198,8 @@ globalThis.PalataLowerDossier = (() => {
 
         for (const [mode, level] of Object.entries(PalataLowerCatalog.modes)) {
             const view = PalataLowerCatalog.preview(boss, entry, mode);
-            const folder = button('ld-folder', () => select(mode), level.name);
+            const numeral = ['I','II','III'][folders.children.length];
+            const folder = button('ld-folder', () => select(mode), node('b','',numeral), level.name);
             folder.dataset.difficulty = mode;
             if (!view.unlocked) {
                 folder.prepend(photo('assets/icons/lock.svg', 'Закрито'));
@@ -210,10 +218,11 @@ globalThis.PalataLowerDossier = (() => {
 
     function trophies(host, bosses, ledger, {close}, page = 0) {
         const panel = dialog('ld-panel ld-album', 'Трофеї', close);
+        panel.classList.toggle('ld-single', bosses.length === 1);
         const spread = bosses.slice(page * 2, page * 2 + 2);
         const draft = spread.some(b => b.art.temporary || b.trophies.some(t => t.temporary));
-        const header = node('header', 'ld-album-head', node('h2', '', 'Трофеї'),
-            draft ? 'Ескізи' : 'Особова справа');
+        const header = node('header', 'ld-album-head', node('h2', '', 'Колекції'),
+            draft ? 'Ескізи' : 'Архів персоналу');
         if (bosses.length > 2) {
             const turn = by => () => trophies(host, bosses, ledger, {close}, page + by);
             const back = button('ld-turn', turn(-1), '‹');
@@ -234,7 +243,7 @@ globalThis.PalataLowerDossier = (() => {
                     node('div', '',
                         node('span', 'ld-stamp', 'Справа № ' + boss.room),
                         node('h3', '', boss.name),
-                        boss.profession)),
+                        node('p', '', boss.floor + ' поверх · Перемог ' + PalataLowerCatalog.wins(entry)))),
                 node('div', 'ld-caption', node('h4', '', boss.collectionName), count(boss, entry)),
                 slots(boss, entry),
                 complete(boss, entry) ? node('div', 'ld-full', '✓ Колекцію завершено') : pity(entry),

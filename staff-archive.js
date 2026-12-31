@@ -275,7 +275,10 @@ function renderStaffArchive() {
     const entry = staffArchiveState.cases[selectedStaffBossId];
     const config = staffCaseConfig(selectedStaffBossId);
     const progress = staffCaseProgress(selectedStaffBossId);
-    if (!boss) sheet.innerHTML = '<p>На цьому поверсі справ не зареєстровано.</p>';
+    const collections = staffArchiveTab === 'collections';
+    sheet.closest?.('.staff-archive-document')?.classList.toggle('show-collections', collections);
+    if (collections) renderStaffCollections(sheet);
+    else if (!boss) sheet.innerHTML = '<p>На цьому поверсі справ не зареєстровано.</p>';
     else if (!entry) sheet.innerHTML = `<span class="staff-silhouette staff-silhouette-large" aria-label="Засекречений силует">${iconHTML('user')}</span><h3>ОСОБУ НЕ ВСТАНОВЛЕНО</h3><p>Особова справа №${escapeHTML(boss.dossier?.code || '')} · 0%</p><span class="report-stamp">ДОСТУП ОБМЕЖЕНО</span><p class="report-caption">Початкові відомості відкриються після фактичного початку бою з об’єктом.</p>`;
     else {
         let content = '';
@@ -311,7 +314,7 @@ function renderStaffArchive() {
 }
 
 function changeStaffArchiveTab(tab) {
-    if (!['identity','observations','documents','rewards'].includes(tab)) return;
+    if (!['identity','observations','documents','rewards','collections'].includes(tab)) return;
     staffArchiveTab = tab; selectedStaffDocumentId = null; renderStaffArchive();
 }
 
@@ -339,3 +342,47 @@ function openStaffArchive(bossId = null) {
 }
 
 function closeStaffArchive() { document.getElementById('staff-archive-modal')?.classList.add('hidden'); }
+
+// Read the very same ledger as the combat report, including for a legacy
+// profile that has never been downstairs. No claims or mutations on open.
+function renderStaffCollections(sheet) {
+    const catalog = PalataLowerCatalog;
+    const ledger = PalataQuestPrototype.snapshot().lower?.ledger || catalog.emptyLedger();
+    const index = document.createElement('div');
+    index.className = 'personal-index';
+    for (const boss of catalog.bosses) {
+        const entry = ledger[boss.id] || catalog.emptyEntry(boss);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.dataset.collection = boss.id;
+        const count = entry.owned.length;
+        card.innerHTML = `<img src="${boss.art.portrait}" alt=""><span>${boss.floor} поверх · №${boss.room}
+            <strong>${boss.name}</strong>${count}/${boss.trophies.length} ${count === boss.trophies.length ? '✓ Зібрано' : '· Особисті речі'}</span>`;
+        card.onclick = () => {
+            const viewer = document.createElement('dialog');
+            viewer.className = 'staff-evidence';
+            const resize = () => viewer.style.setProperty('--fit',Math.min(innerWidth/1200, innerHeight/675));
+            resize();
+            window.addEventListener('resize', resize);
+            const close = () => {
+                window.removeEventListener('resize', resize);
+                viewer.close();
+                viewer.remove();
+                card.focus({preventScroll:true});
+            };
+            viewer.addEventListener('cancel', event => {event.preventDefault(); close();});
+            sheet.append(viewer);
+            viewer.showModal();
+            PalataLowerDossier.trophies(viewer, [boss], ledger, {close});
+        };
+        index.append(card);
+    }
+    // Clothing is granted as a set. It has neither a trophy roll nor pity.
+    const pieces = ['shirt','pants','sneakers'].map(part => 'gear-burgundy-' + part);
+    const count = pieces.filter(id => PalataOutfitAccess.item(id)?.available).length;
+    const outfit = document.createElement('div');
+    outfit.className = 'staff-outfit';
+    outfit.innerHTML = `<b>Одяг · Бордо · ${count}/3 ${count === 3 ? '✓' : ''}</b> 9 поверх · Перша перемога над Фіксатором і Метрономом у 912`;
+    sheet.replaceChildren(index, outfit);
+    sheet.scrollTop = 0;
+}
