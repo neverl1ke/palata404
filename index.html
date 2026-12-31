@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="lower-route.css?v=c523236f3f1a">
 <link rel="stylesheet" href="lower-dossier.css?v=26ab35b581e9">
 <link rel="stylesheet" href="lower-combat.css?v=fc475012d5c3">
+<link rel="stylesheet" href="supplies.css?v=4340ef58ba51">
 </head>
 <body>
 <section id="scene-loading" class="scene-loading" aria-label="Загрузка игры"><div class="scene-loading-paper"><strong class="scene-loading-name">ПАЛАТА 404</strong><p role="status" aria-live="polite">Подготовка палаты…</p><div class="scene-loading-line" aria-hidden="true"></div><button type="button" hidden>Повторить</button></div></section>
@@ -226,18 +227,15 @@
     <div id="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь" class="modal side-modal hidden">
         <div class="modal-content side-content">
             <div class="modal-header">
-                <h3><img class="game-icon" src="assets/icons/bag.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"> Инвентарь</h3>
+                <h3><img class="game-icon" src="assets/icons/bag.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"> Особисті запаси</h3>
                 <button class="btn-close-mini" onclick="closeInventory()" aria-label="Закрыть окно">✕</button>
             </div>
 
             <div class="inventory-layout-wrapper">
                 <div class="inventory-filters-column">
-                    <button class="filter-btn active" title="Все" onclick="setCategoryFilter('all', this)" aria-label="Все"><img class="game-icon" src="assets/icons/box.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
-                    <button class="filter-btn" title="Оружие" onclick="setCategoryFilter('weapon', this)" aria-label="Оружие"><img class="game-icon" src="assets/icons/pistol.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
-                    <button class="filter-btn" title="Шлем" onclick="setCategoryFilter('helmet', this)" aria-label="Шлем"><img class="game-icon" src="assets/icons/helmet.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
-                    <button class="filter-btn" title="Броня" onclick="setCategoryFilter('armor', this)" aria-label="Броня"><img class="game-icon" src="assets/icons/shield.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
-                    <button class="filter-btn" title="Модули" onclick="setCategoryFilter('mod', this)" aria-label="Модули"><img class="game-icon" src="assets/icons/puzzle.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
-                    <button class="filter-btn" title="Медикаменты" onclick="setCategoryFilter('meds', this)" aria-label="Медикаменты"><img class="game-icon" src="assets/icons/flask.svg" alt="" aria-hidden="true" draggable="false" width="64" height="64"></button>
+                    <button class="filter-btn active" onclick="setCategoryFilter('all', this)">Усі речі</button>
+                    <button class="filter-btn" onclick="setCategoryFilter('meds', this)">Ліки</button>
+                    <button class="filter-btn" onclick="setCategoryFilter('other', this)">Інше</button>
                 </div>
 
                 <div id="stash-items" class="minecraft-grid"></div>
@@ -506,7 +504,7 @@
     <script src="wardrobe.js?v=a5d37eece591" defer></script>
     <script src="wardrobe-tablet.js?v=ae4969a259a6" defer></script>
     <script src="wardrobe-archive.js?v=bea168a4f509" defer></script>
-    <script src="script.js?v=ad88c501f6d8" defer></script>
+    <script src="script.js?v=599c3d38a9b8" defer></script>
     <!-- Модальне вікно: Медичне Досьє пацієнта (Аркуш паперу А4) -->
     <div id="dossier-modal" role="dialog" aria-modal="true" aria-label="Особисте досьє" class="modal center-modal hidden">
         <div class="modal-content dossier-paper">

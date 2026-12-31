@@ -818,98 +818,60 @@ function setCategoryFilter(category, btnElem) {
     renderMinecraftStash();
 }
 
-function inventoryItemArt(item) {
-    const catalog = PAPER_DOLL_ITEMS.find(entry => item.instanceId ? entry.inventoryInstanceId === item.instanceId : entry.inventoryName === item.name && entry.inventoryCategory === item.category);
-    return catalog?.thumbnail
-        ? `<span class="weapon-icon-frame"><img src="${escapeHTML(catalog.thumbnail)}" alt="" aria-hidden="true" draggable="false"></span>`
-        : iconHTML(item.icon);
-}
-
-function inventoryItemLabel(item) {
-    return item.category === 'meds' && item.effectType === 'hp_10' ? 'Малая аптечка' : item.name;
+// A view of the shared profile. Gear and documents keep their original owners.
+function supplyCategory(item) {
+    if (!item.count || item.questCargo || item.moduleKey || item.paperDollId ||
+        ['weapon','helmet','armor','clothes','clothing','equipment','mod','module','document','outfit','shoes'].includes(item.category) ||
+        (item.category === 'quest' && item.icon !== 'key')) return null;
+    return item.category === 'meds' ? 'meds' : 'other';
 }
 
 function renderMinecraftStash() {
     const container = document.getElementById('stash-items');
     if (!container) return;
-    container.innerHTML = '';
-
-    const filteredItems = currentCategory === 'all'
-        ? inventory
-        : inventory.filter(item => item.category === currentCategory);
-
-    if (!filteredItems.length) {
+    container.replaceChildren();
+    container.scrollTop = 0;
+    const items = inventory.filter(item => {
+        const type = supplyCategory(item);
+        return type && (currentCategory === 'all' || currentCategory === type);
+    });
+    if (!items.length) {
         const empty = document.createElement('p');
         empty.className = 'inventory-empty-state';
         empty.setAttribute('role', 'status');
-        empty.textContent = currentCategory === 'all' ? 'Инвентарь пока пуст.' : 'В этой категории пока нет предметов.';
+        empty.textContent = currentCategory === 'all' ? 'Запасів поки немає' : 'У цій категорії поки порожньо';
         container.appendChild(empty);
     }
-
-    const TOTAL_SLOTS = Math.max(20, Math.ceil(filteredItems.length / 5) * 5);
-    for (let i = 0; i < TOTAL_SLOTS; i++) {
-        let slot = document.createElement('div');
+    for (const item of items) {
+        const slot = document.createElement('button');
+        slot.type = 'button';
         slot.className = 'mc-slot';
-
-        if (filteredItems[i]) {
-            let item = filteredItems[i];
-            if (weaponModelId(item) && Object.hasOwn(WEAPON_RARITIES,item.rarity)) { slot.dataset.rarity=item.rarity; slot.title=weaponItemLabel(item)+' · '+WEAPON_RARITIES[item.rarity].label; }
-
-            const isEquipped = (
-                (item.category === 'weapon' && getEquippedItem('weapon') === item) ||
-                (item.category === 'helmet' && equippedGear.helmet === item.name) ||
-                (item.category === 'armor' && equippedGear.armor === item.name)
-            );
-
-            slot.innerHTML = `
-                <span class="item-icon">${inventoryItemArt(item)}</span>
-                ${item.count > 1 ? `<span class="item-count">${item.count}</span>` : ''}
-                ${isEquipped ? `<span style="position: absolute; top: 2px; left: 2px; font-size: 8px; background: #e74c3c; color: #fff; padding: 1px 3px; border-radius: 3px;">EQ</span>` : ''}
-            `;
-            slot.setAttribute('role', 'button');
-            slot.tabIndex = 0;
-            slot.setAttribute('aria-label', inventoryItemLabel(item));
-            slot.onclick = () => openItemInfo(item);
-        }
+        slot.setAttribute('role', 'button');
+        slot.setAttribute('aria-label', item.name);
+        slot.innerHTML = `<span class="item-icon">${iconHTML(item.icon)}</span>
+            <span>${escapeHTML(item.name)}</span><b class="item-count">${item.count}</b>`;
+        slot.onclick = () => openItemInfo(item);
         container.appendChild(slot);
     }
 }
 
 function openItemInfo(item) {
+    if (!supplyCategory(item)) return;
     selectedItemForAction = item;
-    const smallMedkit = item.category === 'meds' && item.effectType === 'hp_10';
-    const titleElem = document.getElementById('item-info-title');
-    if (titleElem) titleElem.innerHTML = `${inventoryItemArt(item)} ${escapeHTML(weaponModelId(item) ? weaponItemLabel(item) : inventoryItemLabel(item))}`;
-
-    let bodyHtml = smallMedkit && !item.desc ? '' : `<p style="color: #a3927d;">${escapeHTML(item.desc || 'Немає опису предмета.')}</p>`;
-
-    const isEquipped = (
-        (item.category === 'weapon' && getEquippedItem('weapon') === item) ||
-        (item.category === 'helmet' && equippedGear.helmet === item.name) ||
-        (item.category === 'armor' && equippedGear.armor === item.name)
-    );
-
+    const title = document.getElementById('item-info-title');
+    if (title) title.textContent = item.name;
+    const medicine = item.category === 'meds';
+    const sealed = isQuarantineRaid() && isMedkit(item);
+    const effect = Object.values(MEDICAL_ITEMS).find(m => m.effectType === item.effectType)?.effectDesc;
+    const restricted = item.effectType === "madness" && globalThis.PalataQuestPrototype;
+    const bodyHtml = `${iconHTML(item.icon)}<b>У запасі · ${item.count} шт.</b>
+        <span>${escapeHTML(restricted ? "Зміну стану контролює червоний перемикач у палаті." : (medicine && effect) || item.effectDesc || item.desc || '')}</span>
+        ${sealed ? '<strong>' + QUARANTINE_MEDKIT_NOTICE + '</strong>' : ''}`;
     const actionBtn = document.getElementById('item-action-btn');
-    const medkitSealed = isQuarantineRaid() && isMedkit(item);
-    if (actionBtn) actionBtn.disabled = medkitSealed;
-
-    if (item.category === 'weapon') {
-        bodyHtml += `<div style="color: #e74c3c; margin-top: 5px;"><strong>${iconHTML('swords')} Бонус до урону:</strong> +${escapeHTML(calculateWeaponStats(item).weaponDamage)}</div>`;
-        if (actionBtn) actionBtn.textContent = isEquipped ? "Зняти" : "Озброїтися";
-    } else if (item.category === 'armor' || item.category === 'helmet') {
-        bodyHtml += `<div style="color: #3498db; margin-top: 5px;"><strong>${iconHTML('shield')} Бонус до броні:</strong> +${escapeHTML(item.armorBonus || 0)}</div>`;
-        if (actionBtn) actionBtn.textContent = isEquipped ? "Зняти" : "Надіти спорядження";
-    } else if (item.category === 'meds') {
-        const effectLabel = smallMedkit ? 'Эффект препарата' : 'Ефект препарату';
-        const effectDescription = smallMedkit ? 'Восстанавливает 10% здоровья' : item.effectDesc || 'Відновлює стан';
-        bodyHtml += `<div style="color: #2ecc71; margin-top: 5px;"><strong>${iconHTML('lightning')} ${effectLabel}:</strong> ${escapeHTML(effectDescription)}</div>`;
-        if (medkitSealed) bodyHtml += '<p>' + QUARANTINE_MEDKIT_NOTICE + '</p>';
-        if (actionBtn) actionBtn.textContent = smallMedkit ? 'Использовать' : 'Використати';
-    } else {
-        if (actionBtn) actionBtn.textContent = item.questCargo ? 'Закрыть' : 'Закрити';
+    if (actionBtn) {
+        actionBtn.disabled = sealed || Boolean(restricted);
+        actionBtn.textContent = medicine ? 'Використати' : 'Закрити';
     }
-
-    if (weaponModelId(item)) bodyHtml += `<p class="rarity-tag" data-rarity="${item.rarity}">${WEAPON_RARITIES[item.rarity].label}</p><button type="button" onclick="closeItemInfo();openCustomization();selectWardrobeCategory('weapons');selectWardrobeItem('${item.paperDollId}')">Открыть карточку оружия</button>`;
     const bodyElem = document.getElementById('item-info-body');
     if (bodyElem) bodyElem.innerHTML = bodyHtml;
 
@@ -955,16 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeItemInfo();
                 return;
             }
-            if (['weapon', 'helmet', 'armor'].includes(cat)) {
-                if (isBattleActive) { showCustomToast('Смена оснащения доступна после боя.'); return; }
-                equippedGear[cat] = getEquippedItem(cat) === selectedItemForAction ? null : (selectedItemForAction.instanceId || selectedItemForAction.name);
-                syncInventoryEquipmentToPaperDoll(cat);
-                recalculateEquipmentStats();
-            } else if (cat === 'meds') {
-                consumeMedicalItem(selectedItemForAction);
-            }
-
-            safeStorageSet('palata404_equipped', JSON.stringify(equippedGear));
+            if (cat === 'meds') consumeMedicalItem(selectedItemForAction);
             updateUI();
             closeItemInfo();
             renderMinecraftStash();

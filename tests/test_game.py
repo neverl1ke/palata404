@@ -1870,10 +1870,9 @@ class GameTests(unittest.TestCase):
         self.page.evaluate('openProcedureRoom()')
         self.assertEqual(self.page.get_by_role('button', name='Придбати малу аптечку за 30 срібла', exact=True).count(), 1)
         self.page.evaluate('openInventory()')
-        self.assertEqual(self.page.locator('#stash-items .game-icon').count(), 3)
-        self.assertEqual(self.page.locator('#stash-items .weapon-icon-frame').count(), 5)
-        rifle=self.page.evaluate("PAPER_DOLL_ITEMS.find(i=>i.id==='gear-aks').thumbnail")
-        self.assertTrue(self.page.locator('#stash-items .weapon-icon-frame img').evaluate_all('(images,expected)=>images.some(i=>i.getAttribute("src")===expected)',rifle))
+        self.assertEqual(self.page.locator('#stash-items .mc-slot').count(), 0)
+        self.assertEqual(self.page.locator('#inventory-modal .filter-btn').count(), 3)
+        self.assertEqual(self.page.evaluate("inventory.filter(i=>i.category==='weapon').map(i=>i.modelId)"), ['gear-knife'])
         for action, selector in [
                 ('openGym()', '#gym-exercises-list'),
                 ('openMedicalHub()', '#rooms-list-container'),
@@ -1893,8 +1892,8 @@ class GameTests(unittest.TestCase):
 
     def test_legacy_item_icons_and_untrusted_icon_urls(self):
         self.load({'palata404_inventory': json.dumps([
-            {'name':'Старий ключ','icon':'🗝️','category':'quest','count':3},
-            {'name':'Невідомий предмет','icon':'https://example.org/track.svg','category':'mod','count':2}
+            {'name':'Старий ключ','icon':'🗝️','category':'other','count':3},
+            {'name':'Невідомий предмет','icon':'https://example.org/track.svg','category':'other','count':2}
         ])})
         self.page.evaluate('openInventory()')
         icons = self.page.locator('#stash-items .game-icon')

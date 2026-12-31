@@ -1,0 +1,47 @@
+/* Personal case — the game viewport is shared by touch and mouse. */
+html #inventory-modal.side-modal {align-items:center;justify-content:center;background:#100b07ac}
+html #inventory-modal>.modal-content,html #item-info-modal>.modal-content {
+    position:relative;inset:auto;margin:auto;box-sizing:border-box;transform:none;
+    width:min(94vw,145vh);height:88vh;max-width:none;max-height:94vh;
+    display:flex;flex-direction:column;padding:3.5vh;
+    background:linear-gradient(#2a1d14a8,#180f08b0),url(assets/ui/wardrobe/aged-leather.webp) center/cover;
+    border:1px solid #c39961;border-radius:1.3vh;color:#fff0cf;
+    box-shadow:inset 0 0 0 .6vh #241811,inset 0 0 0 .75vh #b99568,0 3vh 10vh #000;
+}
+html :is(#inventory-modal,#item-info-modal) .modal-header {margin:0 0 1.6vh;padding:0 0 1vh;border-bottom:3px double #ae8755;flex:none}
+html :is(#inventory-modal,#item-info-modal) .modal-header h3{color:#ffe3ae;font:bold clamp(17px,4vh,31px) Georgia,serif}
+html #inventory-modal .inventory-layout-wrapper {display:flex;flex-direction:column;min-height:0;flex:1;gap:2vh}
+html #inventory-modal .inventory-filters-column {display:flex;flex-flow:row;gap:1.5vh;width:100%;height:auto;padding:0;flex:none}
+html #inventory-modal button.filter-btn,html #item-info-modal #item-action-btn {
+    display:block;flex:1;width:auto;height:auto;min-height:max(36px,7vh);border:1px solid #ad885b;
+    font:bold clamp(14px,3vh,24px) Georgia,serif;color:#f9e5bd;background:#201710aa;border-radius:4px;
+}
+html #inventory-modal button.filter-btn::after {display:none}
+html #inventory-modal button.filter-btn:is(:hover,.active),html #item-info-modal #item-action-btn {
+    background:#ddc69a url(assets/ui/boss-dossiers/case-tag.webp) center/cover;color:#2b190c;text-shadow:none
+}
+html #inventory-modal #stash-items {display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max(100px,26vh);
+    align-content:start;flex:1;min-height:0;overflow:auto;gap:1.5vh;padding:2vh;background:#170f0a9e;box-shadow:inset 0 0 3vh #100802}
+html #inventory-modal .inventory-empty-state {grid-column:1/-1;align-self:center;text-align:center;color:#e6c9a0;font:italic max(15px,3.4vh) Georgia,serif}
+html #inventory-modal #stash-items .mc-slot {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;
+    width:100%;height:100%;position:relative;aspect-ratio:auto;cursor:pointer;
+    background:#e4cd99 url(assets/ui/boss-dossiers/case-sheet.webp) center/cover;
+    color:#322213;text-shadow:none;font:bold max(13px,2.8vh) Georgia,serif;
+    border:3px double #89603a;border-radius:3px;box-shadow:0 .6vh 1vh #0009;
+}
+html #inventory-modal #stash-items .mc-slot:hover {outline:2px solid #ffe4a0}
+html #inventory-modal #stash-items .item-icon,html #inventory-modal #stash-items .item-icon .game-icon,
+html #item-info-modal #item-info-body .game-icon {width:12vh;height:12vh;object-fit:contain;align-self:center}
+html #inventory-modal #stash-items .item-count {position:absolute;inset:4px 4px auto auto;padding:.35vh 1vh;background:#693923;color:#fff1d7;font-size:max(13px,2.8vh)}
+html #item-info-modal>.modal-content {width:min(92vw,93vh)!important;height:auto}
+html #item-info-modal #item-info-body {text-align:center;padding:2.5vh;background:#dfc89d url(assets/ui/boss-dossiers/case-sheet.webp) center/cover;font-size:max(14px,3vh)!important;color:#281a0f;overflow:auto}
+html #item-info-modal #item-action-btn {flex:none}
+html[data-touch-ui=true] #inventory-modal #stash-items {
+    grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:134px;scroll-snap-type:y proximity
+}
+html[data-touch-ui=true] #inventory-modal #stash-items .mc-slot {padding:5px;scroll-snap-align:start;font-size:14px;overflow-wrap:anywhere}
+html[data-touch-ui=true] #inventory-modal #stash-items .item-icon,
+html[data-touch-ui=true] #inventory-modal #stash-items .item-icon .game-icon {width:49px;height:49px}
+html[data-touch-ui=true] #inventory-modal button.filter-btn {min-height:44px;flex:1 1 0!important;font-size:16px}
+html[data-touch-ui=true] #inventory-modal .modal-header h3 {font-size:19px}

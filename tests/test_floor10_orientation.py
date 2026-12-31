@@ -505,12 +505,14 @@ class Floor10OrientationTests(unittest.TestCase):
                 bag.wait_for(state='visible')
                 self.assert_readable_font(bag.locator('.modal-header h3'), 18, 'inventory-title')
                 counts = self.game.evaluate('''()=>{
-                    const counts={all:inventory.length};
-                    for(const item of inventory)counts[item.category]=(counts[item.category]||0)+1;
+                    const counts={all:0, meds:0, other:0};
+                    for(const item of inventory.filter(i => !i.questCargo && ['meds','other'].includes(i.category))) {
+                        counts.all++; counts[item.category]++;
+                    }
                     return counts;
                 }''')
                 seen_empty = False
-                for index, category in enumerate(['all', 'weapon', 'helmet', 'armor', 'mod', 'meds']):
+                for index, category in enumerate(['all','meds','other']):
                     tab = bag.locator('.filter-btn').nth(index)
                     self.assert_touch_target(tab, 'inventory-filter:'+category)
                     tab.tap()
