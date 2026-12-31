@@ -28,6 +28,11 @@ function supportsProgress(raw){
 }
 function restoreProgress(raw){
  const next=E.restore(raw);
+ // An old test switch is not a permanent route unlock.
+ if(next.allSectionsUnlocked){
+  next.allSectionsUnlocked=false;
+  if(!next.battle&&!E.accessible(next,E.rooms[next.room][0]))next.room='ward404';
+ }
  if(next.floor09){
   next.floor09=F9.reconcileMode(next.floor09,next.mode).state;
   if(raw.diagnostic)next.diagnostic=raw.diagnostic;
@@ -1371,7 +1376,7 @@ function positionRoomPaper(scene,info){
   if(action!==interaction||!scene.isConnected||!info.isConnected||info.inert||info.classList.contains('is-collapsed')){info.dataset.paperPosition='inactive';return;}
   const roomActions=scene.querySelector('.painted-target[data-action]:not([hidden])');
   const selector=action?'.painted-target.choice-object,.scene-key-object.choice-object'
-   :roomActions?'.painted-target[data-action]':'.painted-target,[data-marko-target],[data-klara-talk],[data-klara-seat]';
+   :roomActions?'.painted-target[data-action],.weapon-find':'.painted-target,.weapon-find,[data-marko-target],[data-klara-talk],[data-klara-seat]';
   const targets=[...scene.querySelectorAll(selector)]
    .filter(target=>!target.hidden&&target.getClientRects().length).map(target=>target.getBoundingClientRect());
   if(!targets.length){info.dataset.paperPosition='no-targets';return;}
@@ -1436,7 +1441,7 @@ tools.append(back);
 if(state.room==='nurse'&&state.mode==='trip'&&hasClaraVictory()){
  const archive=button('Архів рейдів',openRaidArchive);archive.dataset.quarantineRoomArchive='';tools.append(archive);
 }
-renderQuartermasterScene(scene,tools);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
+renderQuartermasterScene(scene,tools);renderWeaponFind(scene);tools.append(toggle);map.append(scene,info,tools);mountWorkbench(scene,info);positionRoomPaper(scene,info);}
 
 
 function workbenchKeyboardContinuation(current,kind,{op,value},previousFocus){
@@ -1493,6 +1498,18 @@ function mountWorkbench(scene,info){
 
 async function travel(id){if(travelling||isBattleActive)return;const keyboard=document.activeElement?.matches('.quest-map-pin:focus-visible,[data-enter-room]:focus-visible');const points=E.routePoints(state,id);if(!points.length)return;travelling=true;const figure=map.querySelector('.quest-blueprint'),marker=document.createElement('span');marker.className='quest-traveller';marker.textContent='●';marker.setAttribute('aria-label','Движение персонажа');figure.append(marker);map.setAttribute('aria-busy','true');const keyframes=points.map(p=>({left:((p[0]-70)/1610*100)+'%',top:((p[1]-280)/850*100)+'%'}));try{if(marker.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){await marker.animate(keyframes,{duration:Math.max(700,Math.min(2400,points.length*230)),fill:'forwards',easing:'linear'}).finished;}}catch(_){}finally{travelling=false;map.setAttribute('aria-busy','false');}interaction=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);locationView=true;if(dispatch({type:'move',room:id})&&keyboard)focusRoomArrival();}
 
+function renderWeaponFind(scene) {
+ if(interaction||floor09Active())return;
+ window.PalataWeaponFinds?.render(scene,state,stats.weaponFinds,(find,stage)=>{
+  if(protectedSave||rewardRecoveryError||isBattleActive||travelling||wardrobeSession||interaction||!locationView)return;
+  const result=actOnWeaponFind(find.id,state,stage);
+  if(result.ok)renderMap();
+  const message=result.ok
+   ? (stage==='collect'?find.scene.received:find.scene.clue)
+   : result.error;
+  if(message)showCustomToast(message);
+ });
+}
 function renderWorkLocation(){
  const previous=locationScreen.querySelector('.quest-workbench'),id=previous?.dataset.workAction;
  const scroller=previous?.querySelector('.workbench-scroll'),active=previous?.contains(document.activeElement)?document.activeElement:null;
@@ -1601,6 +1618,7 @@ function claraQuarantineBlock(){
  return '';
 }
 function dispatch(event){
+ if(event.type==='unlockAll')return false;
  const workHasSurface=()=>event.type==='work'&&!!locationScreen.querySelector('.quest-workbench');
  const deny=message=>{if(event.type==='work'){workNotice=message;workFailed=true;}if(!workHasSurface())showCustomToast(message);return false;};
  if(typeof profileWritesAllowed==='function'&&!profileWritesAllowed())return deny('Загрузите актуальную игровую сессию; сохранение не изменено.');
@@ -1933,11 +1951,6 @@ handleVictory=function(){const active=isBattleActive,battle=currentBattleSession
 recordUnrewardedRaid=function(){const result=originalUnrewarded.apply(this,arguments);if(state.battle){E.apply(state,{type:'battleEnd',victory:false});save();sync();}return result;};
 const consume=consumeMedicalItem;consumeMedicalItem=function(item){if(item?.effectType==='madness'){showCustomToast('Используйте красный переключатель режима.');return false;}return consume(item);};devSetMadness=()=>showCustomToast('Используйте красный переключатель режима.');
 // Replace only this page's listener so the shared room-scene code stays untouched.
-const unlockAllButton=document.createElement('button');unlockAllButton.type='button';unlockAllButton.id='quest-unlock-all';unlockAllButton.className='quest-unlock-all';unlockAllButton.textContent='Открыть все секции';
-document.querySelector('.hospital-hud').append(unlockAllButton);
-function updateUnlockAll(){unlockAllButton.textContent=state.allSectionsUnlocked?'Вернуть доступ по прогрессу':'Открыть все секции';unlockAllButton.setAttribute('aria-pressed',String(state.allSectionsUnlocked===true));}
-unlockAllButton.addEventListener('click',()=>{if(isBattleActive||travelling||wardrobeSession){showCustomToast('Завершите бой, переход или примерку.');return;}if(dispatch({type:'unlockAll'}))updateUnlockAll();});
-updateUnlockAll();
 const oldButton=document.querySelector('.room-trip-switch'),newButton=oldButton.cloneNode(true);oldButton.replaceWith(newButton);newButton.addEventListener('click',()=>switchMode(true));
 function switchMode(fromRoom=false,story=false){
  if(floor09Active())return false;

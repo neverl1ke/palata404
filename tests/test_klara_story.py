@@ -128,7 +128,7 @@ class KlaraStoryTests(unittest.TestCase):
                 self.assertIn('наволочку', offer.inner_text())
                 self.assertNotIn('квитанці', offer.inner_text())
             else:
-                self.assertIn('листом перев’язки', offer.inner_text())
+                self.assertIn('в листі перев’язки ставлять час і підпис', offer.inner_text())
                 self.assertIn('аркуш звірки в лоток', offer.inner_text())
             choose('[data-dialogue-confirm=offer]')
             active = self.check_dialogue('active', payout, i + 1)

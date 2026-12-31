@@ -1,0 +1,82 @@
+#quest-location-screen .weapon-find {
+    position: absolute;
+    z-index: 3;
+    width: 14%;
+    height: 17%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+#quest-location-screen [data-weapon-find="procedure-reserve"] {
+    left: 23%;
+    top: 75%;
+}
+#quest-location-screen .weapon-find-target {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid #ead59d90;
+    background: transparent;
+    box-shadow: 0 0 12px #e8ca702a, inset 0 0 14px #e8ca7027;
+    cursor: pointer;
+    pointer-events: auto;
+}
+#quest-location-screen .weapon-find-target:is(:hover,:focus-visible) {
+    outline: 2px solid #f0dbad;
+    outline-offset: 2px;
+    background: #ffe2a00d;
+}
+#quest-location-screen .weapon-find-target > span,
+#quest-location-screen .weapon-find-empty {
+    position: absolute;
+    top: 100%;
+    margin: .22rem 0 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font: 600 16px/1.2 Georgia, serif;
+    padding: .2em .55em;
+    width: max-content;
+    color: #f5e6bc;
+    background: #231e18f5;
+    border: 1px solid #8f7753;
+    border-radius: 3px;
+}
+#quest-location-screen .weapon-find-slip {
+    position: absolute;
+    left: 50%;
+    bottom: 6%;
+    margin: 0;
+    width: max-content;
+    max-width: 8.5em;
+    padding: .46em .65em;
+    transform: translateX(-32%) rotate(-6deg);
+    font: 600 17px/1.15 Georgia, serif;
+    color: #3d301e;
+    background: var(--paper-material-strip, linear-gradient(120deg,#d8c79c,#bfad84));
+    border: 1px solid #83704d;
+    box-shadow: 1px 4px 8px #17130bc4;
+}
+#quest-location-screen .weapon-find-tin {
+    position: absolute;
+    inset: -30% -4% 0;
+    background: url('assets/quest-scenes/procedure-reserve-open.webp?v=170f947cfd86') center bottom / 100% 100% no-repeat;
+}
+#quest-location-screen .weapon-find-target > img {
+    position: absolute;
+    object-fit: contain;
+    left: 25%;
+    top: 24%;
+    width: 58%;
+    height: 62%;
+    transform: rotate(-12deg) scaleY(.83);
+    filter: saturate(.48) brightness(.83) drop-shadow(2px 5px 3px #141412);
+}
+html[data-touch-ui=true] #quest-location-screen :is(.weapon-find-target > span, .weapon-find-empty, .weapon-find-slip) {
+    font-size: clamp(16px, var(--touch-readable-size, 28px), 28px);
+}

@@ -74,6 +74,17 @@ function startWeaponReload() {
 }
 function battleWeaponSnapshot() { stashBattleWeapon();return battleWeaponSlots?{active:battleWeaponSlot,slots:JSON.parse(JSON.stringify(battleWeaponSlots))}:null; }
 function restoreBattleWeapons(saved, legacy) {
+    const ranged = saved?.slots?.ranged;
+    if (ranged?.itemId && !weaponInventoryItem(ranged.itemId)) {
+        // The previous build or developer session may have left a locked
+        // specimen in the checkpoint. Keep the owned melee slot and its state.
+        const melee = saved.slots.melee || null;
+        saved = { active: melee ? 'melee' : null, slots: { ranged: null, melee } };
+        legacy = { profile: getCombatWeaponStats(), ammo: 0, reloadAt: 0 };
+        battleWeaponProfile = legacy.profile;
+        battleWeaponAmmo = 0;
+        weaponReloadEndsAt = 0;
+    }
     const validProfile=p=>p&&['damage','weaponDamage','cooldown','miss','critical','criticalMultiplier','capacity','reload'].every(k=>Number.isFinite(p[k])&&p[k]>=0)&&Number.isSafeInteger(p.capacity)&&p.capacity<=100;
     if(saved&&['ranged','melee'].every(kind=>{
         const s=saved.slots?.[kind];if(s===null)return true;
@@ -83,7 +94,13 @@ function restoreBattleWeapons(saved, legacy) {
     }else{
         // Old checkpoints contain only one frozen weapon profile. Keep its ammo,
         // damage and pending reload exactly; never refill a legacy magazine.
-        const item=getEquippedItem('weapon'),kind=raidWeaponKind(item)||((legacy.profile.capacity||0)>0?'ranged':'melee');
+        let item=getEquippedItem('weapon');
+        if (legacy.profile.capacity > 0 && raidWeaponKind(item) !== 'ranged') {
+            item = weaponInventoryItem(paperDollState.raidWeapons?.melee) ||
+                inventory.find(entry => raidWeaponKind(entry) === 'melee');
+            legacy = { profile: getCombatWeaponStats(item), ammo: 0, reloadAt: 0 };
+        }
+        const kind=raidWeaponKind(item)||'melee';
         battleWeaponSlots={ranged:null,melee:null};battleWeaponSlots[kind]={itemId:item?.instanceId||null,descriptorId:item?.paperDollId||null,profile:legacy.profile,ammo:legacy.ammo,reloadAt:legacy.reloadAt};battleWeaponSlot=kind;loadBattleWeaponSlot();
     }
     finishReadyWeaponReloads();scheduleWeaponReloads();
