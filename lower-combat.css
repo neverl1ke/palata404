@@ -240,8 +240,8 @@
     padding:24px 14px;gap:1px 4px;border:1px solid #8e795b;
     background:linear-gradient(127deg,#1b20215c,#0a0a0bc2),var(--steel);
 }
-.lower-combat .lc-film svg {
-    grid-row:1/4;width:87px;height:129px;padding:2px;stroke-width:2.5;
+.lower-combat .lc-film img {
+    grid-row:1/4;width:87px;height:129px;padding:0;filter:brightness(.8);
     color:#b8c2ba;background:radial-gradient(ellipse at 50% 22%,#4e5b58,#1e2626 68%,#121516);
     border:2px solid #85785b;border-block:7px solid #3f372c;
 }
@@ -255,8 +255,8 @@
     background:radial-gradient(ellipse at 21% 12%,#fabb6a93,transparent 64%),var(--hide);
     box-shadow:0 6px 14px #0a0401,0 0 16px #efb97438,inset 0 0 30px #241605;
 }
-.lower-combat .lc-film[data-real=true] svg {
-    color:#fff9d8;border-color:#e4bf81;
+.lower-combat .lc-film[data-real=true] img {
+    filter:sepia(.23) brightness(1.2);border-color:#e4bf81;
     background:radial-gradient(ellipse at 50% 22%,#918169,#463f31 68%,#17130f);
     box-shadow:10px 11px 1px #070402d9,0 0 18px #ffcb8266;
 }
@@ -284,7 +284,7 @@
     box-shadow:0 0 0 1px #937759,0 4px 7px #120b05,0 0 14px 2px #ffb459bf,0 0 46px 12px #ffa24866;
 }
 .lower-combat[data-lamp="1"]::after {left:auto;right:303px}
-.lower-combat[data-lamp="1"] .lc-film[data-real=true] svg {
+.lower-combat[data-lamp="1"] .lc-film[data-real=true] img {
     box-shadow:-10px 11px 1px #070402d9,0 0 18px #ffcb8266;
 }
 
@@ -297,4 +297,20 @@
     @keyframes diagnostic-breath {
         50% { transform:translateX(-50%) scale(1.003,1.009); }
     }
+}
+
+/* Negative, room 805. Keep the light pool and both boot shadows anchored
+   on the tiles while the approved sprite breathes above them. */
+.lower-combat[data-mechanic=projection][data-layers] .lc-scene {
+    top: 136px; height: 448px;
+    filter: contrast(1.07) sepia(.10) saturate(1.04) drop-shadow(2px 3px 3px #1c100750);
+}
+.lower-combat[data-mechanic=projection][data-layers]::before {
+    background:
+        radial-gradient(ellipse 42px 9px at 517px 579px,#090603 32%,transparent),
+        radial-gradient(ellipse 57px 10px at 681px 567px,#090603 29%,transparent),
+        radial-gradient(ellipse 177px 29px at 604px 569px,#170c04e6 6%,#170d05a3 52%,transparent),
+        radial-gradient(ellipse 204px 94px at 613px 638px,#1c0d0577,transparent),
+        linear-gradient(#080607ad,transparent 17%,transparent 80%,#10090761),
+        radial-gradient(ellipse at 50% 47%,transparent 31%,#0e09076b 75%,#100806ac);
 }

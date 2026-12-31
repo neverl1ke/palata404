@@ -318,3 +318,95 @@
 }
 .lr-stage[data-place="ab"] i:first-child::before { box-shadow:16px 19px 2px #120b04; }
 .lr-stage[data-place="ab"] .lr-evidence-aligned i:nth-child(2) { opacity:.48; }
+
+/* 805. The brass rail and the document sit outside the photograph.
+   Reserve the full action strip even after the films have been collected. */
+.lr-route:has(.lr-stage[data-place="805"]) {
+    --lr-print: #532f20;
+    --lr-plate: url('assets/ui/ward-controls/signal-key.webp') center/100% 100% no-repeat;
+    --lr-binding: url('assets/ui/wardrobe/aged-leather.webp') center/cover;
+    background: #281a12 var(--lr-binding);
+}
+.lr-route:has(.lr-stage[data-place="805"]) .lr-header {
+    padding-inline: 19px; gap: 12px; color: #f6e3bb;
+    background: linear-gradient(#241b1699,#100b09c9),var(--lr-binding);
+    border-color: #b68c58; text-shadow: 1px 2px 4px #090603;
+}
+.lr-route:has(.lr-stage[data-place="805"]) :is(.lr-header *, .lr-key, .lr-place) {
+    font-family: 'Palata Typewriter',monospace !important;
+    font-weight: normal;
+}
+.lr-route:has(.lr-stage[data-place="805"]) .lr-floor {
+    font-size: 42px; padding-right: 12px; color: #efca89; border-color: #a6814b;
+}
+.lr-route:has(.lr-stage[data-place="805"]) .lr-heading h2 { font-size: 27px; }
+.lr-route:has(.lr-stage[data-place="805"]) .lr-heading small { letter-spacing: .05em; }
+.lr-route:has(.lr-stage[data-place="805"]) .lr-header .lr-key {
+    background: var(--lr-plate); border: 0; padding-inline: 22px;
+    font-size: 23px; color: #fff3d1; text-shadow: 0 2px 2px #150d04;
+}
+.lr-route:has(.lr-stage[data-place="805"]) .lr-mode { width: 192px; }
+.lr-route:has(.lr-stage[data-place="805"]) .lr-scene { grid-template-columns: 740px 1fr; }
+.lr-stage[data-place="805"] {
+    background: linear-gradient(#0d0907bb,#27191377),var(--lr-binding);
+}
+.lr-stage[data-place="805"] .lr-art {
+    inset: 0 0 auto; height: 482px; object-position: 47% center;
+}
+.lr-stage[data-office="805"] .lr-person {
+    left: 99px; bottom: 134px; width: 256px; height: 384px;
+    filter: brightness(.94) sepia(.12) drop-shadow(3px 2px 2px #24120466);
+}
+.lr-stage[data-office="805"]::before {
+    left: 79px; bottom: 106px; width: 310px; height: 66px;
+    background: radial-gradient(ellipse 33px 7px at 102px 36px,#130a03 30%,transparent),
+        radial-gradient(ellipse 46px 8px at 191px 31px,#170c04ed 25%,transparent),
+        radial-gradient(ellipse closest-side,#211207da 12%,transparent);
+}
+.lr-stage[data-office="805"] .lr-prop {
+    min-width: 0; top: 61%; left: 76%; transform: translate(-50%,-50%) rotate(-4deg);
+}
+.lr-stage[data-office="805"] .lr-evidence-signed {
+    width: 281px; height: 194px; padding: 48px 29px 30px; gap: 0;
+    background: url('assets/lower/floor08/negative/envelope.webp') center/contain no-repeat;
+    box-shadow: none; filter: drop-shadow(2px 7px 6px #120b05ac);
+}
+.lr-stage[data-office="805"] .lr-evidence-signed small { font-size: 18px; padding: 1px 6px; }
+.lr-stage[data-office="805"] .lr-evidence-signed span { font-size: 21px; }
+.lr-stage[data-office="805"] .lr-evidence-films {
+    gap: 5px; padding: 6px; border-width: 4px; transform: translate(-50%,-50%) rotate(2deg);
+    background: #dce7d6; box-shadow: 1px 6px 14px #0d0b07c9,0 0 22px #acd9e069;
+}
+.lr-stage[data-office="805"] .lr-film { width: 137px; height: 169px; padding: 2px; }
+.lr-route .lr-stage[data-office="805"] .lr-task {
+    left: 13%; bottom: 6px; width: 74%; border: 0; outline: none;
+    background: url('assets/ui/ward-controls/action-cloth.webp') center/100% 100% no-repeat;
+    text-shadow: 0 2px 3px #180402; box-shadow: none;
+}
+.lr-stage[data-place="805"] + .lr-page {
+    margin: 10px 12px 11px 1px; padding: 22px 22px 15px; gap: 11px;
+    background: #f6e4bd url('assets/ui/boss-dossiers/case-sheet.webp') center/100% 100%;
+    border: 0; box-shadow: -4px 3px #b3986a,-6px 6px #764528,-10px 7px 17px #100802ad;
+}
+.lr-stage[data-place="805"] + .lr-page .lr-place {
+    text-transform: uppercase; letter-spacing: .08em;
+}
+.lr-stage[data-place="805"] + .lr-page h3 { font-size: 26px; }
+.lr-stage[data-place="805"] + .lr-page .lr-hint { color: #492b1a; }
+.lr-stage[data-place="805"] + .lr-page .lr-key {
+    background: var(--lr-plate); border: 0; color: #ffedc9; text-shadow: 1px 2px 2px #100901;
+}
+.lr-route:has(.lr-stage[data-place="805"]) .lr-key:focus-visible {
+    outline: 3px dashed #ffedaf; outline-offset: -10px;
+}
+@media (hover:hover) {
+    .lr-route:has(.lr-stage[data-place="805"]) .lr-key:enabled:hover { filter: brightness(1.24); }
+}
+/* Once the doctor has finished talking, the objective takes the free strip. */
+.lr-scene:has(.lr-stage[data-office="805"]) { position: relative; }
+.lr-stage[data-office="805"]:not(:has(.lr-task)) + .lr-page .lr-hint {
+    position: absolute; left: 0; bottom: 0; width: 740px; height: 95px;
+    align-items: center; justify-content: center; padding: 10px 27px;
+    border: 0; color: #f9e8bf; text-shadow: 1px 2px 3px #0c0603;
+}
+.lr-stage[data-office="805"]:not(:has(.lr-task)) + .lr-page .lr-key { margin-top: auto; }

@@ -218,13 +218,8 @@
 
     // Each projection is a separate clickable film. Only one casts a shadow.
     function film(index) {
-        const ribs = '<path d="M32 15 Q20 9 10 21 M32 19 Q17 10 11 32 Q5 44 10 71 M30 24 Q5 26 26 36 M30 30 Q0 34 26 43 M30 37 Q-2 42 26 50 M30 44 Q-4 51 26 57 M30 51 Q-4 60 26 65 M30 58 Q-2 70 23 73 M30 65 Q6 78 17 82"/>';
         return `<button type="button" class="lc-film" data-lc="attack" data-target="${index}">
-            <svg viewBox="0 0 68 92" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M34 3V88" stroke-width="7" stroke-dasharray="3 1" opacity=".6"/>
-                <g stroke-linecap="round">${ribs}<g transform="translate(68 0) scale(-1 1)">${ribs}</g></g>
-                <path d="M14 20C4 9 26 10 25 4 M54 20C64 9 42 10 43 4" opacity=".5"/>
-            </svg>
+            <img src="assets/lower/floor08/negative/film.webp" alt="" draggable="false">
             <span>Знімок ${slot[index]}</span><small></small><strong></strong>
         </button>`;
     }
