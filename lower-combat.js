@@ -236,7 +236,10 @@
         const actor = panel.querySelector('.lc-scene');
         const caption = panel.querySelector('.lc-caption');
         actor.alt = boss.name;
+        // Keep the HUD and the existing hit target independent of the light rig.
+        let stage;
         function painting() {
+            if (stage) stage.replaceWith(actor);
             room.onerror = actor.onerror = null;
             delete panel.dataset.layers;
             room.src = actor.src = trip;
@@ -244,6 +247,15 @@
         }
         // Keep a complete painting when either production layer is absent or unavailable.
         if (!sprite || !background) return painting();
+        if (boss.room === '805') {
+            stage = document.createElement('div');
+            stage.className = 'xr-stage';
+            const body = document.createElement('div');
+            body.className = 'xr-body';
+            actor.replaceWith(stage);
+            stage.append(body);
+            body.append(actor);
+        }
         panel.dataset.layers = 'true';
         caption.hidden = true;
         room.onerror = actor.onerror = painting;

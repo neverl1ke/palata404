@@ -425,58 +425,88 @@
     function converse(trigger, doctor, view, action, story) {
         const room = trigger.closest('.lr-route');
         const host = room.parentElement;
-        const portrait = el('div', 'consult-portrait');
-        const line = el('p', '');
+        const negative = doctor.room === '805';
+        const continued = trigger.hasAttribute('data-followup');
+        trigger.removeAttribute('data-followup');
+        const portrait = el('div', negative ? 'kl-view' : 'consult-portrait');
+        const line = el('p', negative ? 'kl-line' : '');
         line.setAttribute('aria-live','polite');
-        const answers = el('div', 'consult-answers');
-        const leave = el('button', 'lr-key consult-leave', 'Завершити розмову');
-        const panel = el('section', 'lr-consult', portrait, el('article','',
-            el('small','', doctor.room + '  /  ' + doctor.profession), el('h2','',doctor.doctor), line, answers, leave));
+        const answers = el('div', negative ? 'kl-answers consult-answers' : 'consult-answers');
+        const leave = el('button', negative ? 'kl-close consult-leave' : 'lr-key consult-leave',
+            negative ? '×' : 'Завершити розмову');
+        let panel;
+        if (negative) {
+            // Use the same stage and typography as the nurse. A native dialog
+            // escapes the scaled plan while retaining the room's DOM lifetime.
+            panel = el('dialog', 'kl-stage', portrait, el('div', 'kl-scene',
+                el('section', 'kl-talk', el('h2', 'kl-name', doctor.doctor), line, answers)), leave);
+            panel.id = 'negative-dialogue';
+            line.id = 'negative-line';
+            leave.setAttribute('aria-label', 'Завершити розмову');
+            panel.oncancel = event => { event.preventDefault(); leave.click(); };
+        } else {
+            panel = el('section', 'lr-consult', portrait, el('article','',
+                el('small','', doctor.room + '  /  ' + doctor.profession), el('h2','',doctor.doctor), line, answers, leave));
+        }
         panel.setAttribute('role','dialog');
         panel.setAttribute('aria-label',doctor.doctor);
         panel.setAttribute('aria-modal','true');
         room.inert = true;
         host.append(panel);
+        if (negative) panel.showModal();
         leave.onclick = () => {
+            if (negative) panel.close();
             panel.remove();
             room.inert = false;
             trigger.focus({preventScroll:true});
         };
         panel.onkeydown = event => {
-            if (event.key === 'Escape') {event.stopPropagation(); leave.click();}
+            if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); leave.click();}
         };
         function say(frame, text, ...choices) {
-            portrait.style.backgroundPosition = (frame % 3 * 50) + '% ' + (frame < 3 ? 0 : 100) + '%';
+            if (negative) {
+                // Only the actor changes. The cabinet and viewing light stay fixed.
+                panel.dataset.pose = frame;
+                portrait.replaceChildren(el('div', 'xr-pose'));
+            } else portrait.style.backgroundPosition = (frame % 3 * 50) + '% ' + (frame < 3 ? 0 : 100) + '%';
             line.textContent = text;
             answers.replaceChildren();
             for (const [label, next] of choices) {
-                const answer = el('button', 'lr-key', label);
+                const answer = el('button', negative ? 'kl-answer' : 'lr-key', label);
                 if (next === commit) answer.dataset.lowerAction = action;
                 answer.onclick = next;
                 answers.append(answer);
+            }
+            if (negative) {
+                if (answers.firstChild) answers.firstChild.setAttribute('aria-describedby', line.id);
+                line.parentElement.scrollTop = 0;
             }
             (answers.firstChild || leave).focus({preventScroll:true});
         }
         function commit() {
             if (!action || !panel.isConnected) return;
+            if (negative) leave.click(); // A failed save must leave the retry button reachable.
             view.handlers.action(action);
             // Only follow a successful commit. A failed write leaves the
             // existing retry surface in charge, never a second award.
-            if (!room.isConnected) host.querySelector('[data-consult]')?.click();
+            if (!room.isConnected) {
+                const next = host.querySelector('[data-consult]');
+                if (negative) next?.setAttribute('data-followup', '');
+                next?.click();
+            }
         }
-        const negative = doctor.room === '805';
         const marko = view.story?.known;
         function begin() {
             if (action === 'deliver') {
-                say(0, 'Двері прикрийте. Засвітите плівку. Конверт із дев’ятого? Давайте за край.',
+                say('request', 'Двері прикрийте. Засвітите плівку. Конверт із дев’ятого? Давайте за край.',
                     ['Передати конверт 406 → 805', commit],
                     [marko ? 'Ви обстежували Марка?' : 'На конверті немає імені.', () =>
-                        say(1, 'Я отримую тільки номери. Ім’я спитайте на посту. Хоча… Цей згин я вже бачив.',
+                        say('recognition', 'Я отримую тільки номери. Ім’я спитайте на посту. Хоча… Цей згин я вже бачив.',
                             ['Передати конверт 406 → 805', commit])]);
             } else if (action === 'negative') {
-                say(1, '406… А друга плівка під клапаном. Тут ваш номер, 404. «Повторний запис». Ви вже були в нас. Навіщо вас направили знову?',
+                say(continued ? 'open' : 'examine', '406… А друга плівка під клапаном. Тут ваш номер, 404. «Повторний запис». Ви вже були в нас. Навіщо вас направили знову?',
                     ['Я не пам’ятаю. Дайте звірити плівки.', commit],
-                    ['Коли був перший огляд?', () => say(2, 'Емульсія зійшла саме там, де дата. Візьміть за кутики. Бачите, що за вашим плечем?',
+                    ['Коли був перший огляд?', () => say('examine', 'Емульсія зійшла саме там, де дата. Візьміть за кутики. Бачите, що за вашим плечем?',
                         ['Взяти обидві плівки для звірки', commit])]);
             } else if (action === 'sleepless') {
                 say(3, 'Тихіше. На лінії 831 вже мало бути тихо. Дайте обидва записи. Я виставлю початок.',
@@ -487,10 +517,12 @@
                                 say(5, 'Я теж почула. Подивіться на стрічку. Одна клітинка — секунда. Рахуйте від зупинки.',
                                     ['Три секунди. Ось тут.', commit])])]);
             } else if (view.clears[doctor.room]) {
-                say(negative ? 2 : 5, story.text);
+                say(negative ? 'light' : 5, story.text);
+            } else if (negative && !view.route.steps.negative) {
+                say('request', story.text);
             } else if (negative) {
-                say(2, 'Тримайте обидві. Звірте їх на світловому столі в 807. Лампу можна переставити. Тінь усе одно видасть справжню проєкцію.',
-                    ['А якщо обидві справжні?', () => say(0, 'Тоді порахуйте, скільки людей вийшло з кабінету.')]);
+                say(continued ? 'handover' : 'light', (continued ? 'Тримайте обидві. ' : '') + 'Звірте їх на світловому столі в 807. Лампу можна переставити. Тінь усе одно видасть справжню проєкцію.',
+                    ['А якщо обидві справжні?', () => say('recognition', 'Тоді порахуйте, скільки людей вийшло з кабінету.')]);
             } else if (view.route.steps.sleepless) {
                 say(5, 'Три секунди… Я весь час дивилась на годинник. Не знаю, хто ще слухав.',
                     ['Чий номер на краю стрічки?', () => say(4, 'Наступне спостереження — 404. Дивно. Я ще не відкривала журнал на завтра.')]);
@@ -541,6 +573,13 @@
             stage.querySelector('.lr-person').onclick = () => talk.click();
             stage.append(talk);
             const radiology = doctor.room === '805';
+            if (radiology) {
+                // Warm the two pose sheets and the office only on a visit to 805.
+                for (const file of ['office', 'consult', 'return']) {
+                    const image = new Image();
+                    image.src = 'assets/lower/floor08/negative/' + file + '.webp';
+                }
+            }
             paper.querySelector('p').textContent = radiology ?
                 (route.steps.deliver ? 'Воронцов підносить плівку до світла й затуляє долонею дату.' : 'На негатоскопі спалахує білий прямокутник. Лікар простягає руку по конверт.') :
                 (route.steps.sleepless ? 'Лікарка згортає стрічку. Шурхіт за стіною не стихає.' : 'Лариса Мельник прислухається до стіни. Стрілка реєстратора здригається.');

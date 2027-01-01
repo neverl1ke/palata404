@@ -299,20 +299,79 @@
     }
 }
 
-/* Negative, room 805. Keep the light pool and both boot shadows anchored
-   on the tiles while the approved sprite breathes above them. */
-.lower-combat[data-mechanic=projection][data-layers] .lc-scene {
-    top: 136px; height: 448px;
-    filter: contrast(1.07) sepia(.10) saturate(1.04) drop-shadow(2px 3px 3px #1c100750);
+/* 805. The back wall ends above the boots. The hanging lamp is centred
+   over the near tiles, the window and the viewing box light opposite arms. */
+.lower-combat[data-layers] .xr-stage {
+    position:absolute; inset:0;
+    --body-height:474px;
+    --body-width:calc(var(--body-height) * 590 / 629);
+    --feet:597px;
+    --xr-film:url(assets/lower/floor08/negative/sprite.webp);
+    --signal-x:18%;
+    pointer-events:none;
+}
+.lower-combat[data-lamp="1"] .xr-stage {--signal-x:82%}
+.lower-combat[data-mechanic=projection][data-layers] .lc-ambient {
+    top:-25px; height:700px;
 }
 .lower-combat[data-mechanic=projection][data-layers]::before {
     background:
-        radial-gradient(ellipse 42px 9px at 517px 579px,#090603 32%,transparent),
-        radial-gradient(ellipse 57px 10px at 681px 567px,#090603 29%,transparent),
-        radial-gradient(ellipse 177px 29px at 604px 569px,#170c04e6 6%,#170d05a3 52%,transparent),
-        radial-gradient(ellipse 204px 94px at 613px 638px,#1c0d0577,transparent),
-        linear-gradient(#080607ad,transparent 17%,transparent 80%,#10090761),
-        radial-gradient(ellipse at 50% 47%,transparent 31%,#0e09076b 75%,#100806ac);
+        radial-gradient(ellipse 39px 8px at 514px 592px,#060405 28%,transparent),
+        radial-gradient(ellipse 51px 8px at 668px 580px,#070507 28%,transparent),
+        radial-gradient(ellipse 171px 24px at 591px 592px,#100908ab 5%,#1b0e0673 48%,transparent),
+        radial-gradient(ellipse 241px 52px at 571px 580px,#ffac511f,transparent),
+        radial-gradient(ellipse 248px 305px at 600px 102px,#ffc06b30,transparent 87%),
+        linear-gradient(#06081192,transparent 18%,transparent 75%,#0a060572),
+        radial-gradient(ellipse at 51% 50%,#10090512 18%,#0d070844 51%,#09080acc);
+}
+.xr-stage .xr-body,.xr-stage::before {
+    position:absolute;
+    left:50%; top:calc(var(--feet) - var(--body-height));
+    width:var(--body-width); height:var(--body-height);
+    transform:translateX(-50%);
+    transform-origin:50% 99%;
+}
+/* Cast from the window across the floor, with the two soles anchored
+   independently above. The standing silhouette itself remains sharp. */
+.xr-stage::before {
+    content:"";
+    background:var(--xr-film) center/contain no-repeat;
+    transform:translateX(-50%) matrix(1,0,-.32,-.19,0,0);
+    filter:brightness(0) blur(13px);
+    opacity:.39;
+}
+.lower-combat[data-layers] .xr-body .lc-scene {
+    position:static;display:block;
+    height:100%;width:100%;transform:none;animation:none;
+    filter:contrast(1.055) saturate(.9);
+}
+.xr-stage .xr-body {isolation:isolate}
+.xr-stage .xr-body::before,.xr-stage .xr-body::after {
+    content:"";position:absolute;inset:0;
+    mask:var(--xr-film) center/contain no-repeat;
+    pointer-events:none;
+}
+.xr-stage .xr-body::before {
+    z-index:1;
+    background:
+        radial-gradient(ellipse 28% 41% at 61% 0%,#ffdb9bbf,#ed9e4530 41%,transparent 82%),
+        radial-gradient(ellipse 24% 53% at 20% 27%,#65baffe0,#6da9d553 52%,transparent 87%),
+        radial-gradient(ellipse 21% 37% at 87% 32%,#9ee6fd93,transparent),
+        linear-gradient(165deg,transparent 47%,#29191575 76%,#df90423b);
+    mix-blend-mode:soft-light;
+}
+.xr-stage .xr-body::after {
+    z-index:2;
+    background:
+        radial-gradient(ellipse 11% 34% at 24% 25%,#6cbeff3d,transparent),
+        radial-gradient(ellipse 22% 12% at 61% 1%,#ffac472e,transparent),
+        radial-gradient(ellipse 17% 29% at 51% 30%,#ffe7bd19,transparent),
+        radial-gradient(ellipse 27% 39% at var(--signal-x) 22%,#ffb95b3b,transparent),
+        radial-gradient(ellipse 24% 9% at 49% 99%,#da8f3e24,transparent);
+    mix-blend-mode:screen;
+}
+@media (prefers-reduced-motion:no-preference) {
+    .xr-stage .xr-body {animation:diagnostic-breath 5s ease-in-out infinite}
 }
 
 .lower-combat[data-mechanic=impulse][data-layers] .lc-ambient {

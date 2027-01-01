@@ -434,7 +434,7 @@
 .lr-consult small {font:23px 'Palata Typewriter',Georgia,serif;color:#73331b}
 .lr-consult h2 {font:bold 42px Georgia,serif;margin:9px 0 12px;padding-bottom:9px;border-bottom:4px double #795a3d}
 .lr-consult p {margin:0;line-height:1.2;overflow:auto;flex:1}
-.consult-answers {display:grid;gap:5px}
+.lr-consult .consult-answers {display:grid;gap:5px}
 .lr-consult .lr-key {
     min-height:82px;cursor:pointer;border:0;width:100%;padding:7px 22px;background:url(assets/ui/ward-controls/signal-key.webp) center/100% 100%;
     color:#ffedcf;text-shadow:1px 1px 2px #170903;font:25px/1.1 'Palata Typewriter',Georgia,serif
@@ -442,3 +442,33 @@
 .lr-consult .consult-leave {background:none;color:#572812;text-decoration:underline;text-shadow:none}
 .lr-consult .lr-key:hover {filter:brightness(1.23)}
 .lr-consult .lr-key:focus-visible {outline:3px dashed #ac7834;outline-offset:-7px}
+
+/* 805 — the same conversation stage as Klara, with a fixed camera and
+   registered foreground poses. Keep the negative sheets out of the opening. */
+#negative-dialogue .kl-view {
+    background: #35271e url(assets/lower/floor08/negative/office.webp) center/cover;
+    overflow:hidden;
+}
+#negative-dialogue .xr-pose {
+    position:absolute;
+    height:98%;
+    aspect-ratio:1;
+    right:1%;
+    bottom:-2%;
+    background:url(assets/lower/floor08/negative/consult.webp) left top/200% 200% no-repeat;
+    filter:drop-shadow(-8px 9px 12px #180f097a);
+    animation:kl-in .26s ease-out;
+}
+#negative-dialogue[data-pose=recognition] .xr-pose {background-position:right top}
+#negative-dialogue[data-pose=open] .xr-pose {background-position:left bottom}
+#negative-dialogue[data-pose=examine] .xr-pose {background-position:right bottom;height:94%;right:2.5%}
+#negative-dialogue:is([data-pose=handover],[data-pose=light]) .xr-pose {
+    background-image:url(assets/lower/floor08/negative/return.webp);
+    background-size:200% 100%;
+}
+#negative-dialogue[data-pose=light] .xr-pose {background-position:right center}
+#negative-dialogue .kl-talk .kl-name {font-size:2.26vw!important;letter-spacing:.05em}
+html[data-touch-ui=true] #negative-dialogue .kl-talk .kl-name {font-size:2.49vw!important}
+@media (prefers-reduced-motion:reduce) {
+    #negative-dialogue :is(.kl-talk,.xr-pose) {animation:none}
+}
