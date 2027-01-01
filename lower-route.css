@@ -258,23 +258,11 @@
     content:""; position:absolute; left:9%; width:33%; bottom:17%; height:7%;
     background:radial-gradient(ellipse,#190e06d9,transparent 69%);
 }
-.lr-person ~ .lr-prop { left:72%; top:47%; transform:translate(-50%,-50%) scale(.67) rotate(-3deg); }
 .lr-evidence-signed::after {
     content:""; width:32px; height:46px; position:absolute; bottom:21px; left:52px;
     border:6px double #442d17; border-right:none; border-radius:50% 0 0 50%;
     box-shadow:-11px 9px 3px #3a271aa8;
 }
-.lr-person ~ .lr-evidence-signed::after { display:none; }
-.lr-stage[data-office="805"] figcaption { left:auto; right:12px; }
-/* 809 has a bed along the left wall. Keep the aisle and both shoes in view. */
-.lr-stage[data-office="809"] .lr-art { object-position:right center; }
-.lr-stage[data-office="809"] .lr-person {
-    left:auto; right:0; width:45%; height:86%; bottom:6%; object-position:right bottom;
-}
-.lr-stage[data-office="809"]::before { left:61%; bottom:3%; }
-.lr-stage[data-office="809"] .lr-prop { left:29%; top:46%; transform:translate(-50%,-50%) scale(.69) rotate(-3deg); }
-.lr-route .lr-stage[data-office="809"] .lr-task { width:52%; left:4%; }
-
 /* These hit regions follow the painted props on the fixed landscape canvas.
    The existing action below each prop remains the keyboard control. */
 .lr-object {
@@ -319,8 +307,7 @@
 .lr-stage[data-place="ab"] i:first-child::before { box-shadow:16px 19px 2px #120b04; }
 .lr-stage[data-place="ab"] .lr-evidence-aligned i:nth-child(2) { opacity:.48; }
 
-/* The brass rail and the document sit outside the photograph.
-   Reserve the full action strip even after the films have been collected. */
+/* Shared case paper and brass rail for the diagnostic floor. */
 .lr-route[data-view]:not([data-view=plan]) {
     --lr-print: #532f20;
 }
@@ -367,7 +354,7 @@
         radial-gradient(ellipse 46px 8px at 191px 31px,#170c04ed 25%,transparent),
         radial-gradient(ellipse closest-side,#211207da 12%,transparent);
 }
-.lr-route .lr-stage .lr-task {
+.lr-route[data-view] .lr-stage .lr-task {
     left: 13%; bottom: 6px; width: 74%; border: 0; outline: none;
     background: url('assets/ui/ward-controls/action-cloth.webp') center/100% 100% no-repeat;
     text-shadow: 0 2px 3px #180402; box-shadow: none;
@@ -390,6 +377,9 @@
 }
 @media (hover:hover) {
     .lr-route[data-view] .lr-key:enabled:hover { filter: brightness(1.24); }
+}
+.lr-stage[data-office="809"] .lr-art {
+    width:152%;left:-26%;object-fit:fill;
 }
 .lr-stage[data-office="809"] .lr-person {
     left:270px;bottom:132px;width:249px;height:375px;

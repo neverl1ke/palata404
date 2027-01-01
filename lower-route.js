@@ -259,13 +259,13 @@
             lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
             check: 'M4 12l5 5L20 6',
             stairs: 'M2 20h6v-5h5v-5h5V5h4M3 11l7-7M3 4h7v7',
-            signal: 'M1 12h6l3-9 4 18 3-9h6',
+            signal: 'M0 12l3 1 2-2 2 1h5l2-5 2 11 2-8 3 2 4-1 2 2 4-2 2 1h3l2-8 3 17 2-13 3 6 3-2 3 1 3-2 3 1h5',
             arrow: 'M3 12h18m-7-7 7 7-7 7',
             map: 'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16M15 5v16',
             target: 'M12 1v5m0 12v5M1 12h5m12 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 10v4'
         };
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('viewBox', name === 'signal' ? '0 0 64 24' : '0 0 24 24');
         svg.setAttribute('class', 'lr-icon lr-' + name);
         svg.setAttribute('aria-hidden', 'true');
         const path = document.createElementNS(svg.namespaceURI, 'path');

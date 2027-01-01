@@ -810,6 +810,7 @@ function closeInventory() {
 }
 
 function setCategoryFilter(category, btnElem) {
+    closeItemInfo();
     currentCategory = category;
     if (btnElem && btnElem.parentElement) {
         btnElem.parentElement.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
@@ -820,7 +821,7 @@ function setCategoryFilter(category, btnElem) {
 
 // A view of the shared profile. Gear and documents keep their original owners.
 function supplyCategory(item) {
-    if (!item.count || item.questCargo || item.moduleKey || item.paperDollId ||
+    if (!item?.count || item.questCargo || item.moduleKey || item.paperDollId ||
         ['weapon','helmet','armor','clothes','clothing','equipment','mod','module','document','outfit','shoes'].includes(item.category) ||
         (item.category === 'quest' && item.icon !== 'key')) return null;
     return item.category === 'meds' ? 'meds' : 'other';
@@ -850,7 +851,10 @@ function renderMinecraftStash() {
         slot.setAttribute('aria-label', item.name);
         slot.innerHTML = `<span class="item-icon">${iconHTML(item.icon)}</span>
             <span>${escapeHTML(item.name)}</span><b class="item-count">${item.count}</b>`;
-        slot.onclick = () => openItemInfo(item);
+        slot.onclick = () => {
+            openItemInfo(item);
+            for (const card of container.querySelectorAll('.mc-slot')) card.setAttribute('aria-pressed', String(card === slot));
+        };
         container.appendChild(slot);
     }
 }
@@ -880,6 +884,7 @@ function openItemInfo(item) {
 }
 
 function closeItemInfo() {
+    document.querySelectorAll('#stash-items [aria-pressed]').forEach(card => card.removeAttribute('aria-pressed'));
     const modal = document.getElementById('item-info-modal');
     if (modal) modal.classList.add('hidden');
     selectedItemForAction = null;

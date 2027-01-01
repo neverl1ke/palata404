@@ -45,3 +45,16 @@ html[data-touch-ui=true] #inventory-modal #stash-items .item-icon,
 html[data-touch-ui=true] #inventory-modal #stash-items .item-icon .game-icon {width:49px;height:49px}
 html[data-touch-ui=true] #inventory-modal button.filter-btn {min-height:44px;flex:1 1 0!important;font-size:16px}
 html[data-touch-ui=true] #inventory-modal .modal-header h3 {font-size:19px}
+/* Keep the shelf visible while examining a dose on a wide screen. */
+@media (min-width:900px) and (min-height:500px) {
+    html:not([data-touch-ui=true]) #inventory-modal.side-modal:has(+ #item-info-modal:not(.hidden)) > .modal-content {
+        width:57vw;margin-left:3vw;margin-right:auto
+    }
+    html:not([data-touch-ui=true]) #inventory-modal:has(+ #item-info-modal:not(.hidden)) #stash-items {grid-template-columns:repeat(3,1fr)}
+    html:not([data-touch-ui=true]) #inventory-modal:not(.hidden) + #item-info-modal {
+        left:61vw;right:2vw;width:auto!important;inset-block:0;backdrop-filter:none;background:none
+    }
+    html:not([data-touch-ui=true]) #inventory-modal:not(.hidden) + #item-info-modal .modal-content {width:100%!important}
+    html:not([data-touch-ui=true]) #item-info-modal #item-info-body .game-icon {width:19vh;height:19vh}
+    html:not([data-touch-ui=true]) #inventory-modal .mc-slot[aria-pressed=true] {outline:3px solid #ffce76}
+}

@@ -230,7 +230,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     height: 75px;
     isolation: isolate;
     padding-top: 15px;
@@ -238,35 +237,6 @@
     font-weight: bold;
     filter: drop-shadow(0 3px 2px #48231280);
 }
-.ld-folder::before, .ld-folder::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: 5px;
-    background: linear-gradient(#512b1457 16%, #ebca93 22%, #fff6d1 24%, #997046 27%), var(--tag);
-    clip-path: polygon(0 0, 40% 0, 47% 16%, 99% 16%, 99% 100%, 0 100%);
-}
-.ld-folder::after {
-    top: 20px;
-    border: 1px solid #87623e;
-    border-radius: 3px 4px 5px 2px;
-    clip-path: none;
-    background: linear-gradient(175deg, #ffedc594, #ffe8ae4d), var(--tag);
-    box-shadow: inset 0 2px #f4e1ac91, inset 0 -2px #5735213d;
-}
-.ld-folder img { width: 31px; height: 31px; filter: brightness(.78); }
-.ld-folder[aria-pressed=true] { color: #fff2ce; transform: translateY(-4px); text-shadow: 0 1px 2px #150d08; }
-.ld-folder[aria-pressed=true]::before {
-    background: linear-gradient(#15261ce3 16%, #dcc18c 22%, #fff2d3 24%, #423924 27%), var(--tag);
-}
-.ld-folder[aria-pressed=true]::after {
-    background: linear-gradient(#1d4338d1, #0a2c26df), var(--tag);
-    border-color: #253529;
-    box-shadow: inset 0 0 0 3px #284539, inset 0 0 0 4px #d1cc9678;
-}
-.ld-folder[aria-pressed=true] img { filter: brightness(1.3); }
-
 /* Five individual mounted thumbnails, with the stamp below the artwork. */
 .ld-collection {
     display: grid;
@@ -453,7 +423,6 @@
 
 .ld-panel .ld-slot[data-owned=false] img {opacity:.68;filter:saturate(.56)}
 .ld-panel .ld-link {padding:5px 10px;min-height:54px;border-bottom:2px solid;color:var(--oxide);font:bold 23px Georgia,serif}
-.ld-panel .ld-folder::before,.ld-panel .ld-folder::after {display:none}
 .ld-panel .ld-folder[data-difficulty=normal] {--folder:url(assets/ui/boss-dossiers/archive-case-i.webp)}
 .ld-panel .ld-folder[data-difficulty=hard] {--folder:url(assets/ui/boss-dossiers/archive-case-ii.webp)}
 .ld-panel .ld-folder[data-difficulty=nightmare] {--folder:url(assets/ui/boss-dossiers/archive-case-iii.webp)}
@@ -482,3 +451,9 @@
 .personal-index strong {display:block;font-size:1.35em;margin:.5em 0}
 .staff-outfit {margin-top:2vh;padding:1.4vh 0;border-top:3px double #75553d;font:clamp(14px,2.5vh,20px) Georgia,serif}
 .staff-outfit b {display:block;color:#682614;margin-bottom:5px}
+
+.ld-panel .ld-folder[data-difficulty=nightmare],.ld-panel .ld-folder[data-difficulty=hard] {
+    color:#fff0cf;text-shadow:0 1px 2px #100702,0 0 5px #170b03,0 0 9px #170b03
+}
+.ld-panel .ld-folder[data-difficulty] img {filter:brightness(2.1) drop-shadow(0 1px 1px #170904)}
+.ld-panel .ld-folder[data-difficulty][aria-pressed=true] {text-decoration-thickness:2px;text-underline-offset:3px}

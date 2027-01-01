@@ -315,6 +315,9 @@
         radial-gradient(ellipse at 50% 47%,transparent 31%,#0e09076b 75%,#100806ac);
 }
 
+.lower-combat[data-mechanic=impulse][data-layers] .lc-ambient {
+    width:132%;left:-16%;object-fit:fill;
+}
 /* Anchor the chair, shoes and the shadow cast towards the viewer. */
 .lower-combat[data-mechanic=impulse][data-layers] .lc-scene {
     top:101px;height:500px;filter:drop-shadow(0 4px 3px #150e08a6) sepia(.09);

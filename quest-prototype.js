@@ -1505,7 +1505,7 @@ function renderWeaponFind(scene) {
   const result=actOnWeaponFind(find.id,state,stage);
   if(result.ok)renderMap();
   const message=result.ok
-   ? (stage==='collect'?find.scene.received:find.scene.clue)
+   ? (stage==='collect'?(result.weaponGranted?find.scene.received:'Ця зброя вже є у спорядженні.'):find.scene.clue)
    : result.error;
   if(message)showCustomToast(message);
  });

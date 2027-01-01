@@ -33,6 +33,7 @@ function game(saves = {}, deniedStorage = false, failWrites = [], telegramId = n
                     return enabled;
                 }
             },
+            replaceChildren(...children) { this.children = children; },
             appendChild(child) { this.children.push(child); if (child.id) elements.set(child.id, child); },
             remove() { elements.delete(this.id); },
             addEventListener() {}, querySelectorAll(selector) {
@@ -143,9 +144,9 @@ test('legacy equipment and permanent training gains survive swapping and reloadi
         palata404_equipped: JSON.stringify({ weapon: 'Штурмовий АКС-74У', helmet: 'Побитий шолом санітара', armor: 'Бронежилет БР-1' }),
     });
     assert.equal(g.run('stats.damage'), 51);
-    g.run('openItemInfo(inventory.find(i=>i.name==="Іржавий ніж")); document.getElementById("item-action-btn").onclick();');
+    g.run('beginWardrobeSession();setPaperDollView("combat");equipPaperDollItem("weapon","gear-knife");applyWardrobeSession();');
     assert.equal(g.run('stats.damage'), 24);
-    g.run('openItemInfo(inventory.find(i=>i.name==="Іржавий ніж")); document.getElementById("item-action-btn").onclick();');
+    g.run('beginWardrobeSession();setPaperDollView("combat");equipPaperDollItem("weapon",null);applyWardrobeSession();');
     assert.equal(g.run('stats.damage'), 16);
     const reload = game(Object.fromEntries(g.storage));
     assert.equal(reload.run('stats.damage'), 16);
@@ -328,11 +329,12 @@ test('icon images accept only registered assets and preserve legacy emoji saves'
 
 test('item names and notifications stay escaped next to decorative images', () => {
     const g = game({
-        palata404_inventory: JSON.stringify([{ name: '<img onerror=bad>', icon: '<script>bad</script>', category: 'mod', count: 3 }]),
+        palata404_inventory: JSON.stringify([{ name: '<img onerror=bad>', icon: '<script>bad</script>', category: 'other', count: 3 }]),
     });
     g.run('openItemInfo(inventory[0]); showCustomToast("<img onerror=bad>");');
-    assert.match(g.elements.get('item-info-title').innerHTML, /&lt;img onerror=bad&gt;/);
-    assert.match(g.elements.get('item-info-title').innerHTML, /assets\/icons\/box.svg/);
+    assert.equal(g.elements.get('item-info-title').textContent, '<img onerror=bad>');
+    assert.equal(g.elements.get('item-info-title').innerHTML, '');
+    assert.match(g.elements.get('item-info-body').innerHTML, /assets\/icons\/box.svg/);
     assert.match(g.elements.get('toast-message').innerHTML, /&lt;img onerror=bad&gt;/);
     assert.equal(g.run('inventory[0].count'), 3);
 });
@@ -1980,4 +1982,35 @@ test('a developer specimen cannot be restored as a frozen ranged profile in a no
 
     g.run('restoreBattleWeapons(null,snapshot)');
     assert.equal(g.run('getBattleAttackProfile().capacity'), 0);
+});
+
+test('supplies filter the view only and consume exactly one effective dose', () => {
+    const g = normalGame();
+    const contents = g.run('JSON.stringify(inventory)');
+    g.run('renderMinecraftStash()');
+    assert.equal(g.run('JSON.stringify(inventory)'), contents);
+    assert.equal(g.elements.get('stash-items').children[0].className, 'inventory-empty-state');
+    g.run(`inventory.push({...MEDICAL_ITEMS.hp_10,count:2}, {name:'Journal',category:'quest',questCargo:'paper',count:1},
+        {name:'Battery',category:'other',count:1});stats.hp=40;setCategoryFilter('all')`);
+    const stash = g.elements.get('stash-items');
+    assert.equal(stash.children.length, 2);
+    g.run("setCategoryFilter('meds')");
+    assert.equal(stash.children.length, 1);
+    stash.children[0].onclick();
+    g.elements.get('item-action-btn').onclick();
+    g.elements.get('item-action-btn').onclick();
+    assert.equal(g.run('stats.hp'), 50);
+    assert.equal(g.run('inventory.find(i=>i.category==="meds").count'),1);
+    assert.equal(g.run('inventory.some(i=>i.questCargo==="paper")'),true);
+});
+
+test('inspecting the reserve with a legacy pistol preserves its upgrades and does not clone it', () => {
+    const g=normalGame({palata404_inventory:JSON.stringify([{name:'ПМ (Пістолет Макарова)', instanceId:'owned-pm', modelId:'gear-pm', category:'weapon',upgradeLevel:3, count:1}])});
+    g.run(`var id='procedure-reserve', office={room:'procedure',mode:'patient',flags:{unlockB:true}};
+        actOnWeaponFind(id,office,'inspect');office.mode='trip';`);
+    assert.equal(g.run("actOnWeaponFind(id,office,'collect').weaponGranted"),false);
+    const restored=normalGame(Object.fromEntries(g.storage));
+    assert.equal(restored.run("inventory.filter(i=>i.modelId==='gear-pm').length"),1);
+    assert.equal(restored.run("weaponInventoryItem('owned-pm').upgradeLevel"),3);
+    assert.equal(restored.run("stats.weaponFinds['procedure-reserve']"),'collected');
 });

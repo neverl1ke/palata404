@@ -160,7 +160,10 @@ function actOnWeaponFind(id, route, expectedPhase) {
         const instanceId = 'story-' + find.id;
         const model = WEAPON_MODELS[find.modelId];
         if (collecting && !model) return { ok: false };
-        const weaponGranted = collecting && !weaponInventoryItem(instanceId);
+        // Profiles from before the story find may already own this model.
+        const weaponGranted = collecting && !weaponInventoryItem(instanceId) &&
+            !inventory.some(item => item.category === 'weapon' && item.count > 0 &&
+                weaponModelId(item) === find.modelId && !isDeveloperWeapon(item));
         if (weaponGranted) {
             inventory.push(normalizeWeaponInstance({
                 name: model.name, category: 'weapon', modelId: find.modelId, instanceId,
