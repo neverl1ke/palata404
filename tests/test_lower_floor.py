@@ -187,6 +187,8 @@ class LowerFloorTests(unittest.TestCase):
         self.activate(self.game.locator('.consult-leave'))
         self.resume_save()
         self.assertTrue(lower()['routes']['8']['steps']['deliver'])
+        # The reloaded play shell owns a new game frame.
+        dialogue = self.game.locator('#negative-dialogue[open]')
         self.activate(self.game.locator('[data-consult]'))
         expect(dialogue).to_have_attribute('data-pose', 'examine')
         expect(dialogue.locator('[data-lower-action=deliver]')).to_have_count(0)
