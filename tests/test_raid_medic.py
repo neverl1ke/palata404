@@ -1,6 +1,7 @@
 """Medic progression and shared bandages through the production play.html shell."""
 import json
 import unittest
+from tests.quest_ui_support import load_open_ward
 
 from playwright.sync_api import expect
 
@@ -137,7 +138,7 @@ class RaidMedicTests(unittest.TestCase):
         chart.locator('.combat-specialization-close').click()
         # This returning-patient scenario skips door work, already exercised
         # from the fresh profile above. Start the fight from the same dossier.
-        self.game.locator('#quest-unlock-all').click()
+        load_open_ward(self.game)
         self.game.locator('.room-trip-switch').click()
         door(self.game, 'nurse')
         self.pause_battle_clock()

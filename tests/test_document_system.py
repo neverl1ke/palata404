@@ -1,5 +1,6 @@
 """Document material, live translations, geometry and production integration."""
 import unittest
+from tests.quest_ui_support import load_open_ward
 from tests import test_game as support
 class DocumentSystemBrowserTests(unittest.TestCase):
     @classmethod
@@ -49,7 +50,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
     def enter_trip(self):
         # Equipment documents belong to Trip. Changing a preview alone does not
         # change the quest adapter's authoritative Patient/Trip mode.
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         self.page.locator('.room-trip-switch').click()
         self.page.wait_for_function('PalataQuestPrototype.snapshot().mode==="trip"')
     def test_both_headers_russian_text_and_sizes_keep_graphics_and_alignment(self):
@@ -96,7 +97,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator('[data-document-language]').count(),0)
         self.assertFalse(self.page.evaluate('PalataI18n.setLocale("invalid")'))
     def test_live_wardrobe_and_post_battle_protocol_keep_game_state(self):
-        self.load();self.page.set_viewport_size({'width':1800,'height':1070})
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1800,'height':1070})
         self.enter_trip()
         self.page.evaluate('openCustomization();setPaperDollView("combat");equipPaperDollItem("upperBody",null);equipPaperDollItem("weapon","gear-aks");selectWardrobeItem("gear-aks")')
         before=self.page.evaluate('JSON.stringify({inventory,stats,paperDollState})')
@@ -141,7 +142,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         self.assertTrue(self.page.locator('#battle-detail-modal .report-actions button').count()>0)
 
     def test_clipboard_preserves_both_sheets_and_scrolls_to_reachable_actions(self):
-        self.load();self.page.set_viewport_size({'width':1800,'height':1070})
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1800,'height':1070})
         self.enter_trip()
         self.page.evaluate('openCustomization();setPaperDollView("combat");equipPaperDollItem("upperBody",null);selectWardrobeItem("weapon-demo-aks-rare")')
         header_material=self.page.locator('.archive-letterhead').evaluate('e=>{const s=getComputedStyle(e);return {image:s.backgroundImage,size:s.backgroundSize,repeat:s.backgroundRepeat}}')
@@ -279,7 +280,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         self.assertLessEqual(abs(title['ink']['left']+title['ink']['width']/2-title['frame']['left']-title['frame']['width']/2),1.5,title)
 
     def test_rarity_marks_keep_rectangle_geometry_and_insert_titles_follow_progress(self):
-        self.load();self.page.set_viewport_size({'width':1800,'height':1070})
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1800,'height':1070})
         self.enter_trip()
         self.page.evaluate('openCustomization();selectWardrobeItem("weapon-demo-aks-rare")')
         for locale in ['ru']:
@@ -304,7 +305,7 @@ class DocumentSystemBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator('.p404-signature image').get_attribute('href'),'assets/ui/wardrobe/weapon-doctor-signature.svg')
 
     def test_clipboard_preserves_aspect_ratio_and_single_line_palette(self):
-        self.load();self.page.set_viewport_size({'width':1800,'height':1070})
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1800,'height':1070})
         self.enter_trip()
         self.page.evaluate('openCustomization();selectWardrobeItem("weapon-demo-aks-experimental")')
         for width,height in [(1800,1070),(1680,1000),(1280,800)]:

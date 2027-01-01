@@ -12,7 +12,9 @@ class WeaponArchiveBrowserTests(unittest.TestCase):
     def tearDownClass(cls):support.GameTests.tearDownClass.__func__(cls)
     setUp=support.GameTests.setUp
     tearDown=support.GameTests.tearDown
-    load=support.GameTests.load
+    def load(self, saves=None):
+        # This suite examines rarities and modules on local developer samples.
+        support.GameTests.load(self, saves, query='?dev=1')
     def ready_pose(self,pose):
         self.page.wait_for_function('''p=>{const h=document.getElementById('wardrobe-paperdoll'),s=avatarCoreGamePreview.instances.get(h);return h.dataset.avatarCoreReady==='true'&&s?.engine.pose===p&&!s.running}''',arg=pose,timeout=60000)
     def open(self):

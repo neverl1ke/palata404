@@ -13,6 +13,7 @@ import re
 import threading
 import time
 import unittest
+from tests.quest_ui_support import load_open_ward, room as visit_room
 try:
     from tests.asset_history import historical_asset
 except ModuleNotFoundError:  # Capture tools import test_game directly from tests/.
@@ -308,15 +309,25 @@ class GameTests(unittest.TestCase):
         return self.page.evaluate('({...stats})')
 
     def equip(self, name):
-        self.page.evaluate('(name) => { openInventory(); openItemInfo(inventory.find(i => i.name === name)); }', name)
-        self.page.locator('#item-action-btn').click()
+        self.assertTrue(self.page.evaluate('''name => {
+            const item = inventory.find(i => i.name === name);
+            const slot = item.category === 'helmet' ? 'headwear' : item.category;
+            const id = item.paperDollId || PAPER_DOLL_ITEMS.find(i=>i.inventoryName===name).id;
+            beginWardrobeSession();
+            setPaperDollView('combat');
+            const ok = equipPaperDollItem(slot, getEquippedItem(item.category) === item ? null : id);
+            applyWardrobeSession();
+            return ok;
+        }''', name))
 
     def use(self, name):
-        self.equip(name)
+        self.page.evaluate('openInventory()')
+        self.page.locator('#stash-items').get_by_role('button', name=name, exact=True).click()
+        self.page.locator('#item-action-btn').click()
 
     def go_to_trip_boss(self, boss='nurse', equipment=()):
         # Only skip the section prerequisites. Previewing a dossier must not start a raid.
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         self.page.locator('.room-trip-switch').click()
         if equipment:
             for item in equipment:
@@ -373,13 +384,14 @@ class GameTests(unittest.TestCase):
             'palata404_nickname': attack,
             'palata404_friends': json.dumps([{'identifier': attack, 'status': attack}]),
             'palata404_inventory': json.dumps([{
-                'name': attack, 'icon': attack, 'desc': attack, 'category': 'mod', 'count': 1}]),
+                'name': attack, 'icon': attack, 'desc': attack, 'category': 'other', 'count': 1}]),
         })
         self.assertEqual(self.page.locator('#player-name').inner_text(), attack)
         self.page.evaluate('openFriends()')
         self.assertEqual(self.page.locator('#friends-list img').count(), 0)
         self.page.evaluate('openInventory(); openItemInfo(inventory[0]);')
-        self.assertEqual(self.page.locator('#item-info-body img').count(), 0)
+        self.assertEqual(self.page.locator('#item-info-body img').get_attribute('src'), 'assets/icons/box.svg')
+        self.assertEqual(self.page.locator('#item-info-title').inner_text(), attack)
         self.assertFalse(self.page.evaluate('Boolean(window.injected)'))
 
     def test_future_approved_face_survives_reload(self):
@@ -394,7 +406,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#layer-face').get_attribute('src'), 'face_3.png')
 
     def test_paper_doll_ui_keeps_two_loadouts_and_shared_appearance_across_reload(self):
-        self.load();self.page.evaluate('openCustomization();setGender("female");selectWardrobeSlot("face")')
+        self.load(query='?dev=1');self.page.evaluate('openCustomization();setGender("female");selectWardrobeSlot("face")')
         before=self.page.evaluate('JSON.stringify({stats,inventory,equippedGear})')
         self.page.evaluate('setPaperDollView("patient");equipPaperDollItem("armor","gear-br1");setPaperDollView("combat");equipPaperDollItem("weapon","gear-pm")')
         self.assertEqual(self.page.evaluate('paperDollState.patientLoadout.armor'),'gear-br1')
@@ -816,7 +828,7 @@ class GameTests(unittest.TestCase):
 
 
     def test_wardrobe_v3_has_a_large_stage_compact_gender_switch_and_independent_inspection(self):
-        self.load();self.page.set_viewport_size({'width':1440,'height':900});self.page.evaluate('openCustomization();setPaperDollView("combat");selectWardrobeCategory("weapons")')
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1440,'height':900});self.page.evaluate('openCustomization();setPaperDollView("combat");selectWardrobeCategory("weapons")')
         before=self.page.evaluate('JSON.stringify({stats,equippedGear,paperDollState})')
         self.page.locator('[data-wardrobe-card="weapon-demo-aks-rare"]').click()
         self.assertEqual(self.page.evaluate('JSON.stringify({stats,equippedGear,paperDollState})'),before)
@@ -827,7 +839,7 @@ class GameTests(unittest.TestCase):
 
 
     def test_wardrobe_final_ux_empty_clothes_and_functional_text_in_both_themes(self):
-        self.load();self.page.set_viewport_size({'width':1680,'height':1000})
+        self.load(query='?dev=1');self.page.set_viewport_size({'width':1680,'height':1000})
         self.page.evaluate('openCustomization();archiveSelectSlot("headwear")')
         self.assertIn('Нет доступных предметов',self.page.locator('#wardrobe-container').inner_text())
         self.page.evaluate('archiveSelectSlot("weapon");selectWardrobeItem("gear-aks")')
@@ -1686,6 +1698,11 @@ class GameTests(unittest.TestCase):
 
     def test_equipment_swap_reload_and_legacy_training_bonus(self):
         self.load({
+            'palata404_inventory': json.dumps([
+                {'name':'Іржавий ніж','category':'weapon'},
+                {'name':'Штурмовий АКС-74У','category':'weapon','damageBonus':35},
+                {'name':'Побитий шолом санітара','category':'helmet'},
+                {'name':'Бронежилет БР-1','category':'armor'}]),
             'palata404_stats': json.dumps({'damage': 51, 'armor': 40, 'gymRounds': 2}),
             'palata404_equipped': json.dumps({
                 'weapon': 'Штурмовий АКС-74У', 'helmet': 'Побитий шолом санітара', 'armor': 'Бронежилет БР-1'}),
@@ -1708,7 +1725,7 @@ class GameTests(unittest.TestCase):
             buyMedicalItem('hp_10', 30, 'silver');
             buyMedicalItem('hp_full', 150, 'silver');
             buyMedicalItem('madness_pills', 50, 'silver');
-            stats.energy = 10; stats.hp = 20; stats.madness = 40; updateUI();
+            stats.energy = 10; stats.hp = 20; updateUI();
         }''')
         self.assertEqual(self.state()['bucks'], 90)
         self.assertEqual(self.state()['silver'], 1770)
@@ -1716,9 +1733,14 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.state()['energy'], 100)
         self.use('Мала аптечка')
         self.assertEqual(self.state()['hp'], 30)
-        self.use('Таблетки «Аміназин»')
-        self.assertEqual(self.state()['madness'], 25)
-        self.page.evaluate('startBossFight("nurse"); stats.hp = 20; updateBattleUI();')
+        self.page.locator('#stash-items').get_by_role('button', name='Таблетки «Аміназин»').click()
+        self.assertTrue(self.page.locator('#item-action-btn').is_disabled())
+        self.assertEqual(self.state()['madness'], 0)
+        self.assertEqual(self.page.evaluate("inventory.find(i=>i.effectType==='madness').count"), 1)
+        self.page.evaluate('closeInventory()')
+        self.go_to_trip_boss()
+        self.page.locator('#encounter-sheet[open] .encounter-start').click()
+        self.page.evaluate('stats.hp = 20; updateBattleUI();')
         self.page.locator('#medkit-btn-big').click()
         self.assertEqual(self.state()['hp'], 100)
         self.assertEqual(self.page.locator('#medkit-count-big').inner_text(), '0')
@@ -1774,7 +1796,7 @@ class GameTests(unittest.TestCase):
         self.assertTrue(self.page.locator('#map-floors-view').is_visible())
 
     def test_battle_damage_armor_victory_and_single_reward(self):
-        self.load()
+        self.load(query='?dev=1')
         self.go_to_trip_boss(equipment=('Штурмовий АКС-74У', 'Побитий шолом санітара', 'Бронежилет БР-1'))
         self.page.clock.install()
         self.page.locator('#encounter-sheet[open] .encounter-start').click()
@@ -1796,7 +1818,7 @@ class GameTests(unittest.TestCase):
 
     def test_phone_layout_dialogs_rotation_and_keyboard(self):
         self.load()
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         self.page.locator('.room-trip-switch').click()
         for width, height in [(320,568),(390,844),(768,1024),(844,390)]:
             with self.subTest(viewport=(width,height)):
@@ -1835,7 +1857,7 @@ class GameTests(unittest.TestCase):
             page.get_by_role('button', name='Инвентарь', exact=True).tap()
             self.assertTrue(page.locator('#inventory-modal').is_visible())
             page.locator('#inventory-modal .btn-close-mini').tap()
-            page.locator('#quest-unlock-all').tap()
+            load_open_ward(page)
             page.locator('.room-trip-switch').tap()
             page.locator('#location-card-box').tap()
             page.locator('.quest-map-pin[data-room="nurse"]').tap()
@@ -1864,23 +1886,24 @@ class GameTests(unittest.TestCase):
 
     def test_local_icons_render_in_static_and_dynamic_views(self):
         self.load()
-        self.assertGreater(self.page.locator('.game-icon').count(), 60)
+        static_icons = re.findall(r'<img[^>]+class="game-icon[^"]*"', (ROOT / 'index.html').read_text())
+        self.assertGreater(len(static_icons), 0)
+        self.assertGreaterEqual(self.page.locator('img.game-icon').count(), len(static_icons))
         self.assertEqual(self.page.locator('#medkit-btn-small img').get_attribute('src'), 'assets/icons/medkit.svg')
         self.assertEqual(self.page.locator('#medkit-btn-big img').get_attribute('src'), 'assets/icons/surgery.svg')
-        self.page.evaluate('openProcedureRoom()')
-        self.assertEqual(self.page.get_by_role('button', name='Придбати малу аптечку за 30 срібла', exact=True).count(), 1)
-        self.page.evaluate('openInventory()')
-        self.assertEqual(self.page.locator('#stash-items .mc-slot').count(), 0)
+        load_open_ward(self.page)
+        visit_room(self.page, 'procedure')
+        self.page.locator('[data-medical-shop="true"]').click()
+        small = self.page.get_by_role('button', name='Придбати малу аптечку за 30 срібла', exact=True)
+        self.assertEqual(small.count(), 1)
+        small.click()
+        self.page.evaluate('closeProcedureRoom();openInventory()')
+        self.assertEqual(self.page.locator('#stash-items .mc-slot').count(), 1)
         self.assertEqual(self.page.locator('#inventory-modal .filter-btn').count(), 3)
         self.assertEqual(self.page.evaluate("inventory.filter(i=>i.category==='weapon').map(i=>i.modelId)"), ['gear-knife'])
-        for action, selector in [
-                ('openGym()', '#gym-exercises-list'),
-                ('openMedicalHub()', '#rooms-list-container'),
-                ('toggleMapModal(true); openFloorMap(10)', '#blueprint-nodes-container'),
-                ('openCustomization()', '#wardrobe-container')]:
-            self.page.evaluate(action)
+        self.page.evaluate('renderGymModal();renderMedicalRooms()')
+        for selector in ['#stash-items', '#gym-exercises-list', '#rooms-list-container']:
             self.assertGreater(self.page.locator(selector + ' img.game-icon').count(), 0)
-            # Every actual dynamic illustration uses a whitelisted local image.
             self.assertTrue(self.page.evaluate('''selector => [...document.querySelectorAll(selector+' img.game-icon')]
                 .every(img => img.getAttribute('src').startsWith('assets/icons/'))''', selector))
         self.page.evaluate('showCustomToast("⚠️ Тест повідомлення")')

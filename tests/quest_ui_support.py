@@ -315,3 +315,22 @@ def load_legacy_klara_order(page, game, identifier):
     if restored.evaluate('id => PalataQuestPrototype.snapshot().jobs[id]', identifier) != jobs[identifier]:
         raise AssertionError(f'The previously issued {identifier} did not survive reload')
     return restored
+
+
+def load_open_ward(game):
+    """Fixture for isolated UI tests which begin after both tenth-floor gates."""
+    key, raw = game.evaluate("""() => [
+        'palata404_floor10_progress:' + encodeURIComponent(raidArchiveOwnerId),
+        PalataQuestPrototype.snapshot()
+    ]""")
+    raw['flags'].update(unlockB=True, unlockC=True, doorKnown=True, reserveKnown=True)
+    # The old document flushes its state on pagehide. Seed only the next load.
+    page = getattr(game, 'page', game)
+    page.add_init_script("""if (location.href === %s && sessionStorage.wardFixture) {
+        localStorage.setItem(%s, sessionStorage.wardFixture);
+        sessionStorage.removeItem('wardFixture');
+    }""" % (json.dumps(game.url), json.dumps(key)))
+    game.evaluate("save => sessionStorage.wardFixture = JSON.stringify(save)", raw)
+    game.goto(game.url, wait_until='domcontentloaded')
+    game.wait_for_function("""window.PalataQuestPrototype?.snapshot().flags.unlockC &&
+        document.querySelector('.hospital-hud')?.dataset.assetsReady==='true'""", timeout=60000)

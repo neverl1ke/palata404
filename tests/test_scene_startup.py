@@ -1,6 +1,7 @@
 """Cold-cache reveal and the real reference card, including its offscreen transition."""
 import json
 import unittest
+from tests.quest_ui_support import load_open_ward
 from tests import test_game
 
 
@@ -74,7 +75,7 @@ class SceneStartupTests(unittest.TestCase):
 
     def test_restored_raid_starts_minimized_without_waiting_for_hidden_arena_art(self):
         self.page.goto(self.url,wait_until='domcontentloaded');self.ready()
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         self.page.locator('.room-trip-switch').click()
         self.page.evaluate('toggleMapModal(true)')
         self.page.locator('.quest-map-pin[data-room="nurse"]').click()
@@ -108,7 +109,7 @@ class SceneStartupTests(unittest.TestCase):
         self.page.goto(self.url,wait_until='domcontentloaded');self.ready()
         self.page.evaluate('stats.silver=777;stats.pills=88;stats.bucks=11;stats.rehabTraining=PalataRehabRules.normalize({rope:{completed:12},bench:{completed:7}});saveGameProgress()')
         snapshot='''()=>{const s=PalataQuestEngine.restore(PalataQuestPrototype.snapshot());return {room:s.room,mode:s.mode,flags:s.flags,jobs:s.jobs,cargo:s.cargo,unlocked:s.allSectionsUnlocked,silver:stats.silver,pills:stats.pills,bucks:stats.bucks,level:stats.level,training:stats.rehabTraining,inventory,equippedGear,appearance:paperDollState.appearance}}'''
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         for mode in ['patient','trip']:
             if mode=='trip':self.page.locator('.room-trip-switch').click()
             for room in ['gym','procedure']:

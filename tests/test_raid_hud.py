@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import unittest
+from tests.quest_ui_support import load_open_ward
 from tests import test_game as support
 OUT=Path(__file__).resolve().parents[1]/'test-results/raid-hud';OUT.mkdir(parents=True,exist_ok=True)
 class RaidHUDTests(unittest.TestCase):
@@ -11,7 +12,7 @@ class RaidHUDTests(unittest.TestCase):
  tearDown=support.GameTests.tearDown
  load=support.GameTests.load
  def plan(self):
-  self.load();self.page.locator('#quest-unlock-all').click();self.page.locator('.room-trip-switch').click()
+  self.load(query="?dev=1");load_open_ward(self.page);self.page.locator('.room-trip-switch').click()
   self.page.locator('#location-card-box').click()
  def enter(self,weapon='gear-aks',boss='nurse',freeze_clock=False):
   if freeze_clock:

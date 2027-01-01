@@ -9,6 +9,7 @@ import hashlib
 import json
 import subprocess
 import unittest
+from tests.quest_ui_support import load_open_ward
 
 from tests import test_game
 from tests import test_quest_workbenches as previous
@@ -169,10 +170,9 @@ class QuestWorldTests(unittest.TestCase):
         self.assertEqual(self.page.locator('[data-world-item="pending-bed-linen"]').count(),0)
         self.assertNotIn('linen',self.ledger()['cargo'])
         self.assertEqual(self.page.locator('[data-action="claim:k2"]').count(),0)
-        # Use the shipped accessibility switch for a real visit in both modes;
-        # it opens sections without altering this unfinished order or rewards.
+        # Load a legacy profile with open gates for the cross-mode art check.
         before_mode=self.ledger();ui.return_home(self.page)
-        self.page.locator('#quest-unlock-all').click()
+        load_open_ward(self.page)
         ui.switch_mode(self.page);ui.room(self.page,'ward406')
         self.assert_room_art('trip')
         self.assertEqual(self.effect('linen406').count(),0)

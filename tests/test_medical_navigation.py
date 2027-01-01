@@ -1,5 +1,6 @@
 """The existing medicine shop is reachable only in the actual Patient procedure room."""
 import unittest
+from tests.quest_ui_support import load_open_ward
 from tests import test_game
 
 
@@ -118,7 +119,7 @@ class MedicalNavigationTests(unittest.TestCase):
         self.assertTrue(self.game.locator('#procedure-room-modal').is_hidden())
         self.assertEqual(self.medicine_state(), before)
         self.game.locator('#map-modal .btn-close-map').click()
-        self.game.locator('#quest-unlock-all').click()
+        load_open_ward(self.game)
         self.game.locator('.room-trip-switch').click()
         self.room('procedure')
         self.assertEqual(self.game.locator('[data-medical-shop]').count(), 0)
