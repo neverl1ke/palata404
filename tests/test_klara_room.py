@@ -150,7 +150,7 @@ class KlaraRoomTests(unittest.TestCase):
         activate('[data-klara-jobs]')
         expect(dialogue.locator('.kl-line')).not_to_contain_text(re.compile('допоможеш', re.I))
         expect(dialogue.locator('.kl-line')).to_contain_text('металеві контейнери')
-        expect(dialogue.locator('.kl-line')).to_contain_text('406-ї')
+        expect(dialogue.locator('.kl-line')).to_contain_text('в 406-ту')
         expect(dialogue.locator('[data-action="accept:k1"]')).to_have_text('Що принести на пост?')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().jobs'), {})
         activate('button[data-action="accept:k1"]')
