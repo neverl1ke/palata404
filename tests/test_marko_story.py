@@ -75,14 +75,16 @@ class MarkoStoryTests(unittest.TestCase):
     def open_dialogue(self, room, *, action=None):
         self.visit(room)
         if room == 'nurse':
-            self.game.locator('[data-klara-talk]').tap()
             self.game.locator('[data-klara-next="marko"]').tap()
             if self.stage() == 'where':
                 expect(self.game.locator(ui.KLARA_DIALOGUE)).to_contain_text('Черговий лікар')
             return self.game.locator(ui.KLARA_DIALOGUE)
         target = self.game.locator('[data-marko-target]')
         expect(target).to_have_attribute('data-marko-target', action or self.stage() or 'arrival')
-        target.tap()
+        if room in ('ward406', 'doctor') and self.stage() not in ('delivery','missing','medical','lastPaper'):
+            expect(self.game.locator(DIALOG)).to_be_visible()
+        else:
+            target.tap()
         # A synthetic hover may persist on the last touched prop.
         expect(target).to_have_css('opacity', '0')
         dialog = self.game.locator(DIALOG)
@@ -103,8 +105,7 @@ class MarkoStoryTests(unittest.TestCase):
             self.assertNotIn('екмнезія', dialog.inner_text().casefold())
             dialog.locator(f'[data-marko-next="{reply}"]').tap()
         expect(dialog).to_be_hidden()
-        expect(self.game.locator('img.mk-occupied')).to_be_visible()
-        expect(self.game.locator('[data-marko-target="revisit"]')).to_be_visible()
+        expect(self.game.locator('#map-modal')).to_be_visible()
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot()'), before)
 
     def inspect_newspaper(self, step):
@@ -219,8 +220,7 @@ class MarkoStoryTests(unittest.TestCase):
         self.game.locator(f'[data-floor09-room="{number}"] [data-floor09-map-hit]').tap()
 
     def descend(self):
-        self.game.locator('.quest-room-tools button').first.tap()
-        self.game.locator('.quest-map-pin[data-room="stairs"]').tap()
+        ui.door(self.game, 'stairs')
         self.game.locator('[data-marko-target="referral"]').tap()
         expect(self.game.locator('[data-floor09-return]')).to_be_visible()
         self.assertEqual(self.referral_room(), '901')
@@ -228,7 +228,10 @@ class MarkoStoryTests(unittest.TestCase):
         expect(self.game.locator('[data-floor09-action="alarm"]')).to_be_hidden()
 
     def ascend(self):
-        self.game.locator('[data-referral-plan]').tap()
+        if self.game.locator(DIALOG).is_visible():
+            self.page.keyboard.press('Escape')
+        if self.game.locator('[data-referral-plan]').is_visible():
+            self.game.locator('[data-referral-plan]').tap()
         self.door('901')
         self.game.locator('[data-floor09-return]').tap()
         self.assertIsNone(self.referral_room())
@@ -245,7 +248,6 @@ class MarkoStoryTests(unittest.TestCase):
     def trace_number(self):
         self.door('903')
         self.assertEqual(self.referral_room(), '903')
-        self.game.locator('[data-marko-target="rounds"]').tap()
         dialog = self.game.locator(DIALOG)
         expect(dialog.locator('.kl-name')).to_have_text('Фіксатор')
         dialog.locator('[data-marko-next="hand"]').tap()
@@ -269,7 +271,6 @@ class MarkoStoryTests(unittest.TestCase):
     def align_strip(self):
         self.door('906')
         self.assertEqual(self.referral_room(), '906')
-        self.game.locator('[data-marko-target="lights"]').tap()
         dialog = self.game.locator(DIALOG)
         expect(dialog.locator('.kl-name')).to_have_text('Метроном')
         dialog.locator('[data-marko-next="pace"]').tap()
@@ -388,7 +389,7 @@ class MarkoStoryTests(unittest.TestCase):
         ui.action(self.game, 'claim:k3')
         paid = self.game.evaluate('[stats.exp, stats.silver]')
 
-        self.game.locator('.quest-room-tools button').first.tap()
+        expect(self.game.locator('#map-modal')).to_be_visible()
         expect(self.game.locator('.quest-map-pin.is-target')).to_have_attribute('data-room', 'B')
         self.open_dialogue('B')
         self.page.keyboard.press('Escape')
@@ -432,6 +433,7 @@ class MarkoStoryTests(unittest.TestCase):
         self.assertEqual(self.stage(), 'dazed')
         self.visit('doctor')
         expect(self.game.locator('[data-marko-target]')).to_have_count(0)
+        self.game.locator('[data-office-inspect]').tap()
         self.speak('ward406', 'tea')
         self.visit('B')
         self.game.locator('[data-marko-target="tea"]').tap()

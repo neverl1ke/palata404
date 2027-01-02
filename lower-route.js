@@ -422,80 +422,77 @@
     }
     // The conversation is transient. Hand-offs still go through the route
     // reducer and the save adapter, just like every other object in the room.
-    function converse(trigger, doctor, view, action, story) {
-        const room = trigger.closest('.lr-route');
-        const host = room.parentElement;
+    // Use the committed step for the visit. Only the intermediate page of
+    // the journal is tab-local, so reloading it cannot award quest progress.
+    function converse(host, doctor, view, action, story, continued) {
         const negative = doctor.room === '805';
-        const continued = trigger.hasAttribute('data-followup');
-        trigger.removeAttribute('data-followup');
-        const portrait = el('div', negative ? 'kl-view' : 'consult-portrait');
-        const line = el('p', negative ? 'kl-line' : '');
+        const portrait = el('div', 'kl-view');
+        const line = el('p', 'kl-line');
         line.setAttribute('aria-live','polite');
-        const answers = el('div', negative ? 'kl-answers consult-answers' : 'consult-answers');
-        const leave = el('button', negative ? 'kl-close consult-leave' : 'lr-key consult-leave',
-            negative ? '×' : 'Завершити розмову');
-        let panel;
-        if (negative) {
-            // Use the same stage and typography as the nurse. A native dialog
-            // escapes the scaled plan while retaining the room's DOM lifetime.
-            panel = el('dialog', 'kl-stage', portrait, el('div', 'kl-scene',
-                el('section', 'kl-talk', el('h2', 'kl-name', doctor.doctor), line, answers)), leave);
-            panel.id = 'negative-dialogue';
-            line.id = 'negative-line';
-            leave.setAttribute('aria-label', 'Завершити розмову');
-            panel.oncancel = event => { event.preventDefault(); leave.click(); };
-        } else {
-            panel = el('section', 'lr-consult', portrait, el('article','',
-                el('small','', doctor.room + '  /  ' + doctor.profession), el('h2','',doctor.doctor), line, answers, leave));
+        const answers = el('div', 'kl-answers consult-answers');
+        const leave = el('button', 'kl-close consult-leave', '×');
+        const panel = el('dialog', 'kl-stage', portrait, el('div', 'kl-scene',
+            el('section', 'kl-talk', el('h2', 'kl-name', doctor.doctor), line, answers)), leave);
+        panel.id = negative ? 'negative-dialogue' : 'sleepless-dialogue';
+        panel.setAttribute('aria-label', doctor.doctor);
+        line.id = panel.id + '-line';
+        leave.setAttribute('aria-label','До плану поверху');
+        host.replaceChildren(panel);
+        panel.showModal();
+
+        const bookmark = 'consult-809:' + (typeof raidArchiveOwnerId === 'string' ? raidArchiveOwnerId : '');
+        function journal(page) {
+            if (negative) return;
+            try {
+                if (page === undefined) return sessionStorage.getItem(bookmark);
+                if (page) sessionStorage.setItem(bookmark, page);
+                else sessionStorage.removeItem(bookmark);
+            } catch { /* The quest is still resumable from its saved step. */ }
         }
-        panel.setAttribute('role','dialog');
-        panel.setAttribute('aria-label',doctor.doctor);
-        panel.setAttribute('aria-modal','true');
-        room.inert = true;
-        host.append(panel);
-        if (negative) panel.showModal();
-        leave.onclick = () => {
-            if (negative) panel.close();
-            panel.remove();
-            room.inert = false;
-            trigger.focus({preventScroll:true});
-        };
+        // Closing to the plan keeps the current page until the hand-off is saved.
+        if (action !== 'sleepless') journal(null);
+        function exit(step) {
+            if (!panel.open) return;
+            panel.close();
+            view.handlers.action(step);
+        }
+        leave.onclick = () => exit('plan');
+        panel.oncancel = event => { event.preventDefault(); leave.click(); };
         panel.onkeydown = event => {
             if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); leave.click();}
         };
         function say(frame, text, ...choices) {
-            if (negative) {
-                // Only the actor changes. The cabinet and viewing light stay fixed.
-                panel.dataset.pose = frame;
-                portrait.replaceChildren(el('div', 'xr-pose'));
-            } else portrait.style.backgroundPosition = (frame % 3 * 50) + '% ' + (frame < 3 ? 0 : 100) + '%';
+            panel.dataset.pose = frame;
+            portrait.replaceChildren(el('div', 'xr-pose'));
             line.textContent = text;
             answers.replaceChildren();
             for (const [label, next] of choices) {
-                const answer = el('button', negative ? 'kl-answer' : 'lr-key', label);
+                const answer = el('button', 'kl-answer', label);
                 if (next === commit) answer.dataset.lowerAction = action;
                 answer.onclick = next;
                 answers.append(answer);
             }
-            if (negative) {
-                if (answers.firstChild) answers.firstChild.setAttribute('aria-describedby', line.id);
-                line.parentElement.scrollTop = 0;
-            }
+            if (answers.firstChild) answers.firstChild.setAttribute('aria-describedby', line.id);
+            line.parentElement.scrollTop = 0;
             (answers.firstChild || leave).focus({preventScroll:true});
         }
-        function commit() {
-            if (!action || !panel.isConnected) return;
-            if (negative) leave.click(); // A failed save must leave the retry button reachable.
-            view.handlers.action(action);
-            // Only follow a successful commit. A failed write leaves the
-            // existing retry surface in charge, never a second award.
-            if (!room.isConnected) {
-                const next = host.querySelector('[data-consult]');
-                if (negative) next?.setAttribute('data-followup', '');
-                next?.click();
-            }
-        }
+        function commit() { if (action) exit(action); }
         const marko = view.story?.known;
+        function hearing() {
+            journal('echo');
+            say('echo', 'Я теж почула. Подивіться на стрічку. Одна клітинка — секунда. Рахуйте від зупинки.',
+                ['Три секунди. Ось тут.', commit]);
+        }
+        function recorder() {
+            journal('recorder');
+            say('recorder', 'Ось тут я вимкнула апарат. А біля ліжка перо ще рухалось. Скільки минуло до другого сигналу?',
+                ['Три секунди. Ось тут.', commit],
+                [marko ? 'Два удари, пауза, один. Так стукав Марко.' : 'Хто стукає за стіною?', hearing]);
+        }
+        function records() {
+            journal('records');
+            say('records', 'Я виставлю початок.', ['Подивитися на покази апарата', recorder]);
+        }
         function begin() {
             if (action === 'deliver') {
                 say('request', 'Двері прикрийте. Засвітите плівку. Конверт із дев’ятого? Давайте за край.',
@@ -509,26 +506,25 @@
                     ['Коли був перший огляд?', () => say('examine', 'Емульсія зійшла саме там, де дата. Візьміть за кутики. Бачите, що за вашим плечем?',
                         ['Взяти обидві плівки для звірки', commit])]);
             } else if (action === 'sleepless') {
-                say(3, 'Тихіше. На лінії 831 вже мало бути тихо. Дайте обидва записи. Я виставлю початок.',
-                    ['Передати журнал і стрічку з 810', () =>
-                        say(4, 'Ось тут я вимкнула апарат. А біля ліжка перо ще рухалось. Скільки минуло до другого сигналу?',
-                            ['Три секунди. Ось тут.', commit],
-                            [marko ? 'Два удари, пауза, один. Так стукав Марко.' : 'Хто стукає за стіною?', () =>
-                                say(5, 'Я теж почула. Подивіться на стрічку. Одна клітинка — секунда. Рахуйте від зупинки.',
-                                    ['Три секунди. Ось тут.', commit])])]);
+                const resume = journal();
+                if (resume === 'records') return records();
+                if (resume === 'recorder') return recorder();
+                if (resume === 'echo') return hearing();
+                say('quiet', 'Тихіше. На лінії 831 вже мало бути тихо. Дайте обидва записи.',
+                    ['Передати журнал і стрічку з 810', records]);
             } else if (view.clears[doctor.room]) {
-                say(negative ? 'light' : 5, story.text);
+                say(negative ? 'light' : 'quiet', story.text);
             } else if (negative && !view.route.steps.negative) {
                 say('request', story.text);
             } else if (negative) {
                 say(continued ? 'handover' : 'light', (continued ? 'Тримайте обидві. ' : '') + 'Звірте їх на світловому столі в 807. Лампу можна переставити. Тінь усе одно видасть справжню проєкцію.',
                     ['А якщо обидві справжні?', () => say('recognition', 'Тоді порахуйте, скільки людей вийшло з кабінету.')]);
             } else if (view.route.steps.sleepless) {
-                say(5, 'Три секунди… Я весь час дивилась на годинник. Не знаю, хто ще слухав.',
-                    ['Чий номер на краю стрічки?', () => say(4, 'Наступне спостереження — 404. Дивно. Я ще не відкривала журнал на завтра.')]);
+                say('echo', 'Три секунди… Я весь час дивилась на годинник. Не знаю, хто ще слухав.',
+                    ['Чий номер на краю стрічки?', () => say('records', 'Наступне спостереження — 404. Дивно. Я ще не відкривала журнал на завтра.')]);
             } else {
-                say(3, 'Чуєте? Принесіть обидва записи з 810. Треба знати, коли зупинився апарат.',
-                    ['Де шукати другий запис?', () => say(4, 'Під журналом лежить стрічка від ліжка. Сумістіть перші риски.')]);
+                say('quiet', 'Чуєте? Принесіть обидва записи з 810. Треба знати, коли зупинився апарат.',
+                    ['Де шукати другий запис?', () => say('quiet', 'Під журналом лежить стрічка від ліжка. Сумістіть перші риски.')]);
             }
         }
         begin();
@@ -544,19 +540,11 @@
         image.alt = '';
         const stage = el('figure', 'lr-stage', image);
         stage.dataset.place = place.id;
-        const doctor = mode === 'patient' ? view.bosses.find(b => b.room === place.id) : null;
-        if (doctor?.art.patient) {
-            stage.dataset.office = doctor.room;
-            const actor = el('img', 'lr-person');
-            actor.src = doctor.art.patient;
-            actor.alt = doctor.profession;
-            stage.append(actor);
-        }
         if (!place.art.final) stage.append(el('figcaption', '', 'Ескіз приміщення'));
 
         // The optional clues are painted into their rooms. Reuse the task's
         // action for the corresponding object, without a second tab stop.
-        const prop = doctor ? null : story.prop ? evidence(story.prop, view) :
+        const prop = story.prop ? evidence(story.prop, view) :
             action ? el('div', 'lr-object') : null;
         if (prop) stage.append(prop);
         const paper = el('section', 'lr-page',
@@ -565,25 +553,7 @@
         const hint = el('div', 'lr-hint', icon('target'), next.text);
         hint.setAttribute('role', 'status');
         const spec = floor.actions[action];
-        if (doctor) {
-            const talk = el('button', 'lr-key lr-task', 'Поговорити', icon('arrow'));
-            talk.dataset.consult = doctor.room;
-            talk.disabled = !!handlers.resume;
-            talk.onclick = () => converse(talk, doctor, view, action, story);
-            stage.querySelector('.lr-person').onclick = () => talk.click();
-            stage.append(talk);
-            const radiology = doctor.room === '805';
-            if (radiology) {
-                // Warm the two pose sheets and the office only on a visit to 805.
-                for (const file of ['office', 'consult', 'return']) {
-                    const image = new Image();
-                    image.src = 'assets/lower/floor08/negative/' + file + '.webp';
-                }
-            }
-            paper.querySelector('p').textContent = radiology ?
-                (route.steps.deliver ? 'Воронцов підносить плівку до світла й затуляє долонею дату.' : 'На негатоскопі спалахує білий прямокутник. Лікар простягає руку по конверт.') :
-                (route.steps.sleepless ? 'Лікарка згортає стрічку. Шурхіт за стіною не стихає.' : 'Лариса Мельник прислухається до стіни. Стрілка реєстратора здригається.');
-        } else if (spec?.choices) {
+        if (spec?.choices) {
             const options = el('div', 'lr-options');
             const buttons = spec.choices.map((label, index) => {
                 if (spec.correct === index) return key(view, 'action', action, label);
@@ -625,9 +595,16 @@
         paper.append(hint, key(view, 'action', 'plan', icon('map'), 'План поверху'));
         return el('div', 'lr-scene', stage, paper);
     }
-    function render(host, state, handlers) {
+    function render(host, state, handlers, previousAction) {
         const view = {bosses: [], clears: {}, ...state, floor: config(state.floor), handlers};
         const {floor, route, mode, clears} = view;
+        const doctor = mode === 'patient' && route.view === 'room' && !handlers.resume &&
+            view.bosses.find(b => b.room === route.room && ['805', '809'].includes(b.room));
+        if (doctor) {
+            const place = findRoom(floor, route.room);
+            return converse(host, doctor, view, nextAction(floor, route, mode, clears),
+                place.story(route.steps, clears, mode, view.story), ['deliver','negative'].includes(previousAction));
+        }
         view.next = handlers.resume ? {text: 'Рейд триває. Натисніть «До рейду», щоб повернутися в бій.'} :
             goal(floor, route, mode, clears);
         const root = el('section', 'lr-route', header(view), route.view === 'plan' ? plan(view) : scene(view));

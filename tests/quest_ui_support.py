@@ -41,7 +41,11 @@ def klara_jobs(game):
 
 
 def action(game, id, *, confirm_dialogue=True):
-    if game.locator('button[data-klara-talk]').is_visible() or game.locator(KLARA_DIALOGUE).is_visible():
+    if id.startswith(('accept:k', 'claim:k')) and game.locator('#map-modal').is_visible():
+        room(game, 'nurse')
+    if game.locator(f'[data-office-action="{id}"]').is_visible():
+        target = game.locator(f'[data-office-action="{id}"]')
+    elif game.locator('button[data-klara-talk]').is_visible() or game.locator(KLARA_DIALOGUE).is_visible():
         target = klara_jobs(game).locator(f'button[data-action="{id}"]')
     else:
         mirror = game.locator(f'.scene-document-actions [data-scene-action="{id}"]')

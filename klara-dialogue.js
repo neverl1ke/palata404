@@ -230,7 +230,7 @@
         fit();
     }
 
-    function open({memory, returns = 0, remember, tea, marko, returnRequired, nickname = '', saveNickname, actions, story, startJobs, priority, onAction}) {
+    function open({memory, returns = 0, remember, tea, marko, returnRequired, nickname = '', saveNickname, actions, story, startJobs, priority, onAction, onLeave}) {
         if (document.getElementById('klara-dialogue')) return;
         const revisiting = memory === 'seen' && !!nickname;
         // Resuming an unfinished introduction or following a hand-off isn't a new visit.
@@ -265,6 +265,7 @@
         dialog.addEventListener('close', () => {
             keyboard?.abort();
             dialog.remove();
+            if (!dialog.dataset.followup) onLeave?.();
         }, {once:true});
         document.body.append(dialog);
 
@@ -508,6 +509,7 @@
                             id === 'claim:k2' && returnRequired ? 'Я відніс брудну постіль у білизняну.' :
                             id.startsWith('accept:') ? orders[id.slice(7)].ask : topics[id] || label;
                         const topic = control('kl-answer', response, () => {
+                            dialog.dataset.followup = id;
                             dialog.close();
                             onAction(id);
                         });

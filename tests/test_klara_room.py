@@ -22,7 +22,6 @@ class KlaraRoomTests(unittest.TestCase):
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), memory)
         self.game.locator('#location-card-box').click()
         self.game.locator('.quest-map-pin[data-room="nurse"]').click()
-        self.game.locator('[data-klara-talk]').click()
         dialogue = self.game.locator('#klara-dialogue[open]')
         expect(dialogue).to_have_attribute('data-beat', memory or 'intro')
         return dialogue
@@ -42,76 +41,17 @@ class KlaraRoomTests(unittest.TestCase):
 
         activate('#location-card-box')
         activate('.quest-map-pin[data-room="nurse"]')
-        scene = self.game.locator('.painted-room.mode-patient[data-scene-room="nurse"]')
-        npc = scene.locator('.quest-npc-nurse.quest-npc-patient')
-        paper = self.game.locator('#quest-location-screen .scene-paper')
-        expect(npc).to_be_visible()
-        expect(paper).to_be_hidden()
-        expect(scene.locator('[data-action],.painted-prop,.painted-target')).to_have_count(0)
-        expect(scene.locator('[data-klara-talk]')).to_be_visible()
-        seat = scene.locator('[data-klara-seat]')
-        expect(seat).to_be_visible()
-        expect(seat).to_have_accessible_name('Сісти за стіл і поговорити з Кларою')
         dialogue = self.game.locator('#klara-dialogue[open]')
-        if not touch:
-            seat.hover()
-            self.game.wait_for_function("() => getComputedStyle(document.querySelector('[data-klara-seat]'), '::before').opacity === '1'", timeout=2500)
-        expect(dialogue).to_have_count(0)
-        activate('[data-room-info-toggle]')
-        expect(paper).to_be_visible()
-        expect(paper).to_have_attribute('data-paper-position', 'ready')
-        npc.evaluate('img => img.decode()')
-        room, sprite, sheet = scene.bounding_box(), npc.bounding_box(), paper.bounding_box()
-        chair = seat.bounding_box()
-        self.assertGreaterEqual(min(chair['width'], chair['height']), 44)
-        self.assertLessEqual(sheet['x'] + sheet['width'], chair['x'])
-        # The 2:3 Sprite_Normal.png has transparent margins beyond x=21–76%.
-        height = min(sprite['height'], sprite['width'] * 1.5)
-        center = sprite['x'] + sprite['width'] / 2
-        self.assertAlmostEqual(height / room['height'], .72, delta=.01)
-        # Leave the clock above the cap and a strip of floor under the shoes.
-        top = (sprite['y'] - room['y']) / room['height']
-        self.assertGreaterEqual(top, .25)
-        self.assertLessEqual(top + height / room['height'], .98)
-        self.assertAlmostEqual((center - room['x']) / room['width'], .5, delta=.03)
-        left = center - height * 2 / 3 * .29
-        right = center + height * 2 / 3 * .26
-        self.assertTrue(sheet['x'] >= right or sheet['x'] + sheet['width'] <= left,
-                        (sheet, left, right))
-
-        for selector in ('.medpoint-cast', '.medpoint-contact', '.medpoint-light'):
-            effect = scene.locator(selector)
-            expect(effect).to_be_attached()
-            self.assertTrue(effect.evaluate("""el => [null, '::before', '::after'].every(
-                part => getComputedStyle(el, part).pointerEvents === 'none')"""), selector)
-        projections = scene.locator('.medpoint-cast').evaluate("""el =>
-            ['::before', '::after'].map(part => {
-                const style = getComputedStyle(el, part);
-                return style.maskImage.includes('Sprite_Normal.png') ? style.transform : 'none';
-            })""")
-        self.assertNotIn('none', projections)
-        self.assertNotEqual(*projections)
-        light = scene.locator('.medpoint-light')
-        animated = """el => [null, '::before', '::after'].some(
-            part => getComputedStyle(el, part).animationName !== 'none')"""
-        self.assertFalse(light.evaluate(animated))  # open_game starts with reduced motion
-        # The chair remains usable while the room card is open.
-        activate('[data-klara-seat]')
         expect(dialogue).to_have_attribute('data-beat', 'intro')
         expect(dialogue.locator('.kl-view')).to_have_attribute('data-shot', 'quiet')
-        self.assertFalse(scene.evaluate(animated))
+        expect(dialogue.locator('.kl-answer').first).to_be_in_viewport()
+        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
         activate('[data-klara-close]')
         expect(dialogue).to_have_count(0)
-        expect(seat).to_be_focused()
-        self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
+        expect(self.game.locator('#map-modal')).to_be_visible()
         self.page.emulate_media(reduced_motion='no-preference')
-        self.assertTrue(light.evaluate(animated))
-
-        activate('[data-room-info-toggle]')
-        expect(paper).to_be_hidden()
-        activate('[data-klara-talk]')
+        activate('.quest-map-pin[data-room="nurse"]')
         expect(dialogue).to_have_attribute('data-beat', 'intro')
-        self.assertTrue(scene.evaluate(animated))
         expect(dialogue.locator('.kl-view')).to_have_attribute('data-shot', 'quiet')
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().klara'), '')
         # Both Klara's lines and the player's answers precede the revelation.
@@ -219,7 +159,7 @@ class KlaraRoomTests(unittest.TestCase):
         activate(STAFF_DIALOGUE + ' [data-dialogue-close]')
         self.assertTrue(self.game.evaluate('PalataQuestPrototype.snapshot().jobs.k1.active'))
 
-        expect(scene.locator('[data-klara-talk]')).to_be_focused()
+        expect(self.game.locator('#map-modal')).to_be_visible()
         # Reopening the extract after a change of appearance must take a fresh photo.
         self.game.evaluate("""female => {
             setGender(female ? 'female' : 'male');
@@ -228,7 +168,7 @@ class KlaraRoomTests(unittest.TestCase):
             equipPaperDollItem('hair', female ? 'hair-female-braids' : 'hair-textured-short');
             if (!female) equipPaperDollItem('beard', 'beard-01');
         }""", touch)
-        activate('[data-klara-seat]')
+        activate('.quest-map-pin[data-room="nurse"]')
         expect(dialogue).to_have_attribute('data-beat', 'seen')
         expect(dialogue).to_contain_text('Сивий Яструб')
         expect(dialogue.locator('.kl-line')).to_contain_text('Я запам’ятала')
@@ -268,7 +208,7 @@ class KlaraRoomTests(unittest.TestCase):
         expect(dialogue.locator('.kl-line')).not_to_contain_text('запам’ятала')
         next_greeting = dialogue.locator('.kl-line').inner_text()
         activate('[data-klara-close]')
-        activate('[data-klara-seat]')
+        activate('.quest-map-pin[data-room="nurse"]')
         expect(dialogue.locator('.kl-line')).not_to_have_text(next_greeting)
         expect(dialogue.locator('.kl-line')).not_to_contain_text('запам’ятала')
 
@@ -302,7 +242,7 @@ class KlaraRoomTests(unittest.TestCase):
         dialogue.locator('[data-klara-next="leave"]').click()
         expect(dialogue).to_have_count(0)
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().jobs'), {})
-        self.game.locator('[data-klara-seat]').click()
+        self.game.locator('.quest-map-pin[data-room="nurse"]').click()
         expect(dialogue.locator('[data-klara-jobs]')).to_have_text('Так, допоможу. Що потрібно?')
         self.read_order(dialogue)
         expect(dialogue.locator('[data-klara-callsign]')).to_have_value('Сивий Яструб')
@@ -310,8 +250,7 @@ class KlaraRoomTests(unittest.TestCase):
         expect(dialogue).to_have_attribute('data-beat', 'seen')
         self.page.keyboard.press('Escape')
         expect(self.game.locator('#klara-dialogue')).to_have_count(0)
-        # This time the conversation was opened by sitting at the desk.
-        expect(self.game.locator('[data-klara-seat]')).to_be_focused()
+        expect(self.game.locator('#map-modal')).to_be_visible()
         self.assertEqual(self.game.evaluate('PalataQuestPrototype.snapshot().jobs'), {})
 
     def test_previous_nickname_and_failed_write_then_literal_text(self):

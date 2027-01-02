@@ -129,7 +129,7 @@ globalThis.PalataLowerGame = (() => {
             if(b===s.battle)paint();
             else save({...s,battle:b},paint);
         }
-        function render(){
+        function render(previousAction){
             clearTimeout(timer);
             const s=state();
             if(!s?.active)return;
@@ -142,7 +142,7 @@ globalThis.PalataLowerGame = (() => {
                 action(a){
                     if(state()!==s||!layer.hidden)return;
                     const change=P.move(s,mode(),a);
-                    if(change)save(change.progress,render,change.mode);
+                    if(change)save(change.progress,()=>render(a),change.mode);
                 },
                 up(){
                     if(s.battle||P.route(s).room!==floor.start)return;
@@ -150,7 +150,7 @@ globalThis.PalataLowerGame = (() => {
                 },
                 resume:s.battle ? ()=>save({...state(),minimized:false},render) : null,
                 report:s.lastReport&&!s.battle ? ()=>{reportOpen=true;render();} : null
-            });
+            },previousAction);
             if(s.battle)clock();
         }
         function enter(id){

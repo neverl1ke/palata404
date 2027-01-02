@@ -3,7 +3,7 @@
 (function (root) {
     'use strict';
 
-    const staff = {nurse: 'Клара', doctor: 'Дежурный врач'};
+
 
     const conversations = {
         d1: {
@@ -127,28 +127,58 @@
         document.body.append(dialog);
     }
 
-    function dialogueFrame(name, title, portraitPath) {
-        const paper = element('article', 'quest-dialogue-paper document-paper');
-        const head = element('header', 'quest-dialogue-head');
-        if (portraitPath) {
-            const portrait = element('img', 'quest-dialogue-portrait');
-            portrait.src = portraitPath;
-            portrait.alt = '';
-            portrait.draggable = false;
-            head.append(portrait);
+    function office(person, name) {
+        dialog.dataset.office = person;
+        dialog.setAttribute('aria-labelledby','quest-dialogue-character');
+        const view = element('div','kl-view');
+        if (person === 'doctor') {
+            const actor = element('div','office-doctor');
+            view.append(actor);
         }
-        const titles = element('div', 'quest-dialogue-titles');
-        const character = element('p', 'quest-dialogue-character', name);
-        character.id = 'quest-dialogue-character';
-        const heading = element('h2', '', title);
-        heading.id = 'quest-dialogue-title';
+        const scene = element('section','kl-scene');
+        const talk = element('div','kl-talk');
+        const heading = element('h2','kl-name',name);
+        heading.id = 'quest-dialogue-character';
         heading.tabIndex = -1;
-        titles.append(character, heading);
-        head.append(titles);
-        const body = element('div', 'quest-dialogue-body');
-        const footer = element('footer', 'quest-dialogue-actions');
-        paper.append(head, body, footer);
-        return {paper, body, footer, heading};
+        const body = element('div','office-lines');
+        const footer = element('div','kl-answers');
+        talk.append(heading,body,footer);
+        const exit = control('×',()=>close('done'));
+        exit.className = 'kl-close';
+        exit.setAttribute('aria-label','До плану');
+        scene.append(talk);
+        dialog.replaceChildren(view,scene,exit);
+        return {body,footer,heading};
+    }
+
+    function showOffice({footer,heading}) {
+        for (const button of footer.children) button.classList.add('kl-answer');
+        if (!dialog.open) dialog.showModal();
+        heading.focus({preventScroll:true});
+    }
+
+    function openDoctor(actions, select, onClose) {
+        ensureDialog();
+        current = {onClose};
+        delete dialog.dataset.giver;
+        delete dialog.dataset.job;
+        delete dialog.dataset.character;
+        dialog.dataset.phase = 'visit';
+        const frame = office('doctor','Черговий лікар');
+        const jobs = actions.filter(a=>/^(accept|talk|claim):d/.test(a.id));
+        frame.body.append(element('p','kl-line',jobs.length?'Слухаю. Щодо якого доручення?':'На сьогодні все. Залиште записи на столі.'));
+        for (const job of jobs) {
+            const [verb,id] = job.id.split(':');
+            const button = control((verb==='claim'?'Здати · ':verb==='talk'?'Уточнити · ':'') + conversations[id].title,
+                ()=>select(job.id));
+            button.dataset.officeAction = job.id;
+            frame.footer.append(button);
+        }
+        const inspect = control('Оглянути кабінет',()=>close('inspect'));
+        inspect.dataset.officeInspect = '';
+        frame.footer.append(inspect);
+        showOffice(frame);
+        return true;
     }
 
     function showFrame(frame) {
@@ -273,16 +303,18 @@
         dialog.dataset.phase = phase;
         delete dialog.dataset.character;
         delete dialog.dataset.quiet;
+        delete dialog.dataset.office;
+        dialog.setAttribute('aria-labelledby','quest-dialogue-character quest-dialogue-title');
         if (root.PalataKlara?.order(id)) return renderKlara(conversation);
         delete dialog.dataset.giver;
-        const portraitPath = root.PalataFloorArt?.resolve(script.giver, 'patient').portrait;
-        const frame = dialogueFrame(staff[script.giver], script.title, portraitPath);
+        const frame = office('doctor','Черговий лікар');
+        frame.body.append(element('small','office-order',script.title));
         const {body, footer} = frame;
         let line = script[phase];
         if (phase === 'complete' && id === 'd2' && revision < 3) {
             line = 'Порядок принят. Листы снова на своих местах.';
         }
-        body.append(element('p', 'quest-dialogue-line', line));
+        body.append(element('p', 'kl-line quest-dialogue-line', line));
         const stageText = typeof stage === 'string' ? stage : stage?.text;
         if (phase === 'active' && stageText) {
             body.append(element('p', 'quest-dialogue-guidance', stageText));
@@ -332,7 +364,7 @@
         const cancel = control(back, () => close(finish ? 'done' : 'defer'));
         cancel.dataset.dialogueClose = '';
         footer.append(cancel);
-        showFrame(frame);
+        showOffice(frame);
     }
 
     function open(options) {
@@ -343,25 +375,27 @@
         return true;
     }
 
-    function openFixator(options) {
-        if (!options || typeof options.line !== 'string' || !options.line.trim()) return false;
+    function rehabilitation(person, name, options) {
+        if (!options?.line) return false;
         ensureDialog();
-        current = {anchor: options.anchor || current?.anchor || document.activeElement};
+        current = options;
         delete dialog.dataset.job;
         delete dialog.dataset.giver;
-        dialog.dataset.character = 'fixator';
+        dialog.dataset.character = person;
         dialog.dataset.phase = 'line';
         dialog.dataset.quiet = String(options.quiet === true);
-        const frame = dialogueFrame('Фіксатор', 'Розмова', 'assets/floor09/patient/fixator.png');
-        frame.paper.lang = 'uk';
-        if (options.quiet === true) frame.body.append(element('small', 'quest-dialogue-character', 'Тихо'));
-        frame.body.append(element('p', 'quest-dialogue-line', options.line));
-        const finish = control('Закрити', () => close('done'));
+        const frame = office(person,name);
+        if (options.quiet) frame.body.append(element('small','office-order','Тихо'));
+        frame.body.append(element('p','kl-line quest-dialogue-line',options.line));
+        const inspect = control('Оглянути кімнату',()=>close('inspect'));
+        inspect.dataset.officeInspect = '';
+        const finish = control('До плану',()=>close('done'));
         finish.dataset.dialogueClose = '';
-        frame.footer.append(finish);
-        showFrame(frame);
+        frame.footer.append(inspect,finish);
+        showOffice(frame);
         return true;
     }
-
-    root.PalataQuestDialogues = Object.freeze({open, openFixator, close});
+    function openFixator(options) {return rehabilitation('fixator','Фіксатор',options);}
+    function openMetronome(line,onClose) {return rehabilitation('metronome','Метроном',{line,onClose});}
+    root.PalataQuestDialogues = Object.freeze({open, openDoctor, openFixator, openMetronome, close});
 })(globalThis);

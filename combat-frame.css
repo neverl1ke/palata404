@@ -396,14 +396,14 @@ html[data-touch-ui=true] .raid-arena .raid-preparation :is(strong,small) {font-s
     position:absolute;left:9%;bottom:10%;color:#decda9;font-size:16px;line-height:1;
     pointer-events:none;white-space:nowrap;
 }
-.raid-arena #weapon-battle-state button,.floor09-raid [data-floor09-battle-action=reload] {
+.raid-arena #weapon-battle-state button,.floor09-raid :is([data-floor09-battle-action=reload],[data-lc=reload]) {
     min-height:40px;font-size:16px;color:var(--ink);border:1px solid #b28a60;
     background:var(--hide);
 }
 .raid-arena #weapon-battle-state button:disabled {display:none}
 .raid-arena .raid-cooldown-label {font-size:13px;text-shadow:0 1px 2px black}
 .raid-arena .raid-weapon-slot .raid-cooldown {width:38px;height:38px}
-.floor09-raid [data-floor09-battle-action=reload] {position:absolute;right:4%;bottom:7%;width:42%;height:51%}
+.floor09-raid :is([data-floor09-battle-action=reload],[data-lc=reload]) {position:absolute;right:4%;bottom:7%;width:42%;height:51%}
 .floor09-raid .raid-loadout-name {width:88%}
 .floor09-raid .raid-strike {
     display:grid;grid-template-columns:47px 1fr;grid-template-rows:1fr 1fr 1fr;

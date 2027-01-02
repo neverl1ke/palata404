@@ -251,11 +251,21 @@ function leaveFloor09(){
  return true;
 }
 
+function leaveRehabDesk(reason){
+ if(reason==='inspect')return;
+ floor09Screen.querySelector('[data-floor09-panel=plan]')?.click();
+}
+function visitRehabDesk(id){
+ if(state.mode!=='patient'||state.floor09.room!==id)return;
+ if(id==='903')performFloor09Action('talk:fixator');
+ if(id==='906')window.PalataQuestDialogues.openMetronome(
+  window.PalataFloor09Commissions.voice(F9.view(state.floor09,state.mode),'metronome'),leaveRehabDesk);
+}
 function showFloor09Fixator(result,anchor){
  const dialogues=window.PalataQuestDialogues;
  if(!dialogues?.openFixator)return floor09Feedback('Не вдалося відкрити розмову. Оновіть сторінку й спробуйте ще раз.');
  const line=result.reaction?'Ти цього разу не відпустив':'Сідай. Підберемо опору й перевіримо рівновагу.';
- if(!dialogues.openFixator({line,anchor,quiet:result.reaction}))return false;
+ if(!dialogues.openFixator({line,anchor,quiet:result.reaction,onClose:leaveRehabDesk}))return false;
  if(result.reaction&&!commitFloor09({floor09:result.state})){
   dialogues.close();
   return floor09Feedback('Не вдалося зберегти розмову. Спробуйте ще раз.');
@@ -405,7 +415,7 @@ function tickFloor09Battle(){
  if(state.floor09Battle&&floor09Timer===null)floor09Timer=setTimeout(tickFloor09Battle,100);
 }
 
-function renderFloor09(){
+function renderFloor09(returnToPlan=false){
  if(!floor09Active())return;
  const entering=floor09Screen.classList.contains('hidden');
  locationScreen.classList.add('hidden');
@@ -417,8 +427,13 @@ function renderFloor09(){
   const message=floor09Message;
   floor09Message='';
   window.PalataReferral.render(floor09Screen,floor09Location(),E.referral(state),state.marko,{
-   move:visitRehab,leave:leaveFloor09,
-   talk:(scene,beat)=>window.PalataMarko.talk(scene,beat,safeStorageGet(nicknameKey())||'',meetMarko,renderFloor09)
+   plan:returnToPlan===true,move:visitRehab,leave:leaveFloor09,
+   talk:(scene,beat)=>{
+    window.PalataMarko.talk(scene,beat,safeStorageGet(nicknameKey())||'',meetMarko,()=>renderFloor09(true));
+    byId('marko-dialogue')?.addEventListener('close',()=>{
+     floor09Screen.querySelector('[data-referral-plan]')?.click();
+    },{once:true});
+   }
   },message);
   return;
  }
@@ -454,7 +469,7 @@ function renderFloor09(){
  }
  floor09View.render(floor09Screen,{...F9.view(state.floor09,state.mode),firstPayouts:floor09FirstPayout,encounterPackageReady:true,artPackageReady:true,
   lastReport:summary,message:floor09Message},{
-  diagnostic:diagnosticActions(),act:performFloor09Action,returnTo10:leaveFloor09,startEncounter:id=>globalThis.PalataNightEncounters.open(id,state,floor09Encounters,floor09FirstPayout,startFloor09Encounter,floor09Feedback,performFloor09Action),
+  diagnostic:diagnosticActions(),act:performFloor09Action,visitDesk:visitRehabDesk,returnTo10:leaveFloor09,startEncounter:id=>globalThis.PalataNightEncounters.open(id,state,floor09Encounters,floor09FirstPayout,startFloor09Encounter,floor09Feedback,performFloor09Action),
   showReport(){floor09ShowingReport=true;renderFloor09();}
  });
 }
@@ -1085,8 +1100,33 @@ function openRoom(id,visitOnly=false){
  selectedRoom=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);interaction=null;
  if(id===state.room){
   const keyboard=document.activeElement?.matches(':focus-visible');
-  locationView=true;renderMap();if(keyboard)focusRoomArrival();
+  locationView=true;renderMap();if(!visitPatient(id)&&keyboard)focusRoomArrival();
  }else travel(id);
+}
+// Run only on arrival, never on quest refresh, map redraw or closing a dialog.
+function visitPatient(id){
+ if(state.mode!=='patient'||state.room!==id||!locationView||interaction||state.battle)return false;
+ if(isKlaraRoom()){ talkToKlara();return true; }
+ if(id==='doctor'&&E.doctorAway(state))return false;
+ if(id==='ward406'||id==='doctor'){
+  const target=locationScreen.querySelector('[data-marko-target][aria-haspopup=dialog]');
+  // A newspaper, an empty bed and a puzzle still need an explicit inspection.
+  if(target&&['proof','delivery','missing','puzzle1','puzzle2','puzzle3','lastPaper','medical'].includes(target.dataset.markoTarget))return false;
+  if(target){
+   target.click();
+   const dialogue=byId('marko-dialogue');
+   if(dialogue){
+    dialogue.addEventListener('close',()=>{if(locationView&&state.room===id)leaveRoomForMap();},{once:true});
+    return true;
+   }
+  }
+ }
+ if(id==='doctor'){
+  return window.PalataQuestDialogues.openDoctor(E.actions(state),talkToStaff,reason=>{
+   if(reason!=='inspect')leaveRoomForMap();
+  });
+ }
+ return false;
 }
 function selectRoomDoor(id){openRoom(id);}
 
@@ -1139,7 +1179,7 @@ function mountKlara(scene,message){
 
 function talkToKlara(startJobs=false){
  window.PalataKlara.open({
-  memory:state.klara,returns:state.klaraReturns,remember:rememberKlara,actions:()=>E.actions(state),
+  onLeave:leaveRoomForMap,memory:state.klara,returns:state.klaraReturns,remember:rememberKlara,actions:()=>E.actions(state),
   marko:window.PalataMarko?.klara(E.markoStage(state),meetMarko),
   tea:state.klaraTea,returnRequired:state.jobs.k2?.work?.returnRequired,
   nickname:safeStorageGet(nicknameKey())||'',saveNickname:savePlayerNickname,
@@ -1165,6 +1205,7 @@ function talkToStaff(action){
   id,phase,revision:state.jobs[id]?.revision||PalataQuestJobModel.make(id,state.jobs[id]?.count||0,state.world.callEquipment,state).revision,
   stage:stage(),getStage:stage,outcome:outcome(),getOutcome:outcome,
   anchor:document.activeElement,
+  onClose:reason=>{if(reason!=='continue'&&reason!=='inspect')leaveRoomForMap();},
   onPlan:()=>showQuestTarget(id),
   onNext:()=>talkToKlara(true),
   restoreFocus:()=>Array.from(locationScreen.querySelectorAll(selector)).find(el=>el.getClientRects().length)||
@@ -1496,7 +1537,7 @@ function mountWorkbench(scene,info){
  },close:()=>{workNotice='';interaction=null;renderMap();const candidates=[klaraReturnTarget,'[data-scene-action="'+id+'"]','[data-action="'+id+'"]','[data-room-info-toggle]'].flatMap(selector=>[...locationScreen.querySelectorAll(selector)]);candidates.find(e=>e.getClientRects().length&&!e.closest('[inert]'))?.focus({preventScroll:true});}});
 }
 
-async function travel(id){if(travelling||isBattleActive)return;const keyboard=document.activeElement?.matches('.quest-map-pin:focus-visible,[data-enter-room]:focus-visible');const points=E.routePoints(state,id);if(!points.length)return;travelling=true;const figure=map.querySelector('.quest-blueprint'),marker=document.createElement('span');marker.className='quest-traveller';marker.textContent='●';marker.setAttribute('aria-label','Движение персонажа');figure.append(marker);map.setAttribute('aria-busy','true');const keyframes=points.map(p=>({left:((p[0]-70)/1610*100)+'%',top:((p[1]-280)/850*100)+'%'}));try{if(marker.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){await marker.animate(keyframes,{duration:Math.max(700,Math.min(2400,points.length*230)),fill:'forwards',easing:'linear'}).finished;}}catch(_){}finally{travelling=false;map.setAttribute('aria-busy','false');}interaction=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);locationView=true;if(dispatch({type:'move',room:id})&&keyboard)focusRoomArrival();}
+async function travel(id){if(travelling||isBattleActive)return;const keyboard=document.activeElement?.matches('.quest-map-pin:focus-visible,[data-enter-room]:focus-visible');const points=E.routePoints(state,id);if(!points.length)return;travelling=true;const figure=map.querySelector('.quest-blueprint'),marker=document.createElement('span');marker.className='quest-traveller';marker.textContent='●';marker.setAttribute('aria-label','Движение персонажа');figure.append(marker);map.setAttribute('aria-busy','true');const keyframes=points.map(p=>({left:((p[0]-70)/1610*100)+'%',top:((p[1]-280)/850*100)+'%'}));try{if(marker.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){await marker.animate(keyframes,{duration:Math.max(700,Math.min(2400,points.length*230)),fill:'forwards',easing:'linear'}).finished;}}catch(_){}finally{travelling=false;map.setAttribute('aria-busy','false');}interaction=null;roomInfoCollapsed=initialRoomPaperCollapsed(id);locationView=true;if(dispatch({type:'move',room:id})&&!visitPatient(id)&&keyboard)focusRoomArrival();}
 
 function renderWeaponFind(scene) {
  if(interaction||floor09Active())return;

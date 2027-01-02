@@ -125,10 +125,12 @@
                 alert.setAttribute('role','alert');
                 screen.append(alert);
             }
-            screen.focus({preventScroll:true});
+            // Only the phone remains an object interaction.
+            if (session !== 'callback') control.talk(screen,session);
+            else screen.focus({preventScroll:true});
         }
         host.replaceChildren(screen);
-        if (art[here])office();
+        if (art[here] && !control.plan)office();
         else drawPlan();
     }
     root.PalataReferral=Object.freeze({render,stairs});

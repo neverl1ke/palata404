@@ -15,7 +15,7 @@
     .modal .btn-back-floors, .hospital-hud .hud-header-actions .nav-icon-btn,
     #tasks-modal .quest-journal-head > button, #tasks-modal .quest-journal-end button,
     .quest-room-tools button, .scene-paper-nav button, .scene-document-actions button,
-    .quest-staff-dialogue button, .quest-dossier-toolbar button,
+    .quest-staff-dialogue:where(:not([data-office])) button, .quest-dossier-toolbar button,
     .quest-dossier-footer button, .quest-workbench .workbench-button,
     .floor09-ui [data-floor09-talk-fixator], .floor09-action-row > .floor09-button,
     .floor09-duo-prelude-actions .floor09-button, .floor09-battle-actions .floor09-button,
@@ -54,7 +54,7 @@
 
 /* Controls with a consequence share the cloth tag with four metal corners. */
 :is(#tasks-modal .quest-journal-fold .quest-journal-primary,
-    .quest-staff-dialogue .quest-dialogue-primary, .quest-workbench .workbench-submit,
+    .quest-staff-dialogue:where(:not([data-office])) .quest-dialogue-primary, .quest-workbench .workbench-submit,
     .rehab-track > button, .modal .btn-main-action, #friends-modal .btn-outfit,
     #friend-invite-modal .btn-outfit, #procedure-room-modal .btn-outfit,
     #universal-dossier-start-btn, .report-actions .report-button:not(.report-button-secondary),
@@ -86,7 +86,7 @@
     .floor09-ui .floor09-button[data-floor09-target][aria-pressed="true"],
     .quest-workbench .workbench-mark[aria-pressed="true"],
     .quest-workbench .workbench-compare-row[aria-pressed="true"],
-    .quest-staff-dialogue button[aria-expanded="true"]) {
+    .quest-staff-dialogue:where(:not([data-office])) button[aria-expanded="true"]) {
     border-image: var(--ward-key) !important;
     background: transparent !important;
     color: #fff0cd !important;
@@ -99,7 +99,7 @@
 #settings-modal .menu-btn .settings-action-label { color: #30251b; }
 
 :is(.staff-tabs, .staff-index, .floor09-tabs, .floor09-battle-actions,
-    .floor09-action-row, .quest-staff-dialogue, .quest-journal-fold, .quest-workbench,
+    .floor09-action-row, .quest-staff-dialogue:where(:not([data-office])), .quest-journal-fold, .quest-workbench,
     .inventory-filters-column, .rehab-training, .report-actions, .hud-tabs,
     .hud-header-actions, #settings-modal, #friends-modal) button:focus-visible {
     outline: 2px solid #fff1cd !important;
@@ -107,7 +107,7 @@
     box-shadow: inset 0 0 0 5px #3c3329;
 }
 :is(.staff-tabs, .floor09-tabs, .floor09-battle-actions, .floor09-action-row,
-    .quest-staff-dialogue, .quest-journal-actions, .inventory-filters-column,
+    .quest-staff-dialogue:where(:not([data-office])), .quest-journal-actions, .inventory-filters-column,
     .rehab-track, .report-actions, #settings-modal, #friends-modal) button:active:enabled {
     filter: brightness(.85);
 }

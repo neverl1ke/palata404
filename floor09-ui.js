@@ -12,7 +12,11 @@
     function node(tag,className,content){const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=text(content);return el;}
     function button(label,callback,data){const el=node('button','floor09-button',label);el.type='button';if(data)for(const [key,value]of Object.entries(data))el.dataset[key]=value;el.addEventListener('click',callback);return el;}
     function reason(content,className='floor09-reason'){return node('p',className,content);}
-    function act(state,id,anchor){if(typeof state.handlers.act==='function')return state.handlers.act(id,anchor);}
+    function act(state,id,anchor){
+        const ok=state.handlers.act?.(id,anchor);
+        if(ok && id.startsWith('move:'))state.handlers.visitDesk?.(id.slice(5));
+        return ok;
+    }
     function packageReady(view,encounter){return encounter.packageReady===true||view.encounterPackageReady===true;}
     function roomFor(view,id){return (Array.isArray(view.rooms)?view.rooms:[]).find(room=>String(room.id)===String(id));}
     function rememberMapScroll(state){
@@ -103,6 +107,11 @@
         // Do not change the active tab, selection or scroll for a preview.
         if (state.view.mode === 'trip' && room.available && Object.hasOwn(encounterRooms, id)) {
             state.handlers.startEncounter?.(encounterRooms[id]);
+            return;
+        }
+        if (room.current && state.view.mode==='patient' && (id==='903'||id==='906')) {
+            selectRoom(state,id);
+            state.handlers.visitDesk?.(id);
             return;
         }
         if(!room.available||room.staffOnly||room.current){selectRoom(state,id);return;}
@@ -594,15 +603,7 @@
         renderPaperDollAt(get('.character-paperdoll'),'floor09-portrait-');
 
         const loadout=globalThis.PalataRaidHUD;
-        const item=getEquippedItem('weapon');
-        const ranged=view.player.maxAmmo>0;
-        const armed=item && raidWeaponKind(item)===(ranged?'ranged':'melee');
-        const descriptor=armed && PAPER_DOLL_ITEMS.find(i=>i.id===item.paperDollId);
-        const source=loadout?.weaponImage(descriptor);
-        const title=get('.raid-loadout-name');
-        put(title,armed && loadout ? loadout.weaponLabel(item,true) : ranged?'Вогнепальна зброя':'Без зброї');
-        if (armed && loadout) title.title=loadout.weaponLabel(item);
-        get('.weapon-icon-frame').innerHTML=source && loadout ? loadout.weaponThumbnail(source) : iconHTML(armed?item.icon:(ranged?'pistol':'boxing'),'large');
+        loadout.mountWeapon(get,view.player.maxAmmo);
         state.preparation.querySelector('small').id='floor09-brace-hint-'+(++serial);
         state.brace.title='Упор зменшує шкоду вдвічі. Наступна атака — за 2 с після контакту.';
         state.brace.onclick=()=>{if(state.view.canBrace)state.handlers.battleAction?.({type:'brace'});};

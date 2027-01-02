@@ -1,7 +1,7 @@
 /* The parent scales the entire 1200 × 675 stage. Keep the source frame
    intact in the centre and all of the controls inside the side rails. */
 #lower-floor .lower-combat {
-    --rail: 276px;
+    --equipment: 276px;
     --rim: url("assets/ui/raid/steel-rim.svg") center/100% 100% no-repeat;
     --hide: url("assets/ui/wardrobe/aged-leather.webp") center/cover;
     --steel: url("assets/ui/wardrobe/steel-material.jpg") center/100% 100% no-repeat;
@@ -10,13 +10,13 @@
     --muted: #e0c7a8;
     --enamel: linear-gradient(#1d17146e, #090506a8), var(--steel);
     position: absolute;
-    inset: 0;
+    inset:0;transform:none;
     isolation: isolate;
     overflow: hidden;
     background: #17100c;
     color: #fff0d3;
     text-shadow: 0 2px 3px #000, 0 0 6px #080300;
-    font: 23px/1.17 'Palata Typewriter', monospace;
+    font: 14px/1.2 var(--document-font,monospace);
     font-variant-numeric: tabular-nums;
     text-align: left;
     user-select: none;
@@ -45,100 +45,29 @@
     filter:drop-shadow(3px 5px 7px #0704038f);
 }
 .lower-combat .lc-caption {
-    position:absolute;bottom:18px;right:18px;width:var(--rail);text-align:center;
+    position:absolute;bottom:18px;right:18px;width:var(--equipment);text-align:center;
     text-transform:uppercase;letter-spacing:3px;color:#cbb79e;font-size:17px;
 }
 .lower-combat .lc-caption::before, .lower-combat .lc-caption::after {
     content:"";display:inline-block;width:36px;height:1px;margin:0 8px 5px;
     background:#ba915e99;
 }
-#lower-floor .lower-combat button {
+#lower-floor .lower-combat .lc-console button {
     font:inherit;line-height:1.15;cursor:pointer;touch-action:manipulation;
     color:inherit;text-shadow:inherit;text-align:center;white-space:normal;
     border:none;padding:0;margin:0;border-radius:6px;
     background:var(--rim),var(--enamel);box-shadow:0 3px 9px #080304bd;
     -webkit-tap-highlight-color:transparent;
 }
-#lower-floor .lower-combat button:disabled {cursor:default;color:var(--muted);opacity:1}
-#lower-floor .lower-combat button:focus-visible {outline:4px solid #ffe398;outline-offset:2px}
-#lower-floor .lower-combat button:enabled:active {filter:brightness(1.28);transform:translateY(2px)}
+#lower-floor .lower-combat .lc-console button:disabled {cursor:default;color:var(--muted);opacity:1}
+#lower-floor .lower-combat .lc-console button:focus-visible {outline:4px solid #ffe398;outline-offset:2px}
+#lower-floor .lower-combat .lc-console button:enabled:active {filter:brightness(1.28);transform:translateY(2px)}
 @media (hover:hover) {
-    #lower-floor .lower-combat button:enabled:hover {filter:brightness(1.15)}
+    #lower-floor .lower-combat .lc-console button:enabled:hover {filter:brightness(1.15)}
 }
-.lower-combat button > img {width:46px;height:46px;filter:brightness(1.4) sepia(.35);pointer-events:none}
-.lower-combat button small {font-size:22px;color:var(--muted)}
-.lower-combat button strong {font-size:24px}
-
-/* Wound watch and enamel health rail */
-.lower-combat .lc-clock, .lower-combat .lc-menu {
-    display:flex;position:absolute;top:6px;left:18px;width:var(--rail);height:76px;
-    align-items:center;gap:11px;
-}
-.lower-combat .lc-clock {padding-left:78px}
-.lower-combat .lc-clock > div {
-    font-size:18px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;
-}
-.lower-combat .lc-clock > div + div {border-left:1px solid #bfa57d66;padding-left:16px}
-.lower-combat .lc-clock time, .lower-combat .lc-clock b {display:block;font-size:28px;color:#fff0d3}
-.lower-combat .lc-clock time[data-urgent=true] {color:#ff9985}
-.lower-combat .lc-clock > div:first-child::before, .lower-combat .lc-clock > div:first-child::after {
-    content:"";position:absolute;top:-2px;left:0;width:70px;height:77px;
-}
-.lower-combat .lc-clock > div:first-child::before {
-    background:url("assets/ui/raid/stopwatch.svg") center/contain no-repeat;filter:drop-shadow(1px 3px 4px #060302);
-}
-.lower-combat .lc-clock > div:first-child::after {
-    background:radial-gradient(circle 4px at 50% 42px,#ab8851,#34170e 81%,transparent),
-        linear-gradient(#89251e 0 78%,#491e0e 78%) center 18px/2.5px 31px no-repeat;
-    transform-origin:50% 42px;transform:rotate(var(--hand,0deg));
-}
-.lower-combat .lc-menu {left:auto;right:18px;gap:8px}
-#lower-floor .lower-combat .lc-menu button {
-    flex:1;height:100%;background:var(--enamel);font-size:23px;
-    box-shadow:inset 0 0 0 1px #8a7457,inset 0 0 0 4px #0b090993,0 3px 9px #0009;
-}
-.lower-combat .lc-menu button::before {
-    content:"";display:block;width:26px;height:24px;margin:0 auto 4px;
-    background:url("assets/icons/door.svg") center/contain no-repeat;filter:brightness(1.25);
-}
-.lower-combat .lc-menu button:first-child::before {
-    width:20px;height:16px;margin-bottom:12px;border-bottom:3px solid #decaa4;background:none;
-}
-.lower-combat .lc-boss {
-    position:absolute;top:9px;left:311px;right:311px;height:65px;display:flex;justify-content:space-between;
-    padding:5px 13px 8px 77px;background:var(--enamel);border-radius:5px;border:1px solid #887456;
-    box-shadow:inset 0 0 0 2px #06040483,inset 0 0 10px #000b,0 3px 9px #080302;
-}
-.lower-combat .lc-boss b {
-    position:absolute;left:6px;top:-5px;width:60px;height:75px;
-    border-top:4px ridge #bba070;clip-path:polygon(0 0,100% 0,96% 100%,50% 88%,3% 100%);
-    padding-top:34px;font-size:17px;text-align:center;letter-spacing:1px;
-    background:url("assets/ui/wardrobe/requested-header-emblem.webp") center 2px/auto 29px no-repeat,
-        url("assets/ui/ward-controls/action-cloth.webp") center/auto 110%;
-}
-.lower-combat .lc-boss strong {font-size:26px;letter-spacing:.5px;color:#f4d6a5}
-.lower-combat .lc-boss strong::after {
-    content:"";display:inline-block;width:118px;height:25px;vertical-align:middle;margin-left:25px;
-    background:url("assets/ui/raid/trace.svg") center/100% 100% no-repeat;opacity:.72;
-}
-.lower-combat .lc-hp {
-    display:block;position:absolute;left:76px;right:13px;bottom:8px;height:15px;
-    border:1px solid #210e08;border-inline:5px ridge #9b805d;border-radius:3px;background:#221615;
-    box-shadow:0 0 0 1px #b8996aa3,0 2px 4px #000b;
-}
-.lower-combat .lc-hp::before {
-    content:"";display:block;height:100%;width:var(--fill);
-    background:linear-gradient(#621b16,#b66049 14%,#a53b2e 38%,#83241f 75%,#551414);
-}
-.lower-combat .lc-hp::after {
-    content:"";position:absolute;inset:0;
-    background:repeating-linear-gradient(90deg,transparent 0 calc(2% - 1px),#efcea379 calc(2% - 1px) 2%) top/100% 4px no-repeat,
-        repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#240b09c2 calc(10% - 2px) 10%);
-}
-
 /* Left rail. Warnings stay visible during weapon recovery and reloading. */
 .lower-combat .lc-cue {
-    position:absolute;top:119px;left:18px;width:var(--rail);padding:14px 14px 20px;
+    position:absolute;z-index:3;top:118px;left:25px;font-size:21px;width:var(--equipment);padding:14px 14px 20px;
     background:linear-gradient(100deg,#24160e33,#11090673),var(--hide);
     box-shadow:inset 0 0 0 3px #0c0a07c9,0 3px 11px #090404c9;
     border:1px solid #9d805d;border-radius:6px;outline:1px dashed #ba946f55;outline-offset:-7px;
@@ -165,45 +94,17 @@
 }
 .lower-combat .lc-hint {margin-top:14px;line-height:1.19;text-wrap:pretty}
 .lower-combat .lc-feedback {
-    position:absolute;left:18px;top:359px;width:var(--rail);height:78px;
+    position:absolute;left:25px;top:346px;z-index:3;font-size:22px;width:var(--equipment);height:78px;
     display:flex;align-items:center;justify-content:center;text-align:center;color:var(--brass);
 }
-#lower-floor .lower-combat :is([data-lc=guard],[data-lc=reload],.lc-strike) {
-    display:grid;grid-template-columns:55px 1fr;grid-template-rows:1fr 1fr;align-items:center;
-    position:absolute;width:var(--rail);height:92px;padding:14px 15px;
-}
-.lower-combat :is([data-lc=guard],[data-lc=reload],.lc-strike) img {grid-row:1/3}
-.lower-combat [data-lc=guard] {left:18px;bottom:139px}
-#lower-floor .lower-combat [data-lc=guard]:enabled {
-    background:var(--rim),linear-gradient(125deg,#69734590,#23280566),var(--hide);
-    box-shadow:inset 0 0 0 2px #ecc882,0 3px 14px #060604;
-}
-.lower-combat .lc-vitals {
-    display:flex;justify-content:space-between;position:absolute;left:18px;bottom:17px;
-    width:var(--rail);height:104px;padding:12px 15px;border-radius:5px;
-    background:linear-gradient(#17100a74,#09050594),var(--hide);border:1px solid #997b54;
-    outline:1px dashed #ba946f61;outline-offset:-6px;box-shadow:0 3px 12px #090403;
-}
-.lower-combat .lc-vitals strong {color:var(--brass)}
-.lower-combat .lc-vitals span {font-size:22px}
-.lower-combat .lc-vitals .lc-hp {bottom:auto;top:43px;left:15px;right:15px}
-.lower-combat .lc-vitals small {position:absolute;bottom:10px;font-size:22px;color:var(--muted)}
-
 /* Right rail. Live plates and pulse switches are the touch targets. */
 .lower-combat .lc-console {
-    position:absolute;top:104px;right:18px;width:var(--rail);height:403px;
+    position:absolute;top:158px;right:24px;width:var(--equipment);height:365px;gap:13px;z-index:3;font-size:20px;
     display:flex;flex-direction:column;justify-content:space-between;
 }
-.lower-combat [data-lc=reload] {bottom:58px;right:18px}
-#lower-floor .lower-combat .lc-strike {position:relative}
-#lower-floor .lower-combat .lc-strike:enabled {
-    background:var(--cloth),var(--hide);box-shadow:0 0 0 1px #bd9266,0 3px 10px #000b;
-}
-.lower-combat .lc-strike:enabled small {color:#d7e8af}
-.lower-combat .lc-strike strong {text-transform:uppercase;letter-spacing:1px}
 #lower-floor .lower-combat .lc-pulse {
     display:grid;grid-template-columns:55px 1fr 1fr;grid-template-rows:1fr 1fr;
-    align-items:center;position:relative;height:89px;padding:10px 17px 15px;gap:2px;
+    align-items:center;position:relative;height:112px;padding:10px 17px 15px;gap:2px;
 }
 .lower-combat .lc-pulse b {
     grid-row:1/3;font-size:25px;margin-right:10px;color:#cab798;
@@ -219,7 +120,7 @@
 .lower-combat .lc-pulse:disabled span {grid-row:1/3;font-size:22px}
 .lower-combat .lc-pulse:disabled i {display:none}
 .lower-combat .lc-pulse:disabled::before, .lower-combat .lc-pulse:enabled::before {
-    content:"";position:absolute;left:76px;top:33px;width:87px;height:23px;
+    content:"";position:absolute;left:76px;top:44px;width:87px;height:23px;
     background:url("assets/ui/raid/trace.svg") center/100% 100% no-repeat;opacity:.72;
 }
 #lower-floor .lower-combat .lc-pulse:enabled {
@@ -233,11 +134,10 @@
     box-shadow:0 0 0 2px #422010,0 0 0 3px #b88353,0 0 22px #ffb34c;
 }
 
-.lower-combat[data-mechanic=projection] .lc-console {top:120px;height:385px;gap:24px}
 #lower-floor .lower-combat .lc-film {
     position:relative;flex:1;display:grid;align-items:center;
     grid-template-columns:92px auto;grid-template-rows:42px 35px 51px;
-    padding:24px 14px;gap:1px 4px;border:1px solid #8e795b;
+    padding:18px 14px;gap:1px 4px;border:1px solid #8e795b;
     background:linear-gradient(127deg,#1b20215c,#0a0a0bc2),var(--steel);
 }
 .lower-combat .lc-film img {
@@ -264,13 +164,7 @@
 .lower-combat .lc-film[data-real=true]:enabled strong {
     background:var(--cloth);border:none;border-radius:4px;box-shadow:0 0 0 1px #c8a772;
 }
-.lower-combat:has([data-lc=reload][hidden]) .lc-console {height:466px;top:129px}
-.lower-combat:has([data-lc=reload][hidden]) .lc-pulse {min-height:100px}
-.lower-combat[data-mechanic=projection]:has([data-lc=reload][hidden]) .lc-console {
-    height:416px;top:134px;gap:42px;
-}
 @media (prefers-reduced-motion:no-preference) {
-    .lower-combat .lc-hp::before {transition:width .19s ease-out}
     .lower-combat .lc-pulse:enabled b::before {animation:lc-signal 1s ease-in-out infinite alternate}
     @keyframes lc-signal {to {filter:brightness(1.4);transform:scale(1.08)}}
 }
@@ -278,12 +172,12 @@
 /* The lamp sits beside the painting. Its light changes sides only after
    a complete warning. Direction and frame are also conveyed in text. */
 .lower-combat[data-lamp]::after {
-    content:"";position:absolute;top:146px;left:303px;width:17px;height:60px;
+    content:"";position:absolute;top:146px;left:314px;width:17px;height:60px;
     border:2px solid #231610;border-block:9px ridge #b28d61;border-radius:5px;
     background:linear-gradient(90deg,#d37943,#ffcb83 21%,#fff9c7 57%,#ffb664 84%,#984e27);
     box-shadow:0 0 0 1px #937759,0 4px 7px #120b05,0 0 14px 2px #ffb459bf,0 0 46px 12px #ffa24866;
 }
-.lower-combat[data-lamp="1"]::after {left:auto;right:303px}
+.lower-combat[data-lamp="1"]::after {left:auto;right:314px}
 .lower-combat[data-lamp="1"] .lc-film[data-real=true] img {
     box-shadow:-10px 11px 1px #070402d9,0 0 18px #ffcb8266;
 }
@@ -320,7 +214,7 @@
         radial-gradient(ellipse 51px 8px at 668px 580px,#070507 28%,transparent),
         radial-gradient(ellipse 171px 24px at 591px 592px,#100908ab 5%,#1b0e0673 48%,transparent),
         radial-gradient(ellipse 241px 52px at 571px 580px,#ffac511f,transparent),
-        radial-gradient(ellipse 248px 305px at 600px 102px,#ffc06b30,transparent 87%),
+        radial-gradient(ellipse 248px 305px at 600px 102px,#ffc06b22,transparent 87%),
         linear-gradient(#06081192,transparent 18%,transparent 75%,#0a060572),
         radial-gradient(ellipse at 51% 50%,#10090512 18%,#0d070844 51%,#09080acc);
 }
@@ -354,8 +248,8 @@
 .xr-stage .xr-body::before {
     z-index:1;
     background:
-        radial-gradient(ellipse 28% 41% at 61% 0%,#ffdb9bbf,#ed9e4530 41%,transparent 82%),
-        radial-gradient(ellipse 24% 53% at 20% 27%,#65baffe0,#6da9d553 52%,transparent 87%),
+        radial-gradient(ellipse 28% 41% at 61% 0%,#ffdb9b61,#ed9e4530 41%,transparent 82%),
+        radial-gradient(ellipse 24% 53% at 20% 27%,#65baff78,#6da9d527 52%,transparent 87%),
         radial-gradient(ellipse 21% 37% at 87% 32%,#9ee6fd93,transparent),
         linear-gradient(165deg,transparent 47%,#29191575 76%,#df90423b);
     mix-blend-mode:soft-light;
@@ -363,10 +257,10 @@
 .xr-stage .xr-body::after {
     z-index:2;
     background:
-        radial-gradient(ellipse 11% 34% at 24% 25%,#6cbeff3d,transparent),
-        radial-gradient(ellipse 22% 12% at 61% 1%,#ffac472e,transparent),
+        radial-gradient(ellipse 11% 34% at 24% 25%,#6cbeff18,transparent),
+        radial-gradient(ellipse 22% 12% at 61% 1%,#ffac4713,transparent),
         radial-gradient(ellipse 17% 29% at 51% 30%,#ffe7bd19,transparent),
-        radial-gradient(ellipse 27% 39% at var(--signal-x) 22%,#ffb95b3b,transparent),
+        radial-gradient(ellipse 27% 39% at var(--signal-x) 22%,#ffb95b26,transparent),
         radial-gradient(ellipse 24% 9% at 49% 99%,#da8f3e24,transparent);
     mix-blend-mode:screen;
 }
@@ -374,17 +268,64 @@
     .xr-stage .xr-body {animation:diagnostic-breath 5s ease-in-out infinite}
 }
 
-.lower-combat[data-mechanic=impulse][data-layers] .lc-ambient {
-    width:132%;left:-16%;object-fit:fill;
+
+/* The clock, vitals, log controls, weapon and guard use combat-frame.css.
+   Keep the film and signal switches operable even with the notebook open. */
+.lower-combat .raid-clock small {font-size:11px;letter-spacing:.3px}
+.lower-combat .raid-journal {z-index:5}
+.lower-combat .raid-journal :is(.raid-journal-header,.raid-journal-body) {
+    left:-850px;right:auto;width:293px;
 }
-/* Anchor the chair, shoes and the shadow cast towards the viewer. */
+.lower-combat .raid-journal .raid-journal-header {top:29px}
+.lower-combat .raid-journal .raid-journal-body {top:90px;bottom:113px}
+.lower-combat .raid-journal ol {margin:0;padding:0;list-style:none}
+.lower-combat .raid-journal li {font-size:18px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.lower-combat:has(.raid-log-toggle[aria-expanded=true]) :is(.lc-cue,.lc-feedback) {visibility:hidden}
+.lower-combat .raid-journal-body {
+    display:flex;flex-direction:column;overflow:hidden;
+}
+.lower-combat .raid-journal-body[hidden] {display:none}
+.lower-combat .raid-journal-body ol {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.lower-combat .raid-journal-body .lc-warning {margin:2px 0 9px;color:var(--brass);font-size:19px}
+.lower-combat[data-mechanic=projection] .raid-loadout {grid-template-columns:1fr;width:21%;right:2.8%}
+.lower-combat .lc-film small {font-size:19px}
+.lower-combat .lc-caption {bottom:156px;right:50%;transform:translateX(50%)}
+.lower-combat .lc-warning strong {font-size:21px}
+.lower-combat .lc-pulse:enabled strong {font-size:20px}
+.lower-combat .raid-brace small {font-size:18px}
+.lower-combat .raid-health-track>div {height:100%}
+.lower-combat .lc-console .lc-pulse:disabled {opacity:.84}
+
+/* The chair rests across two parquet seams. Fade the upper veil into the
+   observation window while keeping the eyes, hands and face legible. */
+.lower-combat[data-mechanic=impulse][data-layers] .lc-ambient {
+    width:145%;left:-22.5%;object-fit:fill;
+}
 .lower-combat[data-mechanic=impulse][data-layers] .lc-scene {
-    top:101px;height:500px;filter:drop-shadow(0 4px 3px #150e08a6) sepia(.09);
+    top:87px;height:514px;
+    mask-image:linear-gradient(to bottom,transparent 0%,#000a 6%,#000c 13%,#0008 23%,#000 33%);
+    filter:sepia(.08) hue-rotate(10deg) saturate(.89) brightness(1.04);
 }
 .lower-combat[data-mechanic=impulse][data-layers]::before {
-    background:radial-gradient(ellipse 117px 13px at 600px 595px,#130a05 12%,transparent),
-        radial-gradient(ellipse 201px 42px at 603px 581px,#110901ed 15%,transparent),
-        radial-gradient(ellipse 167px 103px at 611px 650px,#21120894,transparent),
-        linear-gradient(#0d0907a8,transparent 27%,transparent 78%,#110c086e),
-        radial-gradient(ellipse at 50% 47%,transparent 29%,#0b0907ab 85%);
+    background:
+        radial-gradient(ellipse 42px 8px at 493px 568px,#040602 22%,transparent),
+        radial-gradient(ellipse 42px 8px at 705px 568px,#040602 22%,transparent),
+        radial-gradient(ellipse 64px 10px at 600px 596px,#060602 25%,transparent),
+        radial-gradient(ellipse 202px 41px at 603px 578px,#0d0e04f2 16%,#0c1109ad 46%,transparent),
+        radial-gradient(ellipse 190px 53px at 679px 609px,#0a0c08b0,transparent),
+        radial-gradient(ellipse 200px 210px at 605px 199px,#0b0c09e6,transparent),
+        radial-gradient(ellipse 246px 75px at 555px 585px,#c6b58b35,transparent),
+        linear-gradient(113deg,#a6bb6a21,transparent 46%,#01110730);
+}
+.lower-combat[data-mechanic=impulse][data-layers]::after {
+    content:"";position:absolute;top:87px;left:50%;height:514px;aspect-ratio:767/774;
+    transform:translateX(-50%);transform-origin:50% 98%;pointer-events:none;
+    mask:url(assets/lower/floor08/sleepless/sprite.webp) center/contain no-repeat;
+    background:radial-gradient(ellipse 24% 33% at 32% 36%,#c5da73a1,transparent),
+        radial-gradient(ellipse 26% 49% at 77% 55%,#1258428f,transparent),
+        linear-gradient(147deg,#83a77850,transparent 57%,#1e2e1a70);
+    mix-blend-mode:soft-light;
+}
+@media(prefers-reduced-motion:no-preference) {
+    .lower-combat[data-mechanic=impulse][data-layers]::after {animation:diagnostic-breath 5s ease-in-out infinite}
 }

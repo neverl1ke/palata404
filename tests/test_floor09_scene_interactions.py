@@ -70,6 +70,8 @@ class Floor09SceneTests(unittest.TestCase):
             self.activate(plan)
         self.activate(self.game.locator('[data-floor09-map-room="' + room + '"] [data-floor09-map-hit]'))
         self.assertEqual(self.snapshot()['room'], room)
+        if room in ("903", "906") and self.game.locator("#quest-staff-dialogue[open]").count():
+            self.activate(self.game.locator("[data-office-inspect]"))
 
     def snapshot(self):
         return self.game.evaluate('PalataQuestPrototype.snapshot().floor09')

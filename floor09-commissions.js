@@ -280,7 +280,7 @@
             : 'Замкнена скоба з м’якою муфтою на поручні.';
         figure.append(img); session.figure = figure;
         const body = node('div','commission-body');
-        const quote = node('p','commission-voice', stage === 3 && view.clears?.duo ? c.afterDuo : stage === 3 && view.clears?.[giver] ? c.after : c.voice[stage]);
+        const quote = node('p','commission-voice', voice(view, giver));
         const controls = session.controls = node('div','commission-controls');
         const feedback = session.feedback = node('p','commission-feedback'); feedback.setAttribute('role','status');
         if (stage === 0) {
@@ -312,6 +312,10 @@
         }, {once:true});
         document.body.append(dialog); draw(session,false); dialog.showModal(); dialog.querySelector('h2').focus({preventScroll:true});
     }
+    function voice(view, giver) {
+        const stage = view.commissions[giver], c = cases[giver];
+        return stage === 3 && view.clears?.duo ? c.afterDuo : stage === 3 && view.clears?.[giver] ? c.after : c.voice[stage];
+    }
     function render(view, handlers) {
         const giver = Object.keys(cases).find(k => view.room === cases[k].room);
         if (!giver || !view.active || view.mode !== 'patient' || !view.commissions) return null;
@@ -332,5 +336,5 @@
             id: 'commission-' + id, text: cases[id].room + ' · ' + cases[id].name + '. ' + cases[id].journal[stage-1]
         }));
     }
-    root.PalataFloor09Commissions = Object.freeze({render, journal});
+    root.PalataFloor09Commissions = Object.freeze({render, journal, voice});
 })(globalThis);

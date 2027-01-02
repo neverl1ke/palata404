@@ -249,15 +249,6 @@
 }
 .lr-route .lr-key:enabled:active { filter: brightness(.93); }
 
-.lr-stage .lr-person {
-    position:absolute; bottom:20%; left:3%; width:46%; height:77%;
-    filter:drop-shadow(-8px 5px 6px #21120977);
-    object-fit:contain; object-position:left bottom;
-}
-.lr-stage:has(.lr-person)::before {
-    content:""; position:absolute; left:9%; width:33%; bottom:17%; height:7%;
-    background:radial-gradient(ellipse,#190e06d9,transparent 69%);
-}
 .lr-evidence-signed::after {
     content:""; width:32px; height:46px; position:absolute; bottom:21px; left:52px;
     border:6px double #442d17; border-right:none; border-radius:50% 0 0 50%;
@@ -337,23 +328,6 @@
     font-size: 23px; color: #fff3d1; text-shadow: 0 2px 2px #150d04;
 }
 .lr-route[data-view] .lr-mode { width: 192px; }
-.lr-route:has(.lr-stage[data-office]) .lr-scene { grid-template-columns: 740px 1fr; }
-.lr-stage[data-office] {
-    background: linear-gradient(#0d0907bb,#27191377),var(--lr-binding);
-}
-.lr-stage[data-office] .lr-art {
-    inset: 0 0 auto; height: 482px; object-position: 47% center;
-}
-.lr-stage[data-office="805"] .lr-person {
-    left: 99px; bottom: 134px; width: 256px; height: 384px;
-    filter: brightness(.94) sepia(.12) drop-shadow(3px 2px 2px #24120466);
-}
-.lr-stage[data-office="805"]::before {
-    left: 79px; bottom: 106px; width: 310px; height: 66px;
-    background: radial-gradient(ellipse 33px 7px at 102px 36px,#130a03 30%,transparent),
-        radial-gradient(ellipse 46px 8px at 191px 31px,#170c04ed 25%,transparent),
-        radial-gradient(ellipse closest-side,#211207da 12%,transparent);
-}
 .lr-route[data-view] .lr-stage .lr-task {
     left: 13%; bottom: 6px; width: 74%; border: 0; outline: none;
     background: url('assets/ui/ward-controls/action-cloth.webp') center/100% 100% no-repeat;
@@ -378,19 +352,6 @@
 @media (hover:hover) {
     .lr-route[data-view] .lr-key:enabled:hover { filter: brightness(1.24); }
 }
-.lr-stage[data-office="809"] .lr-art {
-    width:152%;left:-26%;object-fit:fill;
-}
-.lr-stage[data-office="809"] .lr-person {
-    left:270px;bottom:132px;width:249px;height:375px;
-    filter:brightness(.91) sepia(.09) drop-shadow(2px 4px 3px #24120450)
-}
-.lr-stage[data-office="809"]::before {
-    left:264px;bottom:109px;width:260px;height:50px;
-    background:radial-gradient(ellipse 86px 14px at 50% 52%,#180e04eb,transparent),
-        radial-gradient(ellipse closest-side,#211207ba 12%,transparent)
-}
-.lr-stage[data-office] .lr-person {cursor:pointer;pointer-events:auto}
 .lr-route .lr-stage .lr-options button, .lr-route .lr-stage [data-lower-action=mode] {
     background:var(--lr-plate);border:none;color:#ffedca;text-shadow:0 2px 2px #140900;
 }
@@ -417,32 +378,6 @@
 .lr-stage .lr-prop .lr-signal:nth-of-type(2) {background:#f9cd7c6b}
 .lr-stage .lr-prop.lr-evidence-tape::after {left:110px}
 .lr-prop.lr-evidence-contacts {background:url(assets/ui/wardrobe/steel-material.jpg) center/cover}
-.lr-consult {
-    position:absolute;inset:0;display:grid;grid-template-columns:615px 1fr;align-items:center;color:#301e12;
-    background:linear-gradient(90deg,#170c06aa,#31201262),url(assets/ui/wardrobe/aged-leather.webp) center/cover;
-    text-align:left;font:29px/1.25 Georgia,serif;isolation:isolate
-}
-.consult-portrait {
-    width:623px;height:623px;margin-left:23px;background:url(assets/lower/floor08/conversation.webp) 0 0/300% 200%;
-    box-shadow:0 6px 22px #130a04,inset 0 0 26px #170d0688;outline:1px solid #d0ae70;outline-offset:5px
-}
-.lr-consult article {
-    margin:0 20px 0 0;height:590px;display:flex;flex-direction:column;padding:39px 34px 25px;
-    background:#eedcb3 url(assets/ui/boss-dossiers/case-sheet.webp) center/100% 100%;
-    box-shadow:-6px 4px #b79b69,-11px 8px #704a26,-12px 10px 24px #160b06b0
-}
-.lr-consult small {font:23px 'Palata Typewriter',Georgia,serif;color:#73331b}
-.lr-consult h2 {font:bold 42px Georgia,serif;margin:9px 0 12px;padding-bottom:9px;border-bottom:4px double #795a3d}
-.lr-consult p {margin:0;line-height:1.2;overflow:auto;flex:1}
-.lr-consult .consult-answers {display:grid;gap:5px}
-.lr-consult .lr-key {
-    min-height:82px;cursor:pointer;border:0;width:100%;padding:7px 22px;background:url(assets/ui/ward-controls/signal-key.webp) center/100% 100%;
-    color:#ffedcf;text-shadow:1px 1px 2px #170903;font:25px/1.1 'Palata Typewriter',Georgia,serif
-}
-.lr-consult .consult-leave {background:none;color:#572812;text-decoration:underline;text-shadow:none}
-.lr-consult .lr-key:hover {filter:brightness(1.23)}
-.lr-consult .lr-key:focus-visible {outline:3px dashed #ac7834;outline-offset:-7px}
-
 /* 805 — the same conversation stage as Klara, with a fixed camera and
    registered foreground poses. Keep the negative sheets out of the opening. */
 #negative-dialogue .kl-view {
@@ -467,8 +402,24 @@
     background-size:200% 100%;
 }
 #negative-dialogue[data-pose=light] .xr-pose {background-position:right center}
-#negative-dialogue .kl-talk .kl-name {font-size:2.26vw!important;letter-spacing:.05em}
-html[data-touch-ui=true] #negative-dialogue .kl-talk .kl-name {font-size:2.49vw!important}
+:is(#negative-dialogue,#sleepless-dialogue) .kl-talk .kl-name {font-size:2.26vw!important;letter-spacing:.05em}
+html[data-touch-ui=true] :is(#negative-dialogue,#sleepless-dialogue) .kl-talk .kl-name {font-size:2.49vw!important}
 @media (prefers-reduced-motion:reduce) {
     #negative-dialogue :is(.kl-talk,.xr-pose) {animation:none}
+}
+
+#sleepless-dialogue .kl-view {
+    background:#30291b url(assets/lower/floor08/rooms/809-patient.webp) 21% center/cover;
+    overflow:hidden;
+}
+#sleepless-dialogue .xr-pose {
+    position:absolute; height:98%; aspect-ratio:1; right:1%; bottom:-3%;
+    background:url(assets/lower/floor08/sleepless/consult.webp) left top/200% 200% no-repeat;
+    filter:drop-shadow(-10px 8px 12px #120b0860);
+}
+#sleepless-dialogue[data-pose=records] .xr-pose {background-position:right top}
+#sleepless-dialogue[data-pose=recorder] .xr-pose {background-position:left bottom}
+#sleepless-dialogue[data-pose=echo] .xr-pose {background-position:right bottom}
+@media (prefers-reduced-motion:no-preference){
+    #sleepless-dialogue .xr-pose {animation:kl-in .26s ease-out}
 }

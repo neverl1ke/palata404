@@ -261,6 +261,18 @@ window.addEventListener('raid-team-state',renderMembers);
 window.addEventListener('raid-counter-state',syncPreparation);
 window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);});
 const textResizeObserver=new ResizeObserver(fitLabels);textResizeObserver.observe(arena);
-window.PalataRaidHUD=Object.freeze({toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponImage,weaponThumbnail,fitField,setDial});
+// Single-weapon raids use the same equipment snapshot and thumbnail.
+function mountWeapon(get,capacity){
+ const item=getEquippedItem('weapon');
+ const ranged=capacity>0;
+ const armed=item && raidWeaponKind(item)===(ranged?'ranged':'melee');
+ const descriptor=armed && PAPER_DOLL_ITEMS.find(i=>i.id===item.paperDollId);
+ const source=weaponImage(descriptor);
+ const title=get('.raid-loadout-name');
+ title.textContent=armed ? weaponLabel(item,true) : ranged?'Вогнепальна зброя':'Без зброї';
+ if (armed) title.title=weaponLabel(item);
+ get('.weapon-icon-frame').innerHTML=source ? weaponThumbnail(source) : iconHTML(armed?item.icon:(ranged?'pistol':'boxing'),'large');
+}
+window.PalataRaidHUD=Object.freeze({mountWeapon,toggle,renderWeapons,renderLog,sync,impact,weaponLabel,weaponImage,weaponThumbnail,fitField,setDial});
 sync();renderLog();frame=requestAnimationFrame(animate);document.fonts?.ready.then(fitLabels);
 })();
